@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,9 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.LocalT1dmSemantics
@@ -28,24 +32,46 @@ import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.vitalIcon
 import com.t1dm.core.model.TwinVital
 
+internal val OVERLAY_TEXT = Color(0xFFF5F5F5)
+private val HALO = Shadow(Color.Black, Offset.Zero, blurRadius = 8f)
+
+/** Bold, with a black halo: text drawn over the camera feed has no fixed background. */
+internal fun TextStyle.onCamera(): TextStyle = copy(fontWeight = FontWeight.Bold, shadow = HALO)
+
 /** [icon] inside a ring whose arc is [confidence], 0..1; a bare ring when [icon] is null. */
 @Composable
-internal fun ConfidenceIcon(icon: ImageVector?, label: String, confidence: Float, tint: Color, size: Dp, modifier: Modifier = Modifier) {
-    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+internal fun ConfidenceIcon(
+    icon: ImageVector?,
+    label: String,
+    confidence: Float,
+    tint: Color,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    onCamera: Boolean = false,
+) {
+    val track = if (onCamera) Color.Black.copy(alpha = 0.55f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
     val arc = MaterialTheme.colorScheme.primary
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val w = (this.size.minDimension / 18).coerceAtLeast(1.dp.toPx())
+            val w = (this.size.minDimension / (if (onCamera) 12 else 18)).coerceAtLeast(1.dp.toPx())
             val o = Offset(w / 2, w / 2)
             val s = Size(this.size.width - w, this.size.height - w)
             drawArc(track, 0f, 360f, false, o, s, style = Stroke(w))
             if (confidence > 0f) drawArc(arc, -90f, 360f * confidence.coerceIn(0f, 1f), false, o, s, style = Stroke(w, cap = StrokeCap.Round))
         }
-        if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.56f))
+        if (icon != null) {
+            val glyph = Modifier.size(size * 0.56f)
+            if (onCamera) {
+                for ((dx, dy) in HALO_OFFSETS) Icon(icon, null, glyph.offset(dx.dp, dy.dp), tint = Color.Black)
+            }
+            Icon(icon, contentDescription = label, tint = tint, modifier = glyph)
+        }
     }
 }
 
-/** One icon per vital; the ring is confidence, the value dims with it, "--" once withheld. */
+private val HALO_OFFSETS = listOf(1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)
+
+/** One icon per vital over the camera; the ring alone is confidence, "--" once withheld. */
 @Composable
 internal fun VitalsStrip(readings: () -> Map<TwinVital, Reading>, tick: LongState, modifier: Modifier = Modifier) {
     tick.longValue
@@ -57,18 +83,14 @@ internal fun VitalsStrip(readings: () -> Map<TwinVital, Reading>, tick: LongStat
         TwinVital.entries.forEach { v ->
             val reading = r[v] ?: return@forEach
             val value = reading.value
-            val fade = 0.4f + 0.6f * reading.confidence
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 ConfidenceIcon(
                     icons.getValue(v),
                     v.label,
                     reading.confidence,
-                    when {
-                        value != null -> cs.primary.copy(alpha = fade)
-                        reading.withheld -> cs.error
-                        else -> cs.onSurfaceVariant
-                    },
-                    36.dp,
+                    if (reading.withheld) cs.error else cs.primary,
+                    40.dp,
+                    onCamera = true,
                 )
                 Text(
                     when {
@@ -76,8 +98,8 @@ internal fun VitalsStrip(readings: () -> Map<TwinVital, Reading>, tick: LongStat
                         reading.withheld -> "--"
                         else -> ""
                     },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (value != null) cs.onSurface.copy(alpha = fade) else cs.error,
+                    style = MaterialTheme.typography.labelMedium.onCamera(),
+                    color = if (value != null) OVERLAY_TEXT else cs.error,
                     maxLines = 1,
                 )
             }

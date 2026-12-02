@@ -179,9 +179,9 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
         ok = LocalT1dmSemantics.current.inRange,
         bad = cs.error,
         bg = cs.background,
-        small = MaterialTheme.typography.labelSmall.copy(color = cs.onSurfaceVariant),
-        big = MaterialTheme.typography.titleMedium.copy(color = cs.primary),
-        mono = MaterialTheme.typography.labelMedium.copy(color = cs.primary),
+        small = MaterialTheme.typography.labelSmall.copy(color = cs.primary).onCamera(),
+        big = MaterialTheme.typography.titleMedium.copy(color = cs.primary).onCamera(),
+        mono = MaterialTheme.typography.labelMedium.copy(color = cs.primary).onCamera(),
     )
     Box(modifier.fillMaxSize()) {
         if (phase != ScanPhase.CAPTURE) {
@@ -542,7 +542,7 @@ private fun DrawScope.drawSearch(
         val (mark, color) = when (state) {
             CheckState.OK -> "+" to s.ok
             CheckState.FAIL -> "x" to s.bad
-            CheckState.WAIT -> "-" to s.small.color.copy(alpha = 0.6f)
+            CheckState.WAIT -> "-" to OVERLAY_TEXT.copy(alpha = 0.75f)
         }
         m.measure("$mark  ${c.label}", s.mono.copy(color = color))
     }
@@ -648,7 +648,7 @@ private val STAGES = listOf(
 )
 private const val TARGET_FPS = 30
 private const val BUTTONS_CLEAR = 96
-private const val VITALS_STRIP = 64
+private const val VITALS_STRIP = 72
 private const val GYRO_PERIOD_US = 10_000
 private const val STAGE_S = 0.55f
 private const val LOCK_S = 1.6f
