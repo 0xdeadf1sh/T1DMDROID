@@ -64,21 +64,22 @@ object ThemeIds {
     const val MATRIX = "matrix"
 }
 
-/** Dark only; magenta-on-cyan keeps it apart from Tron's cyan-on-amber. */
+/** Dark only; orange-red-on-cyan keeps it apart from Tron's cyan-on-amber. */
 val PolyphemusPalette = T1dmPalette(
     id = ThemeIds.POLYPHEMUS,
     displayName = "Polyphemus",
     dark = true,
-    background = Color(0xFF05060A),
-    surface = Color(0xFF0B0D16),
-    surfaceVariant = Color(0xFF141829),
-    primary = Color(0xFF00F0FF),
+    background = Color(0xFF0F0E0E),
+    surface = Color(0xFF1A1818),
+    surfaceVariant = Color(0xFF252222),
+    primary = Color(0xFF00E0FF),
     onPrimary = Color(0xFF001418),
-    secondary = Color(0xFFFF2BD6),
-    onSecondary = Color(0xFF1A0016),
+    secondary = Color(0xFFFF4D00),
+    onSecondary = Color(0xFF1A0800),
     ink = Color(0xFFE6F7FF),
-    inkMuted = Color(0xFF8A93B8),
-    grid = Color(0xFF2B2050),
+    // #4A4E69 itself is ~2.3:1 on the background, too faint for text.
+    inkMuted = Color(0xFF8E92AD),
+    grid = Color(0xFF4A4E69),
     urgentLow = Color(0xFFFF3860),
     low = Color(0xFFFFB000),
     inRange = Color(0xFF39FF88),
