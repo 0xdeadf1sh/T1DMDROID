@@ -604,7 +604,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
             GlycemicStatusBadge(status, status.text(nowMs))
             if (death) {
                 Text(
-                    "Death",
+                    "💀",
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 20.sp,
                     color = cs.error,
