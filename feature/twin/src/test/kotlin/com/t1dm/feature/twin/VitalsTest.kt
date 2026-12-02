@@ -51,10 +51,15 @@ class VitalsTest {
         val track = PulseTrack()
         feed(track, 66.0, beats, rng, noise = ROI_NOISE)
         val r = track.readings()
-        assertEquals(72.0, r.getValue(TwinVital.HEART_RATE).value!!, 2.0)
-        assertEquals(15.0, r.getValue(TwinVital.RESP_RATE).value!!, 2.0)
-        val rmssd = r.getValue(TwinVital.RMSSD).value!!
-        assertTrue("rmssd $rmssd", rmssd in 20.0..70.0)
+        val hr = r.getValue(TwinVital.HEART_RATE)
+        assertEquals(72.0, hr.value!!, 2.0)
+        assertTrue("hr conf ${hr.confidence}", hr.confidence > 0.9f)
+        val resp = r.getValue(TwinVital.RESP_RATE)
+        assertEquals(15.0, resp.value!!, 2.0)
+        assertTrue("resp conf ${resp.confidence}", resp.confidence > 0.3f)
+        val rmssd = r.getValue(TwinVital.RMSSD)
+        assertTrue("rmssd ${rmssd.value}", rmssd.value!! in 20.0..70.0)
+        assertTrue("rmssd conf ${rmssd.confidence}", rmssd.confidence > 0.2f)
     }
 
     @Test
@@ -63,7 +68,7 @@ class VitalsTest {
         feed(track, 66.0, beatTimes(70.0) { 833.0 }, Random(9), noise = 0.1f)
         val r = track.readings()
         assertEquals(72.0, r.getValue(TwinVital.HEART_RATE).value!!, 2.0)
-        assertTrue(r.getValue(TwinVital.RMSSD).full)
+        assertTrue(r.getValue(TwinVital.RMSSD).withheld)
         assertNull(r.getValue(TwinVital.RMSSD).value)
     }
 
@@ -76,13 +81,13 @@ class VitalsTest {
     }
 
     @Test
-    fun heartRateFillsBeforeItReads() {
+    fun heartRateShowsEarlyWithLowConfidence() {
         val track = PulseTrack()
-        feed(track, 12.0, beatTimes(14.0) { 833.0 }, Random(1))
+        feed(track, 4.0, beatTimes(6.0) { 833.0 }, Random(1))
         val hr = track.readings().getValue(TwinVital.HEART_RATE)
-        assertNull(hr.value)
-        assertFalse(hr.full)
-        assertTrue(hr.haveS > 9f)
+        assertNotNull(hr.value)
+        assertFalse(hr.withheld)
+        assertTrue("hr conf ${hr.confidence}", hr.confidence < 0.2f)
     }
 
     @Test
@@ -96,7 +101,7 @@ class VitalsTest {
             t += 1.0 / 30
         }
         val hr = track.readings().getValue(TwinVital.HEART_RATE)
-        assertTrue(hr.full)
+        assertTrue(hr.withheld)
         assertNull(hr.value)
     }
 
@@ -106,7 +111,23 @@ class VitalsTest {
         feed(track, 25.0, beatTimes(27.0) { 833.0 }, Random(5))
         assertNotNull(track.readings().getValue(TwinVital.HEART_RATE).value)
         track.add(25_100_000_000L, 0f, 0f, 0f, usable = false)
-        assertEquals(0f, track.readings().getValue(TwinVital.HEART_RATE).haveS)
+        val hr = track.readings().getValue(TwinVital.HEART_RATE)
+        assertNull(hr.value)
+        assertFalse(hr.withheld)
+        assertEquals(0f, hr.confidence)
+    }
+
+    @Test
+    fun blinksShowEarlyWithLowConfidence() {
+        val track = BlinkTrack()
+        var t = 0.0
+        while (t < 3.0) {
+            track.add((t * 1e9).toLong(), 0.05f, usable = true)
+            t += 1.0 / 30
+        }
+        val r = track.readings().getValue(TwinVital.BLINK_RATE)
+        assertEquals(0.0, r.value!!, 0.0)
+        assertTrue("conf ${r.confidence}", r.confidence in 0.05f..0.15f)
     }
 
     @Test
@@ -145,7 +166,7 @@ class VitalsTest {
             t += 0.05
         }
         val r = track.readings().getValue(TwinVital.TREMOR)
-        assertTrue(r.full)
+        assertTrue(r.withheld)
         assertNull(r.value)
     }
 

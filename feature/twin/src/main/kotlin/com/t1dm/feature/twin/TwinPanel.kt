@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,7 +76,8 @@ internal fun TwinVitalBar(scan: TwinScan, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(remember(v, style) { vitalIcon(v, style) }, v.label, Modifier.size(16.dp), tint = cs.primary)
+                val conf = (scan.confidence(v) ?: 0.0).toFloat()
+                ConfidenceIcon(remember(v, style) { vitalIcon(v, style) }, v.label, conf, cs.primary, 24.dp)
                 Text(formatVital(v, value), style = MaterialTheme.typography.labelMedium, color = cs.onSurface)
             }
         }

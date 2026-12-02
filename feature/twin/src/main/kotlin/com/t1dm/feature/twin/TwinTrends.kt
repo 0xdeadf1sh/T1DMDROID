@@ -53,7 +53,13 @@ private enum class Range(val label: String, val ms: Long?) {
     ALL("All", null),
 }
 
-private class Trend(val label: String, val unit: String, val digits: Int, val of: (TwinScan) -> Double?)
+private class Trend(
+    val label: String,
+    val unit: String,
+    val digits: Int,
+    val conf: ((TwinScan) -> Double?)? = null,
+    val of: (TwinScan) -> Double?,
+)
 
 private val TRENDS = listOf(
     Trend("AGE", "y", 1) { it[TwinTrait.AGE] },
@@ -67,7 +73,9 @@ private val TRENDS = listOf(
     Trend("BODY FAT", "%", 1) { it[TwinTrait.BODY_FAT] },
     Trend("MUSCLE", "", 2) { it[TwinTrait.MUSCLE] },
     Trend("SURVIVAL 10 Y", "%", 1) { s -> s[TwinTrait.SURVIVAL_10Y]?.let { it * 100 } },
-) + TwinVital.entries.map { v -> Trend(v.label.uppercase(Locale.ROOT), v.unit, v.digits) { it[v] } }
+) + TwinVital.entries.map { v ->
+    Trend(v.label.uppercase(Locale.ROOT), v.unit, v.digits, conf = { it.confidence(v) }) { it[v] }
+}
 
 /** Scans only, oldest first; manual edits are not history. */
 @Composable
@@ -103,7 +111,11 @@ private fun TrendCard(trend: Trend, scans: List<TwinScan>) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Text(trend.label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             points.lastOrNull()?.let { (_, v) ->
-                Text(fmt(v, trend), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val conf = trend.conf?.let { c -> scans.lastOrNull { trend.of(it) != null }?.let(c) }
+                    if (conf != null) ConfidenceIcon(null, trend.label, conf.toFloat(), cs.primary, 16.dp)
+                    Text(fmt(v, trend), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                }
             }
         }
         if (points.size >= 2) {

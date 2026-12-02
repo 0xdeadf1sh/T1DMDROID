@@ -160,7 +160,8 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
     val capture = {
         latest.get()?.let { f ->
             captured = (pulse.readings() + blink.readings() + tremor.readings())
-                .mapNotNull { (v, r) -> r.value?.let { v.key to it } }
+                .filter { (_, r) -> r.value != null && r.confidence > 0f }
+                .flatMap { (v, r) -> listOf(v.key to r.value!!, v.confKey to r.confidence.toDouble()) }
                 .toMap()
             frozen = f
             capturedNs = frame.longValue

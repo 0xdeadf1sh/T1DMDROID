@@ -17,15 +17,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.vitalIcon
 import com.t1dm.core.model.TwinVital
 
-/** One icon per vital: a ring fills with its window, then the value shows below, or "--". */
+/** [icon] inside a ring whose arc is [confidence], 0..1; a bare ring when [icon] is null. */
+@Composable
+internal fun ConfidenceIcon(icon: ImageVector?, label: String, confidence: Float, tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+    val arc = MaterialTheme.colorScheme.primary
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = (this.size.minDimension / 18).coerceAtLeast(1.dp.toPx())
+            val o = Offset(w / 2, w / 2)
+            val s = Size(this.size.width - w, this.size.height - w)
+            drawArc(track, 0f, 360f, false, o, s, style = Stroke(w))
+            if (confidence > 0f) drawArc(arc, -90f, 360f * confidence.coerceIn(0f, 1f), false, o, s, style = Stroke(w, cap = StrokeCap.Round))
+        }
+        if (icon != null) Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.56f))
+    }
+}
+
+/** One icon per vital; the ring is confidence, the value dims with it, "--" once withheld. */
 @Composable
 internal fun VitalsStrip(readings: () -> Map<TwinVital, Reading>, tick: LongState, modifier: Modifier = Modifier) {
     tick.longValue
@@ -37,39 +57,27 @@ internal fun VitalsStrip(readings: () -> Map<TwinVital, Reading>, tick: LongStat
         TwinVital.entries.forEach { v ->
             val reading = r[v] ?: return@forEach
             val value = reading.value
+            val fade = 0.4f + 0.6f * reading.confidence
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                    if (!reading.full) {
-                        val track = cs.onSurfaceVariant.copy(alpha = 0.3f)
-                        val fill = cs.primary
-                        val share = (reading.haveS / reading.needS).coerceIn(0f, 1f)
-                        Canvas(Modifier.fillMaxSize()) {
-                            val w = 2.dp.toPx()
-                            val o = Offset(w / 2, w / 2)
-                            val s = Size(size.width - w, size.height - w)
-                            drawArc(track, 0f, 360f, false, o, s, style = Stroke(w))
-                            drawArc(fill, -90f, 360f * share, false, o, s, style = Stroke(w, cap = StrokeCap.Round))
-                        }
-                    }
-                    Icon(
-                        icons.getValue(v),
-                        contentDescription = v.label,
-                        tint = when {
-                            value != null -> cs.primary
-                            reading.full -> cs.error
-                            else -> cs.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                ConfidenceIcon(
+                    icons.getValue(v),
+                    v.label,
+                    reading.confidence,
+                    when {
+                        value != null -> cs.primary.copy(alpha = fade)
+                        reading.withheld -> cs.error
+                        else -> cs.onSurfaceVariant
+                    },
+                    36.dp,
+                )
                 Text(
                     when {
                         value != null -> formatVital(v, value)
-                        reading.full -> "--"
+                        reading.withheld -> "--"
                         else -> ""
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (value != null) cs.onSurface else cs.error,
+                    color = if (value != null) cs.onSurface.copy(alpha = fade) else cs.error,
                     maxLines = 1,
                 )
             }

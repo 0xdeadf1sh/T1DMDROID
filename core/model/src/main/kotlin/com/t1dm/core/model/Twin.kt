@@ -26,7 +26,10 @@ enum class TwinVital(val key: String, val label: String, val unit: String, val d
     RESP_RATE("resp_per_min", "Resp", "/min", 0),
     TREMOR("tremor_dps", "Tremor", "deg/s", 2),
     BLINK_RATE("blinks_per_min", "Blinks", "/min", 0),
-    PERCLOS("perclos_pct", "PERCLOS", "%", 0),
+    PERCLOS("perclos_pct", "PERCLOS", "%", 0);
+
+    /** Its confidence at capture, 0..1, stored beside the value. */
+    val confKey: String get() = "${key}_conf"
 }
 
 /** Raw TEXT in storage: a source a later build adds stays readable. */
@@ -44,4 +47,7 @@ data class TwinScan(
 ) {
     operator fun get(trait: TwinTrait): Double? = outputs[trait.key]
     operator fun get(vital: TwinVital): Double? = outputs[vital.key]
+
+    /** Scans before confidence was stored only kept full-window values: those read as 1. */
+    fun confidence(vital: TwinVital): Double? = outputs[vital.confKey] ?: outputs[vital.key]?.let { 1.0 }
 }
