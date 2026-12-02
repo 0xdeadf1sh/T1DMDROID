@@ -64,7 +64,7 @@ object ThemeIds {
     const val MATRIX = "matrix"
 }
 
-/** Dark only; orange-red leads, cyan accents, so it reads apart from Tron's cyan-led chrome. */
+/** Dark only; orange leads, cyan accents, so it reads apart from Tron's cyan-led chrome. */
 val PolyphemusPalette = T1dmPalette(
     id = ThemeIds.POLYPHEMUS,
     displayName = "Polyphemus",
@@ -72,8 +72,8 @@ val PolyphemusPalette = T1dmPalette(
     background = Color(0xFF0F0E0E),
     surface = Color(0xFF1A1818),
     surfaceVariant = Color(0xFF252222),
-    primary = Color(0xFFFF4D00),
-    onPrimary = Color(0xFF1A0800),
+    primary = Color(0xFFFF9E00),
+    onPrimary = Color(0xFF1A1000),
     secondary = Color(0xFF00E0FF),
     onSecondary = Color(0xFF001418),
     ink = Color(0xFFE6F7FF),
@@ -81,9 +81,9 @@ val PolyphemusPalette = T1dmPalette(
     inkMuted = Color(0xFF8E92AD),
     grid = Color(0xFF4A4E69),
     urgentLow = Color(0xFFFF3860),
-    low = Color(0xFFFFB000),
+    // Yellow and magenta, not amber and orange: a button must never read as a band.
+    low = Color(0xFFFFE600),
     inRange = Color(0xFF39FF88),
-    // Magenta, not orange: the chrome is orange-red, and a button must never read as a high.
     high = Color(0xFFE040FB),
     urgentHigh = Color(0xFFFF2BD6),
 )
