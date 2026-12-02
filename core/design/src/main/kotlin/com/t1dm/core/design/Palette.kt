@@ -77,9 +77,9 @@ val PolyphemusPalette = T1dmPalette(
     secondary = Color(0xFF00E0FF),
     onSecondary = Color(0xFF001418),
     ink = Color(0xFFE6F7FF),
-    // #4A4E69 itself is ~2.3:1 on the background, too faint for text.
+    // Slate #4A4E69 lightened to ~6:1; at its own ~2.3:1 it is too faint for text.
     inkMuted = Color(0xFF8E92AD),
-    grid = Color(0xFF4A4E69),
+    grid = Color(0xFF6E4D18),
     urgentLow = Color(0xFFFF3860),
     // Yellow and magenta, not amber and orange: a button must never read as a band.
     low = Color(0xFFFFE600),
