@@ -28,6 +28,7 @@ internal class FaceFrame(
     val width: Int,
     val height: Int,
     val metrics: FaceMetrics? = null,
+    val eyesShutS: Float = 0f,
 ) {
     val count: Int get() = points.size / 3
     fun x(i: Int) = points[i * 3]
@@ -96,6 +97,7 @@ internal class FaceTracker(
     private var noseY = 0f
     private var noseNs = 0L
     private var motion = 0f
+    private var shutSinceNs = 0L
     private var blinkL = -1
     private var blinkR = -1
 
@@ -125,6 +127,7 @@ internal class FaceTracker(
             if (lm == null) {
                 smoothed = null
                 noseX = Float.NaN
+                shutSinceNs = 0L
                 latest.set(null)
                 pulse.add(tNs, 0f, 0f, 0f, usable = false)
                 blink.add(tNs, 0f, usable = false)
@@ -144,18 +147,19 @@ internal class FaceTracker(
             val now = quality.measure()
             val m = smoothed?.blend(now, SMOOTHING) ?: now
             smoothed = m
-            val face = FaceFrame(pts, w, h, m)
+            val shut = result?.let { r -> eyesShut(r) }
+            if (shut == null || shut < SHUT) shutSinceNs = 0L else if (shutSinceNs == 0L) shutSinceNs = tNs
+            val face = FaceFrame(pts, w, h, m, if (shutSinceNs == 0L) 0f else (tNs - shutSinceNs) / 1e9f)
             trackMotion(face, tNs)
             if (ts - lastLogTs > 1_000) {
                 lastLogTs = ts
-                Log.d(TAG, "quality $m -> ${m.issue()} motion=$motion")
+                Log.d(TAG, "quality $m -> ${m.issue()} motion=$motion shut=$shut")
             }
             latest.set(face)
-            val ok = faceReady(face)
             val skin = quality.skin()
-            pulse.add(tNs, skin[0], skin[1], skin[2], usable = ok && armed.get() && motion < MAX_MOTION)
-            val shut = result?.let { r -> eyesShut(r) }
-            blink.add(tNs, shut ?: 0f, usable = ok && shut != null)
+            pulse.add(tNs, skin[0], skin[1], skin[2], usable = faceReady(face) && armed.get() && motion < MAX_MOTION)
+            // Eyes may close here: long closures are what PERCLOS counts.
+            blink.add(tNs, shut ?: 0f, usable = shut != null && faceReady(face, eyes = false))
         }
     }
 
@@ -207,6 +211,7 @@ internal class FaceTracker(
         const val TAG = "FaceTracker"
         const val SMOOTHING = 0.3f
         const val MOTION_SMOOTHING = 0.2f
+        const val SHUT = 0.5f
 
         /** Untuned: face widths per second. */
         const val MAX_MOTION = 0.5f

@@ -352,6 +352,7 @@ private enum class Check(val label: String) {
     LIGHT("Light"),
     VIEW("Nothing covering"),
     FOCUS("Sharp"),
+    EYES("Eyes open"),
     ANGLE("Facing camera"),
 }
 
@@ -368,7 +369,7 @@ private class Verdict(
     val ready: Boolean get() = states.values.all { it == CheckState.OK }
 }
 
-private fun verdict(f: FaceFrame?, modelFailed: Boolean): Verdict {
+private fun verdict(f: FaceFrame?, modelFailed: Boolean, eyes: Boolean = true): Verdict {
     val q = f?.metrics
     val issue = q?.issue()
     val states = LinkedHashMap<Check, CheckState>()
@@ -399,6 +400,7 @@ private fun verdict(f: FaceFrame?, modelFailed: Boolean): Verdict {
         val bad = issueIn(g)
         check(c, q?.let { bad == null }, bad?.prompt.orEmpty(), bad?.let { q?.meter(it) })
     }
+    check(Check.EYES, f?.let { !eyes || it.eyesShutS < MAX_SHUT_S }, "Eyes closed | open them", null)
     check(
         Check.ANGLE, tilt?.let { it < MAX_TILT_DEG }, "Look straight at the camera",
         tilt?.let { Meter(it, MAX_TILT_DEG, 45f, higherIsBetter = false) },
@@ -408,8 +410,8 @@ private fun verdict(f: FaceFrame?, modelFailed: Boolean): Verdict {
 
 private val IMAGE_CHECKS = setOf(Check.LIGHT, Check.VIEW, Check.FOCUS)
 
-/** Every on-screen check passes for [f]. */
-internal fun faceReady(f: FaceFrame): Boolean = verdict(f, modelFailed = false).ready
+/** Every on-screen check passes for [f]; [eyes] false lets closed eyes through. */
+internal fun faceReady(f: FaceFrame, eyes: Boolean = true): Boolean = verdict(f, modelFailed = false, eyes).ready
 
 /** Landmarks the [issue] points at, or null when it concerns the whole face. */
 private fun hotRegion(issue: FaceIssue, f: FaceFrame): ((Int) -> Boolean)? {
@@ -665,4 +667,7 @@ private const val LOCK_S = 1.6f
 private const val REVEAL_S = 0.5f
 private const val MIN_FACE_WIDTH = 0.28f
 private const val MAX_TILT_DEG = 15f
+
+/** Longer than any blink, which runs 0.1-0.4 s. */
+private const val MAX_SHUT_S = 1f
 private const val TAG = "TwinScan"

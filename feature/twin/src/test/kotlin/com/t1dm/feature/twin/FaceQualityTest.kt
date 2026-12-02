@@ -23,9 +23,6 @@ class FaceQualityTest {
             put(FaceQuality.CHEEK_IN_R, 0.38f, 0.55f)
             put(FaceQuality.CHEEK_IN_L, 0.62f, 0.55f)
             put(FaceQuality.EYE_R_TOP, 0.42f, 0.40f)
-            put(FaceQuality.EYE_R_BOTTOM, 0.42f, 0.44f)
-            put(FaceQuality.EYE_L_TOP, 0.58f, 0.40f)
-            put(FaceQuality.EYE_L_BOTTOM, 0.58f, 0.44f)
             put(FaceQuality.EYE_OUT_R, 0.36f, 0.42f)
             put(FaceQuality.EYE_OUT_L, 0.64f, 0.42f)
             put(FaceQuality.LIP_UP, 0.5f, 0.66f)
@@ -71,9 +68,9 @@ class FaceQualityTest {
         assertEquals(FaceIssue.GLASSES, issue(px))
     }
 
-    @Test fun `dark lenses read as glasses`() {
-        val px = image { x, y -> if (y in 0.37f..0.47f && (x in 0.38f..0.46f || x in 0.54f..0.62f)) Triple(25, 25, 30) else null }
-        assertEquals(FaceIssue.GLASSES, issue(px))
+    @Test fun `dark irises without a frame are not glasses`() {
+        val px = image { x, y -> if (y in 0.40f..0.44f && (x in 0.40f..0.44f || x in 0.56f..0.60f)) Triple(25, 20, 18) else null }
+        assertNull(issue(px))
     }
 
     @Test fun `a light-blue mask covers the lower face`() =

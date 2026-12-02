@@ -31,7 +31,6 @@ internal data class FaceMetrics(
     val sideBalance: Float,
     val sharpness: Float,
     val bridgeEdges: Float,
-    val eyeShade: Float,
     val lowerChroma: Float,
     val lowerShade: Float,
     val foreChroma: Float,
@@ -42,7 +41,7 @@ internal data class FaceMetrics(
         frameLuma - luma > MAX_BACKLIGHT && luma < BACKLIT_LUMA -> FaceIssue.BACKLIT
         clipped > MAX_CLIPPED -> FaceIssue.BRIGHT
         abs(sideBalance) > MAX_SIDE -> FaceIssue.UNEVEN
-        eyeShade < MIN_EYE_SHADE || bridgeEdges > MAX_BRIDGE -> FaceIssue.GLASSES
+        bridgeEdges > MAX_BRIDGE -> FaceIssue.GLASSES
         // Dark coverings pass: a beard reads the same, so only light ones (masks) block.
         lowerChroma > MAX_CHROMA && lowerShade > LIGHT_COVER -> FaceIssue.COVERED
         foreChroma > MAX_CHROMA && foreShade > LIGHT_COVER -> FaceIssue.FOREHEAD
@@ -56,11 +55,7 @@ internal data class FaceMetrics(
         FaceIssue.BACKLIT -> Meter(frameLuma - luma, MAX_BACKLIGHT, 150f, higherIsBetter = false)
         FaceIssue.BRIGHT -> Meter(clipped, MAX_CLIPPED, 0.5f, higherIsBetter = false)
         FaceIssue.UNEVEN -> Meter(abs(sideBalance), MAX_SIDE, 0.6f, higherIsBetter = false)
-        FaceIssue.GLASSES -> if (eyeShade < MIN_EYE_SHADE) {
-            Meter(eyeShade, MIN_EYE_SHADE, 1f, higherIsBetter = true)
-        } else {
-            Meter(bridgeEdges, MAX_BRIDGE, 8f, higherIsBetter = false)
-        }
+        FaceIssue.GLASSES -> Meter(bridgeEdges, MAX_BRIDGE, 8f, higherIsBetter = false)
         FaceIssue.COVERED -> Meter(lowerChroma, MAX_CHROMA, 0.2f, higherIsBetter = false)
         FaceIssue.FOREHEAD -> Meter(foreChroma, MAX_CHROMA, 0.2f, higherIsBetter = false)
         FaceIssue.BLUR -> Meter(sharpness, MIN_SHARP, 100f, higherIsBetter = true)
@@ -73,8 +68,8 @@ internal data class FaceMetrics(
         const val BACKLIT_LUMA = 110f
         const val MAX_CLIPPED = 0.15f
         const val MAX_SIDE = 0.25f
-        const val MIN_EYE_SHADE = 0.4f
-        const val MAX_BRIDGE = 3.5f
+        // One user's frames: 3.0-3.5 with glasses, 1.4-1.9 without.
+        const val MAX_BRIDGE = 2.4f
         const val MAX_CHROMA = 0.07f
         const val LIGHT_COVER = 0.6f
         const val MIN_SHARP = 15f
@@ -86,7 +81,7 @@ internal data class FaceMetrics(
         return FaceMetrics(
             m(luma, next.luma), m(clipped, next.clipped), m(frameLuma, next.frameLuma),
             m(sideBalance, next.sideBalance), m(sharpness, next.sharpness), m(bridgeEdges, next.bridgeEdges),
-            m(eyeShade, next.eyeShade), m(lowerChroma, next.lowerChroma), m(lowerShade, next.lowerShade),
+            m(lowerChroma, next.lowerChroma), m(lowerShade, next.lowerShade),
             m(foreChroma, next.foreChroma), m(foreShade, next.foreShade),
         )
     }
@@ -112,7 +107,6 @@ internal class FaceQuality(private val px: IntArray, private val w: Int, private
         )
         val fore = patch(FOREHEAD, 0.06f)
         val bridge = patch(BRIDGE, 0.07f, 0.035f)
-        val eyes = (patch(EYE_R_TOP, EYE_R_BOTTOM, 0.03f).luma + patch(EYE_L_TOP, EYE_L_BOTTOM, 0.03f).luma) / 2
         val lower = patch(LIP_LOW, CHIN, 0.05f)
         val skinL = maxOf(skin.luma, 1f)
         return FaceMetrics(
@@ -122,7 +116,6 @@ internal class FaceQuality(private val px: IntArray, private val w: Int, private
             sideBalance = (cheekL.luma - cheekR.luma) / maxOf(cheekL.luma + cheekR.luma, 1f),
             sharpness = sharpness(),
             bridgeEdges = bridge.grad / maxOf(fore.grad, 2f),
-            eyeShade = eyes / skinL,
             lowerChroma = chroma(lower, skin),
             lowerShade = lower.luma / skinL,
             foreChroma = chroma(fore, skin),
@@ -219,9 +212,6 @@ internal class FaceQuality(private val px: IntArray, private val w: Int, private
         const val CHEEK_IN_R = 50
         const val CHEEK_IN_L = 280
         const val EYE_R_TOP = 159
-        const val EYE_R_BOTTOM = 145
-        const val EYE_L_TOP = 386
-        const val EYE_L_BOTTOM = 374
         const val EYE_OUT_R = 33
         const val EYE_OUT_L = 263
         const val LIP_UP = 13
