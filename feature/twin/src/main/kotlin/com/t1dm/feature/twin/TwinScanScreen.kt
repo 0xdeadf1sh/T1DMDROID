@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +75,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberT1dmHaptics
-import com.t1dm.core.model.TwinVital
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -193,11 +193,17 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
                 ScanPhase.SEARCH -> {
                     val f = latest.get()
                     val age = if (faceSince.longValue == 0L) 0f else (now - faceSince.longValue) / 1e9f
-                    val vitals = if (ready) pulse.readings() + blink.readings() + tremor.readings() else null
-                    drawSearch(hud, measurer, f, verdict(f, modelFailed.get()), lock.floatValue, t, age, vitals)
+                    drawSearch(hud, measurer, f, verdict(f, modelFailed.get()), lock.floatValue, t, age, ready)
                 }
                 ScanPhase.CAPTURE -> frozen?.let { drawCapture(hud, measurer, it, (now - capturedNs) / 1e9f) }
             }
+        }
+        if (ready && phase == ScanPhase.SEARCH) {
+            VitalsStrip(
+                { pulse.readings() + blink.readings() + tremor.readings() },
+                frame,
+                Modifier.align(Alignment.TopCenter).padding(top = 8.dp).height(VITALS_STRIP.dp),
+            )
         }
         Row(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
@@ -442,7 +448,7 @@ private fun DrawScope.drawSearch(
     lock: Float,
     t: Float,
     age: Float,
-    vitals: Map<TwinVital, Reading>?,
+    armed: Boolean,
 ) {
     drawRect(s.bg.copy(alpha = 0.35f))
     drawScanlines(s)
@@ -507,7 +513,8 @@ private fun DrawScope.drawSearch(
     }
 
     val pad = 16.dp.toPx()
-    drawText(m.measure("FACE SCAN", s.small), topLeft = Offset(pad, pad))
+    val top = pad + if (armed) VITALS_STRIP.dp.toPx() else 0f
+    drawText(m.measure("FACE SCAN", s.small), topLeft = Offset(pad, top))
     val promptColor = when {
         v.ready -> s.ok
         f == null -> s.line
@@ -515,14 +522,14 @@ private fun DrawScope.drawSearch(
     }
     val prompt = m.measure(
         when {
-            vitals != null && v.ready -> "Hold still"
+            armed && v.ready -> "Hold still"
             v.ready -> "Hold still | %d%%".format(Locale.ROOT, (lock * 100).toInt())
             else -> v.prompt
         },
         s.big.copy(color = promptColor),
         constraints = Constraints(maxWidth = (size.width - pad * 2).toInt()),
     )
-    var y = pad + 16.dp.toPx()
+    var y = top + 16.dp.toPx()
     drawText(prompt, topLeft = Offset(pad, y))
     y += prompt.size.height + 8.dp.toPx()
     v.meter?.let { drawMeter(s, m, it, pad, y, size.width * 0.42f) }
@@ -544,29 +551,8 @@ private fun DrawScope.drawSearch(
         drawText(r, topLeft = Offset(pad, ry))
         ry += r.size.height
     }
-    vitals?.let { drawVitals(s, m, it, size.width - pad, listBottom) }
     drawLine(s.line.copy(alpha = 0.2f), Offset(pad, barY), Offset(pad + barW, barY), 3.dp.toPx())
     drawLine(s.ok, Offset(pad, barY), Offset(pad + barW * lock, barY), 3.dp.toPx())
-}
-
-/** One row per vital, right edge at [right], bottom at [bottom]: value, seconds filled, or "--". */
-private fun DrawScope.drawVitals(s: HudStyle, m: TextMeasurer, vitals: Map<TwinVital, Reading>, right: Float, bottom: Float) {
-    val rows = TwinVital.entries.mapNotNull { v ->
-        val r = vitals[v] ?: return@mapNotNull null
-        val value = r.value
-        val (text, color) = when {
-            value != null -> "${v.label} ${formatVital(v, value)}" to s.ok
-            r.full -> "${v.label} --" to s.bad
-            else -> "${v.label} %d/%d s".format(Locale.ROOT, r.haveS.toInt(), r.needS.toInt()) to s.small.color
-        }
-        m.measure(text, s.mono.copy(color = color))
-    }
-    val w = rows.maxOfOrNull { it.size.width } ?: return
-    var y = bottom - rows.sumOf { it.size.height }
-    for (r in rows) {
-        drawText(r, topLeft = Offset(right - w, y))
-        y += r.size.height
-    }
 }
 
 /** Bar 0..max: fill at the value, a tick at the limit, then "value · need ≥ limit". */
@@ -661,6 +647,7 @@ private val STAGES = listOf(
 )
 private const val TARGET_FPS = 30
 private const val BUTTONS_CLEAR = 96
+private const val VITALS_STRIP = 64
 private const val GYRO_PERIOD_US = 10_000
 private const val STAGE_S = 0.55f
 private const val LOCK_S = 1.6f

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.CurveKind
+import com.t1dm.core.model.TwinVital
 
 /** Geometry, not just colour, re-derived per theme; glyphs drawn white, tinted via ContentColor. */
 enum class IconStyle { TRON, UMBRELLA, KITTY }
@@ -197,6 +198,58 @@ private fun heart(s: IconStyle) = glyph("heart", s) {
 }
 
 fun heartIcon(style: IconStyle): ImageVector = heart(style)
+
+private fun intervals(s: IconStyle) = glyph("intervals", s) { // four beats, unevenly spaced
+    for (x in floatArrayOf(3f, 8f, 15f, 19f)) {
+        moveTo(x, 6f); lineTo(x + 2f, 6f); lineTo(x + 2f, 18f); lineTo(x, 18f); close()
+    }
+}
+
+private fun lungs(s: IconStyle) = glyph("lungs", s) { // two lobes under a trachea
+    moveTo(10.5f, 8f); curveTo(10.5f, 6f, 9f, 5.5f, 7.5f, 6.5f)
+    curveTo(4.5f, 8.5f, 3f, 13f, 3f, 17f); curveTo(3f, 19.5f, 5f, 20.5f, 7.5f, 19.5f)
+    lineTo(10.5f, 18.5f); close()
+    moveTo(13.5f, 8f); curveTo(13.5f, 6f, 15f, 5.5f, 16.5f, 6.5f)
+    curveTo(19.5f, 8.5f, 21f, 13f, 21f, 17f); curveTo(21f, 19.5f, 19f, 20.5f, 16.5f, 19.5f)
+    lineTo(13.5f, 18.5f); close()
+    moveTo(11.25f, 2f); lineTo(12.75f, 2f); lineTo(12.75f, 11f); lineTo(11.25f, 11f); close()
+}
+
+private fun shake(s: IconStyle) = glyph("shake", s) { // a phone between vibration ticks
+    moveTo(8.5f, 3f); lineTo(15.5f, 3f); lineTo(15.5f, 21f); lineTo(8.5f, 21f); close()
+    for ((x, h) in listOf(4.5f to 4f, 18f to 4f, 1.5f to 2f, 21f to 2f)) {
+        moveTo(x, 12f - h); lineTo(x + 1.5f, 12f - h); lineTo(x + 1.5f, 12f + h); lineTo(x, 12f + h); close()
+    }
+}
+
+private fun PathBuilder.lid(x0: Float, x1: Float, y: Float, depth: Float) {
+    val a = x0 + (x1 - x0) / 6
+    val b = x1 - (x1 - x0) / 6
+    moveTo(x0, y); curveTo(a, y + depth, b, y + depth, x1, y)
+    curveTo(b, y + depth * 0.6f, a, y + depth * 0.6f, x0, y); close()
+}
+
+private fun blink(s: IconStyle) = glyph("blink", s) { // a shut lid and three lashes
+    lid(2f, 22f, 10f, 6f)
+    moveTo(11.25f, 15.2f); lineTo(12.75f, 15.2f); lineTo(12.75f, 19f); lineTo(11.25f, 19f); close()
+    moveTo(6.6f, 14.2f); lineTo(8f, 14.8f); lineTo(6.4f, 18.2f); lineTo(5f, 17.6f); close()
+    moveTo(17.4f, 14.2f); lineTo(16f, 14.8f); lineTo(17.6f, 18.2f); lineTo(19f, 17.6f); close()
+}
+
+private fun perclos(s: IconStyle) = glyph("perclos", s) { // a shut lid inside a dial
+    moveTo(12f, 2f); arcTo(10f, 10f, 0f, true, true, 11.99f, 2f); close()
+    moveTo(12f, 3.5f); arcTo(8.5f, 8.5f, 0f, true, false, 12.01f, 3.5f); close()
+    lid(6f, 18f, 11f, 4f)
+}
+
+fun vitalIcon(v: TwinVital, style: IconStyle): ImageVector = when (v) {
+    TwinVital.HEART_RATE -> heart(style)
+    TwinVital.RMSSD -> intervals(style)
+    TwinVital.RESP_RATE -> lungs(style)
+    TwinVital.TREMOR -> shake(style)
+    TwinVital.BLINK_RATE -> blink(style)
+    TwinVital.PERCLOS -> perclos(style)
+}
 
 fun navIcon(route: String, style: IconStyle): ImageVector = when (route) {
     "twin" -> twin(style)

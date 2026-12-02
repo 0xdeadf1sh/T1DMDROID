@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -23,7 +26,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.TwinScan
+import com.t1dm.core.design.LocalT1dmSemantics
+import com.t1dm.core.design.iconStyleForTheme
+import com.t1dm.core.design.vitalIcon
 import com.t1dm.core.model.TwinTrait
+import com.t1dm.core.model.TwinVital
 import java.util.Locale
 
 internal class PanelAction(
@@ -50,6 +57,41 @@ internal fun TwinTraitBar(
             val label = formatTrait(t, scan[t]) + if (t.key in edited) " *" else ""
             Chip(label, if (on) cs.secondary else cs.primary, { onPick(t) }, enabled, selected = on)
         }
+    }
+}
+
+/** The vitals [scan] measured, icon and value, then its age: momentary values, so the age stays. */
+@Composable
+internal fun TwinVitalBar(scan: TwinScan, modifier: Modifier = Modifier) {
+    val shown = TwinVital.entries.mapNotNull { v -> scan[v]?.let { v to it } }
+    if (shown.isEmpty()) return
+    val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
+    val cs = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(4.dp)
+    ChipRow(modifier) {
+        shown.forEach { (v, value) ->
+            Row(
+                Modifier
+                    .heightIn(min = 32.dp)
+                    .border(1.dp, cs.primary.copy(alpha = 0.35f), shape)
+                    .padding(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(remember(v, style) { vitalIcon(v, style) }, v.label, Modifier.size(16.dp), tint = cs.primary)
+                Text(formatVital(v, value), style = MaterialTheme.typography.labelMedium, color = cs.onSurface)
+            }
+        }
+        Text(ageLabel(scan.atMs), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+    }
+}
+
+private fun ageLabel(atMs: Long): String {
+    val min = ((System.currentTimeMillis() - atMs) / 60_000).coerceAtLeast(0)
+    return when {
+        min < 60 -> "$min min ago"
+        min < 48 * 60 -> "${min / 60} h ago"
+        else -> "${min / (24 * 60)} d ago"
     }
 }
 
