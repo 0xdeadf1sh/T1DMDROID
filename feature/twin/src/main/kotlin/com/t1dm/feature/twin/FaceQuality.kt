@@ -130,6 +130,12 @@ internal class FaceQuality(private val px: IntArray, private val w: Int, private
         )
     }
 
+    /** Mean R, G, B over forehead and both cheeks, unsmoothed: the pulse lives frame to frame. */
+    fun skin(): FloatArray {
+        val p = arrayOf(patch(FOREHEAD, 0.1f), patch(CHEEK_IN_L, 0.11f), patch(CHEEK_IN_R, 0.11f))
+        return floatArrayOf((p[0].r + p[1].r + p[2].r) / 3, (p[0].g + p[1].g + p[2].g) / 3, (p[0].b + p[1].b + p[2].b) / 3)
+    }
+
     private fun chroma(a: Stats, b: Stats) = hypot(a.chromaR - b.chromaR, a.chromaG - b.chromaG)
 
     private fun px(i: Int) = f.x(i) * w

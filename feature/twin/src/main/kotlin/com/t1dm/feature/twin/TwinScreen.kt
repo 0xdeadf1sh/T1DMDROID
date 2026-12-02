@@ -25,7 +25,26 @@ import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinSource
 import com.t1dm.core.model.TwinTrait
+import com.t1dm.core.model.TwinVital
 import java.util.Locale
+
+/** The vitals [scan] measured, under its age: momentary values, so the age stays in view. */
+@Composable
+private fun VitalsBlock(scan: TwinScan, modifier: Modifier = Modifier) {
+    val rows = TwinVital.entries.mapNotNull { v -> scan[v]?.let { "${v.label} ${formatVital(v, it)}" } }
+    if (rows.isEmpty()) return
+    val min = ((System.currentTimeMillis() - scan.atMs) / 60_000).coerceAtLeast(0)
+    val age = when {
+        min < 60 -> "$min min ago"
+        min < 48 * 60 -> "${min / 60} h ago"
+        else -> "${min / (24 * 60)} d ago"
+    }
+    val cs = MaterialTheme.colorScheme
+    Column(modifier) {
+        Text(age, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        rows.forEach { Text(it, style = MaterialTheme.typography.labelMedium, color = cs.primary) }
+    }
+}
 
 /** [latest] null: no scan yet, and the twin stands at MakeHuman's neutral. */
 @Composable
@@ -100,6 +119,7 @@ fun TwinScreen(
                     )
                     Text("$scanCount scans", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                 }
+                latest?.let { VitalsBlock(it, Modifier.padding(start = 16.dp, top = 32.dp)) }
             }
             if (editing && effective != null) {
                 BackHandler { editing = false }

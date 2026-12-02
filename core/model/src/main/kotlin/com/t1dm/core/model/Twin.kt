@@ -19,6 +19,16 @@ enum class TwinTrait(val key: String, val label: String, val unit: String, val m
     }
 }
 
+/** A vital measured on the phone during a face scan, stored beside the traits under [key]. */
+enum class TwinVital(val key: String, val label: String, val unit: String, val digits: Int) {
+    HEART_RATE("hr_bpm", "HR", "bpm", 0),
+    RMSSD("rmssd_ms", "RMSSD", "ms", 0),
+    RESP_RATE("resp_per_min", "Resp", "/min", 0),
+    TREMOR("tremor_dps", "Tremor", "deg/s", 2),
+    BLINK_RATE("blinks_per_min", "Blinks", "/min", 0),
+    PERCLOS("perclos_pct", "PERCLOS", "%", 0),
+}
+
 /** Raw TEXT in storage: a source a later build adds stays readable. */
 object TwinSource {
     const val MOCK = "mock"
@@ -33,4 +43,5 @@ data class TwinScan(
     val outputs: Map<String, Double>,
 ) {
     operator fun get(trait: TwinTrait): Double? = outputs[trait.key]
+    operator fun get(vital: TwinVital): Double? = outputs[vital.key]
 }

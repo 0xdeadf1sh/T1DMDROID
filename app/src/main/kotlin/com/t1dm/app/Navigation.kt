@@ -1281,8 +1281,8 @@ private fun T1dmNavHost(
         }
         composable("twin/scan") {
             TwinScanScreen(
-                onCaptured = {
-                    container.mockTwinScan()
+                onCaptured = { vitals ->
+                    container.mockTwinScan(vitals)
                     navController.popBackStack("twin", inclusive = false)
                 },
                 onCancel = { navController.popBackStack("twin", inclusive = false) },

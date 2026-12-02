@@ -2039,10 +2039,10 @@ class AppContainer(context: Context) {
     val twinScans: Flow<List<com.t1dm.core.model.TwinScan>> get() = repository.observeTwinScans()
 
     /** Stands in for the encrypted scan until the server contract settles. */
-    fun mockTwinScan() {
+    fun mockTwinScan(vitals: Map<String, Double> = emptyMap()) {
         appScope.launch {
             val outputs = com.t1dm.feature.twin.MockTwin.next(repository.latestTwinScan(), kotlin.random.Random.Default)
-            repository.insertTwinScan(System.currentTimeMillis(), com.t1dm.core.model.TwinSource.MOCK, outputs)
+            repository.insertTwinScan(System.currentTimeMillis(), com.t1dm.core.model.TwinSource.MOCK, outputs + vitals)
         }
     }
 

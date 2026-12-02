@@ -11,12 +11,15 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
+import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
 import com.google.mediapipe.tasks.components.containers.Connection
 import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.asin
+import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /** [points] x,y,z per landmark, normalized to the upright frame of [width]×[height]. */
@@ -80,12 +83,21 @@ internal object FaceMesh {
 internal class FaceTracker(
     context: Context,
     private val latest: AtomicReference<FaceFrame?>,
+    private val pulse: PulseTrack,
+    private val blink: BlinkTrack,
+    private val armed: AtomicBoolean,
 ) : Closeable {
     private var lastTs = 0L
     private var lastLogTs = 0L
     private var upright: Bitmap? = null
     private var pixels = IntArray(0)
     private var smoothed: FaceMetrics? = null
+    private var noseX = Float.NaN
+    private var noseY = 0f
+    private var noseNs = 0L
+    private var motion = 0f
+    private var blinkL = -1
+    private var blinkR = -1
 
     private val landmarker: FaceLandmarker = run {
         val bytes = context.assets.open("face_landmarker.task").use { it.readBytes() }
@@ -94,6 +106,7 @@ internal class FaceTracker(
             .setBaseOptions(BaseOptions.builder().setModelAssetBuffer(model).build())
             .setRunningMode(RunningMode.VIDEO)
             .setNumFaces(1)
+            .setOutputFaceBlendshapes(true)
             .build()
         FaceLandmarker.createFromOptions(context, options)
     }
@@ -107,10 +120,14 @@ internal class FaceTracker(
             val result = runCatching { landmarker.detectForVideo(BitmapImageBuilder(frame).build(), ts) }
                 .onFailure { e -> Log.w(TAG, "landmarker error", e) }
                 .getOrNull()
+            val tNs = it.imageInfo.timestamp
             val lm = result?.faceLandmarks()?.firstOrNull()
             if (lm == null) {
                 smoothed = null
+                noseX = Float.NaN
                 latest.set(null)
+                pulse.add(tNs, 0f, 0f, 0f, usable = false)
+                blink.add(tNs, 0f, usable = false)
                 return
             }
             val pts = FloatArray(lm.size * 3)
@@ -123,15 +140,50 @@ internal class FaceTracker(
             val h = frame.height
             if (pixels.size != w * h) pixels = IntArray(w * h)
             frame.getPixels(pixels, 0, w, 0, 0, w, h)
-            val now = FaceQuality(pixels, w, h, FaceFrame(pts, w, h)).measure()
+            val quality = FaceQuality(pixels, w, h, FaceFrame(pts, w, h))
+            val now = quality.measure()
             val m = smoothed?.blend(now, SMOOTHING) ?: now
             smoothed = m
+            val face = FaceFrame(pts, w, h, m)
+            trackMotion(face, tNs)
             if (ts - lastLogTs > 1_000) {
                 lastLogTs = ts
-                Log.d(TAG, "quality $m -> ${m.issue()}")
+                Log.d(TAG, "quality $m -> ${m.issue()} motion=$motion")
             }
-            latest.set(FaceFrame(pts, w, h, m))
+            latest.set(face)
+            val ok = faceReady(face)
+            val skin = quality.skin()
+            pulse.add(tNs, skin[0], skin[1], skin[2], usable = ok && armed.get() && motion < MAX_MOTION)
+            val shut = result?.let { r -> eyesShut(r) }
+            blink.add(tNs, shut ?: 0f, usable = ok && shut != null)
         }
+    }
+
+    /** Smoothed nose speed in face widths per second; landmark jitter alone reads about 0.1. */
+    private fun trackMotion(f: FaceFrame, tNs: Long) {
+        val fw = f.widthFraction() * f.width
+        val x = f.x(FaceFrame.NOSE) * f.width
+        val y = f.y(FaceFrame.NOSE) * f.height
+        if (!noseX.isNaN() && tNs > noseNs && fw > 0f) {
+            val v = hypot(x - noseX, y - noseY) / fw / ((tNs - noseNs) / 1e9f)
+            motion += (v - motion) * MOTION_SMOOTHING
+        } else {
+            motion = 0f
+        }
+        noseX = x
+        noseY = y
+        noseNs = tNs
+    }
+
+    /** Mean of eyeBlinkLeft and eyeBlinkRight, 0 open .. 1 shut; null without blendshapes. */
+    private fun eyesShut(result: FaceLandmarkerResult): Float? {
+        val shapes = result.faceBlendshapes().orElse(null)?.firstOrNull() ?: return null
+        if (blinkL < 0) {
+            blinkL = shapes.indexOfFirst { it.categoryName() == "eyeBlinkLeft" }
+            blinkR = shapes.indexOfFirst { it.categoryName() == "eyeBlinkRight" }
+        }
+        if (blinkL !in shapes.indices || blinkR !in shapes.indices) return null
+        return (shapes[blinkL].score() + shapes[blinkR].score()) / 2
     }
 
     /** [src] rotated upright into one reused bitmap, so landmarks and pixels share axes. */
@@ -154,5 +206,9 @@ internal class FaceTracker(
     private companion object {
         const val TAG = "FaceTracker"
         const val SMOOTHING = 0.3f
+        const val MOTION_SMOOTHING = 0.2f
+
+        /** Untuned: face widths per second. */
+        const val MAX_MOTION = 0.5f
     }
 }

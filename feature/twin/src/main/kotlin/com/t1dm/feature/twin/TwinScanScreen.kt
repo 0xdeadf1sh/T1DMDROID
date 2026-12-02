@@ -2,10 +2,20 @@ package com.t1dm.feature.twin
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.hardware.camera2.CaptureRequest
 import android.util.Log
+import android.util.Range
 import android.util.Size as PxSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -19,7 +29,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +74,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.model.TwinVital
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -71,9 +85,9 @@ import kotlin.random.Random
 
 private enum class ScanPhase { SEARCH, CAPTURE }
 
-/** Front camera, then the checks; [onCaptured] once a steady frontal face has locked. */
+/** Front camera, checks, then vitals until Capture; [onCaptured] gets the full ones by key. */
 @Composable
-fun TwinScanScreen(onCaptured: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -102,6 +116,14 @@ fun TwinScanScreen(onCaptured: () -> Unit, onCancel: () -> Unit, modifier: Modif
     val modelFailed = remember { AtomicBoolean(false) }
     var frozen by remember { mutableStateOf<FaceFrame?>(null) }
     var capturedNs by remember { mutableLongStateOf(0L) }
+    var ready by remember { mutableStateOf(false) }
+    val armed = remember { AtomicBoolean(false) }
+    val pulse = remember { PulseTrack { Log.d(TAG, it) } }
+    val blink = remember { BlinkTrack() }
+    val tremor = remember { TremorTrack() }
+    var captured by remember { mutableStateOf(emptyMap<String, Double>()) }
+
+    TremorSensor(tremor)
 
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
@@ -117,20 +139,34 @@ fun TwinScanScreen(onCaptured: () -> Unit, onCancel: () -> Unit, modifier: Modif
                         if (f == null) faceSince.longValue = 0L else if (faceSince.longValue == 0L) faceSince.longValue = now
                         val steady = verdict(f, modelFailed.get()).ready
                         lock.floatValue = (lock.floatValue + if (steady) dt / LOCK_S else -dt).coerceIn(0f, 1f)
-                        if (lock.floatValue >= 1f && f != null) {
-                            frozen = f
-                            capturedNs = now
-                            phase = ScanPhase.CAPTURE
+                        // Hysteresis: armed at a full lock, disarmed only once it has drained.
+                        if (lock.floatValue >= 1f && !ready) {
+                            ready = true
                             haptics.perform(HapticEvent.Tap)
+                        } else if (lock.floatValue <= 0f) {
+                            ready = false
                         }
+                        armed.set(ready)
                     }
                     ScanPhase.CAPTURE -> if (!fired && (now - capturedNs) / 1e9f > STAGES.size * STAGE_S + 0.6f) {
                         fired = true
                         haptics.perform(HapticEvent.Tap)
-                        done()
+                        done(captured)
                     }
                 }
             }
+        }
+    }
+    val capture = {
+        latest.get()?.let { f ->
+            captured = (pulse.readings() + blink.readings() + tremor.readings())
+                .mapNotNull { (v, r) -> r.value?.let { v.key to it } }
+                .toMap()
+            frozen = f
+            capturedNs = frame.longValue
+            armed.set(false)
+            phase = ScanPhase.CAPTURE
+            haptics.perform(HapticEvent.Tap)
         }
     }
 
@@ -147,7 +183,9 @@ fun TwinScanScreen(onCaptured: () -> Unit, onCancel: () -> Unit, modifier: Modif
         mono = MaterialTheme.typography.labelMedium.copy(color = cs.primary),
     )
     Box(modifier.fillMaxSize()) {
-        if (phase != ScanPhase.CAPTURE) CameraFeed(latest, modelFailed, Modifier.fillMaxSize())
+        if (phase != ScanPhase.CAPTURE) {
+            CameraFeed(latest, modelFailed, pulse, blink, armed, exposureLocked = ready, Modifier.fillMaxSize())
+        }
         Canvas(Modifier.fillMaxSize()) {
             val now = frame.longValue
             val t = now / 1e9f
@@ -155,26 +193,61 @@ fun TwinScanScreen(onCaptured: () -> Unit, onCancel: () -> Unit, modifier: Modif
                 ScanPhase.SEARCH -> {
                     val f = latest.get()
                     val age = if (faceSince.longValue == 0L) 0f else (now - faceSince.longValue) / 1e9f
-                    drawSearch(hud, measurer, f, verdict(f, modelFailed.get()), lock.floatValue, t, age)
+                    val vitals = if (ready) pulse.readings() + blink.readings() + tremor.readings() else null
+                    drawSearch(hud, measurer, f, verdict(f, modelFailed.get()), lock.floatValue, t, age, vitals)
                 }
                 ScanPhase.CAPTURE -> frozen?.let { drawCapture(hud, measurer, it, (now - capturedNs) / 1e9f) }
             }
         }
-        OutlinedButton(
-            onClick = { haptics.perform(HapticEvent.Tap); onCancel() },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 36.dp),
-        ) { Text("Cancel") }
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            if (ready && phase == ScanPhase.SEARCH) Button(onClick = { capture() }) { Text("Capture") } else Spacer(Modifier)
+            OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onCancel() }) { Text("Cancel") }
+        }
     }
 }
 
+/** Gyro into [track] while on screen; 100 Hz asked, which needs no permission. */
+@Composable
+private fun TremorSensor(track: TremorTrack) {
+    val context = LocalContext.current
+    DisposableEffect(track) {
+        val sm = context.getSystemService(SensorManager::class.java)
+        val gyro = sm?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) = track.add(e.timestamp, e.values[0], e.values[1], e.values[2])
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        if (gyro != null) sm.registerListener(listener, gyro, GYRO_PERIOD_US)
+        onDispose { sm?.unregisterListener(listener) }
+    }
+}
+
+@androidx.annotation.OptIn(markerClass = [ExperimentalCamera2Interop::class])
 @Composable
 private fun CameraFeed(
     latest: AtomicReference<FaceFrame?>,
     modelFailed: AtomicBoolean,
+    pulse: PulseTrack,
+    blink: BlinkTrack,
+    armed: AtomicBoolean,
+    exposureLocked: Boolean,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    // AE and AWB hunting moves skin RGB far more than the pulse does, so they hold while armed.
+    LaunchedEffect(camera, exposureLocked) {
+        val c = camera ?: return@LaunchedEffect
+        val opts = CaptureRequestOptions.Builder()
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, exposureLocked)
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, exposureLocked)
+            .build()
+        Camera2CameraControl.from(c.cameraControl).setCaptureRequestOptions(opts)
+    }
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -185,7 +258,7 @@ private fun CameraFeed(
         val executor = Executors.newSingleThreadExecutor()
         var tracker: FaceTracker? = null
         executor.execute {
-            tracker = runCatching { FaceTracker(context, latest) }
+            tracker = runCatching { FaceTracker(context, latest, pulse, blink, armed) }
                 .onFailure {
                     Log.e(TAG, "tracker init", it)
                     modelFailed.set(true)
@@ -203,6 +276,7 @@ private fun CameraFeed(
             val ratio = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
             val preview = Preview.Builder()
                 .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).build())
+                .setTargetFrameRate(Range(TARGET_FPS, TARGET_FPS))
                 .build()
                 .also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analysis = ImageAnalysis.Builder()
@@ -220,10 +294,12 @@ private fun CameraFeed(
                 .also { a -> a.setAnalyzer(executor) { proxy -> tracker?.analyze(proxy) ?: proxy.close() } }
             cases = arrayOf(preview, analysis)
             runCatching { p.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, *cases) }
+                .onSuccess { camera = it }
                 .onFailure { Log.e(TAG, "camera bind", it) }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
             disposed = true
+            camera = null
             provider?.unbind(*cases)
             executor.execute { tracker?.close() }
             executor.shutdown()
@@ -332,6 +408,9 @@ private fun verdict(f: FaceFrame?, modelFailed: Boolean): Verdict {
 
 private val IMAGE_CHECKS = setOf(Check.LIGHT, Check.VIEW, Check.FOCUS)
 
+/** Every on-screen check passes for [f]. */
+internal fun faceReady(f: FaceFrame): Boolean = verdict(f, modelFailed = false).ready
+
 /** Landmarks the [issue] points at, or null when it concerns the whole face. */
 private fun hotRegion(issue: FaceIssue, f: FaceFrame): ((Int) -> Boolean)? {
     val h = f.y(FaceFrame.CHIN) - f.y(FaceFrame.FOREHEAD)
@@ -353,7 +432,16 @@ private fun hotRegion(issue: FaceIssue, f: FaceFrame): ((Int) -> Boolean)? {
 /** Stable 0..1 per edge pair, so the mesh fills in scattered rather than in index order. */
 private fun edgeRank(pair: Int): Float = ((pair * -1640531535) ushr 8 and 0xFFFF) / 65536f
 
-private fun DrawScope.drawSearch(s: HudStyle, m: TextMeasurer, f: FaceFrame?, v: Verdict, lock: Float, t: Float, age: Float) {
+private fun DrawScope.drawSearch(
+    s: HudStyle,
+    m: TextMeasurer,
+    f: FaceFrame?,
+    v: Verdict,
+    lock: Float,
+    t: Float,
+    age: Float,
+    vitals: Map<TwinVital, Reading>?,
+) {
     drawRect(s.bg.copy(alpha = 0.35f))
     drawScanlines(s)
     val map = f?.let { FaceMap(it, size) }
@@ -424,7 +512,11 @@ private fun DrawScope.drawSearch(s: HudStyle, m: TextMeasurer, f: FaceFrame?, v:
         else -> s.bad
     }
     val prompt = m.measure(
-        if (v.ready) "Hold still | %d%%".format(Locale.ROOT, (lock * 100).toInt()) else v.prompt,
+        when {
+            vitals != null && v.ready -> "Hold still"
+            v.ready -> "Hold still | %d%%".format(Locale.ROOT, (lock * 100).toInt())
+            else -> v.prompt
+        },
         s.big.copy(color = promptColor),
         constraints = Constraints(maxWidth = (size.width - pad * 2).toInt()),
     )
@@ -444,13 +536,35 @@ private fun DrawScope.drawSearch(s: HudStyle, m: TextMeasurer, f: FaceFrame?, v:
         }
         m.measure("$mark  ${c.label}", s.mono.copy(color = color))
     }
-    var ry = barY - 10.dp.toPx() - rows.sumOf { it.size.height }
+    val listBottom = size.height - BUTTONS_CLEAR.dp.toPx()
+    var ry = listBottom - rows.sumOf { it.size.height }
     for (r in rows) {
         drawText(r, topLeft = Offset(pad, ry))
         ry += r.size.height
     }
+    vitals?.let { drawVitals(s, m, it, size.width - pad, listBottom) }
     drawLine(s.line.copy(alpha = 0.2f), Offset(pad, barY), Offset(pad + barW, barY), 3.dp.toPx())
     drawLine(s.ok, Offset(pad, barY), Offset(pad + barW * lock, barY), 3.dp.toPx())
+}
+
+/** One row per vital, right edge at [right], bottom at [bottom]: value, seconds filled, or "--". */
+private fun DrawScope.drawVitals(s: HudStyle, m: TextMeasurer, vitals: Map<TwinVital, Reading>, right: Float, bottom: Float) {
+    val rows = TwinVital.entries.mapNotNull { v ->
+        val r = vitals[v] ?: return@mapNotNull null
+        val value = r.value
+        val (text, color) = when {
+            value != null -> "${v.label} ${formatVital(v, value)}" to s.ok
+            r.full -> "${v.label} --" to s.bad
+            else -> "${v.label} %d/%d s".format(Locale.ROOT, r.haveS.toInt(), r.needS.toInt()) to s.small.color
+        }
+        m.measure(text, s.mono.copy(color = color))
+    }
+    val w = rows.maxOfOrNull { it.size.width } ?: return
+    var y = bottom - rows.sumOf { it.size.height }
+    for (r in rows) {
+        drawText(r, topLeft = Offset(right - w, y))
+        y += r.size.height
+    }
 }
 
 /** Bar 0..max: fill at the value, a tick at the limit, then "value · need ≥ limit". */
@@ -543,6 +657,9 @@ private val STAGES = listOf(
     "Server | mock",
     "Decrypt | mock",
 )
+private const val TARGET_FPS = 30
+private const val BUTTONS_CLEAR = 96
+private const val GYRO_PERIOD_US = 10_000
 private const val STAGE_S = 0.55f
 private const val LOCK_S = 1.6f
 private const val REVEAL_S = 0.5f

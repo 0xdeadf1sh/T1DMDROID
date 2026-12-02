@@ -41,6 +41,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
+import com.t1dm.core.model.TwinVital
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,7 +67,7 @@ private val TRENDS = listOf(
     Trend("BODY FAT", "%", 1) { it[TwinTrait.BODY_FAT] },
     Trend("MUSCLE", "", 2) { it[TwinTrait.MUSCLE] },
     Trend("SURVIVAL 10 Y", "%", 1) { s -> s[TwinTrait.SURVIVAL_10Y]?.let { it * 100 } },
-)
+) + TwinVital.entries.map { v -> Trend(v.label.uppercase(Locale.ROOT), v.unit, v.digits) { it[v] } }
 
 /** Scans only, oldest first; manual edits are not history. */
 @Composable
