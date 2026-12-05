@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -72,7 +74,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.t1dm.core.design.LocalT1dmFonts
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.HapticStrength
@@ -603,13 +604,11 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
             }
             GlycemicStatusBadge(status, status.text(nowMs))
             if (death) {
-                Text(
-                    "💀",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 20.sp,
-                    color = cs.error,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 8.dp),
+                Icon(
+                    painter = painterResource(R.drawable.ic_widget_skull),
+                    contentDescription = "Death mode",
+                    tint = Color.Unspecified,
+                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
                 )
             }
         }
