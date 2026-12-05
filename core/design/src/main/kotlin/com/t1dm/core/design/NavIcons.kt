@@ -197,8 +197,6 @@ private fun heart(s: IconStyle) = glyph("heart", s) {
     close()
 }
 
-fun heartIcon(style: IconStyle): ImageVector = heart(style)
-
 private fun intervals(s: IconStyle) = glyph("intervals", s) { // four beats, unevenly spaced
     for (x in floatArrayOf(3f, 8f, 15f, 19f)) {
         moveTo(x, 6f); lineTo(x + 2f, 6f); lineTo(x + 2f, 18f); lineTo(x, 18f); close()

@@ -3,7 +3,6 @@ package com.t1dm.feature.dashboard
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -85,7 +84,6 @@ import com.t1dm.core.model.ReconstructedBg
 import com.t1dm.core.model.SpanLinePreview
 import com.t1dm.ui.graph.MaskControls
 import com.t1dm.ui.graph.MaskSelection
-import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
@@ -1174,7 +1172,6 @@ private fun ReachabilityBar(
         ReachChip("WCH", r.watch, pulses?.watch ?: 0L)
         deviceTempC?.let { TempChip(it, tempUnit, thermalThresholdC, thermalWarnMarginC) }
         stepsToday?.let { StepsChip(it) }
-        HeartbeatChip()
         // Either instant is enough; gating on expiry would suppress warm-up when expiry is unknown.
         if (sensorExpiryMs != null || sensorWarmupEndMs != null) {
             SensorLifeChip(sensorExpiryMs, sensorWarmupEndMs)
@@ -1285,44 +1282,6 @@ private fun ReachChip(tag: String, light: ReachLight, pulseKey: Long = 0L) {
         PulsingDot(light.health, pulseKey)
         Text(tag, style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f))
-    }
-}
-
-/** Fixed 60 bpm, decorative liveness, never a sensor reading; static when animations are off. */
-@Composable
-private fun HeartbeatChip() {
-    val animationsOn = LocalAnimationsEnabled.current
-    val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
-    val icon = remember(style) { com.t1dm.core.design.heartIcon(style) }
-    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-    // 60 bpm = 1000ms period. State held, read inside graphicsLayer, invalidates layer not Row.
-    val scale = if (animationsOn) {
-        val transition = rememberInfiniteTransition(label = "heartbeat")
-        transition.animateFloat(
-            initialValue = 1f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = keyframes {
-                    durationMillis = 1000
-                    1.0f at 0
-                    1.30f at 110
-                    1.0f at 230
-                    1.17f at 340
-                    1.0f at 470
-                    1.0f at 1000
-                },
-            ),
-            label = "heartbeatScale",
-        )
-    } else remember { mutableFloatStateOf(1f) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Icon(
-            imageVector = icon,
-            contentDescription = "Heartbeat 60 bpm",
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(14.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
-        )
-        Text("60", style = MaterialTheme.typography.labelSmall, color = color)
     }
 }
 
