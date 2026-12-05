@@ -16,7 +16,6 @@ import com.t1dm.alerts.SnoozeState
 import com.t1dm.alerts.AlertActuatorConfig
 import com.t1dm.alerts.LiveConfig
 import com.t1dm.alerts.VibrationPreset
-import androidx.glance.appwidget.updateAll
 import com.t1dm.app.cgm.AppCgmRepository
 import com.t1dm.app.inference.KvArtifactLedger
 import com.t1dm.app.inference.KvSelectionStore
@@ -57,7 +56,6 @@ import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.isRealMeasurement
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.BackendId
-import com.t1dm.core.model.StatsWindow
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.BandCalibration
 import com.t1dm.core.model.BandCalibrationOutcome
@@ -508,9 +506,6 @@ class AppContainer(context: Context) {
     /** The same value for Compose: a plain read never invalidates a composition. */
     val alarmConfigFlow: StateFlow<AlarmConfig> = alarmLive.flow
 
-    /** False while [alarmConfig] holds coded defaults; the widget's Glance bake must check this. */
-    val alarmConfigHydrated: Boolean get() = alarmLive.hydrated
-
     /** Live-config seam into [AlarmEngine]; null while the FGS is down. Never re-arms a latch. */
     fun setAlarmConfigSink(sink: ((AlarmConfig) -> Unit)?) = alarmLive.setSink(sink)
 
@@ -570,12 +565,8 @@ class AppContainer(context: Context) {
     suspend fun currentSnoozeMin(): Int = settingsStore.currentSnoozeMin()
     suspend fun setSnoozeMin(min: Int) = settingsStore.setSnoozeMin(min)
 
-    /** GMI (estimated HbA1c, %) over 30 days. Null until computed or with too little data. */
-    @Volatile
-    var gmiSnapshot: Double? = null
-        private set
 
-    /** Local midnight → now. Runs on every widget push. */
+    /** Local midnight → now. */
     suspend fun stepsToday(): Int {
         val zone = java.time.ZoneId.systemDefault()
         val midnight = java.time.LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -1507,14 +1498,6 @@ class AppContainer(context: Context) {
         appScope.launch { settingsStore.deathMode.collect { deathModeSnapshot = it } }
         appScope.launch { settingsStore.snoozeMin.collect { snoozeMinSnapshot = it } }
         appScope.launch { settingsStore.forecastMode.collect { forecastModeSnapshot = it } }
-        // GMI moves slowly; the widget reads this cache instead of a 30-day recompute per refresh.
-        appScope.launch(dispatchers.default) {
-            while (isActive) {
-                gmiSnapshot = runCatching { statsRepository.localStats(StatsWindow.D30).gmi }
-                    .getOrNull()?.takeIf { it in 3.0..25.0 }
-                delay(30 * 60_000L)
-            }
-        }
     }
 
     /** The Nightscout api-secret at rest, Keystore-wrapped — never in the keep-forever Room DB. */
@@ -1595,7 +1578,6 @@ class AppContainer(context: Context) {
             runCatching { clearSnooze() }
             runCatching { clearBolusAdvice() }
             runCatching { clearRoll() }
-            gmiSnapshot = null
             // Plain field the CGM hot path reads; process lives on, so must be re-published.
             runCatching { refreshNightscoutEnabled() }
             // Derived patient data on an app-lifetime object; it must not stay resident.
@@ -2952,10 +2934,6 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** [directionOf] over rows already read, newest first; the widget's pull. */
-    suspend fun directionNow(id: com.t1dm.core.model.CgmSourceId, rows: List<CgmReading>): BgDirection? =
-        directionOf(rows.firstOrNull(), registry.telemetryOf(id).first()) { rows.take(TREND_FIT_POINTS) }
-
     /** Viewed source's newest reading, for the bottom chip; latestReading stays authoritative. */
     val viewedReading: Flow<CgmReading?> = viewedSource.flatMapLatest { d ->
         if (d == null) flowOf(null) else repository.observeLatestReading(d.id)
@@ -3099,12 +3077,8 @@ class AppContainer(context: Context) {
     /** App-lifetime, so the window and composite survive Activity churn. */
     val statsViewModel: StatsViewModel by lazy { StatsViewModel(statsSource, appScope) }
 
-    /** Also refreshes the widget in-process: a switch while the FGS is down leaves it stale. */
     fun setUnitSpace(space: com.t1dm.core.model.UnitSpace) {
-        appScope.launch {
-            statsRepository.setUnitSpace(space)
-            runCatching { com.t1dm.app.widget.GlucoseWidget().updateAll(appContext) }
-        }
+        appScope.launch { statsRepository.setUnitSpace(space) }
     }
 
     // ESP32-C3 accessory as a clean removable seam: deleting this block excises the whole feature.

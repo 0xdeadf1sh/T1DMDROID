@@ -112,27 +112,5 @@
         <receiver
             android:name=".notify.AlarmActionReceiver"
             android:exported="false" />
-
-        <!-- The single adaptive Glance widget (home + lock). It refreshes from the ingest cycle via
-             updateAll — no Activity required.
-             exported=true: HyperOS's com.miui.home renders the pin-dialog / picker preview from its own
-             process, so the provider must be resolvable cross-process. APPWIDGET_UPDATE is not a
-             protected broadcast: any app can send it and force a recomposition. A BIND_APPWIDGET
-             permission guard is untested against that launcher preview. -->
-        <receiver
-            android:name=".widget.GlucoseWidgetReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/glucose_widget_info" />
-        </receiver>
-
-        <!-- Pin-confirmation success callback for WidgetPinner. App-internal. -->
-        <receiver
-            android:name=".widget.WidgetPinnedReceiver"
-            android:exported="false" />
     </application>
 </manifest>

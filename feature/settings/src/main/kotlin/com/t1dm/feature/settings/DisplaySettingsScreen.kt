@@ -1,13 +1,6 @@
 package com.t1dm.feature.settings
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.t1dm.core.design.HapticEvent
-import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.TempUnit
 import com.t1dm.core.model.UnitSpace
 
@@ -39,10 +32,7 @@ fun DisplaySettingsScreen(
     onSetTemperatureUnit: (TempUnit) -> Unit,
     onSelectHaptic: (String) -> Unit,
     onPreviewHaptic: (String) -> Unit = {},
-    widgetPinSupported: Boolean = false,
-    widgetPinActions: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
-    val haptics = rememberT1dmHaptics()
     SettingsScaffold(SettingsScreenKey.DISPLAY) {
         SettingsSectionHeader("Theme")
         ChipPicker(displayTheme, themeOptions, selectedThemeId) { onSelectTheme(it) }
@@ -81,23 +71,6 @@ fun DisplaySettingsScreen(
             ),
             temperatureUnit,
         ) { onSetTemperatureUnit(it) }
-
-        SettingsSectionHeader("Widgets")
-        // One index entry, not one per widget: the button list is discovered at runtime.
-        SettingsAnchor(displayWidgets) {
-            if (widgetPinSupported && widgetPinActions.isNotEmpty()) {
-                widgetPinActions.forEach { (label, onPin) ->
-                    OutlinedButton(
-                        onClick = { haptics.perform(HapticEvent.Tap); onPin() },
-                        modifier = Modifier.padding(top = 4.dp),
-                    ) {
-                        Text("Add \"$label\" widget")
-                    }
-                }
-            } else {
-                SettingsNote("This launcher can't add widgets from the app - long-press the home screen, Widgets, T1DM.")
-            }
-        }
 
         SettingsSectionHeader("Privacy")
         ToggleRow(displaySensorNames, showSensorNames) { onSetShowSensorNames(it) }
@@ -200,18 +173,6 @@ private val displayTemperatureUnit = SettingsKnob(
     ),
 )
 
-private val displayWidgets = SettingsKnob(
-    id = "display.widgets",
-    screen = SettingsScreenKey.DISPLAY,
-    section = "Widgets",
-    label = "Add a widget to the home screen",
-    subtitle = "The BG tile, the prediction glance, and the lock-screen glance",
-    synonyms = listOf(
-        "widget", "widgets", "home screen", "homescreen", "launcher", "tile", "glance",
-        "lock screen", "lockscreen", "pin", "shortcut", "desktop",
-    ),
-)
-
 private val displaySensorNames = SettingsKnob(
     id = "display.sensor_names",
     screen = SettingsScreenKey.DISPLAY,
@@ -269,7 +230,6 @@ internal val settingsDisplayKnobs = listOf(
     displayTargetLow,
     displayTargetHigh,
     displayTemperatureUnit,
-    displayWidgets,
     displaySensorNames,
     displayAnimations,
     displayVolumeNav,

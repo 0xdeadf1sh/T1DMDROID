@@ -3,11 +3,11 @@ package com.t1dm.app
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.os.StrictMode
+import androidx.work.WorkManager
 import com.t1dm.app.backup.AutoBackupWorker
 import com.t1dm.app.di.AppContainer
 import com.t1dm.app.service.CgmWatchdog
 import com.t1dm.app.sync.SyncDrainWorker
-import com.t1dm.app.widget.WidgetRefreshWorker
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -31,7 +31,8 @@ class T1dmApplication : Application() {
         container.startBuilders() // off-main, idempotent
         CgmWatchdog.enqueue(this)
         SyncDrainWorker.enqueue(this) // fallback; the FGS drains opportunistically
-        WidgetRefreshWorker.enqueue(this) // fallback; the FGS is the only live driver
+        // Installs from before the widget's removal still hold its periodic job.
+        WorkManager.getInstance(this).cancelUniqueWork("t1dm.widget.refresh")
         // Reconciled every start, not only on edit — upgrade/force-stop cancels pending work.
         container.appScope.launch {
             AutoBackupWorker.sync(this@T1dmApplication, container.settingsStore.currentBackupCadenceHours())

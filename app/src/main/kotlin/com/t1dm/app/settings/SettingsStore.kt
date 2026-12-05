@@ -332,8 +332,6 @@ class SettingsStore(
     }
 
     val animationsEnabled: Flow<Boolean> = boolFlow(K_UI_ANIMATIONS, true)
-    /** For headless one-shot reads: Flow.first() can park a cold widget process; getKv cannot. */
-    suspend fun currentAnimationsEnabled(): Boolean = getBool(K_UI_ANIMATIONS, true)
     suspend fun setAnimationsEnabled(on: Boolean) = put(K_UI_ANIMATIONS, if (on) "1" else "0")
 
     val twinTutorialSeen: Flow<Boolean> = boolFlow(K_TWIN_TUTORIAL_SEEN, false)

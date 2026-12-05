@@ -17,22 +17,6 @@ val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 /** DEATH mode: warning surfaces render nothing while it is on. */
 val LocalDeathMode = staticCompositionLocalOf { false }
 
-/** Written only by [applyWidgetPalette], from widget-render; Activity writing races the FGS. */
-@Volatile
-var T1dmColorScheme: ColorScheme = PolyphemusPalette.toColorScheme()
-    private set
-
-@Volatile
-var T1dmActivePalette: T1dmPalette = PolyphemusPalette
-    private set
-
-/** The SOLE writer of [T1dmActivePalette] / [T1dmColorScheme]; needs no composition. */
-fun applyWidgetPalette(palette: T1dmPalette) {
-    T1dmActivePalette = palette
-    T1dmColorScheme = palette.toColorScheme()
-}
-
-/** Does NOT touch widget holders — FGS-only, so a foreground recompose can't race widget render. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun T1dmTheme(

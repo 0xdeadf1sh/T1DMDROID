@@ -214,7 +214,7 @@ fun DashboardScreen(
     // The thermal-gate threshold in battery-sensor °C; null ⇒ the gate is disabled.
     thermalThresholdC: Double? = null,
     thermalWarnMarginC: Double = 3.0,
-    // Freehand annotation layer from :app; in-panel only, never reaches widget/notify/watch.
+    // Freehand annotation layer from :app; in-panel only, never reaches notify/watch.
     paintStrokes: List<PaintStroke> = emptyList(),
     // suspend: insert returns row id for undo, eraser addresses by it. Null hides paint toggle.
     onAddPaintStroke: (suspend (PaintStroke) -> Long)? = null,

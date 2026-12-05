@@ -78,7 +78,7 @@ class AppWatchGlanceSource(
         val state = inferenceState.value
         val thresholds = thresholdsProvider()
         val edges = edgesProvider()
-        // The one shared computation, so watch, notification and widgets agree by construction.
+        // The one shared computation, so watch and notification agree by construction.
         val g = BgGlanceComputer.compute(
             readings = readings,
             state = state,

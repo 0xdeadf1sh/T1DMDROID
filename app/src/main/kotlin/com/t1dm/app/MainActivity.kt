@@ -30,7 +30,7 @@ import com.t1dm.feature.settings.BackgroundFix
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-/** Alarm, notification and widget taps open BG, not the start screen. */
+/** Alarm and notification taps open BG, not the start screen. */
 fun bgIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_BG)
 

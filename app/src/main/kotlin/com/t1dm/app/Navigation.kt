@@ -43,7 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import com.t1dm.app.widget.STALE_MIN
+import com.t1dm.app.notify.STALE_MIN
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -1986,10 +1986,6 @@ private fun T1dmNavHost(
                 onSetTemperatureUnit = { u -> scope.launch { container.setTemperatureUnit(u) } },
                 onSelectHaptic = { n -> scope.launch { ss.setHapticsLevel(HapticStrength.forKey(n)) } },
                 onPreviewHaptic = { n -> haptics.preview(HapticStrength.forKey(n), HapticEvent.Confirm) },
-                widgetPinSupported = com.t1dm.app.widget.WidgetPinner.isSupported(ctx),
-                widgetPinActions = com.t1dm.app.widget.WidgetPinner.Widget.entries.map { w ->
-                    w.label to { com.t1dm.app.widget.WidgetPinner.request(ctx, w); Unit }
-                },
             )
         }
         composable("settings/alarms") {

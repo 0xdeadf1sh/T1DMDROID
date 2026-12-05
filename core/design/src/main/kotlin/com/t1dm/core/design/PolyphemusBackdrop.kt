@@ -53,7 +53,7 @@ internal fun PolyphemusShaderBackdrop(
     }
 }
 
-/** The shader's still frame, for API 31–32, animations off, and the widget. */
+/** The shader's still frame, for API 31–32 and animations off. */
 internal fun DrawScope.drawPolyphemusBackground(p: T1dmPalette) {
     val w = size.width
     val h = size.height

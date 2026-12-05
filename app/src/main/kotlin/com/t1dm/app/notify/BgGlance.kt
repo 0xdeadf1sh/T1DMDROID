@@ -51,6 +51,9 @@ data class BgGlance(
     val horizonMin: Int get() = stepsToMin(horizonSteps)
 }
 
+/** Minutes past which a reading is stale: the arrow drops and the forecast is ineligible. */
+internal const val STALE_MIN = 15
+
 internal fun stepsToMin(steps: Int): Int = (steps * CgmConstants.GRID_MS / 60_000L).toInt()
 
 enum class GlanceTrend { FLAT, RISING, FALLING, RISING_FAST, FALLING_FAST }
@@ -255,7 +258,7 @@ object BgGlanceComputer {
         )
     }
 
-    /** The badge the top bar, widget tile and watch outlook show; [readingAgeMs] null is none. */
+    /** The badge the top bar and watch outlook show; [readingAgeMs] null is none. */
     fun status(
         state: InferenceState,
         thresholds: AlertThresholds?,

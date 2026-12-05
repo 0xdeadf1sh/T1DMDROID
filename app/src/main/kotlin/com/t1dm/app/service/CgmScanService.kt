@@ -32,10 +32,8 @@ import com.t1dm.app.notify.LiveNotificationPresenter
 import com.t1dm.app.notify.NotificationIcons
 import com.t1dm.app.notify.PredictiveAlertPresenter
 import com.t1dm.app.settings.SettingsStore
-import androidx.glance.appwidget.updateAll
-import com.t1dm.app.widget.GlucoseWidget
 import androidx.compose.ui.graphics.toArgb
-import com.t1dm.core.design.applyWidgetPalette
+import com.t1dm.app.notify.STALE_MIN
 import com.t1dm.core.design.resolvePalette
 import com.t1dm.core.model.InferenceState
 import com.t1dm.core.model.UnitSpace
@@ -54,7 +52,6 @@ import com.t1dm.core.model.CgmSourceDescriptor
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.core.model.InferenceCause
 import com.t1dm.core.model.InsulinFamily
-import com.t1dm.core.model.PredictedTime
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.curve.CurveEngine
@@ -105,9 +102,6 @@ class CgmScanService : LifecycleService() {
     private var alarmScope: CoroutineScope? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var started = false
-
-    /** Touched only from `refreshGlanceSurfaces`, on one coroutine — no synchronization. */
-    private var lastWidgetPushSig: List<Any?>? = null
 
     /** Alarm-engine feed: authoritative-source readings plus injected ones. */
     private val readingBus = MutableSharedFlow<CgmReading>(replay = 0, extraBufferCapacity = 128)
@@ -360,7 +354,7 @@ class CgmScanService : LifecycleService() {
             thresholds = container.alarmConfig.thresholds,
             edges = container.alarmFanEdges,
             lossMin = container.alarmConfig.lossMin,
-            staleMin = 15,
+            staleMin = STALE_MIN,
             nowMs = nowMs,
             trend = direction?.trend,
         )
@@ -369,16 +363,7 @@ class CgmScanService : LifecycleService() {
         } else {
             null
         }
-        // Same signature that drove this refresh, resolved once so both surfaces repaint together.
-        val themeId = themeSig
-        val palette = resolvePalette(themeId)
-        val accent = palette.primary.toArgb()
-        // A widget push parcels ~2 MB: only when what it draws changed.
-        val widgetSig = widgetPushSig(
-            glance, readings.lastMeasured?.rxWallMs, unit, accent, state.selectedPredictedTime, themeId,
-        )
-        val widgetChanged = widgetSig != lastWidgetPushSig
-        if (widgetChanged) lastWidgetPushSig = widgetSig
+        val accent = resolvePalette(themeSig).primary.toArgb()
 
         val nm = getSystemService(NotificationManager::class.java)
         // Every refresh: the body counts seconds.
@@ -399,23 +384,6 @@ class CgmScanService : LifecycleService() {
             predictiveAlerts.update(
                 glance, container.alertActuatorSnapshot, deterministicCriticalActive, accent,
             )
-        }
-
-        // Seed the globals the widget reads headlessly BEFORE pushing it.
-        if (widgetChanged) {
-            applyWidgetPalette(palette)
-            runCatching { GlucoseWidget().updateAll(this) }
-        }
-        // One delayed re-render settles the accent; age is a Room read via the toggle.
-        val ageMs = readings.lastMeasured?.let { System.currentTimeMillis() - it.rxWallMs }
-            ?: Long.MAX_VALUE
-        val animate = ageMs in 0 until GlucoseWidget.FRESH_WINDOW_MS &&
-            runCatching { container.settingsStore.currentAnimationsEnabled() }.getOrDefault(true)
-        if (animate) {
-            lifecycleScope.launch(container.dispatchers.default) {
-                delay(GlucoseWidget.FRESH_WINDOW_MS - ageMs + 150L)
-                runCatching { GlucoseWidget().updateAll(this@CgmScanService) }
-            }
         }
     }
 
@@ -879,16 +847,3 @@ private val CGM_PERMISSIONS = listOf(
 )
 
 internal fun missingCgmGrants(granted: (String) -> Boolean): List<String> = CGM_PERMISSIONS.filterNot(granted)
-
-/** Age in whole minutes, as the widget draws it; [readingWallMs] repaints each new reading. */
-internal fun widgetPushSig(
-    glance: BgGlance,
-    readingWallMs: Long?,
-    unit: UnitSpace,
-    accent: Int,
-    predictedTime: PredictedTime?,
-    themeId: String,
-): List<Any?> = listOf(
-    glance.copy(readingAgeMs = glance.readingAgeMs / 60_000L),
-    readingWallMs, unit, accent, predictedTime, themeId,
-)
