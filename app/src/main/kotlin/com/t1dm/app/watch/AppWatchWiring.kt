@@ -90,13 +90,18 @@ class AppWatchGlanceSource(
             trend = direction?.trend,
         )
         val ageMs = (nowMs - latest.rxWallMs).coerceAtLeast(0L)
-        val outlook = when (val s = BgGlanceComputer.status(state, thresholds, edges, nowMs, ageMs, staleMin)) {
+        val s = BgGlanceComputer.status(state, thresholds, edges, nowMs, ageMs, staleMin, readings.lastMeasured)
+        val outlook = when (s) {
             is GlyStatus.Void -> WatchOutlook(WatchOutlook.State.VOID)
             GlyStatus.Stable -> WatchOutlook(WatchOutlook.State.STABLE)
             GlyStatus.Unsure -> WatchOutlook(WatchOutlook.State.UNSURE)
             is GlyStatus.Excursion -> WatchOutlook(
                 if (s.kind == PredictiveCrossing.Kind.HYPO) WatchOutlook.State.HYPO else WatchOutlook.State.HYPER,
                 (s.atMs - nowMs).coerceAtLeast(0L),
+            )
+            is GlyStatus.Now -> WatchOutlook(
+                if (s.kind == PredictiveCrossing.Kind.HYPO) WatchOutlook.State.HYPO else WatchOutlook.State.HYPER,
+                0L,
             )
         }
 

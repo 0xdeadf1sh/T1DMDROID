@@ -126,6 +126,8 @@ sealed interface GlyStatus {
     data object Unsure : GlyStatus
     /** [atMs]: wall time of the first forecast step out of range. */
     data class Excursion(val kind: PredictiveCrossing.Kind, val atMs: Long) : GlyStatus
+    /** The last measurement itself is out of range; outranks the forecast and every VOID cause. */
+    data class Now(val kind: PredictiveCrossing.Kind) : GlyStatus
     data class Void(val reason: String) : GlyStatus
 }
 
@@ -257,11 +259,13 @@ object BgGlanceComputer {
         nowMs: Long,
         readingAgeMs: Long?,
         staleMin: Int,
+        lastMeasured: CgmReading?,
     ): GlyStatus {
+        val staleMs = staleMin * 60_000L
+        thresholds?.let { t -> nowKind(lastMeasured, t, nowMs, staleMs)?.let { return GlyStatus.Now(it) } }
         state.warmup?.let {
             return GlyStatus.Void("Collecting context - %.1f / %.0f h BG".format(it.measuredHours, it.requiredHours))
         }
-        val staleMs = staleMin * 60_000L
         if (readingAgeMs == null || readingAgeMs > staleMs) {
             return GlyStatus.Void(if (readingAgeMs == null) "No reading" else "Reading stale")
         }
@@ -274,6 +278,17 @@ object BgGlanceComputer {
             FanScan.Clear -> GlyStatus.Stable
             is FanScan.Unsure -> GlyStatus.Unsure
             is FanScan.Out -> GlyStatus.Excursion(s.kind, p.anchorTsMs + (s.step + 1L) * p.stepMs)
+        }
+    }
+
+    /** [measured]'s own band, forecast ignored; null when absent, stale or in range. */
+    fun nowKind(measured: CgmReading?, t: AlertThresholds, nowMs: Long, staleMs: Long): PredictiveCrossing.Kind? {
+        val bg = measured?.bgMgdl ?: return null
+        if (nowMs - measured.rxWallMs > staleMs) return null
+        return when (t.bandFor(bg)) {
+            AlertBand.URGENT_LOW, AlertBand.LOW -> PredictiveCrossing.Kind.HYPO
+            AlertBand.URGENT_HIGH, AlertBand.HIGH -> PredictiveCrossing.Kind.HYPER
+            AlertBand.IN_RANGE -> null
         }
     }
 

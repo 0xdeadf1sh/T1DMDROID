@@ -9,6 +9,7 @@ import com.t1dm.app.notify.GlyStatus
 import com.t1dm.core.design.ThemeIds
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.AlertThresholds
+import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.InferenceState
 import com.t1dm.core.model.UnitSpace
 import kotlinx.coroutines.withContext
@@ -85,7 +86,8 @@ internal suspend fun currentWidgetSnapshot(context: Context): WidgetSnapshot {
         if (!container.alarmConfigHydrated) runCatching { container.refreshAlarmConfig() }
         val cfg = container.alarmConfig
         val ageMs = latest?.let { (nowMs - it.rxWallMs).coerceAtLeast(0L) }
-        val (glyText, glyKind) = computeGlyStatus(state, cfg.thresholds, container.alarmFanEdges, nowMs, ageMs)
+        val (glyText, glyKind) =
+            computeGlyStatus(state, cfg.thresholds, container.alarmFanEdges, nowMs, ageMs, readings.lastMeasured)
 
         val glance = BgGlanceComputer.compute(
             readings = readings,
@@ -126,13 +128,15 @@ internal fun computeGlyStatus(
     edges: AlarmFanEdges?,
     nowMs: Long,
     readingAgeMs: Long?,
+    lastMeasured: CgmReading?,
 ): Pair<String, GlyKind> {
-    val s = BgGlanceComputer.status(state, thr, edges, nowMs, readingAgeMs, STALE_MIN)
+    val s = BgGlanceComputer.status(state, thr, edges, nowMs, readingAgeMs, STALE_MIN, lastMeasured)
     return when (s) {
         is GlyStatus.Void -> "VOID" to GlyKind.VOID
         GlyStatus.Stable -> "STABLE" to GlyKind.STABLE
         GlyStatus.Unsure -> "UNSURE" to GlyKind.UNSURE
         is GlyStatus.Excursion -> "${s.kind.name} in ${formatEta(s.atMs - nowMs)}" to GlyKind.EXCURSION
+        is GlyStatus.Now -> "${s.kind.name} NOW" to GlyKind.EXCURSION
     }
 }
 

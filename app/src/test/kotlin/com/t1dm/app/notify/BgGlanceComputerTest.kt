@@ -224,18 +224,24 @@ class BgGlanceComputerTest {
         GlyStatus.Stable -> "STABLE"
         GlyStatus.Unsure -> "UNSURE"
         is GlyStatus.Excursion -> s.kind.name
+        is GlyStatus.Now -> "${s.kind.name} NOW"
     }
 
     @Test fun `notification token equals the status verdict`() {
         val clear = prediction(listOf(120.0, 125.0, 130.0))
-        fun agree(case: String, p: ModelPrediction, ageMs: Long? = 60_000L, warmup: Boolean = false, fanEdges: AlarmFanEdges? = edges) {
+        fun agree(
+            case: String, p: ModelPrediction, ageMs: Long? = 60_000L, warmup: Boolean = false,
+            fanEdges: AlarmFanEdges? = edges, bg: Int = 112,
+        ) {
             val state = InferenceState(
                 predictions = listOf(p),
                 warmup = if (warmup) WarmupProgress(measuredHours = 3.0, requiredHours = 24.0) else null,
             )
-            val rows = listOfNotNull(ageMs?.let { reading(112, it) })
-            val g = BgGlanceComputer.compute(GlanceReadings.create(rows), state, thresholds, fanEdges, lossMin = 20, staleMin = 15, nowMs = now, trend = null)
-            val s = BgGlanceComputer.status(state, thresholds, fanEdges, now, g.readingAgeMs.takeIf { g.hasReading }, staleMin = 15)
+            val readings = GlanceReadings.create(listOfNotNull(ageMs?.let { reading(bg, it) }))
+            val g = BgGlanceComputer.compute(readings, state, thresholds, fanEdges, lossMin = 20, staleMin = 15, nowMs = now, trend = null)
+            val s = BgGlanceComputer.status(
+                state, thresholds, fanEdges, now, g.readingAgeMs.takeIf { g.hasReading }, staleMin = 15, readings.lastMeasured,
+            )
             assertEquals(case, token(s), statusToken(g))
         }
         agree("warmup", clear, warmup = true)
@@ -248,6 +254,10 @@ class BgGlanceComputerTest {
         agree("clear", clear)
         agree("unsure", prediction(listOf(120.0, 125.0, 100.0), spread = 60.0))
         agree("out", prediction(falling))
+        agree("hypo now", clear, bg = 65)
+        agree("hyper now", prediction(falling), bg = 260)
+        agree("hypo now in warmup", clear, warmup = true, bg = 50)
+        agree("stale hypo", clear, ageMs = 16 * 60_000L, bg = 50)
     }
 
     @Test fun `degenerate forecast is ineligible - no predictive fields`() {
@@ -268,9 +278,23 @@ class BgGlanceComputerTest {
         assertEquals("collecting context", g.summary)
     }
 
-    private fun status(p: ModelPrediction, readingAgeMs: Long? = 60_000L) = BgGlanceComputer.status(
-        InferenceState(predictions = listOf(p)), thresholds, edges, now, readingAgeMs, staleMin = 15,
-    )
+    private fun status(p: ModelPrediction, readingAgeMs: Long? = 60_000L, measured: CgmReading? = null) =
+        BgGlanceComputer.status(
+            InferenceState(predictions = listOf(p)), thresholds, edges, now, readingAgeMs, staleMin = 15, measured,
+        )
+
+    @Test fun `status reads the measurement over the forecast when it is out of range`() {
+        val clear = prediction(listOf(120.0, 125.0, 130.0))
+        val hypo = GlyStatus.Now(PredictiveCrossing.Kind.HYPO)
+        val hyper = GlyStatus.Now(PredictiveCrossing.Kind.HYPER)
+        assertEquals(hypo, status(clear, measured = reading(69, 60_000L)))
+        assertEquals(hypo, status(clear, measured = reading(40, 60_000L)))
+        assertEquals(hyper, status(clear, measured = reading(180, 60_000L)))
+        assertEquals(hyper, status(prediction(falling), measured = reading(300, 60_000L)))
+        assertEquals(hypo, status(clear.copy(status = ForecastStatus.RAIL_PINNED), measured = reading(60, 60_000L)))
+        assertEquals(GlyStatus.Stable, status(clear, measured = reading(70, 60_000L)))
+        assertTrue(status(clear, readingAgeMs = 16 * 60_000L, measured = reading(50, 16 * 60_000L)) is GlyStatus.Void)
+    }
 
     @Test fun `status names the first step out and when it falls`() {
         assertEquals(GlyStatus.Stable, status(prediction(listOf(120.0, 125.0, 130.0))))

@@ -103,6 +103,7 @@ import com.t1dm.app.service.ExerciseService
 import com.t1dm.calc.AdviceGate
 import com.t1dm.feature.insulin.BolusCalculatorScreen
 import com.t1dm.ui.graph.MaskControls
+import com.t1dm.app.notify.GlanceReadings
 import com.t1dm.app.notify.GlyStatus
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.CgmSourceStatus
@@ -534,8 +535,8 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
     )
     val crumbs = remember(route, modelId, editLabel) { crumbsFor(route, modelId, editLabel) }
     val cs = MaterialTheme.colorScheme
-    // Read for its AGE only.
-    val reading by container.latestReading.collectAsState(null)
+    val glance by container.glanceReadings.collectAsState(GlanceReadings.EMPTY to null)
+    val readings = glance.first
     val death = LocalDeathMode.current
     val inference by container.inferenceState.collectAsState(InferenceState())
     // A flow, not the @Volatile snapshot: a Settings edit has to invalidate this composition.
@@ -547,10 +548,11 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
             delay(CHROME_TICK_MS)
         }
     }
-    val readingAgeMs = reading?.rxWallMs?.let { (nowMs - it).coerceAtLeast(0L) }
-    val status = remember(inference, alarmCfg, readingAgeMs) {
+    val readingAgeMs = readings.latest?.rxWallMs?.let { (nowMs - it).coerceAtLeast(0L) }
+    val status = remember(inference, alarmCfg, readingAgeMs, readings.lastMeasured) {
         BgGlanceComputer.status(
             inference, alarmCfg.thresholds, container.alarmFanEdges, nowMs, readingAgeMs, STALE_MIN,
+            readings.lastMeasured,
         )
     }
     val animationsOn = LocalAnimationsEnabled.current
@@ -668,6 +670,7 @@ private fun GlyStatus.text(nowMs: Long): String = when (this) {
     GlyStatus.Stable -> "STABLE"
     GlyStatus.Unsure -> "UNSURE"
     is GlyStatus.Excursion -> "${kind.name} in ${((atMs - nowMs) / 60_000L).coerceAtLeast(0L)}M"
+    is GlyStatus.Now -> "${kind.name} NOW"
     is GlyStatus.Void -> "VOID"
 }
 
@@ -678,16 +681,16 @@ private fun GlycemicStatusBadge(status: GlyStatus, text: String) {
     val color = when (status) {
         is GlyStatus.Stable -> LocalT1dmSemantics.current.inRange
         is GlyStatus.Unsure -> MaterialTheme.colorScheme.onSurface
-        is GlyStatus.Excursion -> MaterialTheme.colorScheme.error
+        is GlyStatus.Excursion, is GlyStatus.Now -> MaterialTheme.colorScheme.error
         is GlyStatus.Void -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val periodMs = when (status) {
         is GlyStatus.Stable -> 2600
         is GlyStatus.Unsure -> 0
-        is GlyStatus.Excursion -> 700
+        is GlyStatus.Excursion, is GlyStatus.Now -> 700
         is GlyStatus.Void -> 0
     }
-    val floor = if (status is GlyStatus.Excursion) 0.35f else 0.8f
+    val floor = if (status is GlyStatus.Excursion || status is GlyStatus.Now) 0.35f else 0.8f
     // HELD not unwrapped: reading .value here would recompose this row every frame; see Pulse.kt.
     val alphaState = if (animationsOn && periodMs > 0) {
         val transition = rememberInfiniteTransition(label = "status")

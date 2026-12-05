@@ -158,7 +158,9 @@ internal object WidgetStateStore {
         // Nothing off-process knows what the model last said, so every forecast field fails closed.
         val state = InferenceState()
         val ageMs = latest?.let { (nowMs - it.rxWallMs).coerceAtLeast(0L) }
-        val (glyText, glyKind) = computeGlyStatus(state, thresholds, null, nowMs, ageMs)
+        val (glyText, glyKind) = computeGlyStatus(
+            state, thresholds, null, nowMs, ageMs, GlanceReadings.create(listOfNotNull(latest)).lastMeasured,
+        )
         return WidgetSnapshot(
             // glance.bgMgdl already reads the last MEASUREMENT, so the cache can only hold one.
             glance = BgGlanceComputer.compute(

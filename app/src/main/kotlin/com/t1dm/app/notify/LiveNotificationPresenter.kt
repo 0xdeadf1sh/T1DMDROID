@@ -3,6 +3,7 @@ package com.t1dm.app.notify
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import com.t1dm.core.model.AlertBand
 import com.t1dm.core.model.PredictedTime
 import com.t1dm.core.model.UnitSpace
 import kotlin.math.roundToInt
@@ -84,6 +85,8 @@ class LiveNotificationPresenter(
 
 /** Fail-closed: warmup/ineligible forecast reads VOID; matches [BgGlanceComputer.status]. */
 internal fun statusToken(glance: BgGlance): String = when {
+    !glance.stale && (glance.band == AlertBand.LOW || glance.band == AlertBand.URGENT_LOW) -> "HYPO NOW"
+    !glance.stale && (glance.band == AlertBand.HIGH || glance.band == AlertBand.URGENT_HIGH) -> "HYPER NOW"
     glance.warmup || glance.forecastUnavailable || !glance.forecastEligible -> "VOID"
     glance.unsure -> "UNSURE"
     glance.approaching != null ->
