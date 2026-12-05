@@ -20,7 +20,6 @@ SS = 8
 FG_DP = 108
 OFFSET, SCALE = 30.0, 1.5
 DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
-LEGACY_DP = 48
 
 
 def load_paths():
@@ -152,25 +151,11 @@ def foreground(px):
     return out
 
 
-def legacy(px):
-    """Pre-adaptive launchers: the foreground's middle 72dp on a black rounded square."""
-    fg = foreground(round(px * FG_DP / 72))
-    m = (fg.width - px) // 2
-    fg = fg.crop((m, m, m + px, m + px))
-    big = px * SS
-    bg = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    ImageDraw.Draw(bg).rounded_rectangle((0, 0, big - 1, big - 1), radius=big * 0.2, fill=(0, 0, 0, 255))
-    bg = bg.resize((px, px), Image.Resampling.LANCZOS)
-    bg.alpha_composite(fg)
-    return bg
-
-
 def main():
     for name, d in DENSITIES.items():
         fg_dir = RES / f"drawable-{name}"
         fg_dir.mkdir(exist_ok=True)
         foreground(round(FG_DP * d)).save(fg_dir / "ic_launcher_fg.png", optimize=True)
-        legacy(round(LEGACY_DP * d)).save(RES / f"mipmap-{name}" / "ic_launcher.png", optimize=True)
 
 
 if __name__ == "__main__":
