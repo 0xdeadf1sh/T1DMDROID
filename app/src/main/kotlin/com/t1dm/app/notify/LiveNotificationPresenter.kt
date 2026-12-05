@@ -124,14 +124,14 @@ class LiveNotificationPresenter(
     }
 }
 
-/** Status-bar chip; the forecast part only when §3.6-eligible, as in the body line. */
+/** Status-bar chip; forecast only if §3.6-eligible. HyperOS fits ~15 chars right of the camera. */
 internal fun chipText(glance: BgGlance, unit: UnitSpace): String? {
     if (!glance.hasReading) return null
     val arrow = BgFormat.arrow(glance.trend)
     val bg = BgFormat.value(glance.bgMgdl, unit).let { if (arrow.isEmpty()) it else "$it $arrow" }
     val fc = glance.fcEndMgdl
-    if (!glance.forecastEligible || fc == null || glance.horizonSteps <= 0) return bg
-    return "$bg ${BgFormat.value(fc, unit)} in ${glance.horizonMin} min"
+    if (!glance.forecastEligible || fc == null || glance.horizonMin <= 0) return bg
+    return "$bg ${BgFormat.value(fc, unit)} ${horizonLabel(glance.horizonMin)}"
 }
 
 /** Fail-closed: warmup/ineligible forecast reads VOID; matches [BgGlanceComputer.status]. */

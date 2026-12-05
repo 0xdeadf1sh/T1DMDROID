@@ -1,6 +1,5 @@
 package com.t1dm.app.notify
 
-import com.t1dm.cgm.CgmConstants
 import com.t1dm.cgm.GridStamper
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.AlertBand
@@ -30,6 +29,8 @@ data class BgGlance(
     /** Selected-model median at the horizon end. */
     val fcEndMgdl: Int?,
     val horizonSteps: Int,
+    /** [horizonSteps] times the prediction's own step. */
+    val horizonMin: Int,
     val warmup: Boolean,
     val signalLoss: Boolean,
     val stale: Boolean,
@@ -48,13 +49,13 @@ data class BgGlance(
     val summary: String,
 ) {
     val hasReading: Boolean get() = bgMgdl != null
-    val horizonMin: Int get() = stepsToMin(horizonSteps)
 }
 
 /** Minutes past which a reading is stale: the arrow drops and the forecast is ineligible. */
 internal const val STALE_MIN = 15
 
-internal fun stepsToMin(steps: Int): Int = (steps * CgmConstants.GRID_MS / 60_000L).toInt()
+/** `2h` on a whole hour, else `90m`. */
+internal fun horizonLabel(mins: Int): String = if (mins % 60 == 0) "${mins / 60}h" else "${mins}m"
 
 enum class GlanceTrend { FLAT, RISING, FALLING, RISING_FAST, FALLING_FAST }
 
@@ -190,7 +191,7 @@ object BgGlanceComputer {
                 bgMgdl = null, trendTenths = null, readingAgeMs = 0L, band = null,
                 trend = null, fcTrend = GlanceTrend.FLAT, forecastEligible = false,
                 forecastStatus = null,
-                fcEndMgdl = null, horizonSteps = 0, warmup = warmup, signalLoss = false,
+                fcEndMgdl = null, horizonSteps = 0, horizonMin = 0, warmup = warmup, signalLoss = false,
                 stale = false, forecastUnavailable = true, predictedLowCrossing = false,
                 predictedHighCrossing = false, alarmActive = false, unsure = false, approaching = null,
                 urgent = null, summary = if (warmup) "collecting context" else "no reading",
@@ -244,6 +245,7 @@ object BgGlanceComputer {
             forecastStatus = sel?.status,
             fcEndMgdl = fcEnd,
             horizonSteps = horizon,
+            horizonMin = horizon * stepMin,
             warmup = warmup,
             signalLoss = signalLoss,
             stale = stale,
@@ -254,7 +256,7 @@ object BgGlanceComputer {
             unsure = unsure,
             approaching = approaching,
             urgent = urgent,
-            summary = summarize(bg, shownTrend, eligible, fcEnd, horizon, sel?.status, warmup),
+            summary = summarize(bg, shownTrend, eligible, fcEnd, horizon * stepMin, sel?.status, warmup),
         )
     }
 
@@ -355,13 +357,12 @@ object BgGlanceComputer {
     }
 
     private fun summarize(
-        bg: Int?, trend: GlanceTrend?, eligible: Boolean, fcEnd: Int?, horizonSteps: Int,
+        bg: Int?, trend: GlanceTrend?, eligible: Boolean, fcEnd: Int?, horizonMin: Int,
         status: ForecastStatus?, warmup: Boolean,
     ): String = when {
         warmup -> "collecting context"
         eligible && fcEnd != null -> {
-            val mins = stepsToMin(horizonSteps)
-            val h = if (mins % 60 == 0) "${mins / 60}h" else "${mins}m"
+            val h = horizonLabel(horizonMin)
             val dir = when {
                 bg == null -> "to"
                 fcEnd - bg > 10 -> "rising to"

@@ -21,8 +21,9 @@ class ChipTextTest {
     @After fun restoreLocale() = Locale.setDefault(previousLocale)
 
     @Test fun eligible_forecast_shows_bg_arrow_endpoint_and_horizon() {
-        assertEquals("123 ↗ 140 in 30 min", chipText(glance(), UnitSpace.MgDl))
-        assertEquals("6.8 ↗ 7.8 in 30 min", chipText(glance(), UnitSpace.MmolL))
+        assertEquals("123 ↗ 140 30m", chipText(glance(), UnitSpace.MgDl))
+        assertEquals("6.8 ↗ 7.8 30m", chipText(glance(), UnitSpace.MmolL))
+        assertEquals("123 ↗ 140 2h", chipText(glance(horizonMin = 120), UnitSpace.MgDl))
     }
 
     @Test fun ineligible_forecast_drops_to_bg_and_arrow() {
@@ -43,10 +44,11 @@ class ChipTextTest {
         trend: GlanceTrend? = GlanceTrend.RISING,
         eligible: Boolean = true,
         fcEnd: Int? = 140,
+        horizonMin: Int = 30,
     ) = BgGlance(
         bgMgdl = bg, trendTenths = null, readingAgeMs = 60_000L, band = null,
         trend = trend, fcTrend = GlanceTrend.RISING, forecastEligible = eligible,
-        forecastStatus = ForecastStatus.OK, fcEndMgdl = fcEnd, horizonSteps = 6,
+        forecastStatus = ForecastStatus.OK, fcEndMgdl = fcEnd, horizonSteps = horizonMin / 5, horizonMin = horizonMin,
         warmup = false, signalLoss = false, stale = false, forecastUnavailable = !eligible,
         predictedLowCrossing = false, predictedHighCrossing = false, alarmActive = false,
         unsure = false, approaching = null, urgent = null, summary = "",
