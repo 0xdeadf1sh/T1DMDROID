@@ -34,10 +34,9 @@ internal class SampleRing(private val capacity: Int, private val lanes: Int) {
     val lastNs: Long get() = time(size - 1)
     val spanS: Double get() = if (size < 2) 0.0 else (lastNs - firstNs) / 1e9
 
-    /** [lane] linearly interpolated at [n] points [fs] apart, ending at the newest sample. */
-    fun resample(lane: Int, fs: Double, n: Int): DoubleArray {
+    /** [lane] linearly interpolated at [n] points [fs] apart, ending at [endNs]. */
+    fun resample(lane: Int, fs: Double, n: Int, endNs: Long = lastNs): DoubleArray {
         val out = DoubleArray(n)
-        val endNs = lastNs
         var j = 0
         for (k in 0 until n) {
             val tk = endNs - ((n - 1 - k) * 1e9 / fs).toLong()
@@ -46,6 +45,18 @@ internal class SampleRing(private val capacity: Int, private val lanes: Int) {
             val t1 = time(j + 1)
             val a = if (t1 == t0) 0.0 else ((tk - t0).toDouble() / (t1 - t0)).coerceIn(0.0, 1.0)
             out[k] = at(j, lane) + (at(j + 1, lane) - at(j, lane)) * a
+        }
+        return out
+    }
+
+    /** On the [resample] grid: true where it interpolates across more than [maxNs]. */
+    fun gaps(fs: Double, n: Int, maxNs: Long, endNs: Long = lastNs): BooleanArray {
+        val out = BooleanArray(n)
+        var j = 0
+        for (k in 0 until n) {
+            val tk = endNs - ((n - 1 - k) * 1e9 / fs).toLong()
+            while (j < size - 2 && time(j + 1) < tk) j++
+            out[k] = time(j + 1) - time(j) > maxNs
         }
         return out
     }
@@ -147,11 +158,23 @@ internal class Spectrum(x: DoubleArray, val fs: Double, minFft: Int = 4096) {
         return (k + delta) * fs / nfft
     }
 
+    /** [peak], or null when the largest bin is at either end of the band: no maximum inside it. */
+    fun innerPeak(lo: Double, hi: Double): Double? {
+        val a = bin(lo).coerceAtLeast(1)
+        val b = bin(hi).coerceAtMost(power.size - 2)
+        var k = a
+        for (i in a..b) if (power[i] > power[k]) k = i
+        return if (k == a || k == b) null else peak(lo, hi)
+    }
+
     fun bandPower(lo: Double, hi: Double): Double {
         var s = 0.0
         for (i in bin(lo)..bin(hi)) s += power[i]
         return s
     }
+
+    /** Mean bin power in [lo]..[hi] Hz. */
+    fun meanPower(lo: Double, hi: Double): Double = bandPower(lo, hi) / (bin(hi) - bin(lo) + 1)
 
     /** Variance of [x] in [lo]..[hi] Hz, by Parseval over the windowed one-sided spectrum. */
     fun bandVariance(lo: Double, hi: Double): Double =

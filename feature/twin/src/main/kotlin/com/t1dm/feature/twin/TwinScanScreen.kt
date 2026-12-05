@@ -119,11 +119,11 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
     var ready by remember { mutableStateOf(false) }
     val armed = remember { AtomicBoolean(false) }
     val pulse = remember { PulseTrack { Log.d(TAG, it) } }
-    val blink = remember { BlinkTrack() }
-    val tremor = remember { TremorTrack() }
+    val blink = remember { BlinkTrack { Log.d(TAG, it) } }
+    val tremor = remember { TremorTrack { Log.d(TAG, it) } }
     var captured by remember { mutableStateOf(emptyMap<String, Double>()) }
 
-    TremorSensor(tremor)
+    TremorSensor(tremor, armed)
 
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
@@ -160,7 +160,7 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
     val capture = {
         latest.get()?.let { f ->
             captured = (pulse.readings() + blink.readings() + tremor.readings())
-                .filter { (_, r) -> r.value != null && r.confidence > 0f }
+                .filter { (_, r) -> r.value != null && r.confidence > 0f && r.full }
                 .flatMap { (v, r) -> listOf(v.key to r.value!!, v.confKey to r.confidence.toDouble()) }
                 .toMap()
             frozen = f
@@ -216,15 +216,16 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
     }
 }
 
-/** Gyro into [track] while on screen; 100 Hz asked, which needs no permission. */
+/** Gyro into [track] while on screen, kept while [armed]; 100 Hz needs no permission. */
 @Composable
-private fun TremorSensor(track: TremorTrack) {
+private fun TremorSensor(track: TremorTrack, armed: AtomicBoolean) {
     val context = LocalContext.current
     DisposableEffect(track) {
         val sm = context.getSystemService(SensorManager::class.java)
         val gyro = sm?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         val listener = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) = track.add(e.timestamp, e.values[0], e.values[1], e.values[2])
+            override fun onSensorChanged(e: SensorEvent) =
+                track.add(e.timestamp, e.values[0], e.values[1], e.values[2], armed.get())
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
         if (gyro != null) sm.registerListener(listener, gyro, GYRO_PERIOD_US)
@@ -353,14 +354,16 @@ private class FaceMap(f: FaceFrame, view: Size) {
     }
 }
 
-private enum class Check(val label: String) {
-    FACE("Face found"),
-    DISTANCE("Distance"),
-    LIGHT("Light"),
-    VIEW("Nothing covering"),
-    FOCUS("Sharp"),
-    EYES("Eyes open"),
-    ANGLE("Facing camera"),
+/** In evaluation order: pose and framing first, as the image checks depend on them. */
+private enum class Check(val label: String, val group: FaceIssue.Group?) {
+    FACE("Face found", null),
+    DISTANCE("Distance", FaceIssue.Group.DISTANCE),
+    FRAME("In frame", FaceIssue.Group.FRAME),
+    ANGLE("Facing camera", FaceIssue.Group.ANGLE),
+    LIGHT("Light", FaceIssue.Group.LIGHT),
+    VIEW("Nothing covering", FaceIssue.Group.VIEW),
+    FOCUS("Sharp", FaceIssue.Group.FOCUS),
+    EYES("Eyes open", null),
 }
 
 private enum class CheckState { OK, FAIL, WAIT }
@@ -378,7 +381,7 @@ private class Verdict(
 
 private fun verdict(f: FaceFrame?, modelFailed: Boolean, eyes: Boolean = true): Verdict {
     val q = f?.metrics
-    val issue = q?.issue()
+    val issue = f?.issue
     val states = LinkedHashMap<Check, CheckState>()
     var failed: Check? = null
     var prompt = "Hold still"
@@ -396,22 +399,19 @@ private fun verdict(f: FaceFrame?, modelFailed: Boolean, eyes: Boolean = true): 
             meter = m
         }
     }
-    val tilt = f?.let { maxOf(abs(it.yawDeg), abs(it.pitchDeg)) }
-    fun issueIn(g: FaceIssue.Group) = issue?.takeIf { it.group == g }
-    check(Check.FACE, f != null, if (modelFailed) "Face model failed to load" else "No face | look at the screen", null)
-    check(
-        Check.DISTANCE, f?.let { it.widthFraction() > MIN_FACE_WIDTH }, "Move closer",
-        f?.let { Meter(it.widthFraction(), MIN_FACE_WIDTH, 0.6f, higherIsBetter = true) },
-    )
-    for ((c, g) in listOf(Check.LIGHT to FaceIssue.Group.LIGHT, Check.VIEW to FaceIssue.Group.VIEW, Check.FOCUS to FaceIssue.Group.FOCUS)) {
-        val bad = issueIn(g)
-        check(c, q?.let { bad == null }, bad?.prompt.orEmpty(), bad?.let { q?.meter(it) })
+    for (c in Check.entries) {
+        when (val g = c.group) {
+            null -> if (c == Check.FACE) {
+                check(c, f != null, if (modelFailed) "Face model failed to load" else "No face | look at the screen", null)
+            } else {
+                check(c, f?.let { !eyes || it.eyesShutS < MAX_SHUT_S }, "Eyes closed | open them", null)
+            }
+            else -> {
+                val bad = issue?.takeIf { it.group == g }
+                check(c, q?.let { bad == null }, bad?.prompt.orEmpty(), bad?.let { q?.meter(it) })
+            }
+        }
     }
-    check(Check.EYES, f?.let { !eyes || it.eyesShutS < MAX_SHUT_S }, "Eyes closed | open them", null)
-    check(
-        Check.ANGLE, tilt?.let { it < MAX_TILT_DEG }, "Look straight at the camera",
-        tilt?.let { Meter(it, MAX_TILT_DEG, 45f, higherIsBetter = false) },
-    )
     return Verdict(states, failed, prompt, meter, issue.takeIf { failed in IMAGE_CHECKS })
 }
 
@@ -653,8 +653,6 @@ private const val GYRO_PERIOD_US = 10_000
 private const val STAGE_S = 0.55f
 private const val LOCK_S = 1.6f
 private const val REVEAL_S = 0.5f
-private const val MIN_FACE_WIDTH = 0.28f
-private const val MAX_TILT_DEG = 15f
 
 /** Longer than any blink, which runs 0.1-0.4 s. */
 private const val MAX_SHUT_S = 1f

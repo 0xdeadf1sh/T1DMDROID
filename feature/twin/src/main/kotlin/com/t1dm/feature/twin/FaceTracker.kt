@@ -18,27 +18,22 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.asin
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
-/** [points] x,y,z per landmark, normalized to the upright frame of [width]×[height]. */
+/** [points] x,y,z per landmark, normalized to the upright [width]×[height]; [issue] latched. */
 internal class FaceFrame(
     val points: FloatArray,
     val width: Int,
     val height: Int,
     val metrics: FaceMetrics? = null,
     val eyesShutS: Float = 0f,
+    val matrix: FloatArray? = null,
+    val issue: FaceIssue? = null,
 ) {
     val count: Int get() = points.size / 3
     fun x(i: Int) = points[i * 3]
     fun y(i: Int) = points[i * 3 + 1]
-
-    /** Degrees, + = head turned to its own left; the nose against the cheek midpoint. */
-    val yawDeg: Float get() = tilt((x(NOSE) - (x(CHEEK_L) + x(CHEEK_R)) / 2) * width, span(CHEEK_L, CHEEK_R))
-
-    /** Degrees, + = chin up; the nose against the forehead–chin midpoint. */
-    val pitchDeg: Float get() = tilt(((y(FOREHEAD) + y(CHIN)) / 2 - y(NOSE)) * height, span(FOREHEAD, CHIN))
 
     /** Face width as a fraction of the frame width. */
     fun widthFraction(): Float = span(CHEEK_L, CHEEK_R) / width
@@ -47,11 +42,6 @@ internal class FaceFrame(
         val dx = (x(a) - x(b)) * width
         val dy = (y(a) - y(b)) * height
         return sqrt(dx * dx + dy * dy)
-    }
-
-    private fun tilt(offsetPx: Float, spanPx: Float): Float {
-        if (spanPx <= 0f) return 0f
-        return Math.toDegrees(asin((2f * offsetPx / spanPx).coerceIn(-1f, 1f).toDouble())).toFloat()
     }
 
     companion object {
@@ -98,6 +88,8 @@ internal class FaceTracker(
     private var noseNs = 0L
     private var motion = 0f
     private var shutSinceNs = 0L
+    private val latch = IssueLatch()
+    private var foreSkin = false
     private var blinkL = -1
     private var blinkR = -1
 
@@ -109,6 +101,7 @@ internal class FaceTracker(
             .setRunningMode(RunningMode.VIDEO)
             .setNumFaces(1)
             .setOutputFaceBlendshapes(true)
+            .setOutputFacialTransformationMatrixes(true)
             .build()
         FaceLandmarker.createFromOptions(context, options)
     }
@@ -124,8 +117,9 @@ internal class FaceTracker(
                 .getOrNull()
             val tNs = it.imageInfo.timestamp
             val lm = result?.faceLandmarks()?.firstOrNull()
-            if (lm == null) {
+            if (result == null || lm == null) {
                 smoothed = null
+                latch.reset()
                 noseX = Float.NaN
                 shutSinceNs = 0L
                 latest.set(null)
@@ -139,27 +133,35 @@ internal class FaceTracker(
                 pts[i * 3 + 1] = p.y()
                 pts[i * 3 + 2] = p.z()
             }
+            val pose = result.facialTransformationMatrixes().orElse(null)?.firstOrNull()
             val w = frame.width
             val h = frame.height
             if (pixels.size != w * h) pixels = IntArray(w * h)
             frame.getPixels(pixels, 0, w, 0, 0, w, h)
-            val quality = FaceQuality(pixels, w, h, FaceFrame(pts, w, h))
+            val quality = FaceQuality(pixels, w, h, FaceFrame(pts, w, h, matrix = pose))
             val now = quality.measure()
             val m = smoothed?.blend(now, SMOOTHING) ?: now
             smoothed = m
-            val shut = result?.let { r -> eyesShut(r) }
+            val issue = latch.update(m)
+            val raw = eyesShut(result)
+            val shut = raw?.let { s -> blink.closure(s) }
             if (shut == null || shut < SHUT) shutSinceNs = 0L else if (shutSinceNs == 0L) shutSinceNs = tNs
-            val face = FaceFrame(pts, w, h, m, if (shutSinceNs == 0L) 0f else (tNs - shutSinceNs) / 1e9f)
+            val shutS = if (shutSinceNs == 0L) 0f else (tNs - shutSinceNs) / 1e9f
+            val face = FaceFrame(pts, w, h, m, shutS, pose, issue)
             trackMotion(face, tNs)
+            val fore = m.foreheadIsSkin(foreSkin)
+            // Pooling a patch in or out steps the skin mean, which the pulse would read as a beat.
+            if (fore != foreSkin) pulse.reset()
+            foreSkin = fore
             if (ts - lastLogTs > 1_000) {
                 lastLogTs = ts
-                Log.d(TAG, "quality $m -> ${m.issue()} motion=$motion shut=$shut")
+                Log.d(TAG, "quality $m -> $issue motion=$motion shut=$raw/$shut fore=$fore")
             }
             latest.set(face)
-            val skin = quality.skin()
+            val skin = quality.skin(fore)
             pulse.add(tNs, skin[0], skin[1], skin[2], usable = faceReady(face) && armed.get() && motion < MAX_MOTION)
             // Eyes may close here: long closures are what PERCLOS counts.
-            blink.add(tNs, shut ?: 0f, usable = shut != null && faceReady(face, eyes = false))
+            blink.add(tNs, raw ?: 0f, usable = raw != null && faceReady(face, eyes = false))
         }
     }
 
