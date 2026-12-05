@@ -20,6 +20,8 @@ SS = 8
 FG_DP = 108
 OFFSET, SCALE = 30.0, 1.5
 DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
+# PolyphemusPalette.primary in core:design, baked in: HyperOS ignores a <bitmap> tint.
+EYE_RGB = (0xFF, 0x9E, 0x00)
 
 
 def load_paths():
@@ -118,7 +120,7 @@ def _layer(big):
 
 
 def foreground(px):
-    """White eye on a transparent px×px canvas, matching the old vector's strokes and fills."""
+    """Orange eye on a transparent px×px canvas, matching the old vector's strokes and fills."""
     big = px * SS
     k = big / FG_DP * SCALE
     o = OFFSET * big / FG_DP
@@ -146,7 +148,7 @@ def foreground(px):
         fd.polygon(tf(pts), fill=0)
 
     a = np.maximum(np.array(strokes), np.minimum(np.array(fills), np.array(inside)))
-    out = Image.new("RGBA", (px, px), (255, 255, 255, 0))
+    out = Image.new("RGBA", (px, px), (*EYE_RGB, 0))
     out.putalpha(Image.fromarray(a.astype(np.uint8)).resize((px, px), Image.Resampling.LANCZOS))
     return out
 
