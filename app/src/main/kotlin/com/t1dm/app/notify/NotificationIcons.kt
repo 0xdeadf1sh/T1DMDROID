@@ -10,7 +10,7 @@ import com.t1dm.core.design.resolvePalette
 object NotificationIcons {
 
     @DrawableRes
-    fun res(): Int = R.drawable.ic_notif_curve
+    fun res(): Int = R.drawable.ic_notif_eye
 
     /** For `:alerts`, which cannot reach `:app`'s `R`. */
     fun icon(context: Context): Icon = Icon.createWithResource(context, res())
