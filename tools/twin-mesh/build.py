@@ -262,8 +262,9 @@ def main() -> None:
     lo = lo_pos.astype(np.float64)
     hubs = organs.write(a.out.with_name("twin_organs.bin"), lo, centres, a.cache)
     joints = {g: neutral[v].mean(0) for g, v in load_joints(fetch(a.cache, "3dobjs/base.obj")).items()}
-    skin = remap[faces]
-    anatomy.write(a.out.with_name("twin_systems.bin"), pos, anatomy.vertex_normals(pos, skin), lo, joints, a.cache, hubs)
+    pivots = {name: skeleton.pivot(name, neutral) for name in rig.KEPT}
+    anatomy.write(a.out.with_name("twin_systems.bin"), pos, remap[faces], (bone_idx[used], bone_w[used]), pivots,
+                  lo, joints, a.cache, hubs)
 
 
 if __name__ == "__main__":
