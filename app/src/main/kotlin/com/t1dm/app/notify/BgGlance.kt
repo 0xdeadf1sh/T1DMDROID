@@ -1,5 +1,6 @@
 package com.t1dm.app.notify
 
+import com.t1dm.cgm.CgmConstants
 import com.t1dm.cgm.GridStamper
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.AlertBand
@@ -47,7 +48,10 @@ data class BgGlance(
     val summary: String,
 ) {
     val hasReading: Boolean get() = bgMgdl != null
+    val horizonMin: Int get() = stepsToMin(horizonSteps)
 }
+
+internal fun stepsToMin(steps: Int): Int = (steps * CgmConstants.GRID_MS / 60_000L).toInt()
 
 enum class GlanceTrend { FLAT, RISING, FALLING, RISING_FAST, FALLING_FAST }
 
@@ -353,7 +357,7 @@ object BgGlanceComputer {
     ): String = when {
         warmup -> "collecting context"
         eligible && fcEnd != null -> {
-            val mins = horizonSteps * 5
+            val mins = stepsToMin(horizonSteps)
             val h = if (mins % 60 == 0) "${mins / 60}h" else "${mins}m"
             val dir = when {
                 bg == null -> "to"

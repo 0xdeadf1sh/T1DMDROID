@@ -1,8 +1,16 @@
 package com.t1dm.app.notify
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.Icon
+import android.os.Build
 import com.t1dm.core.model.AlertBand
 import com.t1dm.core.model.PredictedTime
 import com.t1dm.core.model.UnitSpace
@@ -26,8 +34,20 @@ class LiveNotificationPresenter(
     ): Notification {
         val title = titleLine(glance, unit)
         val body = bodyLine(glance, predictedTime, nextForecastAtMs)
-        return Notification.Builder(app, channelId)
-            .setSmallIcon(NotificationIcons.res())
+        val chip = chipText(glance, unit)
+        val promoted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            app.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+        val b = Notification.Builder(app, channelId)
+        if (promoted && chip != null) {
+            // EXTRA_REQUEST_PROMOTED_ONGOING: constant and setter are 36.1, absent from 36 stubs.
+            b.extras.putBoolean("android.requestPromotedOngoing", true)
+            b.setSmallIcon(NotificationIcons.res()).setShortCriticalText(chip)
+        } else if (glance.hasReading) {
+            b.setSmallIcon(bgIcon(BgFormat.value(glance.bgMgdl, unit)))
+        } else {
+            b.setSmallIcon(NotificationIcons.res())
+        }
+        return b
             .setColor(accentArgb)
             .setColorized(false)
             .setContentTitle(title)
@@ -39,6 +59,27 @@ class LiveNotificationPresenter(
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(contentIntent)
             .build()
+    }
+
+    private var iconText: String? = null
+    private var icon: Icon? = null
+
+    /** Status-bar fallback where no chip shows: the BG number drawn as the small icon. */
+    private fun bgIcon(text: String): Icon {
+        icon?.takeIf { iconText == text }?.let { return it }
+        val px = 96
+        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+            textSize = px.toFloat()
+        }
+        val w = paint.measureText(text)
+        if (w > px) paint.textSize *= px / w
+        val fm = paint.fontMetrics
+        Canvas(bmp).drawText(text, px / 2f, px / 2f - (fm.ascent + fm.descent) / 2f, paint)
+        return Icon.createWithBitmap(bmp).also { iconText = text; icon = it }
     }
 
     private fun titleLine(glance: BgGlance, unit: UnitSpace): String {
@@ -81,6 +122,16 @@ class LiveNotificationPresenter(
         val conf = (t.resultantR.coerceIn(0.0, 1.0) * 100.0).roundToInt()
         return "Model clock ~%02d:%02d (%d%%)".format(h, m, conf)
     }
+}
+
+/** Status-bar chip; the forecast part only when §3.6-eligible, as in the body line. */
+internal fun chipText(glance: BgGlance, unit: UnitSpace): String? {
+    if (!glance.hasReading) return null
+    val arrow = BgFormat.arrow(glance.trend)
+    val bg = BgFormat.value(glance.bgMgdl, unit).let { if (arrow.isEmpty()) it else "$it $arrow" }
+    val fc = glance.fcEndMgdl
+    if (!glance.forecastEligible || fc == null || glance.horizonSteps <= 0) return bg
+    return "$bg ${BgFormat.value(fc, unit)} in ${glance.horizonMin} min"
 }
 
 /** Fail-closed: warmup/ineligible forecast reads VOID; matches [BgGlanceComputer.status]. */
