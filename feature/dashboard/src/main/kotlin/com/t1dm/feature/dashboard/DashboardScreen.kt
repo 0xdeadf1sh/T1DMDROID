@@ -547,7 +547,7 @@ fun DashboardScreen(
                     onFill = {
                         val c = maskControls
                         val s2 = editSelection
-                        if (c != null && s2 != null) onFillSpan?.invoke(s2, geometryOf(s2, c))
+                        if (s2 != null) onFillSpan?.invoke(s2, geometryOf(s2, c))
                     },
                     onTau = { t -> editState.spanStartMs?.let { onRetauSpan?.invoke(it, t) } },
                     onTauPreview = { t -> editState.spanStartMs?.let { onPreviewTau?.invoke(it, t) } },
