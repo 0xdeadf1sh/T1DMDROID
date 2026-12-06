@@ -677,7 +677,7 @@ fun DashboardScreen(
                     onCenter = { tapeId = it },
                     onCommit = { onCommitModel?.invoke(it) },
                     modifier = Modifier
-                        .align(Alignment.CenterEnd)
+                        .align(Alignment.CenterStart)
                         .padding(top = GraphInsets.top(predictedClock != null), bottom = GraphInsets.Bottom),
                 )
             }

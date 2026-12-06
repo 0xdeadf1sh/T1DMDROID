@@ -131,7 +131,7 @@ internal fun ModelTape(
 
     Canvas(
         modifier
-            .fillMaxHeight()
+            .fillMaxHeight(0.5f)
             .width(width)
             .semantics { contentDescription = description }
             .pointerInput(n) {
