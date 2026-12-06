@@ -90,7 +90,6 @@ import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.core.model.RolledForecast
 import com.t1dm.core.model.ThermalStatus
-import com.t1dm.core.model.DkaTimeline
 import com.t1dm.calc.AdviceResult
 import com.t1dm.calc.AnchorInfo
 import com.t1dm.calc.AnchorInfoSource
@@ -1508,6 +1507,7 @@ class AppContainer(context: Context) {
         }
         // Bridge flag is read on the CGM hot path from a plain field; must be published at startup.
         appScope.launch { refreshNightscoutEnabled() }
+        appScope.launch { settingsStore.dropRetiredKeys() }
         appScope.launch { settingsStore.themeId.collect { themeIdSnapshot = it } }
         appScope.launch {
             settingsStore.migrateBiohackerKey()
@@ -2216,27 +2216,18 @@ class AppContainer(context: Context) {
     /** §3.6-F provenance: logged doses only. */
     suspend fun iobCobNow(): IobCobReadout {
         val now = System.currentTimeMillis()
-        val insulin = channelBuilder.insulinOnBoard(now)
+        val iob = channelBuilder.onBoard(now, CurveKind.INSULIN)
         val cob = channelBuilder.onBoard(now, CurveKind.CARB)
         val lastLogged = repository.latestLoggedInsulinTs()
         val hasBasal = repository.activeBasalDoses().isNotEmpty()
         return IobCobReadout(
             atMs = now,
-            iobU = insulin.iobU,
+            iobU = iob,
             cobG = cob,
             minsSinceLastLoggedInsulin = lastLogged?.let { (now - it) / 60_000L },
             hasBasalSchedule = hasBasal,
-            iobZeroMs = insulin.zeroMs,
         )
     }
-
-    /** Hours forward from IOB-zero. DISPLAY-ONLY — no §3.6 gate reads this. */
-    val dkaTimeline: Flow<DkaTimeline> =
-        combine(
-            settingsStore.dkaAfterIobZeroH,
-            settingsStore.comaAfterDkaH,
-            settingsStore.deathAfterComaH,
-        ) { a, b, c -> DkaTimeline(a, b, c) }
 
     private val selectedModelProvider = SelectedModelProvider {
         val info = inferenceController.authorityModelInfo()

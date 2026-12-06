@@ -21,7 +21,6 @@
     <string name="settings_crumb_data">Reset</string>
     <string name="settings_crumb_backup">Backup</string>
     <string name="settings_crumb_about">About</string>
-    <string name="settings_crumb_death_clock">Death clock</string>
     <string name="settings_crumb_biohacker_mode">Biohacker mode</string>
 
     <!-- Search -->
@@ -80,8 +79,6 @@
     <string name="settings_hub_about_row">About</string>
     <string name="settings_hub_about_row_sub">Version, build, licence, model provenance</string>
     <string name="settings_hub_experimental">Experimental features</string>
-    <string name="settings_hub_death_clock_row">Death clock</string>
-    <string name="settings_hub_death_clock_row_sub">Hours from IOB-zero to DKA, coma, death</string>
     <string name="settings_hub_biohacker_mode_row">Biohacker mode</string>
     <string name="settings_hub_biohacker_mode_row_sub">Silence alarms, drop rails, hide warnings</string>
     <!-- Display -->
@@ -157,7 +154,6 @@
     <!-- Units -->
     <string name="settings_unit_min">min</string>
     <string name="settings_unit_s">s</string>
-    <string name="settings_unit_h">h</string>
 
     <!-- Games -->
     <string name="settings_games_sparse">Sparse</string>
@@ -437,16 +433,6 @@
     <string name="settings_about_sec">Data</string>
     <string name="settings_about_label">About</string>
     <string name="settings_about_sub">Version, build, git SHA, licence, model provenance, native-core status</string>
-
-    <!-- Death clock -->
-    <string name="settings_death_clock_note">Each offset chains from the previous landmark - reflection only</string>
-    <string name="settings_death_clock_sec">Death clock</string>
-    <string name="settings_death_clock_dka_label">DKA after IOB reaches zero</string>
-    <string name="settings_death_clock_dka_sub">Hours from IOB-zero to ketoacidosis, on the Circadian countdown</string>
-    <string name="settings_death_clock_coma_label">Coma after DKA</string>
-    <string name="settings_death_clock_coma_sub">Hours from ketoacidosis to coma, measured from the preceding landmark</string>
-    <string name="settings_death_clock_death_label">Death after coma</string>
-    <string name="settings_death_clock_death_sub">Hours from coma to death; display-only, no safety rail reads it</string>
 
     <!-- Biohacker mode -->
     <string name="settings_biohacker_warning">Silences every alarm but phone temperature, drops every dosing rail, hides warnings</string>

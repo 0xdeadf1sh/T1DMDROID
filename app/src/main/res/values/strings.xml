@@ -40,7 +40,6 @@
     <string name="app_crumb_sound">Sound</string>
     <string name="app_crumb_forecast">Forecast</string>
     <string name="app_crumb_device_heat">Device heat</string>
-    <string name="app_crumb_death_clock">Death clock</string>
     <string name="app_crumb_bolus_calculator">Bolus calculator</string>
     <string name="app_crumb_curves">Curve &amp; PK</string>
     <string name="app_crumb_cgm_source">CGM source</string>

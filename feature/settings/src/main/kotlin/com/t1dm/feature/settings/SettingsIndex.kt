@@ -41,7 +41,6 @@ enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexe
     /** Rendered outside this module; indexed so a search for it still lands there. */
     BACKUP(R.string.settings_crumb_backup),
     ABOUT(R.string.settings_crumb_about),
-    DEATH_CLOCK(R.string.settings_crumb_death_clock),
     BIOHACKER_MODE(R.string.settings_crumb_biohacker_mode),
 }
 
@@ -67,7 +66,6 @@ object SettingsIndex {
         addAll(settingsDataKnobs)
         addAll(settingsBackupKnobs)
         addAll(settingsAboutKnobs)
-        addAll(settingsDeathClockKnobs)
         addAll(settingsBiohackerModeKnobs)
     }
 

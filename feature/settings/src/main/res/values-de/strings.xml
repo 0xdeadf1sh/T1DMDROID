@@ -20,7 +20,6 @@
     <string name="settings_crumb_data">Zurücksetzen</string>
     <string name="settings_crumb_backup">Backup</string>
     <string name="settings_crumb_about">Info</string>
-    <string name="settings_crumb_death_clock">Todesuhr</string>
     <string name="settings_crumb_biohacker_mode">Biohacker-Modus</string>
 
     <string name="settings_search_label">Einstellungen suchen</string>
@@ -77,8 +76,6 @@
     <string name="settings_hub_about_row">Info</string>
     <string name="settings_hub_about_row_sub">Version, Build, Lizenz, Modellherkunft</string>
     <string name="settings_hub_experimental">Experimentelle Funktionen</string>
-    <string name="settings_hub_death_clock_row">Todesuhr</string>
-    <string name="settings_hub_death_clock_row_sub">Stunden von IOB null bis DKA, Koma, Tod</string>
     <string name="settings_hub_biohacker_mode_row">Biohacker-Modus</string>
     <string name="settings_hub_biohacker_mode_row_sub">Alarme stumm, Rails aus, Warnungen ausgeblendet</string>
     <string name="settings_display_sec_mode">Modus</string>
@@ -151,7 +148,6 @@
 
     <string name="settings_unit_min">min</string>
     <string name="settings_unit_s">s</string>
-    <string name="settings_unit_h">h</string>
 
     <string name="settings_games_sparse">Spärlich</string>
     <string name="settings_games_busy">Dicht</string>
@@ -416,15 +412,6 @@
     <string name="settings_about_sec">Daten</string>
     <string name="settings_about_label">Info</string>
     <string name="settings_about_sub">Version, Build, Git-SHA, Lizenz, Modellherkunft, Status des nativen Kerns</string>
-
-    <string name="settings_death_clock_note">Jeder Versatz knüpft an die vorige Marke an - nur zur Betrachtung</string>
-    <string name="settings_death_clock_sec">Todesuhr</string>
-    <string name="settings_death_clock_dka_label">DKA nach IOB null</string>
-    <string name="settings_death_clock_dka_sub">Stunden von IOB null bis zur Ketoazidose, im zirkadianen Countdown</string>
-    <string name="settings_death_clock_coma_label">Koma nach DKA</string>
-    <string name="settings_death_clock_coma_sub">Stunden von der Ketoazidose bis zum Koma, ab der vorigen Marke gemessen</string>
-    <string name="settings_death_clock_death_label">Tod nach Koma</string>
-    <string name="settings_death_clock_death_sub">Stunden vom Koma bis zum Tod; nur Anzeige, keine Sicherheits-Rail liest es</string>
 
     <string name="settings_biohacker_warning">Schaltet jeden Alarm außer Telefontemperatur stumm, jede Dosis-Rail ab, Warnungen aus</string>
     <string name="settings_biohacker_ack">Ich akzeptiere das Risiko</string>

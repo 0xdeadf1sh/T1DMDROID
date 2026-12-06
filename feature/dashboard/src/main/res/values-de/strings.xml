@@ -87,12 +87,6 @@
     <string name="dashboard_circadian_bins">Bins</string>
     <string name="dashboard_circadian_bins_value">%1$d x %2$s h</string>
     <string name="dashboard_circadian_uniform">Nahezu gleichverteilt (R ~ 0) - in diesem Zyklus keine starke zirkadiane Präferenz</string>
-    <string name="dashboard_exhaustion_title">Prognose der Insulinerschöpfung</string>
-    <string name="dashboard_exhaustion_unknown">Zeitpunkt der Erschöpfung unbekannt</string>
-    <string name="dashboard_no_iob">Kein Insulin an Bord</string>
-    <string name="dashboard_countdown_dka">DKA</string>
-    <string name="dashboard_countdown_coma">Koma</string>
-    <string name="dashboard_countdown_death">Tod</string>
     <string name="dashboard_circadian_no_model">Modellzeit nicht verfügbar - kein Modell installiert</string>
     <string name="dashboard_circadian_stub">Modellzeit nicht verfügbar - Stub-Backend hat keine zirkadiane Sonde</string>
     <string name="dashboard_circadian_no_time_section">Modellzeit nicht verfügbar - dieses Modell hat keine Zeitsektion</string>

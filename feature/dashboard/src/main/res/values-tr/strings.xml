@@ -87,12 +87,6 @@
     <string name="dashboard_circadian_bins">Dilimler</string>
     <string name="dashboard_circadian_bins_value">%1$d x %2$s sa</string>
     <string name="dashboard_circadian_uniform">Neredeyse düzgün (R ~ 0) - bu döngüde güçlü bir sirkadiyen tercih yok</string>
-    <string name="dashboard_exhaustion_title">İnsülin tükenmesi projeksiyonu</string>
-    <string name="dashboard_exhaustion_unknown">Tükenme zamanı bilinmiyor</string>
-    <string name="dashboard_no_iob">Aktif insülin yok</string>
-    <string name="dashboard_countdown_dka">DKA</string>
-    <string name="dashboard_countdown_coma">Koma</string>
-    <string name="dashboard_countdown_death">Ölüm</string>
     <string name="dashboard_circadian_no_model">Model saati yok - model kurulu değil</string>
     <string name="dashboard_circadian_stub">Model saati yok - stub arka ucunda sirkadiyen prob yok</string>
     <string name="dashboard_circadian_no_time_section">Model saati yok - bu modelde zaman bölümü yok</string>

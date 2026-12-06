@@ -214,15 +214,7 @@ class SettingsStore(
     suspend fun setSavgolWindow(window: Int) =
         put(K_INF_SAVGOL_WINDOW, InferenceControllerDefaults.nearestSmoothingStop(window).toString())
 
-    // Display-only forward offsets in hours from each prior landmark; no §3.6 gate reads them.
-
-    val dkaAfterIobZeroH: Flow<Double> = doubleFlow(K_DEATH_DKA_H, DEFAULT_DKA_AFTER_IOB_ZERO_H)
-    val comaAfterDkaH: Flow<Double> = doubleFlow(K_DEATH_COMA_H, DEFAULT_COMA_AFTER_DKA_H)
-    val deathAfterComaH: Flow<Double> = doubleFlow(K_DEATH_DEATH_H, DEFAULT_DEATH_AFTER_COMA_H)
-
-    suspend fun setDkaAfterIobZeroH(h: Double) = put(K_DEATH_DKA_H, h.coerceAtLeast(0.0).toString())
-    suspend fun setComaAfterDkaH(h: Double) = put(K_DEATH_COMA_H, h.coerceAtLeast(0.0).toString())
-    suspend fun setDeathAfterComaH(h: Double) = put(K_DEATH_DEATH_H, h.coerceAtLeast(0.0).toString())
+    suspend fun dropRetiredKeys() = repository.deleteKv(RETIRED_KEYS)
 
     // Battery-°C alert, distinct from inference gate; fires/clears at alertC/clearC, no bypass.
 
@@ -564,9 +556,6 @@ class SettingsStore(
             K_INF_MAX_TEMP_C,
             K_INF_WARN_MARGIN_C,
             K_INF_SAVGOL_WINDOW,
-            K_DEATH_DKA_H,
-            K_DEATH_COMA_H,
-            K_DEATH_DEATH_H,
             K_PUSH_HOLD_MIN,
             // By exact key: `exercise.body_mass_kg` sits beside it and is not exportable.
             K_EXERCISE_CARB_EQUIV,
@@ -603,12 +592,12 @@ class SettingsStore(
         const val DEFAULT_SAVGOL_WINDOW = InferenceControllerDefaults.SAVGOL_WINDOW
         val SAVGOL_STOPS: List<Int> = InferenceControllerDefaults.SAVGOL_STOPS
 
-        const val K_DEATH_DKA_H = "death.dka_after_iob_zero_h"
-        const val K_DEATH_COMA_H = "death.coma_after_dka_h"
-        const val K_DEATH_DEATH_H = "death.death_after_coma_h"
-        const val DEFAULT_DKA_AFTER_IOB_ZERO_H = 2.0
-        const val DEFAULT_COMA_AFTER_DKA_H = 29.0
-        const val DEFAULT_DEATH_AFTER_COMA_H = 59.0
+        // Exact keys, not a `death.` prefix: K_BIOHACKER_LEGACY shares it.
+        private val RETIRED_KEYS = listOf(
+            "death.dka_after_iob_zero_h",
+            "death.coma_after_dka_h",
+            "death.death_after_coma_h",
+        )
 
         private const val K_WEAK_SIGNAL_ON = "alarm.weak_signal_enabled"
         private const val K_WEAK_SIGNAL_DBM = "alarm.weak_signal_dbm"

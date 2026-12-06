@@ -40,7 +40,6 @@
     <string name="app_crumb_sound">Ses</string>
     <string name="app_crumb_forecast">Tahmin</string>
     <string name="app_crumb_device_heat">Cihaz ısısı</string>
-    <string name="app_crumb_death_clock">Ölüm saati</string>
     <string name="app_crumb_bolus_calculator">Bolus hesaplayıcı</string>
     <string name="app_crumb_curves">Eğri &amp; PK</string>
     <string name="app_crumb_cgm_source">CGM kaynağı</string>

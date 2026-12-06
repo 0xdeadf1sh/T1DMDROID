@@ -20,7 +20,6 @@
     <string name="settings_crumb_data">Sıfırla</string>
     <string name="settings_crumb_backup">Yedek</string>
     <string name="settings_crumb_about">Hakkında</string>
-    <string name="settings_crumb_death_clock">Ölüm saati</string>
     <string name="settings_crumb_biohacker_mode">Biohacker modu</string>
 
     <string name="settings_search_label">Ayarlarda ara</string>
@@ -77,8 +76,6 @@
     <string name="settings_hub_about_row">Hakkında</string>
     <string name="settings_hub_about_row_sub">Sürüm, yapı, lisans, model kaynağı</string>
     <string name="settings_hub_experimental">Deneysel özellikler</string>
-    <string name="settings_hub_death_clock_row">Ölüm saati</string>
-    <string name="settings_hub_death_clock_row_sub">IOB sıfırdan DKA, koma ve ölüme kadar saat</string>
     <string name="settings_hub_biohacker_mode_row">Biohacker modu</string>
     <string name="settings_hub_biohacker_mode_row_sub">Alarmları sustur, sınırları kaldır, uyarıları gizle</string>
     <string name="settings_display_sec_mode">Mod</string>
@@ -151,7 +148,6 @@
 
     <string name="settings_unit_min">dk</string>
     <string name="settings_unit_s">sn</string>
-    <string name="settings_unit_h">sa</string>
 
     <string name="settings_games_sparse">Seyrek</string>
     <string name="settings_games_busy">Yoğun</string>
@@ -416,15 +412,6 @@
     <string name="settings_about_sec">Veri</string>
     <string name="settings_about_label">Hakkında</string>
     <string name="settings_about_sub">Sürüm, yapı, git SHA, lisans, model kaynağı, yerel çekirdek durumu</string>
-
-    <string name="settings_death_clock_note">Her fark bir önceki dönüm noktasından zincirlenir - yalnızca düşünmek için</string>
-    <string name="settings_death_clock_sec">Ölüm saati</string>
-    <string name="settings_death_clock_dka_label">IOB sıfıra ulaştıktan sonra DKA</string>
-    <string name="settings_death_clock_dka_sub">IOB sıfırdan ketoasidoza saat, Sirkadiyen geri sayımda</string>
-    <string name="settings_death_clock_coma_label">DKA sonrası koma</string>
-    <string name="settings_death_clock_coma_sub">Ketoasidozdan komaya saat, önceki dönüm noktasından ölçülür</string>
-    <string name="settings_death_clock_death_label">Komadan sonra ölüm</string>
-    <string name="settings_death_clock_death_sub">Komadan ölüme saat; yalnızca gösterim, hiçbir güvenlik sınırı okumaz</string>
 
     <string name="settings_biohacker_warning">Telefon sıcaklığı dışındaki her alarmı susturur, her doz sınırını kaldırır, uyarıları gizler</string>
     <string name="settings_biohacker_ack">Riski kabul ediyorum</string>

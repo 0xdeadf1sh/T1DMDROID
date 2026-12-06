@@ -63,7 +63,6 @@ class SettingsIndexTest {
     fun `the public flavor cannot reach biohacker mode through search`() {
         assertTrue(SettingsIndex.visible(true).any { it.screen == SettingsScreenKey.BIOHACKER_MODE })
         assertTrue(SettingsIndex.visible(false).none { it.screen == SettingsScreenKey.BIOHACKER_MODE })
-        // Nothing else is withheld: the death CLOCK is always shown.
         assertEquals(SettingsIndex.ALL.size - 1, SettingsIndex.visible(false).size)
     }
 
@@ -131,7 +130,6 @@ class SettingsIndexTest {
         assertTop("erase", "data.reset")
         assertTop("wallpaper", "display.background_opacity")
         assertTop("hypoglycaemia", "alarm.urgent_low")
-        assertTop("ketoacidosis", "death_clock.dka")
         assertTop("stacking", "calc.rail_iob_ceiling")
         assertTop("rssi", "signal.weak_enabled")
         assertTop("factory reset", "data.reset")
@@ -242,7 +240,6 @@ private val SCREEN_SOURCES = mapOf(
     SettingsScreenKey.POWER to "PowerSettingsScreen.kt",
     SettingsScreenKey.BACKGROUND to "BackgroundSettingsScreen.kt",
     SettingsScreenKey.DATA to "DataSettingsScreen.kt",
-    SettingsScreenKey.DEATH_CLOCK to "DeathClockSettingsScreen.kt",
     SettingsScreenKey.CGM to "CgmSettingsScreen.kt",
     SettingsScreenKey.GAMES to "GameSettingsScreen.kt",
 )

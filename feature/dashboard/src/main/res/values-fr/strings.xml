@@ -89,12 +89,6 @@
     <string name="dashboard_circadian_bins">Classes</string>
     <string name="dashboard_circadian_bins_value">%1$d x %2$s h</string>
     <string name="dashboard_circadian_uniform">Quasi uniforme (R ~ 0) - pas de préférence circadienne marquée ce cycle</string>
-    <string name="dashboard_exhaustion_title">Projection d\'épuisement de l\'insuline</string>
-    <string name="dashboard_exhaustion_unknown">Heure d\'épuisement inconnue</string>
-    <string name="dashboard_no_iob">Aucune insuline active</string>
-    <string name="dashboard_countdown_dka">DKA</string>
-    <string name="dashboard_countdown_coma">Coma</string>
-    <string name="dashboard_countdown_death">Mort</string>
     <string name="dashboard_circadian_no_model">Heure du modèle indisponible - aucun modèle installé</string>
     <string name="dashboard_circadian_stub">Heure du modèle indisponible - le backend stub n\'a pas de sonde circadienne</string>
     <string name="dashboard_circadian_no_time_section">Heure du modèle indisponible - ce modèle n\'a pas de section temporelle</string>

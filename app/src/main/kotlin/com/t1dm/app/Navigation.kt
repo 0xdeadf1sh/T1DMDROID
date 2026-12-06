@@ -115,7 +115,6 @@ import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.core.model.InsulinPresetSpec
 import com.t1dm.core.model.BezierCurve
-import com.t1dm.core.model.DkaTimeline
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -185,7 +184,6 @@ import com.t1dm.feature.settings.CgmSettingsScreen
 import com.t1dm.feature.settings.CurveParams
 import com.t1dm.feature.settings.CurveParamsScreen
 import com.t1dm.feature.settings.DataSettingsScreen
-import com.t1dm.feature.settings.DeathClockSettingsScreen
 import com.t1dm.feature.settings.DeviceTempAlertScreen
 import com.t1dm.feature.settings.DisplaySettingsScreen
 import com.t1dm.feature.settings.LocalSettingsFocus
@@ -482,7 +480,6 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "settings/alerts" -> settings(Crumb(R.string.app_crumb_sound, null))
         "settings/forecast" -> settings(Crumb(R.string.app_crumb_forecast, null))
         "settings/temperature" -> settings(Crumb(alarms, "settings"), Crumb(R.string.app_crumb_device_heat, null))
-        "settings/deathclock" -> settings(Crumb(R.string.app_crumb_death_clock, null))
         "settings/calculator" -> settings(Crumb(R.string.app_crumb_bolus_calculator, null))
         "settings/curves" -> settings(Crumb(R.string.app_crumb_curves, null))
         "settings/cgm" -> settings(Crumb(R.string.app_crumb_cgm_source, null))
@@ -518,7 +515,6 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.DATA -> "settings/data"
     SettingsScreenKey.BACKUP -> "backup"
     SettingsScreenKey.ABOUT -> "about"
-    SettingsScreenKey.DEATH_CLOCK -> "settings/deathclock"
     SettingsScreenKey.BIOHACKER_MODE -> "settings/biohacker"
 }
 
@@ -1327,8 +1323,6 @@ private fun T1dmNavHost(
         }
         composable("circadian") {
             val inference by container.inferenceState.collectAsState(InferenceState())
-            val iobCob by container.iobCob.collectAsState()
-            val dkaTl by container.dkaTimeline.collectAsState(DkaTimeline.DEFAULT)
             CircadianScreen(
                 predictedTime = inference.selectedPredictedTime,
                 realBackendAvailable = inference.realBackendAvailable,
@@ -1339,9 +1333,6 @@ private fun T1dmNavHost(
                     inference.lastCause == InferenceCause.COLLECTING_CONTEXT ||
                     inference.lastCycleTsMs == null,
                 lowContext = inference.circadianLowContext,
-                iobU = iobCob?.iobU,
-                iobZeroMs = iobCob?.iobZeroMs,
-                dkaTimeline = dkaTl,
             )
         }
         composable("stats") {
@@ -1959,7 +1950,6 @@ private fun T1dmNavHost(
                 onOpenAbout = { navController.navigate("about") },
                 onOpenBiohacker = { navController.navigate("settings/biohacker") },
                 onOpenDeviceTemp = { navController.navigate("settings/temperature") },
-                onOpenDeathClock = { navController.navigate("settings/deathclock") },
                 recentSearches = recentSearches,
                 onOpenKnob = { knob ->
                     // Before navigating: the destination reads the anchor on its first composition.
@@ -2283,21 +2273,6 @@ private fun T1dmNavHost(
                 onSetAlertC = { v -> scope.launch { container.saveOverTempConfig(enabled, v, clearC, critical) } },
                 onSetClearC = { v -> scope.launch { container.saveOverTempConfig(enabled, alertC, v, critical) } },
                 onSetCritical = { v -> scope.launch { container.saveOverTempConfig(enabled, alertC, clearC, v) } },
-            )
-        }
-        composable("settings/deathclock") {
-            val scope = rememberCoroutineScope()
-            val ss = container.settingsStore
-            val dka by ss.dkaAfterIobZeroH.collectAsState(SettingsStore.DEFAULT_DKA_AFTER_IOB_ZERO_H)
-            val coma by ss.comaAfterDkaH.collectAsState(SettingsStore.DEFAULT_COMA_AFTER_DKA_H)
-            val death by ss.deathAfterComaH.collectAsState(SettingsStore.DEFAULT_DEATH_AFTER_COMA_H)
-            DeathClockSettingsScreen(
-                dkaAfterIobZeroH = dka,
-                comaAfterDkaH = coma,
-                deathAfterComaH = death,
-                onSetDka = { h -> scope.launch { ss.setDkaAfterIobZeroH(h) } },
-                onSetComa = { h -> scope.launch { ss.setComaAfterDkaH(h) } },
-                onSetDeath = { h -> scope.launch { ss.setDeathAfterComaH(h) } },
             )
         }
         composable("settings/nightscout") {

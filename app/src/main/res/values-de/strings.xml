@@ -40,7 +40,6 @@
     <string name="app_crumb_sound">Ton</string>
     <string name="app_crumb_forecast">Prognose</string>
     <string name="app_crumb_device_heat">Gerätehitze</string>
-    <string name="app_crumb_death_clock">Todesuhr</string>
     <string name="app_crumb_bolus_calculator">Bolusrechner</string>
     <string name="app_crumb_curves">Kurve &amp; PK</string>
     <string name="app_crumb_cgm_source">CGM-Quelle</string>

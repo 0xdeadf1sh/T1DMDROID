@@ -41,7 +41,6 @@
     <string name="app_crumb_sound">Son</string>
     <string name="app_crumb_forecast">Prévision</string>
     <string name="app_crumb_device_heat">Chaleur de l\'appareil</string>
-    <string name="app_crumb_death_clock">Horloge de la mort</string>
     <string name="app_crumb_bolus_calculator">Calculateur de bolus</string>
     <string name="app_crumb_curves">Courbes &amp; PK</string>
     <string name="app_crumb_cgm_source">Source CGM</string>

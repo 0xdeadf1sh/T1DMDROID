@@ -31,7 +31,6 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     onOpenBiohacker: () -> Unit = {},
     onOpenDeviceTemp: () -> Unit = {},
-    onOpenDeathClock: () -> Unit = {},
     /** Newest first; persisted by `:app`. */
     recentSearches: List<String> = emptyList(),
     onOpenKnob: (SettingsKnob) -> Unit = {},
@@ -79,13 +78,8 @@ fun SettingsScreen(
                 SettingsNavRow(stringResource(R.string.settings_hub_data_row), stringResource(R.string.settings_hub_data_row_sub), onClick = onOpenData)
                 SettingsNavRow(stringResource(R.string.settings_hub_about_row), stringResource(R.string.settings_hub_about_row_sub), onClick = onOpenAbout)
 
-                SettingsSectionHeader(stringResource(R.string.settings_hub_experimental))
-                SettingsNavRow(
-                    stringResource(R.string.settings_hub_death_clock_row),
-                    stringResource(R.string.settings_hub_death_clock_row_sub),
-                    onClick = onOpenDeathClock,
-                )
                 if (biohackerModeSupported) {
+                    SettingsSectionHeader(stringResource(R.string.settings_hub_experimental))
                     SettingsNavRow(
                         stringResource(R.string.settings_hub_biohacker_mode_row),
                         stringResource(R.string.settings_hub_biohacker_mode_row_sub),

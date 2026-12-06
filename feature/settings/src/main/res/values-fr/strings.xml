@@ -21,7 +21,6 @@
     <string name="settings_crumb_data">Réinitialisation</string>
     <string name="settings_crumb_backup">Sauvegarde</string>
     <string name="settings_crumb_about">À propos</string>
-    <string name="settings_crumb_death_clock">Horloge de la mort</string>
     <string name="settings_crumb_biohacker_mode">Mode biohacker</string>
 
     <!-- Search -->
@@ -81,8 +80,6 @@
     <string name="settings_hub_about_row">À propos</string>
     <string name="settings_hub_about_row_sub">Version, build, licence, provenance du modèle</string>
     <string name="settings_hub_experimental">Fonctions expérimentales</string>
-    <string name="settings_hub_death_clock_row">Horloge de la mort</string>
-    <string name="settings_hub_death_clock_row_sub">Heures entre IOB nulle et DKA, coma, mort</string>
     <string name="settings_hub_biohacker_mode_row">Mode biohacker</string>
     <string name="settings_hub_biohacker_mode_row_sub">Coupe les alarmes, retire les garde-fous, masque les avertissements</string>
     <!-- Display -->
@@ -158,7 +155,6 @@
     <!-- Units -->
     <string name="settings_unit_min">min</string>
     <string name="settings_unit_s">s</string>
-    <string name="settings_unit_h">h</string>
 
     <!-- Games -->
     <string name="settings_games_sparse">Clairsemé</string>
@@ -438,16 +434,6 @@
     <string name="settings_about_sec">Données</string>
     <string name="settings_about_label">À propos</string>
     <string name="settings_about_sub">Version, build, SHA git, licence, provenance du modèle, état du cœur natif</string>
-
-    <!-- Death clock -->
-    <string name="settings_death_clock_note">Chaque décalage s\'enchaîne depuis le jalon précédent - pour réflexion seulement</string>
-    <string name="settings_death_clock_sec">Horloge de la mort</string>
-    <string name="settings_death_clock_dka_label">DKA après IOB nulle</string>
-    <string name="settings_death_clock_dka_sub">Heures entre IOB nulle et acidocétose, sur le compte à rebours circadien</string>
-    <string name="settings_death_clock_coma_label">Coma après DKA</string>
-    <string name="settings_death_clock_coma_sub">Heures entre acidocétose et coma, mesurées depuis le jalon précédent</string>
-    <string name="settings_death_clock_death_label">Mort après coma</string>
-    <string name="settings_death_clock_death_sub">Heures entre coma et mort ; affichage seul, aucun garde-fou ne le lit</string>
 
     <!-- Biohacker mode -->
     <string name="settings_biohacker_warning">Coupe toute alarme sauf la température du téléphone, retire tout garde-fou de dose, masque les avertissements</string>

@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -274,87 +273,17 @@ class ChannelBuilderTest {
     }
 
     @Test
-    fun insulinZeroMs_single_bolus_is_last_nonzero_step_of_its_pk() = runTest {
-        val g0 = 1_000_000_000_000L
-        val bolus = engine.rapidEvent(units = 5.0, startMs = g0, spec = aspart)
-        val builder = ChannelBuilder(engine, FakeStore(insulin = listOf(bolus)))
-
-        val expected = g0 + bolus.values.indexOfLast { it > 0.0 } * bolus.stepMs
-        assertEquals(expected, builder.insulinZeroMs(g0 + 10 * 60 * 60_000L))
-    }
-
-    @Test
-    fun insulinZeroMs_no_insulin_is_null() = runTest {
-        val builder = ChannelBuilder(engine, FakeStore())
-        assertNull(builder.insulinZeroMs(1_000_000_000_000L))
-    }
-
-    @Test
-    fun insulinZeroMs_basal_tail_extends_past_a_shorter_bolus() = runTest {
-        val g0 = 3_000_000_000_000L
-        val bolus = engine.rapidEvent(units = 5.0, startMs = g0, spec = aspart)
-        val sched = BasalSchedule(
-            tzOffsetMin = 0,
-            doses = listOf(
-                BasalDoseSpec(
-                    timeOfDayMin = 8 * 60,
-                    doseU = 24.0,
-                    durationMin = tresiba.actionMin,
-                    kaPerHour = tresiba.kaPerHour,
-                    kePerHour = tresiba.kePerHour,
-                ),
-            ),
-        )
-        val builder = ChannelBuilder(engine, FakeStore(insulin = listOf(bolus), schedule = sched))
-
-        val atMs = g0 + 12 * 60 * 60_000L
-        val bolusZero = g0 + bolus.values.indexOfLast { it > 0.0 } * bolus.stepMs
-        val zero = builder.insulinZeroMs(atMs)!!
-        assertTrue("bolus must have decayed before atMs", bolusZero < atMs)
-        assertTrue("basal tail must win the max", zero > bolusZero)
-    }
-
-    @Test
-    fun insulinOnBoard_matches_the_two_calls_it_replaces() = runTest {
-        val g0 = 4_000_000_000_000L
-        val bolus = engine.rapidEvent(units = 4.5, startMs = g0, spec = aspart)
-        val injection = CurveEvent(
-            g0 - 60 * 60_000L, CurveEngine.STEP_MS, CurveKind.INSULIN, 18.0,
-            engine.bateman(18.0, tresiba.actionMin, tresiba.kaPerHour, tresiba.kePerHour).toList(),
-        )
-        val atMs = g0 + 2 * 60 * 60_000L
-        val builder = ChannelBuilder(engine, FakeStore(insulin = listOf(bolus), basalInjections = listOf(injection)))
-
-        val merged = builder.insulinOnBoard(atMs)
-
-        assertEquals(builder.onBoard(atMs, CurveKind.INSULIN), merged.iobU, 0.0)
-        assertEquals(builder.insulinZeroMs(atMs), merged.zeroMs)
-    }
-
-    @Test
-    fun insulinOnBoard_reads_the_window_once() = runTest {
+    fun insulin_onBoard_reads_the_window_once() = runTest {
         val g0 = 4_500_000_000_000L
         val store = FakeStore(insulin = listOf(engine.rapidEvent(units = 3.0, startMs = g0, spec = aspart)))
         val builder = ChannelBuilder(engine, store)
 
-        builder.insulinOnBoard(g0 + 60 * 60_000L)
+        builder.onBoard(g0 + 60 * 60_000L, CurveKind.INSULIN)
 
         assertEquals(1, store.scheduleReads)
         // The fake's default splits the one gather back into the two counted reads.
         assertEquals(1, store.combinedReads)
         assertEquals(1, store.insulinReads)
         assertEquals(1, store.basalInjectionReads)
-    }
-
-    @Test
-    fun insulinZeroMs_fully_decayed_past_dose_is_before_now() = runTest {
-        val g0 = 5_000_000_000_000L
-        // Past instants are not clipped: the dose reports where its action ended.
-        val bolus = engine.rapidEvent(units = 3.0, startMs = g0, spec = aspart)
-        val builder = ChannelBuilder(engine, FakeStore(insulin = listOf(bolus)))
-
-        val atMs = g0 + 8 * 60 * 60_000L
-        val zero = builder.insulinZeroMs(atMs)!!
-        assertTrue(zero < atMs)
     }
 }

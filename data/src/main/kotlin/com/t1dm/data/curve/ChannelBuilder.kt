@@ -90,8 +90,6 @@ data class FutureChannels(
     fun series(layout: InputLayout): List<DoubleArray> = doseSeries(layout, carb, insulin, events)
 }
 
-data class InsulinOnBoard(val iobU: Double, val zeroMs: Long?)
-
 /** basal is a COMPONENT of insulin, not independent; summing double-counts. exercise is READ. */
 data class OverlayChannels(
     val carb: DoubleArray,
@@ -223,15 +221,6 @@ class ChannelBuilder(
         return engine.onBoard(events, atMs, kind)
     }
 
-    /** [onBoard]`(atMs, INSULIN)` and [insulinZeroMs]`(atMs)` from one gather; identical values. */
-    suspend fun insulinOnBoard(atMs: Long): InsulinOnBoard {
-        val events = insulinEventsAt(atMs)
-        return InsulinOnBoard(
-            iobU = engine.onBoard(events, atMs, CurveKind.INSULIN),
-            zeroMs = insulinZeroOf(events),
-        )
-    }
-
     private suspend fun insulinEventsAt(atMs: Long): List<CurveEvent> =
         insulinEventsIn(atMs - PAD_MS, atMs + CurveEngine.STEP_MS).combined
 
@@ -264,14 +253,6 @@ class ChannelBuilder(
     /** The IOB ceiling's input: boluses only, basal excluded. */
     suspend fun bolusOnBoard(atMs: Long): Double =
         engine.onBoard(insulinEventsIn(atMs - PAD_MS, atMs + CurveEngine.STEP_MS).bolus, atMs, CurveKind.INSULIN)
-
-    /** Null when no insulin action; past instants aren't clipped, a decayed dose predates atMs. */
-    suspend fun insulinZeroMs(atMs: Long): Long? = insulinZeroOf(insulinEventsAt(atMs))
-
-    private fun insulinZeroOf(events: List<CurveEvent>): Long? = events.asSequence()
-        .filter { it.kind == CurveKind.INSULIN }
-        .mapNotNull { ev -> ev.values.indexOfLast { it > 0.0 }.takeIf { it >= 0 }?.let { j -> ev.startMs + j * ev.stepMs } }
-        .maxOrNull()
 
     companion object {
         /** Minutes. Covers the longest action window, degludec 133 h; caps custom insulin types. */

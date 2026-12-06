@@ -1122,6 +1122,8 @@ class T1dmRepository(
 
     suspend fun getKv(key: String): String? = withContext(io) { kv.get(key) }
 
+    suspend fun deleteKv(keys: List<String>) = withContext(io) { kv.delete(keys) }
+
     /** Rates under [sourcePrefix] before [beforeMs] ÷10, once: [onceKey] commits in the same tx. */
     suspend fun divideRatesByTenOnce(sourcePrefix: String, beforeMs: Long, onceKey: String, nowMs: Long): Int =
         withContext(io) {

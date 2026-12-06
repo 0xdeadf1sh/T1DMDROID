@@ -615,6 +615,9 @@ interface KvDao {
 
     @Upsert suspend fun putAll(entries: List<KvEntity>)
 
+    @Query("DELETE FROM kv WHERE `key` IN (:keys)")
+    suspend fun delete(keys: List<String>)
+
     /** Drops watch pairing/epoch/nonce-ceiling rows: a re-pair can't reuse a (key, nonce). */
     @Query("DELETE FROM kv")
     suspend fun deleteAll()

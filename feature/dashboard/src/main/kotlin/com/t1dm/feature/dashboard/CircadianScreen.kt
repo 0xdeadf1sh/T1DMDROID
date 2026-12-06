@@ -4,11 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,13 +29,8 @@ import com.t1dm.core.design.LocalT1dmFonts
 import com.t1dm.core.design.rememberThemeTypeface
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.t1dm.core.design.JourneyPath
 import com.t1dm.core.design.LocalT1dmSemantics
-import com.t1dm.core.design.SevenSegmentClock
-import com.t1dm.core.design.JourneyMarks
 import com.t1dm.core.design.fadingEdges
-import com.t1dm.core.design.journeyProgress
-import com.t1dm.core.model.DkaTimeline
 import com.t1dm.core.model.PredictedTime
 import java.util.Calendar
 import kotlin.math.PI
@@ -54,11 +47,6 @@ fun CircadianScreen(
     hasTimeSection: Boolean = true,
     warmingUp: Boolean = false,
     lowContext: Boolean = false,
-    /** Insulin-on-board, U. */
-    iobU: Double? = null,
-    /** Wall-clock ms at which IOB is projected to reach zero. */
-    iobZeroMs: Long? = null,
-    dkaTimeline: DkaTimeline = DkaTimeline.DEFAULT,
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
@@ -120,73 +108,6 @@ fun CircadianScreen(
                 )
             }
         }
-
-        // Independent of the circadian belief, so it renders in every mode.
-        DeathCountdownSection(iobU, iobZeroMs, dkaTimeline)
-    }
-}
-
-/** Display only: no §3.6 rail reads this. An estimate, not a clinical alarm. */
-@Composable
-private fun DeathCountdownSection(iobU: Double?, iobZeroMs: Long?, tl: DkaTimeline) {
-    // State deliberately not unwrapped: readers below are lambdas the Canvas invokes in draw phase.
-    val nowMs = produceState(System.currentTimeMillis()) {
-        while (true) {
-            value = System.currentTimeMillis()
-            kotlinx.coroutines.delay(1_000L)
-        }
-    }
-    // Captured once, not live nowMs, else landmark-nowMs is constant and the clock freezes.
-    val anchor = iobZeroMs
-    fun h(x: Double) = (x * 3_600_000.0).toLong()
-    val marks = JourneyMarks.EVEN
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.dashboard_exhaustion_title), style = MaterialTheme.typography.labelLarge)
-            if (iobU != null) {
-                Text(
-                    "%.1f U".format(iobU),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontFamily = LocalT1dmFonts.current.mono,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (anchor == null) {
-            Text(
-                stringResource(
-                    if (iobU != null && iobU > 0.0) R.string.dashboard_exhaustion_unknown
-                    else R.string.dashboard_no_iob,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            val tDka = anchor + h(tl.iobZeroToDkaHours)
-            val tComa = tDka + h(tl.dkaToComaHours)
-            val tDeath = tComa + h(tl.comaToDeathHours)
-            CountdownRow(stringResource(R.string.dashboard_countdown_dka)) { tDka - nowMs.value }
-            CountdownRow(stringResource(R.string.dashboard_countdown_coma)) { tComa - nowMs.value }
-            CountdownRow(stringResource(R.string.dashboard_countdown_death)) { tDeath - nowMs.value }
-            JourneyPath(
-                progress = { journeyProgress(nowMs.value, anchor, tl) },
-                marks = marks,
-                modifier = Modifier.fillMaxWidth().height(96.dp).padding(top = 6.dp),
-            )
-        }
-    }
-}
-
-/** A lapsed landmark reads in error. */
-@Composable
-private fun CountdownRow(label: String, remainingMs: () -> Long) {
-    Row(
-        // Roughly half a glyph against the 28 dp digit block; 2 dp left the clocks touching.
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SevenSegmentClock(remainingMs, Modifier.weight(1f).height(28.dp).padding(start = 12.dp))
     }
 }
 
