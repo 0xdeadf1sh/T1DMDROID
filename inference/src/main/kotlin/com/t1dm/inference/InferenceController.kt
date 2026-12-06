@@ -66,7 +66,7 @@ class InferenceController(
     private val warmupHoursProvider: suspend () -> Double = { InferenceControllerDefaults.WARMUP_HOURS },
     /** Null ⇒ session-only in-memory counters. */
     private val telemetryStore: TelemetryStore? = null,
-    /** BATTERY °C, read FRESH; null never gates. DEATH doesn't defeat it: hardware, not glucose. */
+    /** BATTERY °C, read FRESH; null never gates. Biohacker mode can't defeat it: hardware. */
     private val thermalProvider: suspend () -> ThermalStatus? = { null },
     /** INFERENCE.md §7.1, read FRESH; snapped to detent so a corrupt value never reaches Rust. */
     private val smoothingWindowProvider: suspend () -> Int = { InferenceControllerDefaults.SAVGOL_WINDOW },

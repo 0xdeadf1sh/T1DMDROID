@@ -48,7 +48,7 @@
     <string name="app_crumb_low_power">Économie d\'énergie</string>
     <string name="app_crumb_background">Arrière-plan</string>
     <string name="app_crumb_reset">Réinitialisation</string>
-    <string name="app_crumb_death_mode">Mode mort</string>
+    <string name="app_crumb_biohacker_mode">Mode biohacker</string>
 
     <!-- Glycemic status badge -->
     <string name="app_gly_stable">STABLE</string>

@@ -42,7 +42,7 @@ enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexe
     BACKUP(R.string.settings_crumb_backup),
     ABOUT(R.string.settings_crumb_about),
     DEATH_CLOCK(R.string.settings_crumb_death_clock),
-    DEATH_MODE(R.string.settings_crumb_death_mode),
+    BIOHACKER_MODE(R.string.settings_crumb_biohacker_mode),
 }
 
 object SettingsIndex {
@@ -68,16 +68,16 @@ object SettingsIndex {
         addAll(settingsBackupKnobs)
         addAll(settingsAboutKnobs)
         addAll(settingsDeathClockKnobs)
-        addAll(settingsDeathModeKnobs)
+        addAll(settingsBiohackerModeKnobs)
     }
 
     private val byId: Map<String, SettingsKnob> = ALL.associateBy { it.id }
 
     fun byId(id: String): SettingsKnob? = byId[id]
 
-    /** The public build hides the DEATH-mode row, so search must withhold it too. */
-    fun visible(deathModeSupported: Boolean): List<SettingsKnob> =
-        if (deathModeSupported) ALL else ALL.filterNot { it.screen == SettingsScreenKey.DEATH_MODE }
+    /** The public build hides the biohacker-mode row, so search must withhold it too. */
+    fun visible(biohackerModeSupported: Boolean): List<SettingsKnob> =
+        if (biohackerModeSupported) ALL else ALL.filterNot { it.screen == SettingsScreenKey.BIOHACKER_MODE }
 }
 
 /** Case-insensitive; worth: label > synonym > section > subtitle. [text] resolves a string id. */

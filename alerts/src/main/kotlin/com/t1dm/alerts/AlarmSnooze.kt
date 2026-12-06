@@ -70,7 +70,7 @@ private fun AlertBand.side(): ExcursionSide? = when (this) {
     AlertBand.IN_RANGE -> null
 }
 
-/** §3.6 gate; over-temperature always passes, exempt from DEATH (D4) and snooze (C5). */
+/** §3.6 gate; over-temperature always passes, exempt from biohacker mode (D4) and snooze (C5). */
 fun AlarmState.visibleAfterGates(suppressed: Boolean, snooze: SnoozeState, nowMs: Long): AlarmState =
     AlarmState(
         threshold = threshold?.takeUnless { suppressed || snooze.silences(it, nowMs) },

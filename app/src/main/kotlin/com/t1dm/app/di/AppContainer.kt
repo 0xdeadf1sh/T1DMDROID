@@ -537,15 +537,15 @@ class AppContainer(context: Context) {
     val notificationAccentArgb: Int
         get() = com.t1dm.app.notify.NotificationIcons.accentArgb(themeIdSnapshot)
 
-    // DEATH: total-silence override, read synchronously by the FGS alarm; never exported.
+    // Biohacker: total-silence override, read synchronously by the FGS alarm; never exported.
     @Volatile
-    var deathModeSnapshot: Boolean = false
+    var biohackerModeSnapshot: Boolean = false
         private set
 
-    val deathMode: Flow<Boolean> get() = settingsStore.deathMode
-    suspend fun setDeathMode(on: Boolean) = settingsStore.setDeathMode(on)
+    val biohackerMode: Flow<Boolean> get() = settingsStore.biohackerMode
+    suspend fun setBiohackerMode(on: Boolean) = settingsStore.setBiohackerMode(on)
 
-    // Presentation-only silence (§3.6 C1-C5); process-scoped, distinct from DEATH's fail-open.
+    // Presentation-only silence (§3.6 C1-C5); process-scoped, distinct from biohacker fail-open.
     @Volatile
     var snoozeSnapshot: SnoozeState = SnoozeState.NONE
         private set
@@ -692,7 +692,7 @@ class AppContainer(context: Context) {
         updateAlarmConfig { settingsStore.setMinActuationMin(min) }
     }
 
-    /** The over-temperature alarm is EXEMPT from DEATH's global suppression (D4). */
+    /** The over-temperature alarm is EXEMPT from biohacker mode's global suppression (D4). */
     suspend fun saveOverTempConfig(enabled: Boolean, alertC: Double, clearC: Double, critical: Boolean) {
         updateAlarmConfig { settingsStore.setOverTempConfig(enabled, alertC, clearC, critical) }
     }
@@ -840,7 +840,7 @@ class AppContainer(context: Context) {
                         ?: null.also { Timber.w("adapter %d for %s failed to load; running frozen", row.id, modelId) }
                 }
             },
-            // No death-mode check: the over-temp gate stays active in DEATH (D4).
+            // No biohacker check: the over-temp gate stays active in biohacker mode (D4).
             thermalProvider = {
                 if (!settingsStore.currentThermalGateEnabled()) null
                 else withContext(dispatchers.io) { readDeviceTempC() }?.let { c ->
@@ -1509,7 +1509,10 @@ class AppContainer(context: Context) {
         // Bridge flag is read on the CGM hot path from a plain field; must be published at startup.
         appScope.launch { refreshNightscoutEnabled() }
         appScope.launch { settingsStore.themeId.collect { themeIdSnapshot = it } }
-        appScope.launch { settingsStore.deathMode.collect { deathModeSnapshot = it } }
+        appScope.launch {
+            settingsStore.migrateBiohackerKey()
+            settingsStore.biohackerMode.collect { biohackerModeSnapshot = it }
+        }
         appScope.launch { settingsStore.snoozeMin.collect { snoozeMinSnapshot = it } }
         appScope.launch { settingsStore.forecastMode.collect { forecastModeSnapshot = it } }
     }
@@ -2334,8 +2337,8 @@ class AppContainer(context: Context) {
             val (k, theta, dur) = CurveEngine.Presets.carbGammaForGi(announcedGi)
             listOf(curveEngine.carbEvent(announcedCarbG, now, k, theta, dur, announcedGi))
         } else emptyList()
-        // DEATH also lifts the §3.6-B degeneracy refusal, so the advisor emits rather than refuses.
-        val result = runCatching { doseAdvisor.recommendBolus(now, announced, cfg, bypassDegeneracyGate = deathModeSnapshot) }
+        // Biohacker lifts the §3.6-B degeneracy refusal too, so the advisor emits, not refuses.
+        val result = runCatching { doseAdvisor.recommendBolus(now, announced, cfg, bypassDegeneracyGate = biohackerModeSnapshot) }
             .getOrElse {
                 val why = it.message ?: it::class.simpleName.toString()
                 AdviceResult.Refused(listOf(UiText.res(com.t1dm.calc.R.string.calc_error, why)))
@@ -3004,7 +3007,7 @@ class AppContainer(context: Context) {
     /** Deterministic alarm picture (§3.6-A); cosmetic consumers never influence when it fires. */
     val alarmState = MutableStateFlow(AlarmState.CLEAR)
 
-    /** Model-predictive urgent alert; gated, suppressed under a breach, cleared under DEATH. */
+    /** Model-predictive urgent alert; gated, suppressed under a breach, cleared under biohacker. */
     val predictiveAlertRaised = MutableStateFlow(false)
 
     /** [fromMs] through the newest reading. One-shot, never subscribed. */

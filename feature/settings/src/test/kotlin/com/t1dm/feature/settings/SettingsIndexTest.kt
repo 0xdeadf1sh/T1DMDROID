@@ -60,9 +60,9 @@ class SettingsIndexTest {
     }
 
     @Test
-    fun `the public flavor cannot reach the Death rite through search`() {
-        assertTrue(SettingsIndex.visible(true).any { it.screen == SettingsScreenKey.DEATH_MODE })
-        assertTrue(SettingsIndex.visible(false).none { it.screen == SettingsScreenKey.DEATH_MODE })
+    fun `the public flavor cannot reach biohacker mode through search`() {
+        assertTrue(SettingsIndex.visible(true).any { it.screen == SettingsScreenKey.BIOHACKER_MODE })
+        assertTrue(SettingsIndex.visible(false).none { it.screen == SettingsScreenKey.BIOHACKER_MODE })
         // Nothing else is withheld: the death CLOCK is always shown.
         assertEquals(SettingsIndex.ALL.size - 1, SettingsIndex.visible(false).size)
     }
@@ -250,9 +250,7 @@ private val SCREEN_SOURCES = mapOf(
 private val KNOB_FREE_SOURCES = setOf(
     "SettingsScreen.kt",
     "AboutScreen.kt",
-    "DeathModeScreen.kt",
-    "DeathArt.kt",
-    "FuneralToll.kt",
+    "BiohackerModeScreen.kt",
 )
 
 private val INFRASTRUCTURE_SOURCES = setOf(

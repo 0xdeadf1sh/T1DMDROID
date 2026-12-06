@@ -21,7 +21,7 @@
     <string name="settings_crumb_backup">Backup</string>
     <string name="settings_crumb_about">Info</string>
     <string name="settings_crumb_death_clock">Todesuhr</string>
-    <string name="settings_crumb_death_mode">Todesmodus</string>
+    <string name="settings_crumb_biohacker_mode">Biohacker-Modus</string>
 
     <string name="settings_search_label">Einstellungen suchen</string>
     <string name="settings_search_recent">Letzte Suchen</string>
@@ -50,7 +50,7 @@
     <string name="settings_hub_alerts_row">Alarmton &amp; Vibration</string>
     <string name="settings_hub_alerts_row_sub">Ton pro Stufe, K90-Vibration, DND umgehen, Wiederholung</string>
     <string name="settings_hub_device_temp_row">Gerätetemperatur-Alarm</string>
-    <string name="settings_hub_device_temp_row_sub">Warnt bei heißem Telefon - löst auch im Todesmodus aus</string>
+    <string name="settings_hub_device_temp_row_sub">Warnt bei heißem Telefon - löst auch im Biohacker-Modus aus</string>
     <string name="settings_hub_forecast">Prognose</string>
     <string name="settings_hub_forecast_row">Prognose</string>
     <string name="settings_hub_forecast_row_sub">Aufwärmen, Takt, Modelle gleichzeitig, Thermosperre</string>
@@ -79,8 +79,8 @@
     <string name="settings_hub_the_end">Das Ende</string>
     <string name="settings_hub_death_clock_row">Todesuhr</string>
     <string name="settings_hub_death_clock_row_sub">Stunden von IOB null bis DKA, Koma, Tod</string>
-    <string name="settings_hub_death_mode_row">Todesmodus</string>
-    <string name="settings_hub_death_mode_row_sub">Jeden Alarm stummschalten, jede Rail fallen lassen - unwiderruflich bis zur Aufhebung</string>
+    <string name="settings_hub_biohacker_mode_row">Biohacker-Modus</string>
+    <string name="settings_hub_biohacker_mode_row_sub">Alarme stumm, Rails aus, Warnungen ausgeblendet</string>
     <string name="settings_display_sec_mode">Modus</string>
     <string name="settings_display_mode_label">Modus</string>
     <string name="settings_display_mode_sub">Diabetes zeigt BG in der Leiste und öffnet auf BG</string>
@@ -212,7 +212,7 @@
     <string name="settings_device_temp_note">Akkusensor, nicht Glukose; Abschalten-unter unter Alarm halten</string>
     <string name="settings_device_temp_sec">Gerätetemperatur-Alarm</string>
     <string name="settings_device_temp_enabled_label">Gerätetemperatur-Alarm aktivieren</string>
-    <string name="settings_device_temp_enabled_sub">Warnt bei heißem Telefon - vom Todesmodus ausgenommen</string>
+    <string name="settings_device_temp_enabled_sub">Warnt bei heißem Telefon - vom Biohacker-Modus ausgenommen</string>
     <string name="settings_device_temp_alert_label">Alarm über</string>
     <string name="settings_device_temp_alert_sub">Die Akkusensor-Temperatur, bei der der Alarm auslöst, in C</string>
     <string name="settings_device_temp_clear_label">Abschalten unter</string>
@@ -223,7 +223,7 @@
     <string name="settings_forecast_note_cadence">Adaptiv prognostiziert bei jedem Wert neu; getaktet nutzt ein festes Zeitraster.</string>
     <string name="settings_forecast_adaptive">Adaptiv</string>
     <string name="settings_forecast_timed">Getaktet</string>
-    <string name="settings_forecast_note_thermal">Pausiert die Prognose bei Hitze; aktiv auch im Todesmodus</string>
+    <string name="settings_forecast_note_thermal">Pausiert die Prognose bei Hitze; aktiv auch im Biohacker-Modus</string>
     <string name="settings_forecast_c_of_threshold">C von der Schwelle</string>
     <string name="settings_forecast_note_warmup">Gemessener BG, auf den die Prognose wartet; Füllung zählt nicht</string>
     <string name="settings_forecast_minus_hour">-1 h</string>
@@ -242,7 +242,7 @@
     <string name="settings_forecast_debounce_sub">Wie lange ein durch Mahlzeit oder Dosis ausgelöster Zyklus auf Folgeeinträge wartet</string>
     <string name="settings_forecast_sec_thermal">Thermosperre</string>
     <string name="settings_forecast_thermal_label">Thermosperre aktivieren</string>
-    <string name="settings_forecast_thermal_sub">Inferenz bei zu großer Hitze pausieren - aktiv auch im Todesmodus</string>
+    <string name="settings_forecast_thermal_sub">Inferenz bei zu großer Hitze pausieren - aktiv auch im Biohacker-Modus</string>
     <string name="settings_forecast_pause_at_label">Inferenz pausieren bei</string>
     <string name="settings_forecast_pause_at_sub">Die Akkusensor-Temperatur, bei der die Prognose stoppt, in C</string>
     <string name="settings_forecast_warn_within_label">Warnen innerhalb</string>
@@ -426,33 +426,14 @@
     <string name="settings_death_clock_death_label">Tod nach Koma</string>
     <string name="settings_death_clock_death_sub">Stunden vom Koma bis zum Tod; nur Anzeige, keine Sicherheits-Rail liest es</string>
 
-    <string name="settings_death_warning_1">Jenseits dieser Schwelle verstummt jede Sicherung.</string>
-    <string name="settings_death_warning_2">Kein Alarm wird wecken; keine Rail wird zurückhalten.</string>
-    <string name="settings_death_warning_3">Die Wache zwischen Leben und Dunkel ist abgezogen.</string>
-    <string name="settings_death_warning_4">Nur überschreiten, wer sie ganz preisgäbe.</string>
-    <string name="settings_death_begin">Beginnen</string>
-    <string name="settings_death_toll_1">Die Glocke dreimal läuten, und langsam -</string>
-    <string name="settings_death_toll_2">jeder Schlag ein Schwur, der sich nicht zurücknehmen lässt.</string>
-    <string name="settings_death_toll_count">%1$d von drei</string>
-    <string name="settings_death_release">Haftungsausschluss</string>
-    <string name="settings_death_covenant_1">Ich, der Lebende, aus schwindendem Fleisch und mit offenen Augen,</string>
-    <string name="settings_death_covenant_2">entbinde den Engel Malak al-Mawt von jeder Schranke.</string>
-    <string name="settings_death_covenant_3">Er komme zu der Stunde, die er allein bestimmt,</string>
-    <string name="settings_death_covenant_4">von keinem Alarm angekündigt, und nehme, was nur geliehen war.</string>
-    <string name="settings_death_covenant_5">Die Glocken, die Wache hielten, sind still. Ich willige ein.</string>
-    <string name="settings_death_sign_below">Unten unterschreiben.</string>
-    <string name="settings_death_clear">Leeren</string>
-    <string name="settings_death_sign">Bund unterzeichnen</string>
-    <string name="settings_death_sealed_title">Wem die Glocke schlägt.</string>
-    <string name="settings_death_sealed_1">Der Bund mit Malak al-Mawt gilt.</string>
-    <string name="settings_death_sealed_2">Die Alarme, die einst Wache hielten, sind still;</string>
-    <string name="settings_death_sealed_3">keine Rail bleibt zwischen dem Lebenden und der Stunde, die er will.</string>
-    <string name="settings_death_rescind">Bund aufheben</string>
-    <string name="settings_death_rescind_note">Aufheben stellt jeden Alarm und jede Rail wieder her - die Wache nimmt den Dienst wieder auf.</string>
-    <string name="settings_death_torn">Der Bund ist zerrissen.</string>
-    <string name="settings_death_sec">Das Ende</string>
-    <string name="settings_death_label">Todesmodus</string>
-    <string name="settings_death_sub">Jeden Alarm stummschalten, jede Sicherheits-Rail fallen lassen und die Warnungen beruhigen - bis zur Aufhebung</string>
+    <string name="settings_biohacker_warning">Schaltet jeden Alarm außer Telefontemperatur stumm, jede Dosis-Rail ab, Warnungen aus</string>
+    <string name="settings_biohacker_ack">Ich akzeptiere das Risiko</string>
+    <string name="settings_biohacker_enable">Einschalten</string>
+    <string name="settings_biohacker_active">An - Alarme stumm, Rails aus</string>
+    <string name="settings_biohacker_disable">Ausschalten</string>
+    <string name="settings_biohacker_sec">Biohacker-Modus</string>
+    <string name="settings_biohacker_label">Biohacker-Modus</string>
+    <string name="settings_biohacker_sub">Alarme stumm, Rails aus, Warnungen ausgeblendet</string>
 
     <string name="settings_models_section">Prognose &amp; Modelle</string>
     <string name="settings_models_label">Modelle &amp; Backend</string>

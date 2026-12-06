@@ -22,7 +22,7 @@
     <string name="settings_crumb_backup">Backup</string>
     <string name="settings_crumb_about">About</string>
     <string name="settings_crumb_death_clock">Death clock</string>
-    <string name="settings_crumb_death_mode">Death mode</string>
+    <string name="settings_crumb_biohacker_mode">Biohacker mode</string>
 
     <!-- Search -->
     <string name="settings_search_label">Search settings</string>
@@ -53,7 +53,7 @@
     <string name="settings_hub_alerts_row">Alert sound &amp; vibration</string>
     <string name="settings_hub_alerts_row_sub">Per-tier tone, K90 vibration, DND bypass, repeat</string>
     <string name="settings_hub_device_temp_row">Device temperature alert</string>
-    <string name="settings_hub_device_temp_row_sub">Warn when the phone runs hot - fires even in Death mode</string>
+    <string name="settings_hub_device_temp_row_sub">Warn when the phone runs hot - fires even in Biohacker mode</string>
     <string name="settings_hub_forecast">Forecast</string>
     <string name="settings_hub_forecast_row">Forecast</string>
     <string name="settings_hub_forecast_row_sub">Warmup, cadence, models at once, thermal gate</string>
@@ -82,8 +82,8 @@
     <string name="settings_hub_the_end">The end</string>
     <string name="settings_hub_death_clock_row">Death clock</string>
     <string name="settings_hub_death_clock_row_sub">Hours from IOB-zero to DKA, coma, death</string>
-    <string name="settings_hub_death_mode_row">Death mode</string>
-    <string name="settings_hub_death_mode_row_sub">Silence every alarm, drop every rail - irrevocable until rescinded</string>
+    <string name="settings_hub_biohacker_mode_row">Biohacker mode</string>
+    <string name="settings_hub_biohacker_mode_row_sub">Silence alarms, drop rails, hide warnings</string>
     <!-- Display -->
     <string name="settings_display_sec_mode">Mode</string>
     <string name="settings_display_mode_label">Mode</string>
@@ -223,7 +223,7 @@
     <string name="settings_device_temp_note">Battery sensor, not glucose; keep clear-below under alert</string>
     <string name="settings_device_temp_sec">Device temperature alert</string>
     <string name="settings_device_temp_enabled_label">Enable device-temperature alarm</string>
-    <string name="settings_device_temp_enabled_sub">Warn when the phone runs hot - exempt from Death mode</string>
+    <string name="settings_device_temp_enabled_sub">Warn when the phone runs hot - exempt from Biohacker mode</string>
     <string name="settings_device_temp_alert_label">Alert above</string>
     <string name="settings_device_temp_alert_sub">The battery-sensor temperature at which the alarm fires, in C</string>
     <string name="settings_device_temp_clear_label">Clear below</string>
@@ -235,7 +235,7 @@
     <string name="settings_forecast_note_cadence">Adaptive re-forecasts on each reading; timed uses a fixed clock grid.</string>
     <string name="settings_forecast_adaptive">Adaptive</string>
     <string name="settings_forecast_timed">Timed</string>
-    <string name="settings_forecast_note_thermal">Pauses forecasting when hot; active even in Death mode</string>
+    <string name="settings_forecast_note_thermal">Pauses forecasting when hot; active even in Biohacker mode</string>
     <string name="settings_forecast_c_of_threshold">C of threshold</string>
     <string name="settings_forecast_note_warmup">Measured BG the forecast waits for; fill doesn\'t count</string>
     <string name="settings_forecast_minus_hour">-1 h</string>
@@ -254,7 +254,7 @@
     <string name="settings_forecast_debounce_sub">How long a cycle earned by a logged meal or dose waits for its neighbours</string>
     <string name="settings_forecast_sec_thermal">Thermal gate</string>
     <string name="settings_forecast_thermal_label">Enable thermal gate</string>
-    <string name="settings_forecast_thermal_sub">Pause inference while too hot - active even in Death mode</string>
+    <string name="settings_forecast_thermal_sub">Pause inference while too hot - active even in Biohacker mode</string>
     <string name="settings_forecast_pause_at_label">Pause inference at</string>
     <string name="settings_forecast_pause_at_sub">The battery-sensor temperature at which forecasting stops, in C</string>
     <string name="settings_forecast_warn_within_label">Warn within</string>
@@ -448,34 +448,15 @@
     <string name="settings_death_clock_death_label">Death after coma</string>
     <string name="settings_death_clock_death_sub">Hours from coma to death; display-only, no safety rail reads it</string>
 
-    <!-- Death mode -->
-    <string name="settings_death_warning_1">Beyond this threshold every safeguard falls silent.</string>
-    <string name="settings_death_warning_2">No alarm will wake you; no rail will hold you back.</string>
-    <string name="settings_death_warning_3">The watch that stood between you and the dark is drawn.</string>
-    <string name="settings_death_warning_4">Cross only if you would surrender it, entire.</string>
-    <string name="settings_death_begin">Begin</string>
-    <string name="settings_death_toll_1">Ring the bell thrice, and slowly -</string>
-    <string name="settings_death_toll_2">each toll a vow you cannot unsay.</string>
-    <string name="settings_death_toll_count">%1$d of three</string>
-    <string name="settings_death_release">Release of Liability</string>
-    <string name="settings_death_covenant_1">I, the Living, of failing flesh and open eyes,</string>
-    <string name="settings_death_covenant_2">unbind the angel Malak al-Mawt from every stay.</string>
-    <string name="settings_death_covenant_3">Let him come at the hour he alone appoints,</string>
-    <string name="settings_death_covenant_4">heralded by no alarm, and take what was but lent.</string>
-    <string name="settings_death_covenant_5">The bells that stood their watch are stilled. I consent.</string>
-    <string name="settings_death_sign_below">Sign below.</string>
-    <string name="settings_death_clear">Clear</string>
-    <string name="settings_death_sign">Sign the covenant</string>
-    <string name="settings_death_sealed_title">The bell tolls for thee.</string>
-    <string name="settings_death_sealed_1">The covenant with Malak al-Mawt is in force.</string>
-    <string name="settings_death_sealed_2">The alarms that once stood watch are stilled;</string>
-    <string name="settings_death_sealed_3">no rail remains between you and the hour he wills.</string>
-    <string name="settings_death_rescind">Rescind the covenant</string>
-    <string name="settings_death_rescind_note">To rescind is to restore every alarm and every rail - the watch resumes.</string>
-    <string name="settings_death_torn">The covenant is torn.</string>
-    <string name="settings_death_sec">The end</string>
-    <string name="settings_death_label">Death mode</string>
-    <string name="settings_death_sub">Silence every alarm, drop every safety rail, and still the warnings - until rescinded</string>
+    <!-- Biohacker mode -->
+    <string name="settings_biohacker_warning">Silences every alarm but phone temperature, drops every dosing rail, hides warnings</string>
+    <string name="settings_biohacker_ack">I accept the risk</string>
+    <string name="settings_biohacker_enable">Turn on</string>
+    <string name="settings_biohacker_active">On - alarms silenced, rails off</string>
+    <string name="settings_biohacker_disable">Turn off</string>
+    <string name="settings_biohacker_sec">Biohacker mode</string>
+    <string name="settings_biohacker_label">Biohacker mode</string>
+    <string name="settings_biohacker_sub">Silence alarms, drop rails, hide warnings</string>
 
     <string name="settings_models_section">Forecast &amp; models</string>
     <string name="settings_models_label">Models &amp; backend</string>

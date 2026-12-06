@@ -80,7 +80,7 @@ import com.t1dm.core.design.LocalT1dmFonts
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.HapticStrength
 import com.t1dm.core.design.LocalAnimationsEnabled
-import com.t1dm.core.design.LocalDeathMode
+import com.t1dm.core.design.LocalBiohackerMode
 import com.t1dm.core.design.LocalT1dmHaptics
 import com.t1dm.core.design.T1dmHaptics
 import com.t1dm.core.design.LocalT1dmSemantics
@@ -126,7 +126,7 @@ import androidx.navigation.compose.rememberNavController
 import com.t1dm.app.di.AppContainer
 import com.t1dm.app.backup.BackupRoute
 import com.t1dm.feature.settings.NightscoutSettingsScreen
-import com.t1dm.feature.settings.DeathModeScreen
+import com.t1dm.feature.settings.BiohackerModeScreen
 import com.t1dm.feature.twin.TwinPlaceScreen
 import com.t1dm.feature.twin.TwinScanScreen
 import com.t1dm.feature.twin.bodySpot
@@ -491,7 +491,7 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
         "settings/data" -> settings(Crumb(R.string.app_crumb_reset, null))
-        "settings/death" -> settings(Crumb(R.string.app_crumb_death_mode, null))
+        "settings/biohacker" -> settings(Crumb(R.string.app_crumb_biohacker_mode, null))
         else -> listOf(Crumb(UiText.raw(route), null))
     }
 }
@@ -519,7 +519,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.BACKUP -> "backup"
     SettingsScreenKey.ABOUT -> "about"
     SettingsScreenKey.DEATH_CLOCK -> "settings/deathclock"
-    SettingsScreenKey.DEATH_MODE -> "settings/death"
+    SettingsScreenKey.BIOHACKER_MODE -> "settings/biohacker"
 }
 
 /** Fires once: guards press + observed-gone both firing; popBackStack returns before teardown. */
@@ -571,7 +571,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
     val cs = MaterialTheme.colorScheme
     val glance by container.glanceReadings.collectAsState(GlanceReadings.EMPTY to null)
     val readings = glance.first
-    val death = LocalDeathMode.current
+    val biohacker = LocalBiohackerMode.current
     val inference by container.inferenceState.collectAsState(InferenceState())
     // A flow, not the @Volatile snapshot: a Settings edit has to invalidate this composition.
     val alarmCfg by container.alarmConfigFlow.collectAsState()
@@ -639,10 +639,10 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
                 }
             }
             GlycemicStatusBadge(status, status.text(nowMs))
-            if (death) {
+            if (biohacker) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_widget_skull),
-                    contentDescription = stringResource(R.string.app_crumb_death_mode),
+                    painter = painterResource(R.drawable.ic_biohacker),
+                    contentDescription = stringResource(R.string.app_crumb_biohacker_mode),
                     tint = Color.Unspecified,
                     modifier = Modifier.padding(start = 8.dp).size(20.dp),
                 )
@@ -1957,7 +1957,7 @@ private fun T1dmNavHost(
                 onOpenBackground = { navController.navigate("settings/background") },
                 onOpenData = { navController.navigate("settings/data") },
                 onOpenAbout = { navController.navigate("about") },
-                onOpenDeath = { navController.navigate("settings/death") },
+                onOpenBiohacker = { navController.navigate("settings/biohacker") },
                 onOpenDeviceTemp = { navController.navigate("settings/temperature") },
                 onOpenDeathClock = { navController.navigate("settings/deathclock") },
                 recentSearches = recentSearches,
@@ -1968,17 +1968,17 @@ private fun T1dmNavHost(
                 },
                 onRecordSearch = { q -> scope.launch { container.settingsStore.pushRecentSearch(q) } },
                 onClearRecentSearches = { scope.launch { container.settingsStore.clearRecentSearches() } },
-                deathModeSupported = DeathFlavor.SUPPORTED,
+                biohackerModeSupported = BiohackerFlavor.SUPPORTED,
             )
         }
-        composable("settings/death") {
+        composable("settings/biohacker") {
             val scope = rememberCoroutineScope()
-            // Seeded from the hot snapshot; an already-engaged DEATH mode skips WARNING first.
-            val death by container.deathMode.collectAsState(container.deathModeSnapshot)
-            DeathModeScreen(
-                active = death,
-                onActivate = { scope.launch { container.setDeathMode(true) } },
-                onDeactivate = { scope.launch { container.setDeathMode(false) } },
+            // Seeded from the hot snapshot, so an engaged mode never flashes the warning first.
+            val biohacker by container.biohackerMode.collectAsState(container.biohackerModeSnapshot)
+            BiohackerModeScreen(
+                active = biohacker,
+                onActivate = { scope.launch { container.setBiohackerMode(true) } },
+                onDeactivate = { scope.launch { container.setBiohackerMode(false) } },
             )
         }
         composable("about") {
@@ -2421,7 +2421,7 @@ private fun DashboardGamePanel(
     val propDensity by container.gameProps.collectAsState()
     val alarm by container.alarmState.collectAsState()
     val predicted by container.predictiveAlertRaised.collectAsState()
-    val death by container.deathMode.collectAsState(false)
+    val biohacker by container.biohackerMode.collectAsState(false)
     // Fetched from the FFI so the art uses the same numbers the solver was built with.
     val tuning by produceState<CarTuning?>(null, kind) {
         value = if (kind != GameKind.Drive) null else withContext(container.dispatchers.default) {
@@ -2433,12 +2433,12 @@ private fun DashboardGamePanel(
             runCatching { container.nativeCore.defaultGolfTuning() }.getOrNull()
         }
     }
-    // CRITICAL only; DEATH mode fail-opens §3.6 PRESENTATION except over-temperature.
+    // CRITICAL only; biohacker mode fail-opens §3.6 PRESENTATION except over-temperature.
     val alarmRaised = (
         alarm.alarms.any { it.severity == AlarmSeverity.CRITICAL } ||
             alarm.overTemperature != null ||
             predicted
-        ) && (!death || alarm.overTemperature != null)
+        ) && (!biohacker || alarm.overTemperature != null)
     when (kind) {
         GameKind.Drive -> GameScreen(
             modifier = modifier,

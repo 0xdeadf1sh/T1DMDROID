@@ -47,7 +47,7 @@
     <string name="app_crumb_low_power">Energiesparen</string>
     <string name="app_crumb_background">Hintergrund</string>
     <string name="app_crumb_reset">Zurücksetzen</string>
-    <string name="app_crumb_death_mode">Todesmodus</string>
+    <string name="app_crumb_biohacker_mode">Biohacker-Modus</string>
 
     <string name="app_gly_stable">STABIL</string>
     <string name="app_gly_unsure">UNSICHER</string>

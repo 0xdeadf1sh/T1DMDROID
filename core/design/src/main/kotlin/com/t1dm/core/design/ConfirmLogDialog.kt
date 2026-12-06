@@ -100,8 +100,8 @@ fun ConfirmLogDialog(
 ) {
     val haptics = LocalT1dmHaptics.current
 
-    // DEATH fails OPEN: friction is stripped along with the rails. The receipt and Undo still post.
-    if (LocalDeathMode.current) {
+    // Biohacker mode fails OPEN: friction goes with the rails. The receipt and Undo still post.
+    if (LocalBiohackerMode.current) {
         LaunchedEffect(pending) {
             haptics.perform(HapticEvent.Confirm)
             onConfirm()

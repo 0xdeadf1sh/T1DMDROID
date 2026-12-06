@@ -116,12 +116,12 @@ class SnoozeStateTest {
     }
 
     @Test
-    fun `DEATH suppresses glucose and signal but never over-temperature`() {
+    fun `biohacker mode suppresses glucose and signal but never over-temperature`() {
         val state = AlarmState(lowBreach(), loss(AlarmSeverity.WARNING), overTemp())
         val v = state.visibleAfterGates(suppressed = true, snooze = SnoozeState.NONE, nowMs = 0L)
         assertNull(v.threshold)
         assertNull(v.signalLoss)
-        assertNotNull("over-temp is D4-exempt from DEATH", v.overTemperature)
+        assertNotNull("over-temp is D4-exempt from biohacker mode", v.overTemperature)
     }
 
     @Test

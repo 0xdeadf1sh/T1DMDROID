@@ -47,7 +47,7 @@
     <string name="app_crumb_low_power">Low power</string>
     <string name="app_crumb_background">Background</string>
     <string name="app_crumb_reset">Reset</string>
-    <string name="app_crumb_death_mode">Death mode</string>
+    <string name="app_crumb_biohacker_mode">Biohacker mode</string>
 
     <!-- Glycemic status badge -->
     <string name="app_gly_stable">STABLE</string>

@@ -14,8 +14,8 @@ val LocalT1dmSemantics = staticCompositionLocalOf { PolyphemusPalette }
 
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 
-/** DEATH mode: warning surfaces render nothing while it is on. */
-val LocalDeathMode = staticCompositionLocalOf { false }
+/** Biohacker mode: warning surfaces render nothing while it is on. */
+val LocalBiohackerMode = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,7 +23,7 @@ fun T1dmTheme(
     palette: T1dmPalette = PolyphemusPalette,
     font: T1dmFontId = T1dmFontId.POLYPHEMUS,
     animationsEnabled: Boolean = true,
-    deathMode: Boolean = false,
+    biohackerMode: Boolean = false,
     hapticStrength: HapticStrength = HapticStrength.DEFAULT,
     content: @Composable () -> Unit,
 ) {
@@ -35,7 +35,7 @@ fun T1dmTheme(
     CompositionLocalProvider(
         LocalT1dmSemantics provides palette,
         LocalAnimationsEnabled provides animationsEnabled,
-        LocalDeathMode provides deathMode,
+        LocalBiohackerMode provides biohackerMode,
         LocalT1dmHaptics provides haptics,
         LocalT1dmFonts provides fontsFor(font),
         LocalRippleConfiguration provides ripple,

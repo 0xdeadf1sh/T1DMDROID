@@ -45,7 +45,7 @@ android {
         create("personal") {
             dimension = "distribution"
         }
-        // Public: installs under a .pub id; death-mode fail-open compiled out (DeathFlavor).
+        // Public: installs under a .pub id; biohacker fail-open compiled out (BiohackerFlavor).
         create("public") {
             dimension = "distribution"
             applicationIdSuffix = ".pub"

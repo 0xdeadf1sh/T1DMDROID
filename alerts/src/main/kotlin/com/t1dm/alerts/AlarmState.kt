@@ -43,7 +43,7 @@ data class WeakSignal(
     override val message: UiText,
 ) : ActiveAlarm
 
-/** Device health, not a glucose condition: exempt from DEATH suppression (D4). */
+/** Device health, not a glucose condition: exempt from biohacker suppression (D4). */
 data class OverTemperature(
     val tempC: Double,
     val atMs: Long,

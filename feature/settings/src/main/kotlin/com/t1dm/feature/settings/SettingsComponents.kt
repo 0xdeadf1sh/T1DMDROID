@@ -154,7 +154,7 @@ fun SettingsNavRow(label: String, subtitle: String? = null, enabled: Boolean = t
 /** Deliberately silent: page furniture, so a [HapticEvent.Warn] here would fire on every visit. */
 @Composable
 fun DangerBanner(text: String) {
-    if (com.t1dm.core.design.LocalDeathMode.current) return
+    if (com.t1dm.core.design.LocalBiohackerMode.current) return
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
         Text(
             text,

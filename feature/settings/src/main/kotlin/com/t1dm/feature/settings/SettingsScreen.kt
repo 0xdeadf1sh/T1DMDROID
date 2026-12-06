@@ -29,7 +29,7 @@ fun SettingsScreen(
     onOpenBackground: () -> Unit = {},
     onOpenData: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
-    onOpenDeath: () -> Unit = {},
+    onOpenBiohacker: () -> Unit = {},
     onOpenDeviceTemp: () -> Unit = {},
     onOpenDeathClock: () -> Unit = {},
     /** Newest first; persisted by `:app`. */
@@ -37,12 +37,12 @@ fun SettingsScreen(
     onOpenKnob: (SettingsKnob) -> Unit = {},
     onRecordSearch: (String) -> Unit = {},
     onClearRecentSearches: () -> Unit = {},
-    // False in public flavor: fail-open DEATH-mode override compiled out, row withheld not inert.
-    deathModeSupported: Boolean = true,
+    // False in public flavor: fail-open biohacker override compiled out, row withheld not inert.
+    biohackerModeSupported: Boolean = true,
 ) {
     Column(Modifier.fillMaxSize()) {
         SettingsSearchBar(
-            index = SettingsIndex.visible(deathModeSupported),
+            index = SettingsIndex.visible(biohackerModeSupported),
             recent = recentSearches,
             onOpen = onOpenKnob,
             onRecordSearch = onRecordSearch,
@@ -85,11 +85,11 @@ fun SettingsScreen(
                     stringResource(R.string.settings_hub_death_clock_row_sub),
                     onClick = onOpenDeathClock,
                 )
-                if (deathModeSupported) {
+                if (biohackerModeSupported) {
                     SettingsNavRow(
-                        stringResource(R.string.settings_hub_death_mode_row),
-                        stringResource(R.string.settings_hub_death_mode_row_sub),
-                        onClick = onOpenDeath,
+                        stringResource(R.string.settings_hub_biohacker_mode_row),
+                        stringResource(R.string.settings_hub_biohacker_mode_row_sub),
+                        onClick = onOpenBiohacker,
                     )
                 }
             }

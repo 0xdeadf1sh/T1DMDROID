@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
             val themeId by ss.themeId.collectAsState(SettingsStore.DEFAULT_THEME)
             val fontKey by ss.fontId.collectAsState(SettingsStore.DEFAULT_FONT)
             val animations by ss.animationsEnabled.collectAsState(true)
-            val death by ss.deathMode.collectAsState(false)
+            val biohacker by ss.biohackerMode.collectAsState(false)
             val hapticsKey by ss.hapticsLevel.collectAsState(HapticStrength.DEFAULT.name)
             val palette = remember(themeId) { resolvePalette(themeId) }
             SideEffect {
@@ -92,7 +92,7 @@ class MainActivity : AppCompatActivity() {
                 palette = palette,
                 font = T1dmFontId.forKey(fontKey),
                 animationsEnabled = animations,
-                deathMode = death,
+                biohackerMode = biohacker,
                 hapticStrength = HapticStrength.forKey(hapticsKey),
             ) {
                 T1dmApp(container, requestedRoute.value) { requestedRoute.value = null }

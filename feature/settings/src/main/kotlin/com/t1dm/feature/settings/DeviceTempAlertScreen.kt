@@ -2,7 +2,7 @@ package com.t1dm.feature.settings
 
 import androidx.compose.runtime.Composable
 
-/** Phone battery-sensor temperature in °C. Exempt from DEATH mode's global suppression (D4). */
+/** Phone battery-sensor temperature in °C. Exempt from biohacker mode's global suppression (D4). */
 @Composable
 fun DeviceTempAlertScreen(
     enabled: Boolean,

@@ -3,7 +3,7 @@ package com.t1dm.app.settings
 import com.t1dm.alerts.AlarmConfig
 import com.t1dm.alerts.AlarmSeverity
 import com.t1dm.alerts.VibrationPreset
-import com.t1dm.app.DeathFlavor
+import com.t1dm.app.BiohackerFlavor
 import com.t1dm.app.R
 import com.t1dm.app.refuse
 import com.t1dm.calc.Asymmetry
@@ -188,7 +188,7 @@ class SettingsStore(
     suspend fun setLogReforecastDebounceS(seconds: Int) =
         put(K_INF_LOG_DEBOUNCE_S, encodeLogReforecastDebounceS(seconds))
 
-    // Pauses inference on BATTERY-sensor °C (die temp unreadable); stays active in DEATH mode.
+    // Pauses inference on BATTERY-sensor °C (die temp unreadable); stays active in biohacker mode.
 
     val thermalGateEnabled: Flow<Boolean> = boolFlow(K_INF_THERMAL_ON, DEFAULT_THERMAL_ON)
     val inferenceMaxTempC: Flow<Double> = doubleFlow(K_INF_MAX_TEMP_C, DEFAULT_MAX_TEMP_C)
@@ -224,7 +224,7 @@ class SettingsStore(
     suspend fun setComaAfterDkaH(h: Double) = put(K_DEATH_COMA_H, h.coerceAtLeast(0.0).toString())
     suspend fun setDeathAfterComaH(h: Double) = put(K_DEATH_DEATH_H, h.coerceAtLeast(0.0).toString())
 
-    // Battery-°C alert, distinct from inference gate; fires/clears at alertC/clearC, exempt DEATH.
+    // Battery-°C alert, distinct from inference gate; fires/clears at alertC/clearC, no bypass.
 
     val overTempEnabled: Flow<Boolean> = boolFlow(K_OVERTEMP_ENABLED, DEFAULT_OVERTEMP_ENABLED)
     val overTempAlertC: Flow<Double> = doubleFlow(K_OVERTEMP_ALERT_C, DEFAULT_OVERTEMP_ALERT_C)
@@ -319,8 +319,8 @@ class SettingsStore(
             predictedLowThresholdMgdl = getDouble(K_CALC_PRED_LOW, calcDef.predictedLowThresholdMgdl),
             iobCeilingU = getDouble(K_CALC_IOB_CEIL, calcDef.iobCeilingU),
         )
-        if (!currentDeathMode()) return assembled
-        // §3.6 DEATH override: every rail off, thresholds neutral; DoseAdvisor refusals untouched.
+        if (!currentBiohackerMode()) return assembled
+        // §3.6 biohacker override: rails off, thresholds neutral; DoseAdvisor refusals untouched.
         return assembled.copy(
             // ALL_OFF, not a rewritten list: a missed rail keeps its default while others are down.
             rails = RailToggles.ALL_OFF,
@@ -330,11 +330,17 @@ class SettingsStore(
     }
 
     // Total-silence override, NOT exportable; flavor-gated so public flavor always reads false.
-    val deathMode: Flow<Boolean> =
-        if (DeathFlavor.SUPPORTED) boolFlow(K_DEATH, false) else flowOf(false)
-    suspend fun currentDeathMode(): Boolean = DeathFlavor.SUPPORTED && getBool(K_DEATH, false)
-    suspend fun setDeathMode(on: Boolean) {
-        if (DeathFlavor.SUPPORTED) put(K_DEATH, if (on) "1" else "0")
+    val biohackerMode: Flow<Boolean> =
+        if (BiohackerFlavor.SUPPORTED) boolFlow(K_BIOHACKER, false) else flowOf(false)
+    suspend fun currentBiohackerMode(): Boolean = BiohackerFlavor.SUPPORTED && getBool(K_BIOHACKER, false)
+    suspend fun setBiohackerMode(on: Boolean) {
+        if (BiohackerFlavor.SUPPORTED) put(K_BIOHACKER, if (on) "1" else "0")
+    }
+
+    /** Carries the pre-rename key forward once; the new key, once written, wins. */
+    suspend fun migrateBiohackerKey() {
+        if (!BiohackerFlavor.SUPPORTED || repository.getKv(K_BIOHACKER) != null) return
+        repository.getKv(K_BIOHACKER_LEGACY)?.let { put(K_BIOHACKER, it) }
     }
 
     val animationsEnabled: Flow<Boolean> = boolFlow(K_UI_ANIMATIONS, true)
@@ -751,7 +757,8 @@ class SettingsStore(
         private const val K_RAIL_CONFIRM = "calc.rail_confirm"
         private const val K_RAIL_HYPO = "calc.rail_hypo"
 
-        private const val K_DEATH = "death.enabled"
+        private const val K_BIOHACKER = "biohacker.enabled"
+        private const val K_BIOHACKER_LEGACY = "death.enabled"
 
         private const val K_UI_ANIMATIONS = "ui.animations"
         private const val K_UI_DIABETIC_MODE = "ui.diabetic_mode"

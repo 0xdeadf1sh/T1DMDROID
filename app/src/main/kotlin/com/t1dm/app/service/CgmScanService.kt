@@ -172,8 +172,8 @@ class CgmScanService : LifecycleService() {
                 contentIntent = ::contentIntent,
                 smallIcon = { NotificationIcons.icon(this@CgmScanService) },
                 accentColor = { container.notificationAccentArgb },
-                // DEATH mode: engine keeps firing (§3.6-A), notifier presents nothing.
-                suppressed = { container.deathModeSnapshot },
+                // Biohacker mode: engine keeps firing (§3.6-A), notifier presents nothing.
+                suppressed = { container.biohackerModeSnapshot },
                 // Presentation silence only (§3.6 C1-C5); the engine still fires.
                 snoozeState = { container.snoozeSnapshot },
                 snoozeIntent = { alarm -> alarmActionIntent(alarm, AlarmActionReceiver.ACTION_ALARM_SNOOZE) },
@@ -207,7 +207,7 @@ class CgmScanService : LifecycleService() {
                 )
                 // Edge-triggered: re-announces an already-active alarm only, doze-resilient.
                 val critical = st.isActive && st.primary?.severity == AlarmSeverity.CRITICAL &&
-                    !container.deathModeSnapshot
+                    !container.biohackerModeSnapshot
                 if (critical && !repeatArmed) {
                     repeatScheduler.schedule(container.alarmConfig.repeatCadenceMin)
                     repeatArmed = true
@@ -337,7 +337,7 @@ class CgmScanService : LifecycleService() {
 
         // The snapshot gate covers future emissions; the ongoing monitoring notification stays.
         lifecycleScope.launch {
-            container.deathMode.collect { on -> if (on) { alarmNotifier?.clear(); predictiveAlerts.clear() } }
+            container.biohackerMode.collect { on -> if (on) { alarmNotifier?.clear(); predictiveAlerts.clear() } }
         }
     }
 
@@ -379,7 +379,7 @@ class CgmScanService : LifecycleService() {
         val deterministicCriticalActive = ::alarmController.isInitialized &&
             alarmController.state.value.threshold?.severity == AlarmSeverity.CRITICAL
         // Minigame interlock: this buzzes the same actuator, so a cosmetic effect must yield to it.
-        container.predictiveAlertRaised.value = if (container.deathModeSnapshot) {
+        container.predictiveAlertRaised.value = if (container.biohackerModeSnapshot) {
             predictiveAlerts.clear()
             false
         } else {

@@ -47,7 +47,7 @@
     <string name="app_crumb_low_power">Düşük güç</string>
     <string name="app_crumb_background">Arka plan</string>
     <string name="app_crumb_reset">Sıfırla</string>
-    <string name="app_crumb_death_mode">Ölüm modu</string>
+    <string name="app_crumb_biohacker_mode">Biohacker modu</string>
 
     <string name="app_gly_stable">KARARLI</string>
     <string name="app_gly_unsure">BELİRSİZ</string>

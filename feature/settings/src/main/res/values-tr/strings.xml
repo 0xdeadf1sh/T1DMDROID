@@ -21,7 +21,7 @@
     <string name="settings_crumb_backup">Yedek</string>
     <string name="settings_crumb_about">Hakkında</string>
     <string name="settings_crumb_death_clock">Ölüm saati</string>
-    <string name="settings_crumb_death_mode">Ölüm modu</string>
+    <string name="settings_crumb_biohacker_mode">Biohacker modu</string>
 
     <string name="settings_search_label">Ayarlarda ara</string>
     <string name="settings_search_recent">Son aramalar</string>
@@ -50,7 +50,7 @@
     <string name="settings_hub_alerts_row">Alarm sesi &amp; titreşimi</string>
     <string name="settings_hub_alerts_row_sub">Kademe başına ton, K90 titreşimi, DND atlama, tekrar</string>
     <string name="settings_hub_device_temp_row">Cihaz sıcaklığı uyarısı</string>
-    <string name="settings_hub_device_temp_row_sub">Telefon ısındığında uyarır - Ölüm modunda bile çalışır</string>
+    <string name="settings_hub_device_temp_row_sub">Telefon ısındığında uyarır - Biohacker modunda bile çalışır</string>
     <string name="settings_hub_forecast">Tahmin</string>
     <string name="settings_hub_forecast_row">Tahmin</string>
     <string name="settings_hub_forecast_row_sub">Isınma, sıklık, aynı anda modeller, termal kapı</string>
@@ -79,8 +79,8 @@
     <string name="settings_hub_the_end">Son</string>
     <string name="settings_hub_death_clock_row">Ölüm saati</string>
     <string name="settings_hub_death_clock_row_sub">IOB sıfırdan DKA, koma ve ölüme kadar saat</string>
-    <string name="settings_hub_death_mode_row">Ölüm modu</string>
-    <string name="settings_hub_death_mode_row_sub">Her alarmı sustur, her güvenlik sınırını kaldır - iptal edilene kadar geri alınamaz</string>
+    <string name="settings_hub_biohacker_mode_row">Biohacker modu</string>
+    <string name="settings_hub_biohacker_mode_row_sub">Alarmları sustur, sınırları kaldır, uyarıları gizle</string>
     <string name="settings_display_sec_mode">Mod</string>
     <string name="settings_display_mode_label">Mod</string>
     <string name="settings_display_mode_sub">Diyabetik, çubukta BG gösterir ve BG ile açılır</string>
@@ -212,7 +212,7 @@
     <string name="settings_device_temp_note">Pil sensörü, glukoz değil; temizleme eşiğini uyarı eşiğinin altında tutun</string>
     <string name="settings_device_temp_sec">Cihaz sıcaklığı uyarısı</string>
     <string name="settings_device_temp_enabled_label">Cihaz sıcaklığı alarmını etkinleştir</string>
-    <string name="settings_device_temp_enabled_sub">Telefon ısındığında uyarır - Ölüm modundan muaf</string>
+    <string name="settings_device_temp_enabled_sub">Telefon ısındığında uyarır - Biohacker modundan muaf</string>
     <string name="settings_device_temp_alert_label">Şu değerin üstünde uyar</string>
     <string name="settings_device_temp_alert_sub">Alarmın çaldığı pil sensörü sıcaklığı, C</string>
     <string name="settings_device_temp_clear_label">Şu değerin altında temizle</string>
@@ -223,7 +223,7 @@
     <string name="settings_forecast_note_cadence">Uyarlanır her okumada yeniden tahmin eder; zamanlı sabit saat ızgarası kullanır.</string>
     <string name="settings_forecast_adaptive">Uyarlanır</string>
     <string name="settings_forecast_timed">Zamanlı</string>
-    <string name="settings_forecast_note_thermal">Sıcakken tahmini duraklatır; Ölüm modunda bile etkin</string>
+    <string name="settings_forecast_note_thermal">Sıcakken tahmini duraklatır; Biohacker modunda bile etkin</string>
     <string name="settings_forecast_c_of_threshold">C eşik</string>
     <string name="settings_forecast_note_warmup">Tahminin beklediği ölçülmüş BG; dolgu sayılmaz</string>
     <string name="settings_forecast_minus_hour">-1 sa</string>
@@ -242,7 +242,7 @@
     <string name="settings_forecast_debounce_sub">Kaydedilen öğün veya dozun kazandırdığı döngünün komşularını ne kadar bekleyeceği</string>
     <string name="settings_forecast_sec_thermal">Termal kapı</string>
     <string name="settings_forecast_thermal_label">Termal kapıyı etkinleştir</string>
-    <string name="settings_forecast_thermal_sub">Çok sıcakken çıkarımı duraklat - Ölüm modunda bile etkin</string>
+    <string name="settings_forecast_thermal_sub">Çok sıcakken çıkarımı duraklat - Biohacker modunda bile etkin</string>
     <string name="settings_forecast_pause_at_label">Çıkarımı şurada duraklat</string>
     <string name="settings_forecast_pause_at_sub">Tahminin durduğu pil sensörü sıcaklığı, C</string>
     <string name="settings_forecast_warn_within_label">Şu aralıkta uyar</string>
@@ -426,33 +426,14 @@
     <string name="settings_death_clock_death_label">Komadan sonra ölüm</string>
     <string name="settings_death_clock_death_sub">Komadan ölüme saat; yalnızca gösterim, hiçbir güvenlik sınırı okumaz</string>
 
-    <string name="settings_death_warning_1">Bu eşiğin ötesinde her güvence susar.</string>
-    <string name="settings_death_warning_2">Hiçbir alarm sizi uyandırmaz; hiçbir güvenlik sınırı sizi tutmaz.</string>
-    <string name="settings_death_warning_3">Sizinle karanlık arasında duran nöbet kaldırılır.</string>
-    <string name="settings_death_warning_4">Yalnızca onu bütünüyle teslim edecekseniz geçin.</string>
-    <string name="settings_death_begin">Başla</string>
-    <string name="settings_death_toll_1">Çanı üç kez, yavaşça çalın -</string>
-    <string name="settings_death_toll_2">her vuruş geri alamayacağınız bir yemin.</string>
-    <string name="settings_death_toll_count">%1$d / üç</string>
-    <string name="settings_death_release">Sorumluluk Feragati</string>
-    <string name="settings_death_covenant_1">Ben, Yaşayan, çürüyen etli ve açık gözlü,</string>
-    <string name="settings_death_covenant_2">ölüm meleği Azrail\'i her engelden çözüyorum.</string>
-    <string name="settings_death_covenant_3">Yalnızca kendisinin belirlediği saatte gelsin,</string>
-    <string name="settings_death_covenant_4">hiçbir alarm haber vermesin ve ödünç verileni alsın.</string>
-    <string name="settings_death_covenant_5">Nöbet tutan çanlar susturuldu. Razıyım.</string>
-    <string name="settings_death_sign_below">Aşağıya imzalayın.</string>
-    <string name="settings_death_clear">Temizle</string>
-    <string name="settings_death_sign">Sözleşmeyi imzala</string>
-    <string name="settings_death_sealed_title">Çan senin için çalıyor.</string>
-    <string name="settings_death_sealed_1">Azrail ile sözleşme yürürlükte.</string>
-    <string name="settings_death_sealed_2">Bir zamanlar nöbet tutan alarmlar susturuldu;</string>
-    <string name="settings_death_sealed_3">onun dilediği saatle aranızda hiçbir güvenlik sınırı kalmadı.</string>
-    <string name="settings_death_rescind">Sözleşmeyi feshet</string>
-    <string name="settings_death_rescind_note">Feshetmek her alarmı ve her güvenlik sınırını geri getirir - nöbet yeniden başlar.</string>
-    <string name="settings_death_torn">Sözleşme yırtıldı.</string>
-    <string name="settings_death_sec">Son</string>
-    <string name="settings_death_label">Ölüm modu</string>
-    <string name="settings_death_sub">Her alarmı sustur, her güvenlik sınırını kaldır ve uyarıları dindir - feshedilene kadar</string>
+    <string name="settings_biohacker_warning">Telefon sıcaklığı dışındaki her alarmı susturur, her doz sınırını kaldırır, uyarıları gizler</string>
+    <string name="settings_biohacker_ack">Riski kabul ediyorum</string>
+    <string name="settings_biohacker_enable">Aç</string>
+    <string name="settings_biohacker_active">Açık - alarmlar sessiz, sınırlar kapalı</string>
+    <string name="settings_biohacker_disable">Kapat</string>
+    <string name="settings_biohacker_sec">Biohacker modu</string>
+    <string name="settings_biohacker_label">Biohacker modu</string>
+    <string name="settings_biohacker_sub">Alarmları sustur, sınırları kaldır, uyarıları gizle</string>
 
     <string name="settings_models_section">Tahmin &amp; modeller</string>
     <string name="settings_models_label">Modeller &amp; arka uç</string>

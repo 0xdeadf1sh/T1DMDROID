@@ -87,7 +87,7 @@ the day it is pushed. Build it, read
 the result, discard the APK. Add `:app:assemblePublicRelease` when the change
 touches flavour-gated code: the `public` flavour compiles a different
 `Disclaimer.kt` and stubs the fail-open override out entirely
-(`DeathFlavor.SUPPORTED = false`), so it is the only build exercising those paths.
+(`BiohackerFlavor.SUPPORTED = false`), so it is the only build exercising those paths.
 
 **`private` — the artifact that goes on the phone.** Fully optimized: R8-minified
 and resource-shrunk, the variant the user actually runs. This one gets installed.

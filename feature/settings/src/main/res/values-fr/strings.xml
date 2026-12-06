@@ -22,7 +22,7 @@
     <string name="settings_crumb_backup">Sauvegarde</string>
     <string name="settings_crumb_about">À propos</string>
     <string name="settings_crumb_death_clock">Horloge de la mort</string>
-    <string name="settings_crumb_death_mode">Mode mort</string>
+    <string name="settings_crumb_biohacker_mode">Mode biohacker</string>
 
     <!-- Search -->
     <string name="settings_search_label">Rechercher dans les réglages</string>
@@ -54,7 +54,7 @@
     <string name="settings_hub_alerts_row">Son &amp; vibration des alertes</string>
     <string name="settings_hub_alerts_row_sub">Tonalité par niveau, vibration K90, contournement NPD, répétition</string>
     <string name="settings_hub_device_temp_row">Alerte de température de l\'appareil</string>
-    <string name="settings_hub_device_temp_row_sub">Avertit quand le téléphone chauffe - actif même en mode mort</string>
+    <string name="settings_hub_device_temp_row_sub">Avertit quand le téléphone chauffe - actif même en mode biohacker</string>
     <string name="settings_hub_forecast">Prévision</string>
     <string name="settings_hub_forecast_row">Prévision</string>
     <string name="settings_hub_forecast_row_sub">Préchauffage, cadence, modèles simultanés, garde thermique</string>
@@ -83,8 +83,8 @@
     <string name="settings_hub_the_end">La fin</string>
     <string name="settings_hub_death_clock_row">Horloge de la mort</string>
     <string name="settings_hub_death_clock_row_sub">Heures entre IOB nulle et DKA, coma, mort</string>
-    <string name="settings_hub_death_mode_row">Mode mort</string>
-    <string name="settings_hub_death_mode_row_sub">Coupe toutes les alarmes, retire tous les garde-fous - irrévocable jusqu\'à révocation</string>
+    <string name="settings_hub_biohacker_mode_row">Mode biohacker</string>
+    <string name="settings_hub_biohacker_mode_row_sub">Coupe les alarmes, retire les garde-fous, masque les avertissements</string>
     <!-- Display -->
     <string name="settings_display_sec_mode">Mode</string>
     <string name="settings_display_mode_label">Mode</string>
@@ -224,7 +224,7 @@
     <string name="settings_device_temp_note">Capteur de batterie, pas la glycémie ; garder le seuil de retour sous le seuil d\'alerte</string>
     <string name="settings_device_temp_sec">Alerte de température de l\'appareil</string>
     <string name="settings_device_temp_enabled_label">Activer l\'alarme de température de l\'appareil</string>
-    <string name="settings_device_temp_enabled_sub">Avertit quand le téléphone chauffe - exempt du mode mort</string>
+    <string name="settings_device_temp_enabled_sub">Avertit quand le téléphone chauffe - exempt du mode biohacker</string>
     <string name="settings_device_temp_alert_label">Alerte au-dessus de</string>
     <string name="settings_device_temp_alert_sub">Température du capteur de batterie à laquelle l\'alarme se déclenche, en C</string>
     <string name="settings_device_temp_clear_label">Retour sous</string>
@@ -236,7 +236,7 @@
     <string name="settings_forecast_note_cadence">Adaptative reprévoit à chaque lecture ; programmée suit une grille d\'horloge fixe.</string>
     <string name="settings_forecast_adaptive">Adaptative</string>
     <string name="settings_forecast_timed">Programmée</string>
-    <string name="settings_forecast_note_thermal">Met la prévision en pause à chaud ; actif même en mode mort</string>
+    <string name="settings_forecast_note_thermal">Met la prévision en pause à chaud ; actif même en mode biohacker</string>
     <string name="settings_forecast_c_of_threshold">C du seuil</string>
     <string name="settings_forecast_note_warmup">BG mesurée que la prévision attend ; le comblement ne compte pas</string>
     <string name="settings_forecast_minus_hour">-1 h</string>
@@ -255,7 +255,7 @@
     <string name="settings_forecast_debounce_sub">Durée d\'attente d\'un cycle déclenché par un repas ou une dose enregistré, pour ses voisins</string>
     <string name="settings_forecast_sec_thermal">Garde thermique</string>
     <string name="settings_forecast_thermal_label">Activer la garde thermique</string>
-    <string name="settings_forecast_thermal_sub">Met l\'inférence en pause en cas de chaleur - actif même en mode mort</string>
+    <string name="settings_forecast_thermal_sub">Met l\'inférence en pause en cas de chaleur - actif même en mode biohacker</string>
     <string name="settings_forecast_pause_at_label">Pause de l\'inférence à</string>
     <string name="settings_forecast_pause_at_sub">Température du capteur de batterie à laquelle la prévision s\'arrête, en C</string>
     <string name="settings_forecast_warn_within_label">Avertir à moins de</string>
@@ -449,34 +449,15 @@
     <string name="settings_death_clock_death_label">Mort après coma</string>
     <string name="settings_death_clock_death_sub">Heures entre coma et mort ; affichage seul, aucun garde-fou ne le lit</string>
 
-    <!-- Death mode -->
-    <string name="settings_death_warning_1">Au-delà de ce seuil, chaque sécurité se tait.</string>
-    <string name="settings_death_warning_2">Aucune alarme ne vous réveillera ; aucun garde-fou ne vous retiendra.</string>
-    <string name="settings_death_warning_3">La veille qui se tenait entre vous et les ténèbres est levée.</string>
-    <string name="settings_death_warning_4">Ne franchissez que si vous voulez la céder tout entière.</string>
-    <string name="settings_death_begin">Commencer</string>
-    <string name="settings_death_toll_1">Sonner la cloche trois fois, lentement -</string>
-    <string name="settings_death_toll_2">chaque coup, un vœu qu\'on ne peut défaire.</string>
-    <string name="settings_death_toll_count">%1$d sur trois</string>
-    <string name="settings_death_release">Décharge de responsabilité</string>
-    <string name="settings_death_covenant_1">Moi, le Vivant, à la chair défaillante et aux yeux ouverts,</string>
-    <string name="settings_death_covenant_2">je délie l\'ange Malak al-Mawt de toute retenue.</string>
-    <string name="settings_death_covenant_3">Qu\'il vienne à l\'heure que lui seul fixe,</string>
-    <string name="settings_death_covenant_4">sans alarme pour l\'annoncer, et reprenne ce qui n\'était que prêté.</string>
-    <string name="settings_death_covenant_5">Les cloches qui veillaient sont éteintes. Je consens.</string>
-    <string name="settings_death_sign_below">Signer ci-dessous.</string>
-    <string name="settings_death_clear">Effacer</string>
-    <string name="settings_death_sign">Signer le pacte</string>
-    <string name="settings_death_sealed_title">La cloche sonne pour vous.</string>
-    <string name="settings_death_sealed_1">Le pacte avec Malak al-Mawt est en vigueur.</string>
-    <string name="settings_death_sealed_2">Les alarmes qui veillaient jadis sont éteintes ;</string>
-    <string name="settings_death_sealed_3">aucun garde-fou ne subsiste entre vous et l\'heure qu\'il veut.</string>
-    <string name="settings_death_rescind">Révoquer le pacte</string>
-    <string name="settings_death_rescind_note">Révoquer, c\'est rétablir chaque alarme et chaque garde-fou - la veille reprend.</string>
-    <string name="settings_death_torn">Le pacte est déchiré.</string>
-    <string name="settings_death_sec">La fin</string>
-    <string name="settings_death_label">Mode mort</string>
-    <string name="settings_death_sub">Coupe toutes les alarmes, retire tous les garde-fous et fait taire les avertissements - jusqu\'à révocation</string>
+    <!-- Biohacker mode -->
+    <string name="settings_biohacker_warning">Coupe toute alarme sauf la température du téléphone, retire tout garde-fou de dose, masque les avertissements</string>
+    <string name="settings_biohacker_ack">J\'accepte le risque</string>
+    <string name="settings_biohacker_enable">Activer</string>
+    <string name="settings_biohacker_active">Actif - alarmes coupées, garde-fous retirés</string>
+    <string name="settings_biohacker_disable">Désactiver</string>
+    <string name="settings_biohacker_sec">Mode biohacker</string>
+    <string name="settings_biohacker_label">Mode biohacker</string>
+    <string name="settings_biohacker_sub">Coupe les alarmes, retire les garde-fous, masque les avertissements</string>
 
     <string name="settings_models_section">Prévision &amp; modèles</string>
     <string name="settings_models_label">Modèles &amp; backend</string>
