@@ -46,6 +46,9 @@ class MealsController(
     suspend fun searchFoods(query: String, limit: Int = 30): List<Food> =
         repository.searchFoods(query, limit).map { it.toModel() }
 
+    suspend fun searchGiFoods(query: String, limit: Int = 8): List<Food> =
+        repository.searchFoodsWithGi(query, limit).map { it.toModel() }
+
     suspend fun browseFoods(limit: Int = 50): List<Food> =
         repository.browseFoods(limit).map { it.toModel() }
 

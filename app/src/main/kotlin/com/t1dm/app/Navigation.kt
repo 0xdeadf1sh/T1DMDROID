@@ -1549,6 +1549,7 @@ private fun T1dmNavHost(
                 unit = glucoseUnit,
                 recentMeals = recent,
                 previewCurve = container.previewCarbCurve,
+                onSearchFoods = { q -> container.mealsController.searchGiFoods(q) },
                 onLogMeal = { grams, gi, note ->
                     container.appScope.launch { onLogged(container.logCarb(grams, gi, note)) }
                 },

@@ -657,6 +657,13 @@ interface FoodDao {
     )
     suspend fun search(match: String, limit: Int): List<FoodEntity>
 
+    @SkipQueryVerification
+    @Query(
+        "SELECT food.* FROM food JOIN food_fts ON food.id = food_fts.rowid " +
+            "WHERE food_fts MATCH :match AND food.gi IS NOT NULL ORDER BY rank LIMIT :limit",
+    )
+    suspend fun searchWithGi(match: String, limit: Int): List<FoodEntity>
+
     @Query("SELECT * FROM food ORDER BY name LIMIT :limit")
     suspend fun all(limit: Int): List<FoodEntity>
 

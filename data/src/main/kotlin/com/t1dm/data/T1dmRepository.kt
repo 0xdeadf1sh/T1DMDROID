@@ -793,10 +793,17 @@ class T1dmRepository(
 
     /** Sanitized to a prefix MATCH; blank falls to browse. Alnum tokens only (FTS can throw). */
     suspend fun searchFoods(rawQuery: String, limit: Int = 30): List<FoodEntity> = withContext(io) {
-        val tokens = rawQuery.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
-        if (tokens.isEmpty()) db.foodDao().all(limit)
-        else db.foodDao().search(tokens.joinToString(" ") { "$it*" }, limit)
+        val match = ftsPrefixMatch(rawQuery)
+        if (match == null) db.foodDao().all(limit) else db.foodDao().search(match, limit)
     }
+
+    suspend fun searchFoodsWithGi(rawQuery: String, limit: Int): List<FoodEntity> = withContext(io) {
+        ftsPrefixMatch(rawQuery)?.let { db.foodDao().searchWithGi(it, limit) } ?: emptyList()
+    }
+
+    private fun ftsPrefixMatch(rawQuery: String): String? =
+        rawQuery.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
+            .takeIf { it.isNotEmpty() }?.joinToString(" ") { "$it*" }
 
     suspend fun browseFoods(limit: Int = 50): List<FoodEntity> = withContext(io) { db.foodDao().all(limit) }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
@@ -38,9 +40,11 @@ import com.t1dm.core.design.IobCobLine
 import com.t1dm.core.design.PendingLog
 import com.t1dm.core.design.decimalFieldText
 import com.t1dm.core.design.fadingEdges
+import com.t1dm.core.design.hapticClickable
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.verticalScrollbar
+import com.t1dm.core.model.Food
 import com.t1dm.core.model.GiChip
 import com.t1dm.core.model.IobCobReadout
 import com.t1dm.core.model.RecentMeal
@@ -55,6 +59,39 @@ private fun giChipRes(chip: GiChip): Int = when (chip) {
     GiChip.RICE -> R.string.meals_gi_rice
     GiChip.MIXED -> R.string.meals_gi_mixed
     GiChip.PASTA -> R.string.meals_gi_pasta
+}
+
+@Composable
+private fun GiFoodSearch(onSearch: suspend (String) -> List<Food>, onPick: (Double) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val results by produceState(emptyList<Food>(), query) { value = onSearch(query) }
+    val focus = LocalFocusManager.current
+
+    OutlinedTextField(
+        value = query,
+        onValueChange = { query = it },
+        label = { Text(stringResource(R.string.meals_search_foods)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (query.isBlank()) return
+    results.forEach { food ->
+        val foodGi = food.giOrNull ?: return@forEach
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .hapticClickable(HapticEvent.SegmentTick) {
+                    onPick(foodGi)
+                    query = ""
+                    focus.clearFocus()
+                }
+                .padding(vertical = 8.dp, horizontal = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(foodLabel(food), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text("GI ${foodGi.roundToInt()}", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 // 5–120 g in 5 g steps ⇒ 24 stops ⇒ 22 interior Slider steps.
@@ -72,6 +109,7 @@ fun MealsScreen(
     unit: UnitSpace = UnitSpace.MgDl,
     recentMeals: List<RecentMeal> = emptyList(),
     previewCurve: (suspend (grams: Double, gi: Double) -> DoubleArray)? = null,
+    onSearchFoods: (suspend (String) -> List<Food>)? = null,
     onLogMeal: (grams: Double, gi: Double, note: String?) -> Unit = { _, _, _ -> },
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -148,6 +186,10 @@ fun MealsScreen(
             onValueChange = { giDetent.at((it / 5f).roundToInt()); gi = it.roundToInt().toFloat() },
             valueRange = 0f..100f,
         )
+        if (onSearchFoods != null) {
+            // carbGammaForGi clamps to 0..100 too, so the curve is unchanged.
+            GiFoodSearch(onSearchFoods) { gi = it.roundToInt().coerceIn(0, 100).toFloat() }
+        }
 
         if (previewCurve != null && grams != null && grams > 0.0) {
             Text(
