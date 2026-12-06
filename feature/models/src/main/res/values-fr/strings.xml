@@ -7,6 +7,8 @@
         <item quantity="other">%1$d installés | le sélectionné s\'exécute</item>
     </plurals>
     <string name="models_import_zip">Importer un zip</string>
+    <string name="models_search_label">Rechercher un modèle</string>
+    <string name="models_search_no_match">Aucun résultat pour \"%1$s\"</string>
     <string name="models_none_installed">Aucun modèle installé</string>
     <string name="models_remove_title">Retirer le modèle ?</string>
     <string name="models_remove_body">Supprimer \"%1$s\" et son artefact ? Retirer le modèle sélectionné arrête la prévision et le conseil de dose.</string>

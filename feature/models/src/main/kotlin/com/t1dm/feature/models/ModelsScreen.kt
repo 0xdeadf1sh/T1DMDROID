@@ -17,6 +17,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +72,9 @@ fun ModelsScreen(
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     val haptics = rememberT1dmHaptics()
     val listState = rememberLazyListState()
+    var query by rememberSaveable { mutableStateOf("") }
+    val shownZoo = remember(query, zooModels) { zooModels.filter { (id, family) -> matches(query, id, family) } }
+    val shownRunning = remember(query, state.running) { state.running.filter { matches(query, it.modelId) } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize().padding(16.dp).fadingEdges(listState),
@@ -94,7 +99,33 @@ fun ModelsScreen(
 
             item { CompareSection(comparison, onCompare, onCancelCompare) }
 
-            items(zooModels, key = { "zoo:" + it.first }) { (id, family) ->
+            if (state.running.size + zooModels.size > 1) {
+                item {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(R.string.models_search_label)) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                TextButton(onClick = { haptics.perform(HapticEvent.Reject); query = "" }) { Text("x") }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (query.isNotBlank() && shownZoo.isEmpty() && shownRunning.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.models_search_no_match, query.trim()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        )
+                    }
+                }
+            }
+
+            items(shownZoo, key = { "zoo:" + it.first }) { (id, family) ->
                 ZooRow(
                     id = id,
                     family = family,
@@ -115,7 +146,7 @@ fun ModelsScreen(
                     )
                 }
             } else {
-                items(state.running, key = { it.modelId }) { model ->
+                items(shownRunning, key = { it.modelId }) { model ->
                     ModelRow(
                         model = model,
                         prediction = state.predictions.firstOrNull { it.modelId == model.modelId },
@@ -151,6 +182,11 @@ fun ModelsScreen(
         }
     }
 }
+
+/** Every whitespace-separated term must appear in one of [fields], case ignored. */
+internal fun matches(query: String, vararg fields: String): Boolean =
+    query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        .all { term -> fields.any { it.contains(term, ignoreCase = true) } }
 
 @Composable
 private fun ModelRow(

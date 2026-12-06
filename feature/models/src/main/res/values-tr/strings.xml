@@ -5,6 +5,8 @@
         <item quantity="other">%1$d kurulu | seçili olan çalışır</item>
     </plurals>
     <string name="models_import_zip">Zip içe aktar</string>
+    <string name="models_search_label">Model ara</string>
+    <string name="models_search_no_match">\"%1$s\" için sonuç yok</string>
     <string name="models_none_installed">Kurulu model yok</string>
     <string name="models_remove_title">Model kaldırılsın mı?</string>
     <string name="models_remove_body">\"%1$s\" ve artifact\'ı silinsin mi? Seçili modeli kaldırmak tahmini ve doz önerisini durdurur.</string>

@@ -5,6 +5,8 @@
         <item quantity="other">%1$d installiert | das gewählte läuft</item>
     </plurals>
     <string name="models_import_zip">ZIP importieren</string>
+    <string name="models_search_label">Modelle suchen</string>
+    <string name="models_search_no_match">Kein Treffer für \"%1$s\"</string>
     <string name="models_none_installed">Keine Modelle installiert</string>
     <string name="models_remove_title">Modell entfernen?</string>
     <string name="models_remove_body">\"%1$s\" und sein Artefakt löschen? Wird das gewählte Modell entfernt, enden Prognose und Dosisempfehlung.</string>

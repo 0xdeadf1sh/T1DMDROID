@@ -6,6 +6,8 @@
         <item quantity="other">%1$d installed | selected one runs</item>
     </plurals>
     <string name="models_import_zip">Import zip</string>
+    <string name="models_search_label">Search models</string>
+    <string name="models_search_no_match">No match for \"%1$s\"</string>
     <string name="models_none_installed">No models installed</string>
     <string name="models_remove_title">Remove model?</string>
     <string name="models_remove_body">Delete \"%1$s\" and its artifact? Removing the selected model stops forecast and dose advice.</string>
