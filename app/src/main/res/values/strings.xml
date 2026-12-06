@@ -18,7 +18,6 @@
     <string name="app_nav_wheel_on">Navigation wheel, on %1$s</string>
     <string name="app_nav_wheel_open">Open navigation</string>
     <string name="app_crumb_scan">Scan</string>
-    <string name="app_crumb_trends">Trends</string>
     <string name="app_crumb_place">Place</string>
     <string name="app_crumb_circadian">Circadian clock</string>
     <string name="app_crumb_adapters">Adapters</string>
@@ -350,7 +349,7 @@
     <string name="app_vendor_app_launch">App launch</string>
 
     <!-- Statistics PDF report -->
-    <string name="app_pdf_title">T1DM - Glucose statistics report</string>
+    <string name="app_pdf_title">T1DM - Statistics report</string>
     <string name="app_pdf_header">Window %1$s   |   Target %2$s-%3$s mg/dL   |   Units %4$s   |   Generated %5$s</string>
     <plurals name="app_pdf_summary">
         <item quantity="one">n = %1$s readings over %2$s days.  Levels below are in mg/dL.</item>
@@ -393,6 +392,9 @@
     <string name="app_pdf_dur_m">%1$dm</string>
     <string name="app_pdf_cap_no_episodes">No sustained excursions (>=2 consecutive readings) outside the target range in this window.</string>
     <string name="app_pdf_sec_tx">Treatments &amp; activity</string>
+    <string name="app_pdf_sec_body">Body</string>
+    <string name="app_pdf_sec_vitals">Vitals</string>
+    <string name="app_pdf_scans">Range %1$s   |   Scans %2$d</string>
     <string name="app_pdf_kv_carbs">Carbs / day</string>
     <string name="app_pdf_u_per_day">%1$s U/day</string>
     <string name="app_pdf_kv_bolus_basal">Bolus : basal</string>

@@ -24,9 +24,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,20 +55,87 @@ import com.t1dm.core.model.TargetRange
 import com.t1dm.core.model.TodBucket
 import com.t1dm.core.model.UnitSpace
 
-/** Pure paint over the hoisted [StatsViewModel.UiState]; no compute here. */
-@OptIn(ExperimentalLayoutApi::class)
+/** PDF sections follow this order. */
+enum class StatsTab(@StringRes val label: Int, val glucose: Boolean) {
+    SUMMARY(R.string.stats_tab_summary, true),
+    PROFILE(R.string.stats_tab_profile, true),
+    SPREAD(R.string.stats_tab_spread, true),
+    EVENTS(R.string.stats_tab_events, true),
+    BODY(R.string.stats_tab_body, false),
+    VITALS(R.string.stats_tab_vitals, false),
+}
+
+/** Pure paint over the hoisted [StatsViewModel.UiState]; [scanTab] paints the non-glucose tabs. */
 @Composable
 fun StatsScreen(
     state: StatsViewModel.UiState,
     kovatchevF: (Double) -> Double,
     // UNAVAILABLE (no native lib) withholds the heatmap.
     cuts: ClinicalCuts,
+    tab: StatsTab,
+    onSelectTab: (StatsTab) -> Unit,
     onSelectWindow: (StatsWindow) -> Unit,
     onSetUnitSpace: (UnitSpace) -> Unit,
     onSetTargetRange: (Int, Int) -> Unit,
     onRecompute: () -> Unit,
-    onExportPdf: () -> Unit = {},
-    exportStatus: String? = null,
+    exportEnabled: Boolean,
+    onExportPdf: () -> Unit,
+    exportStatus: String?,
+    scanTab: @Composable (StatsTab) -> Unit,
+) {
+    val haptics = rememberT1dmHaptics()
+    Column(Modifier.fillMaxSize()) {
+        ScrollableTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent, edgePadding = 16.dp) {
+            StatsTab.entries.forEach { t ->
+                Tab(
+                    selected = t == tab,
+                    onClick = { haptics.perform(HapticEvent.SegmentTick); onSelectTab(t) },
+                    text = { Text(stringResource(t.label)) },
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = { haptics.perform(HapticEvent.Tap); onExportPdf() },
+                enabled = exportEnabled,
+            ) {
+                Text(stringResource(R.string.stats_export_pdf))
+            }
+            exportStatus?.let {
+                Text(
+                    it,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocalContentColor.current.copy(alpha = 0.7f),
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (tab.glucose) {
+                // Keyed so each tab opens at its top.
+                key(tab) { GlucoseTab(state, tab, kovatchevF, cuts, onSelectWindow, onSetUnitSpace, onSetTargetRange, onRecompute) }
+            } else {
+                scanTab(tab)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GlucoseTab(
+    state: StatsViewModel.UiState,
+    tab: StatsTab,
+    kovatchevF: (Double) -> Double,
+    cuts: ClinicalCuts,
+    onSelectWindow: (StatsWindow) -> Unit,
+    onSetUnitSpace: (UnitSpace) -> Unit,
+    onSetTargetRange: (Int, Int) -> Unit,
+    onRecompute: () -> Unit,
 ) {
     // The busy indicator is a weightless overlay, so nothing shifts while it shows.
     val haptics = rememberT1dmHaptics()
@@ -82,32 +152,21 @@ fun StatsScreen(
             WindowSwitcher(state.window, onSelectWindow)
             UnitSwitcher(state.unitSpace, onSetUnitSpace)
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = { haptics.perform(HapticEvent.Tap); onRecompute() },
-                    enabled = !state.recomputing,
-                ) {
-                    if (state.recomputing) {
-                        CircularProgressIndicator(
-                            Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = LocalContentColor.current,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.stats_recomputing))
-                    } else {
-                        Text(stringResource(R.string.stats_recompute))
-                    }
+            OutlinedButton(
+                onClick = { haptics.perform(HapticEvent.Tap); onRecompute() },
+                enabled = !state.recomputing,
+            ) {
+                if (state.recomputing) {
+                    CircularProgressIndicator(
+                        Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.stats_recomputing))
+                } else {
+                    Text(stringResource(R.string.stats_recompute))
                 }
-                OutlinedButton(
-                    onClick = { haptics.perform(HapticEvent.Tap); onExportPdf() },
-                    enabled = state.composite != null,
-                ) {
-                    Text(stringResource(R.string.stats_export_pdf))
-                }
-            }
-            exportStatus?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.7f))
             }
 
             val composite = state.composite
@@ -126,7 +185,7 @@ fun StatsScreen(
             val unitRisk = stringResource(R.string.stats_unit_risk)
             val unitIndex = stringResource(R.string.stats_unit_index)
 
-            if (local.agp.isNotEmpty()) {
+            if (tab == StatsTab.PROFILE && local.agp.isNotEmpty()) {
                 SectionCard(stringResource(R.string.stats_agp_title)) {
                     Text(
                         stringResource(R.string.stats_agp_caption),
@@ -142,7 +201,7 @@ fun StatsScreen(
                         medianColor = MaterialTheme.colorScheme.primary,
                     )
                 }
-            } else {
+            } else if (tab == StatsTab.PROFILE) {
                 InfoCard(stringResource(R.string.stats_no_local_history))
             }
 
@@ -151,7 +210,7 @@ fun StatsScreen(
                 composite.targetRange.lowMgdl,
                 composite.targetRange.highMgdl,
             )
-            SectionCard(tirTitle) {
+            if (tab == StatsTab.SUMMARY) SectionCard(tirTitle) {
                 TirBar(local.subBands)
                 Box(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -167,7 +226,7 @@ fun StatsScreen(
                 )
             }
 
-            SectionCard(stringResource(R.string.stats_glycemic_metrics)) {
+            if (tab == StatsTab.SUMMARY) SectionCard(stringResource(R.string.stats_glycemic_metrics)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Metric(stringResource(R.string.stats_metric_mean), fmtLevel(local.meanBg, unit, kovatchevF), unitLabel(unit))
                     Metric("GMI", fmt(local.gmi, 1), "%")
@@ -181,7 +240,7 @@ fun StatsScreen(
                 }
             }
 
-            SectionCard(stringResource(R.string.stats_variability)) {
+            if (tab == StatsTab.SPREAD) SectionCard(stringResource(R.string.stats_variability)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Metric("MODD", fmtSpread(local.modd, unit), spreadUnit(unit))
                     Metric("CONGA-1h", fmtSpread(local.conga1, unit), spreadUnit(unit))
@@ -206,14 +265,14 @@ fun StatsScreen(
                 )
             }
 
-            if (local.tod.any { it.n > 0 }) {
+            if (tab == StatsTab.PROFILE && local.tod.any { it.n > 0 }) {
                 SectionCard(stringResource(R.string.stats_tod_title)) {
                     local.tod.forEach { b -> DiurnalRow(b) }
                 }
             }
 
             // Keys on local day per sample's own tz_offset. See advanced_stats in stats.rs.
-            if (local.heatmap.isNotEmpty() && cuts.isUsable) {
+            if (tab == StatsTab.PROFILE && local.heatmap.isNotEmpty() && cuts.isUsable) {
                 // Not hoisted: the core computes both in one pass, so this is a repaint.
                 var heatStat by remember { mutableStateOf(HeatStat.Median) }
                 SectionCard(stringResource(R.string.stats_heatmap_title)) {
@@ -244,7 +303,7 @@ fun StatsScreen(
                 }
             }
 
-            if (local.histogram.any { it.count > 0 }) {
+            if (tab == StatsTab.SPREAD && local.histogram.any { it.count > 0 }) {
                 SectionCard(stringResource(R.string.stats_distribution_title)) {
                     Text(
                         stringResource(R.string.stats_distribution_caption),
@@ -256,7 +315,7 @@ fun StatsScreen(
                 }
             }
 
-            SectionCard(stringResource(R.string.stats_episodes_title)) {
+            if (tab == StatsTab.EVENTS) SectionCard(stringResource(R.string.stats_episodes_title)) {
                 EpisodeRow(
                     stringResource(R.string.stats_hypo_label, composite.targetRange.lowMgdl),
                     local.hypoEpisodes, isHypo = true, unit = unit, kovatchevF = kovatchevF,
@@ -277,7 +336,7 @@ fun StatsScreen(
             }
 
             val channels = perChannelMetrics(local)
-            if (channels.isNotEmpty()) {
+            if (tab == StatsTab.EVENTS && channels.isNotEmpty()) {
                 SectionCard(stringResource(R.string.stats_treatments)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         channels.forEach { (label, value, u) -> Metric(label, value, u) }

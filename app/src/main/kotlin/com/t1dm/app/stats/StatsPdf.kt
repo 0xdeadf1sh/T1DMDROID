@@ -30,21 +30,46 @@ import com.t1dm.feature.stats.HEAT_IN
 import com.t1dm.feature.stats.HEAT_LOW
 import com.t1dm.feature.stats.HEAT_MID_MGDL
 import com.t1dm.feature.stats.heatColor
+import androidx.annotation.StringRes
+import com.t1dm.core.model.TwinScan
+import com.t1dm.feature.twin.TWIN_TRAITS
+import com.t1dm.feature.twin.TWIN_VITALS
+import com.t1dm.feature.twin.TwinRange
+import com.t1dm.feature.twin.TwinTrend
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
+import com.t1dm.feature.stats.R as StatsR
+import com.t1dm.feature.twin.R as TwinR
 
 /** Every BG level is drawn in mg/dL, whatever the active unit space. */
 object StatsPdf {
     /** [ClinicalCuts.UNAVAILABLE] marks a missing native core; the heatmap is withheld with it. */
-    fun write(context: Context, out: OutputStream, c: StatsComposite, cuts: ClinicalCuts) {
+    fun write(
+        context: Context,
+        out: OutputStream,
+        c: StatsComposite?,
+        cuts: ClinicalCuts,
+        scans: List<TwinScan>,
+        range: TwinRange,
+    ) {
         val r = context.localized().resources
         val p = PdfPager(r)
-        val s = c.local
 
         p.title(r.getString(R.string.app_pdf_title))
+        if (c != null) p.glucose(r, c, cuts)
+        val shown = range.of(scans, System.currentTimeMillis())
+        p.scans(r, R.string.app_pdf_sec_body, TWIN_TRAITS, shown, range)
+        p.scans(r, R.string.app_pdf_sec_vitals, TWIN_VITALS, shown, range)
+        p.finish(out)
+    }
+
+    private fun PdfPager.glucose(r: Resources, c: StatsComposite, cuts: ClinicalCuts) {
+        val p = this
+        val s = c.local
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
         p.body(
             r.getString(
@@ -56,6 +81,10 @@ object StatsPdf {
                 stamp,
             ),
         )
+        if (s.isEmpty) {
+            p.body(r.getString(StatsR.string.stats_not_enough_history, c.window.wire))
+            return
+        }
         p.body(r.getQuantityString(R.plurals.app_pdf_summary, s.nSamples, "${s.nSamples}", d(s.spanMs / 86_400_000.0, 1)))
         p.gap(4f)
 
@@ -71,12 +100,6 @@ object StatsPdf {
             "${pct(s.subBands.high)}  /  ${pct(s.subBands.veryHigh)}",
         )
 
-        if (s.agp.isNotEmpty()) {
-            p.section(r.getString(R.string.app_pdf_sec_agp))
-            p.caption(r.getString(R.string.app_pdf_cap_agp))
-            p.agpChart(r, s.agp, c.targetRange)
-        }
-
         p.section(r.getString(R.string.app_pdf_sec_metrics))
         p.kv(r.getString(R.string.app_pdf_kv_mean_bg), "${d(s.meanBg, 0)} mg/dL")
         p.kv(r.getString(R.string.app_pdf_kv_gmi), "${d(s.gmi, 1)} %")
@@ -85,16 +108,11 @@ object StatsPdf {
         p.kv("MAGE", "${d(s.mage, 0)} mg/dL")
         p.kv(r.getString(R.string.app_pdf_kv_gri), d(s.gri, 0))
 
-        p.section(r.getString(R.string.app_pdf_sec_variability))
-        p.kv("MODD", "${d(s.modd, 0)} mg/dL")
-        p.kv("CONGA 1h / 2h / 4h", "${d(s.conga1, 0)} / ${d(s.conga2, 0)} / ${d(s.conga4, 0)} mg/dL")
-        p.kv(r.getString(R.string.app_pdf_kv_dtd_sd), "${d(s.dtdSd, 0)} mg/dL")
-        p.kv("J-index / M-value", "${d(s.jIndex, 1)}  /  ${d(s.mValue, 1)}")
-        p.kv("ADRR", d(s.adrr, 1))
-        p.kv(
-            "GRADE",
-            r.getString(R.string.app_pdf_grade, d(s.grade.grade, 1), pct(s.grade.hypo), pct(s.grade.eu), pct(s.grade.hyper)),
-        )
+        if (s.agp.isNotEmpty()) {
+            p.section(r.getString(R.string.app_pdf_sec_agp))
+            p.caption(r.getString(R.string.app_pdf_cap_agp))
+            p.agpChart(r, s.agp, c.targetRange)
+        }
 
         if (s.tod.any { it.n > 0 }) {
             p.section(r.getString(R.string.app_pdf_sec_tod))
@@ -113,6 +131,17 @@ object StatsPdf {
                 p.heatGrid(r, s.heatmap, stat)
             }
         }
+
+        p.section(r.getString(R.string.app_pdf_sec_variability))
+        p.kv("MODD", "${d(s.modd, 0)} mg/dL")
+        p.kv("CONGA 1h / 2h / 4h", "${d(s.conga1, 0)} / ${d(s.conga2, 0)} / ${d(s.conga4, 0)} mg/dL")
+        p.kv(r.getString(R.string.app_pdf_kv_dtd_sd), "${d(s.dtdSd, 0)} mg/dL")
+        p.kv("J-index / M-value", "${d(s.jIndex, 1)}  /  ${d(s.mValue, 1)}")
+        p.kv("ADRR", d(s.adrr, 1))
+        p.kv(
+            "GRADE",
+            r.getString(R.string.app_pdf_grade, d(s.grade.grade, 1), pct(s.grade.hypo), pct(s.grade.eu), pct(s.grade.hyper)),
+        )
 
         if (s.histogram.any { it.count > 0 }) {
             p.section(r.getString(R.string.app_pdf_sec_hist))
@@ -136,8 +165,57 @@ object StatsPdf {
             s.meanSteps?.let { p.kv(r.getString(R.string.app_pdf_kv_steps), r.getString(R.string.app_pdf_steps, d(it, 0))) }
             s.mood?.let { p.kv(r.getString(R.string.app_pdf_kv_mood), r.getString(R.string.app_pdf_mood, d(it.mean, 1), "${it.n}")) }
         }
+    }
 
-        p.finish(out)
+    private fun PdfPager.scans(r: Resources, @StringRes title: Int, trends: List<TwinTrend>, scans: List<TwinScan>, range: TwinRange) {
+        section(r.getString(title))
+        val rangeLabel = range.days?.let { r.getString(TwinR.string.twin_range_days, it) } ?: r.getString(TwinR.string.twin_range_all)
+        caption(r.getString(R.string.app_pdf_scans, rangeLabel, scans.size))
+        if (scans.isEmpty()) {
+            body(r.getString(TwinR.string.twin_needs_scans))
+            return
+        }
+        trends.forEach { t ->
+            val pts = t.points(scans)
+            if (pts.isNotEmpty()) trendRow(r, t, pts)
+        }
+    }
+
+    /** Latest value and change since first at left; the series as a line at right. */
+    private fun PdfPager.trendRow(r: Resources, t: TwinTrend, pts: List<Pair<Long, Double>>) {
+        val rowH = 30f
+        need(rowH)
+        val unit = t.unitText(r)
+        val top = y + 4f
+        canvas.drawText(r.getString(t.labelRes), M, top + 11f, keyP)
+        canvas.drawText(t.format(pts.last().second, unit), W / 2f - 120f, top + 11f, valP)
+        if (pts.size >= 2) {
+            val delta = pts.last().second - pts.first().second
+            val sign = if (delta >= 0) "+" else "-"
+            canvas.drawText(
+                r.getString(TwinR.string.twin_since_first, sign + t.format(abs(delta), unit)),
+                W / 2f - 120f, top + 23f, capP,
+            )
+            spark(pts, W / 2f + 40f, top, W - M, top + rowH - 6f)
+        }
+        y += rowH
+    }
+
+    private fun PdfPager.spark(pts: List<Pair<Long, Double>>, x0: Float, y0: Float, x1: Float, y1: Float) {
+        val t0 = pts.first().first.toDouble()
+        val t1 = pts.last().first.toDouble().let { if (it == t0) t0 + 1 else it }
+        var lo = pts.minOf { it.second }
+        var hi = pts.maxOf { it.second }
+        if (hi - lo < 1e-9) { lo -= 1; hi += 1 }
+        fun x(t: Long) = (x0 + (t - t0) / (t1 - t0) * (x1 - x0)).toFloat()
+        fun yy(v: Double) = (y1 - (v - lo) / (hi - lo) * (y1 - y0)).toFloat()
+        canvas.drawLine(x0, y1, x1, y1, Paint().apply { color = Color.LTGRAY })
+        val path = Path()
+        pts.forEachIndexed { i, (t, v) -> if (i == 0) path.moveTo(x(t), yy(v)) else path.lineTo(x(t), yy(v)) }
+        val ink = Color.rgb(0x15, 0x65, 0xC0)
+        canvas.drawPath(path, Paint().apply { style = Paint.Style.STROKE; strokeWidth = 1.5f; color = ink; isAntiAlias = true })
+        val last = pts.last()
+        canvas.drawCircle(x(last.first), yy(last.second), 2.5f, Paint().apply { color = ink; isAntiAlias = true })
     }
 
     private fun PdfPager.tirStrip(b: SubBands) {

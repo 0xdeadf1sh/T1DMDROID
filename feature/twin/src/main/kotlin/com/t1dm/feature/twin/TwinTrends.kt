@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -52,17 +53,20 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-private enum class Range(val days: Int?) {
+enum class TwinRange(val days: Int?) {
     WEEK(7),
     MONTH(30),
     ALL(null),
     ;
 
     val ms: Long? get() = days?.let { it * 86_400_000L }
+
+    fun of(scans: List<TwinScan>, nowMs: Long): List<TwinScan> =
+        ms?.let { span -> scans.filter { it.atMs >= nowMs - span } } ?: scans
 }
 
 /** [key] is the list key; [labelRes] is shown upper-cased, [unitRes] overrides [unit] when set. */
-private class Trend(
+class TwinTrend(
     val key: String,
     @StringRes val labelRes: Int,
     val unit: String,
@@ -70,30 +74,44 @@ private class Trend(
     val conf: ((TwinScan) -> Double?)? = null,
     @StringRes val unitRes: Int? = null,
     val of: (TwinScan) -> Double?,
-)
+) {
+    fun points(scans: List<TwinScan>): List<Pair<Long, Double>> = scans.mapNotNull { s -> of(s)?.let { s.atMs to it } }
 
-private val TRENDS = listOf(
-    Trend("age", R.string.twin_trend_age, "", 1, unitRes = R.string.twin_unit_years) { it[TwinTrait.AGE] },
-    Trend("height", R.string.twin_trend_height, "cm", 1) { it[TwinTrait.HEIGHT] },
-    Trend("weight", R.string.twin_trend_weight, "kg", 1) { it[TwinTrait.WEIGHT] },
-    Trend("bmi", R.string.twin_trend_bmi, "kg/m^2", 1) { s ->
-        val h = s[TwinTrait.HEIGHT] ?: return@Trend null
-        val w = s[TwinTrait.WEIGHT] ?: return@Trend null
+    fun unitText(r: Resources): String = unitRes?.let { r.getString(it) } ?: unit
+
+    fun format(v: Double, unit: String): String =
+        "%.${digits}f".format(Locale.ROOT, v) + if (unit.isEmpty()) "" else " $unit"
+}
+
+val TWIN_TRAITS = listOf(
+    TwinTrend("age", R.string.twin_trend_age, "", 1, unitRes = R.string.twin_unit_years) { it[TwinTrait.AGE] },
+    TwinTrend("height", R.string.twin_trend_height, "cm", 1) { it[TwinTrait.HEIGHT] },
+    TwinTrend("weight", R.string.twin_trend_weight, "kg", 1) { it[TwinTrait.WEIGHT] },
+    TwinTrend("bmi", R.string.twin_trend_bmi, "kg/m^2", 1) { s ->
+        val h = s[TwinTrait.HEIGHT] ?: return@TwinTrend null
+        val w = s[TwinTrait.WEIGHT] ?: return@TwinTrend null
         w / ((h / 100) * (h / 100))
     },
-    Trend("body_fat", R.string.twin_trend_body_fat, "%", 1) { it[TwinTrait.BODY_FAT] },
-    Trend("muscle", R.string.twin_trend_muscle, "", 2) { it[TwinTrait.MUSCLE] },
-    Trend("survival_10y", R.string.twin_trend_survival, "%", 1) { s -> s[TwinTrait.SURVIVAL_10Y]?.let { it * 100 } },
-) + TwinVital.entries.map { v ->
-    Trend(v.key, v.labelRes(), v.unit, v.digits, conf = { it.confidence(v) }) { it[v] }
+    TwinTrend("body_fat", R.string.twin_trend_body_fat, "%", 1) { it[TwinTrait.BODY_FAT] },
+    TwinTrend("muscle", R.string.twin_trend_muscle, "", 2) { it[TwinTrait.MUSCLE] },
+    TwinTrend("survival_10y", R.string.twin_trend_survival, "%", 1) { s -> s[TwinTrait.SURVIVAL_10Y]?.let { it * 100 } },
+)
+
+val TWIN_VITALS = TwinVital.entries.map { v ->
+    TwinTrend(v.key, v.labelRes(), v.unit, v.digits, conf = { it.confidence(v) }) { it[v] }
 }
 
 /** Scans only, oldest first; manual edits are not history. */
 @Composable
-fun TwinTrendsScreen(scans: List<TwinScan>, modifier: Modifier = Modifier) {
-    var range by remember { mutableStateOf(Range.ALL) }
+fun TwinTrendsContent(
+    trends: List<TwinTrend>,
+    scans: List<TwinScan>,
+    range: TwinRange,
+    onRange: (TwinRange) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val now = remember(scans) { System.currentTimeMillis() }
-    val shown = remember(scans, range) { range.ms?.let { span -> scans.filter { it.atMs >= now - span } } ?: scans }
+    val shown = remember(scans, range) { range.of(scans, now) }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -101,21 +119,40 @@ fun TwinTrendsScreen(scans: List<TwinScan>, modifier: Modifier = Modifier) {
     ) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Range.entries.forEach { r ->
+                TwinRange.entries.forEach { r ->
                     val label = r.days?.let { stringResource(R.string.twin_range_days, it) }
                         ?: stringResource(R.string.twin_range_all)
-                    FilterChip(selected = r == range, onClick = { range = r }, label = { Text(label) })
+                    FilterChip(selected = r == range, onClick = { onRange(r) }, label = { Text(label) })
                 }
             }
         }
-        items(TRENDS, key = { it.key }) { TrendCard(it, shown) }
+        if (shown.isEmpty()) {
+            item { NeedsScansCard() }
+        } else {
+            items(trends, key = { it.key }) { TrendCard(it, shown) }
+        }
     }
 }
 
 @Composable
-private fun TrendCard(trend: Trend, scans: List<TwinScan>) {
+private fun NeedsScansCard() {
     val cs = MaterialTheme.colorScheme
-    val points = remember(scans, trend) { scans.mapNotNull { s -> trend.of(s)?.let { s.atMs to it } } }
+    Text(
+        stringResource(R.string.twin_needs_scans),
+        Modifier
+            .fillMaxWidth()
+            .border(1.dp, cs.primary.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
+            .background(cs.surface.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+            .padding(12.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = cs.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun TrendCard(trend: TwinTrend, scans: List<TwinScan>) {
+    val cs = MaterialTheme.colorScheme
+    val points = remember(scans, trend) { trend.points(scans) }
     val label = stringResource(trend.labelRes).uppercase(LocalContext.current.resources.configuration.locales[0])
     val unit = trend.unitRes?.let { stringResource(it) } ?: trend.unit
     Column(
@@ -154,7 +191,7 @@ private fun TrendCard(trend: Trend, scans: List<TwinScan>) {
 }
 
 @Composable
-private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, unit: String, modifier: Modifier) {
+private fun TrendChart(points: List<Pair<Long, Double>>, trend: TwinTrend, unit: String, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val axis = MaterialTheme.typography.labelSmall.copy(color = cs.onSurfaceVariant)
@@ -235,5 +272,4 @@ private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, unit: Str
     }
 }
 
-private fun fmt(v: Double, t: Trend, unit: String): String =
-    "%.${t.digits}f".format(Locale.ROOT, v) + if (unit.isEmpty()) "" else " $unit"
+private fun fmt(v: Double, t: TwinTrend, unit: String): String = t.format(v, unit)

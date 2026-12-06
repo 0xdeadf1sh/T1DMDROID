@@ -22,7 +22,6 @@ class TwinRouteTest {
     @Test
     fun `the scan climbs back to Twin`() {
         assertEquals(listOf("Twin" to "twin", "Scan" to null), trail("twin/scan"))
-        assertEquals(listOf("Twin" to "twin", "Trends" to null), trail("twin/trends"))
     }
 
     @Test

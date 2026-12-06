@@ -14,6 +14,12 @@
     <string name="stats_recomputing">Berechne neu...</string>
     <string name="stats_recompute">Neu berechnen</string>
     <string name="stats_export_pdf">PDF exportieren</string>
+    <string name="stats_tab_summary">Übersicht</string>
+    <string name="stats_tab_profile">Profil</string>
+    <string name="stats_tab_spread">Streuung</string>
+    <string name="stats_tab_events">Ereignisse</string>
+    <string name="stats_tab_body">Körper</string>
+    <string name="stats_tab_vitals">Vitalwerte</string>
     <string name="stats_loading">Lädt...</string>
     <string name="stats_agp_title">Ambulantes Glukoseprofil</string>
     <string name="stats_agp_caption" formatted="false">Medianlinie, 25-75 % und 5-95 % Bänder über den Tag</string>

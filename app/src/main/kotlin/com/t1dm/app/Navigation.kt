@@ -131,7 +131,10 @@ import com.t1dm.feature.twin.TwinPlaceScreen
 import com.t1dm.feature.twin.TwinScanScreen
 import com.t1dm.feature.twin.bodySpot
 import com.t1dm.feature.twin.TwinScreen
-import com.t1dm.feature.twin.TwinTrendsScreen
+import com.t1dm.feature.twin.TWIN_TRAITS
+import com.t1dm.feature.twin.TWIN_VITALS
+import com.t1dm.feature.twin.TwinRange
+import com.t1dm.feature.twin.TwinTrendsContent
 import com.t1dm.app.notify.BgFormat
 import com.t1dm.app.notify.BgGlanceComputer
 import com.t1dm.core.model.SensitivityEstimate
@@ -214,6 +217,7 @@ import com.t1dm.feature.cgm.CgmLogScreen
 import com.t1dm.feature.cgm.CgmScreen
 import com.t1dm.feature.cgm.cgmLogFileName
 import com.t1dm.feature.stats.StatsScreen
+import com.t1dm.feature.stats.StatsTab
 import com.t1dm.feature.dashboard.CircadianScreen
 import com.t1dm.core.design.BundledPalettes
 import com.t1dm.core.design.T1dmFontId
@@ -436,7 +440,6 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
     return when (route) {
         null, "twin" -> listOf(Crumb(twin, null))
         "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
-        "twin/trends" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_trends, null))
         "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
         "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
@@ -1080,6 +1083,9 @@ private fun T1dmNavHost(
     val navHaptics = LocalT1dmHaptics.current
     // Not a route argument: crumbsFor matches route literals; an arg would replay pulse on Back.
     val settingsFocus = remember { SettingsFocusController() }
+    // Not route arguments either; null tab follows the mode.
+    var statsTab by rememberSaveable { mutableStateOf<StatsTab?>(null) }
+    var twinRange by rememberSaveable { mutableStateOf(TwinRange.ALL) }
     CompositionLocalProvider(LocalSettingsFocus provides settingsFocus) {
     NavHost(
         navController = navController,
@@ -1290,7 +1296,10 @@ private fun T1dmNavHost(
                 showTutorial = !seen,
                 onScan = { navController.navigate("twin/scan") { launchSingleTop = true } },
                 onMockScan = container::mockTwinScan,
-                onTrends = { navController.navigate("twin/trends") { launchSingleTop = true } },
+                onTrends = {
+                    statsTab = StatsTab.BODY
+                    navController.navigate("stats") { launchSingleTop = true }
+                },
                 onOverride = container::setTwinOverride,
                 onResetOverrides = container::clearTwinOverrides,
                 onTutorialDone = { scope.launch { container.settingsStore.setTwinTutorialSeen() } },
@@ -1317,10 +1326,6 @@ private fun T1dmNavHost(
                 },
                 onCancel = { navController.popBackStack() },
             )
-        }
-        composable("twin/trends") {
-            val scans by container.twinScans.collectAsState(emptyList())
-            TwinTrendsScreen(scans)
         }
         composable("twin/scan") {
             TwinScanScreen(
@@ -1352,6 +1357,8 @@ private fun T1dmNavHost(
         }
         composable("stats") {
             val statsState by container.statsViewModel.state.collectAsState()
+            val scans by container.twinScans.collectAsState(emptyList())
+            val diabetic by container.settingsStore.diabeticMode.collectAsState(null)
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
             var exportStatus by remember { mutableStateOf<String?>(null) }
@@ -1361,25 +1368,43 @@ private fun T1dmNavHost(
                 if (uri == null) { exportStatus = ctx.getString(R.string.app_export_cancelled) }
                 else scope.launch {
                     val composite = container.statsViewModel.fresh()
-                    exportStatus = if (composite == null) ctx.getString(R.string.app_export_no_stats) else runCatching {
+                    val glucose = composite?.takeUnless { it.local.isEmpty }
+                    exportStatus = if (glucose == null && scans.isEmpty()) ctx.getString(R.string.app_export_no_stats) else runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
-                            com.t1dm.app.stats.StatsPdf.write(ctx, it, composite, container.nativeCore.clinicalCuts())
+                            com.t1dm.app.stats.StatsPdf.write(ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange)
                         } ?: refuse(R.string.app_could_not_open_file)
                         ctx.getString(R.string.app_export_report_done)
                     }.getOrElse { ctx.getString(R.string.app_export_failed, it.detail(ctx)) }
                 }
             }
             LaunchedEffect(Unit) { container.statsViewModel.refresh() }
+            // Null until the mode loads, so a diabetic user never sees Body flash first.
+            val tab = statsTab ?: when (diabetic) {
+                null -> return@composable
+                true -> StatsTab.SUMMARY
+                false -> StatsTab.BODY
+            }
             StatsScreen(
                 state = statsState,
                 kovatchevF = container.nativeCore::kovatchevF,
                 cuts = remember { container.nativeCore.clinicalCuts() },
+                tab = tab,
+                onSelectTab = { statsTab = it },
                 onSelectWindow = container.statsViewModel::selectWindow,
                 onSetUnitSpace = container::setUnitSpace,
                 onSetTargetRange = container.statsViewModel::setTargetRange,
                 onRecompute = container.statsViewModel::recompute,
+                exportEnabled = statsState.composite != null || scans.isNotEmpty(),
                 onExportPdf = { exportStatus = null; pdfLauncher.launch("t1dm-stats-${statsState.window.wire}.pdf") },
                 exportStatus = exportStatus,
+                scanTab = { t ->
+                    TwinTrendsContent(
+                        trends = if (t == StatsTab.VITALS) TWIN_VITALS else TWIN_TRAITS,
+                        scans = scans,
+                        range = twinRange,
+                        onRange = { twinRange = it },
+                    )
+                },
             )
         }
         composable("models/{modelId}/lora") { backStackEntry ->

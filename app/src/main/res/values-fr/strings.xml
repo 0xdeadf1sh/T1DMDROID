@@ -19,7 +19,6 @@
     <string name="app_nav_wheel_on">Roue de navigation, sur %1$s</string>
     <string name="app_nav_wheel_open">Ouvrir la navigation</string>
     <string name="app_crumb_scan">Scan</string>
-    <string name="app_crumb_trends">Tendances</string>
     <string name="app_crumb_place">Placer</string>
     <string name="app_crumb_circadian">Horloge circadienne</string>
     <string name="app_crumb_adapters">Adaptateurs</string>
@@ -366,7 +365,7 @@
     <string name="app_vendor_app_launch">Lancement de l\'app</string>
 
     <!-- Statistics PDF report -->
-    <string name="app_pdf_title">T1DM - Rapport de statistiques de glycémie</string>
+    <string name="app_pdf_title">T1DM - Rapport de statistiques</string>
     <string name="app_pdf_header">Fenêtre %1$s   |   Cible %2$s-%3$s mg/dL   |   Unités %4$s   |   Généré %5$s</string>
     <plurals name="app_pdf_summary">
         <item quantity="one">n = %1$s lectures sur %2$s jours.  Niveaux ci-dessous en mg/dL.</item>
@@ -410,6 +409,9 @@
     <string name="app_pdf_dur_m">%1$dm</string>
     <string name="app_pdf_cap_no_episodes">Aucun écart soutenu (>=2 lectures consécutives) hors de la plage cible dans cette fenêtre.</string>
     <string name="app_pdf_sec_tx">Traitements &amp; activité</string>
+    <string name="app_pdf_sec_body">Corps</string>
+    <string name="app_pdf_sec_vitals">Signes vitaux</string>
+    <string name="app_pdf_scans">Période %1$s   |   Scans %2$d</string>
     <string name="app_pdf_kv_carbs">Glucides / jour</string>
     <string name="app_pdf_u_per_day">%1$s U/jour</string>
     <string name="app_pdf_kv_bolus_basal">Bolus : basale</string>

@@ -18,7 +18,6 @@
     <string name="app_nav_wheel_on">Navigationsrad, auf %1$s</string>
     <string name="app_nav_wheel_open">Navigation öffnen</string>
     <string name="app_crumb_scan">Scan</string>
-    <string name="app_crumb_trends">Trends</string>
     <string name="app_crumb_place">Platzieren</string>
     <string name="app_crumb_circadian">Zirkadiane Uhr</string>
     <string name="app_crumb_adapters">Adapter</string>
@@ -333,7 +332,7 @@
     <string name="app_vendor_background_startup">Start im Hintergrund</string>
     <string name="app_vendor_app_launch">App-Start</string>
 
-    <string name="app_pdf_title">T1DM - Glukosestatistik-Bericht</string>
+    <string name="app_pdf_title">T1DM - Statistikbericht</string>
     <string name="app_pdf_header">Fenster %1$s   |   Ziel %2$s-%3$s mg/dL   |   Einheiten %4$s   |   Erstellt %5$s</string>
     <plurals name="app_pdf_summary">
         <item quantity="one">n = %1$s Werte über %2$s Tage.  Werte unten in mg/dL.</item>
@@ -376,6 +375,9 @@
     <string name="app_pdf_dur_m">%1$d min</string>
     <string name="app_pdf_cap_no_episodes">Keine anhaltenden Abweichungen (>=2 aufeinanderfolgende Werte) außerhalb des Zielbereichs in diesem Fenster.</string>
     <string name="app_pdf_sec_tx">Behandlungen &amp; Aktivität</string>
+    <string name="app_pdf_sec_body">Körper</string>
+    <string name="app_pdf_sec_vitals">Vitalwerte</string>
+    <string name="app_pdf_scans">Zeitraum %1$s   |   Scans %2$d</string>
     <string name="app_pdf_kv_carbs">KH / Tag</string>
     <string name="app_pdf_u_per_day">%1$s U/Tag</string>
     <string name="app_pdf_kv_bolus_basal">Bolus : Basal</string>

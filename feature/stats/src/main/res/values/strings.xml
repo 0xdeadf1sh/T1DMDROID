@@ -14,6 +14,12 @@
     <string name="stats_recomputing">Recomputing...</string>
     <string name="stats_recompute">Recompute</string>
     <string name="stats_export_pdf">Export PDF</string>
+    <string name="stats_tab_summary">Summary</string>
+    <string name="stats_tab_profile">Profile</string>
+    <string name="stats_tab_spread">Spread</string>
+    <string name="stats_tab_events">Events</string>
+    <string name="stats_tab_body">Body</string>
+    <string name="stats_tab_vitals">Vitals</string>
     <string name="stats_loading">Loading...</string>
     <string name="stats_agp_title">Ambulatory glucose profile</string>
     <string name="stats_agp_caption" formatted="false">Median line, 25-75 % and 5-95 % bands across the day</string>

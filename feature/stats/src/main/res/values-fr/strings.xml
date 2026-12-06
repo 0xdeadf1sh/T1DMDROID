@@ -14,6 +14,12 @@
     <string name="stats_recomputing">Recalcul...</string>
     <string name="stats_recompute">Recalculer</string>
     <string name="stats_export_pdf">Exporter en PDF</string>
+    <string name="stats_tab_summary">Résumé</string>
+    <string name="stats_tab_profile">Profil</string>
+    <string name="stats_tab_spread">Dispersion</string>
+    <string name="stats_tab_events">Événements</string>
+    <string name="stats_tab_body">Corps</string>
+    <string name="stats_tab_vitals">Signes vitaux</string>
     <string name="stats_loading">Chargement...</string>
     <string name="stats_agp_title">Profil glycémique ambulatoire</string>
     <string name="stats_agp_caption" formatted="false">Ligne médiane, bandes 25-75 % et 5-95 % sur la journée</string>
