@@ -89,9 +89,9 @@ internal fun ModelTape(
     // A list or selection change from outside re-seats the tape unless a finger is on it.
     LaunchedEffect(models, centeredId, selectedId) {
         if (touching || pos.isRunning) return@LaunchedEffect
-        val i = models.indexOf(centeredId ?: selectedId).coerceAtLeast(0)
-        if (abs(pos.value - i) > 0.01f) pos.snapTo(i.toFloat())
-        if (centeredId == null || centeredId !in models) models.getOrNull(i)?.let(onCenter)
+        // No centre of its own means it follows the selection; it never adopts a fallback.
+        val i = models.indexOf(centeredId?.takeIf { it in models } ?: selectedId)
+        if (i >= 0 && abs(pos.value - i) > 0.01f) pos.snapTo(i.toFloat())
     }
     fun publish(index: Int) {
         val id = currentModels.getOrNull(index) ?: return

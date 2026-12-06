@@ -234,8 +234,12 @@ fun DashboardScreen(
     onCommitModel: ((String) -> Unit)? = null,
 ) {
     var tapeId by remember { mutableStateOf<String?>(null) }
+    // Any new selection, from the tape or the Models panel, hands the tape back to it.
+    LaunchedEffect(selectedModelId) { tapeId = null }
     var previewDone by remember { mutableStateOf<String?>(null) }
-    val previewId = tapeId?.takeIf { it != selectedModelId && previewForecast != null && tapeModels.size > 1 }
+    val previewId = tapeId?.takeIf {
+        it != selectedModelId && it in tapeModels && previewForecast != null && tapeModels.size > 1
+    }
     // Re-asked per reading; the cache below the lambda answers without a run until one lands.
     val previewPred by produceState<ModelPrediction?>(null, previewId, readings.lastOrNull()?.tsMs, previewForecast) {
         val id = previewId
