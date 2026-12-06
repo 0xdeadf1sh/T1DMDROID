@@ -81,6 +81,11 @@
     <string name="settings_hub_death_clock_row_sub">Stunden von IOB null bis DKA, Koma, Tod</string>
     <string name="settings_hub_death_mode_row">Todesmodus</string>
     <string name="settings_hub_death_mode_row_sub">Jeden Alarm stummschalten, jede Rail fallen lassen - unwiderruflich bis zur Aufhebung</string>
+    <string name="settings_display_sec_mode">Modus</string>
+    <string name="settings_display_mode_label">Modus</string>
+    <string name="settings_display_mode_sub">Diabetes zeigt BG in der Leiste und öffnet auf BG</string>
+    <string name="settings_display_mode_general">Allgemein</string>
+    <string name="settings_display_mode_diabetic">Diabetes</string>
     <string name="settings_display_sec_language">Sprache</string>
     <string name="settings_display_language_label">App-Sprache</string>
     <string name="settings_display_language_sub">Bildschirme, Benachrichtigungen und Alarme</string>

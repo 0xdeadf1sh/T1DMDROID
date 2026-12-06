@@ -86,6 +86,11 @@
     <string name="settings_hub_death_mode_row">Mode mort</string>
     <string name="settings_hub_death_mode_row_sub">Coupe toutes les alarmes, retire tous les garde-fous - irrévocable jusqu\'à révocation</string>
     <!-- Display -->
+    <string name="settings_display_sec_mode">Mode</string>
+    <string name="settings_display_mode_label">Mode</string>
+    <string name="settings_display_mode_sub">Diabétique affiche la BG dans la barre et s\'ouvre sur BG</string>
+    <string name="settings_display_mode_general">Général</string>
+    <string name="settings_display_mode_diabetic">Diabétique</string>
     <string name="settings_display_sec_language">Langue</string>
     <string name="settings_display_language_label">Langue de l\'app</string>
     <string name="settings_display_language_sub">Écrans, notifications et alarmes</string>

@@ -81,6 +81,11 @@
     <string name="settings_hub_death_clock_row_sub">IOB sıfırdan DKA, koma ve ölüme kadar saat</string>
     <string name="settings_hub_death_mode_row">Ölüm modu</string>
     <string name="settings_hub_death_mode_row_sub">Her alarmı sustur, her güvenlik sınırını kaldır - iptal edilene kadar geri alınamaz</string>
+    <string name="settings_display_sec_mode">Mod</string>
+    <string name="settings_display_mode_label">Mod</string>
+    <string name="settings_display_mode_sub">Diyabetik, çubukta BG gösterir ve BG ile açılır</string>
+    <string name="settings_display_mode_general">Genel</string>
+    <string name="settings_display_mode_diabetic">Diyabetik</string>
     <string name="settings_display_sec_language">Dil</string>
     <string name="settings_display_language_label">Uygulama dili</string>
     <string name="settings_display_language_sub">Ekranlar, bildirimler ve alarmlar</string>

@@ -52,7 +52,7 @@ import com.t1dm.core.i18n.AppLanguage
 import com.t1dm.core.i18n.AppLocale
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
@@ -314,7 +314,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
         return
     }
     VolumeKeyShortcuts(navController, container, haptics)
-    OpenBgOnFirstCgm(navController, container, startRoute)
+    OpenStartOnModeChange(navController, container, startRoute)
     Box(Modifier.fillMaxSize().background(LocalT1dmSemantics.current.background)) {
         ThemeBackdrop(bgAlphaPct, backdropBars)
         Scaffold(
@@ -361,14 +361,16 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
     }
 }
 
-/** BG with a CGM listed, else Twin. Null while the registry hydrates; a stall yields Twin. */
+private fun modeRoute(diabetic: Boolean) = if (diabetic) "dashboard" else "twin"
+
+/** Null until the mode is read; a stall yields Twin. */
 @Composable
 private fun rememberStartRoute(container: AppContainer): String? {
     var route by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         if (route != null) return@LaunchedEffect
-        val hasCgm = withTimeoutOrNull(HYDRATE_WAIT_MS) { container.hasCgm.filterNotNull().first() }
-        route = if (hasCgm == true) "dashboard" else "twin"
+        val diabetic = withTimeoutOrNull(HYDRATE_WAIT_MS) { container.settingsStore.diabeticMode.first() }
+        route = modeRoute(diabetic == true)
     }
     return route
 }
@@ -376,18 +378,18 @@ private fun rememberStartRoute(container: AppContainer): String? {
 private const val HYDRATE_WAIT_MS = 2_000L
 
 @Composable
-private fun OpenBgOnFirstCgm(navController: NavHostController, container: AppContainer, startRoute: String) {
-    var listed by rememberSaveable { mutableStateOf(startRoute == "dashboard") }
+private fun OpenStartOnModeChange(navController: NavHostController, container: AppContainer, startRoute: String) {
+    var shown by rememberSaveable { mutableStateOf(startRoute == modeRoute(true)) }
     LaunchedEffect(navController) {
-        container.hasCgm.filterNotNull().collect { hasCgm ->
-            if (hasCgm && !listed) {
-                navController.navigate("dashboard") {
+        container.settingsStore.diabeticMode.distinctUntilChanged().collect { diabetic ->
+            if (diabetic != shown) {
+                navController.navigate(modeRoute(diabetic)) {
                     launchSingleTop = true
                     restoreState = true
                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 }
             }
-            listed = hasCgm
+            shown = diabetic
         }
     }
 }
@@ -784,7 +786,7 @@ private fun T1dmBottomBar(
     val viewedReading by container.viewedReading.collectAsState(null)
     val viewedLinkRssi by container.viewedLinkRssi.collectAsState(null)
     val direction by container.viewedDirection.collectAsState(null)
-    val hasCgm by container.hasCgm.collectAsState()
+    val diabetic by container.settingsStore.diabeticMode.collectAsState(false)
 
     // reading stays authoritative: what the alarm engine, statistics, dose calc and wire read.
     val shown = if (viewingOther) viewedReading else reading
@@ -813,7 +815,7 @@ private fun T1dmBottomBar(
             // 28sp, not displaySmall's 36: a signed risk value plus the icon overruns 132dp.
             val bgStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
             val bgText = BgFormat.valueSignAligned(shown?.bgMgdl, unit)
-            if (hasCgm == true) {
+            if (diabetic) {
                 Column(
                     Modifier
                         // Equal to the sensor panel, or the puck between them leaves the centre.
@@ -878,7 +880,7 @@ private fun T1dmBottomBar(
                 Spacer(Modifier.weight(1f))
             }
             NavWheelPuck(wheel, motion, destinations, current, onWheelSelect)
-            if (hasCgm == true) {
+            if (diabetic) {
                 SensorPanel(
                     Modifier.weight(1f),
                     sourceLabel = sourceLabel,
@@ -1993,6 +1995,7 @@ private fun T1dmNavHost(
             val ctx = LocalContext.current
             val statsState by container.statsViewModel.state.collectAsState()
             val ss = container.settingsStore
+            val diabeticMode by ss.diabeticMode.collectAsState(false)
             val animations by ss.animationsEnabled.collectAsState(true)
             val volumeNav by ss.volumeNavEnabled.collectAsState(true)
             val showSensorNames by ss.showSensorNames.collectAsState(SettingsStore.DEFAULT_SHOW_SENSOR_NAMES)
@@ -2010,6 +2013,8 @@ private fun T1dmNavHost(
             // Read per composition: a switch recreates the activity, so nothing here outlives it.
             val language = AppLocale.current().tag
             DisplaySettingsScreen(
+                diabeticMode = diabeticMode,
+                onSetDiabeticMode = { on -> scope.launch { ss.setDiabeticMode(on) } },
                 languageOptions = languageOptions,
                 selectedLanguage = language,
                 onSelectLanguage = { tag -> AppLanguage.of(tag)?.let(AppLocale::set) },

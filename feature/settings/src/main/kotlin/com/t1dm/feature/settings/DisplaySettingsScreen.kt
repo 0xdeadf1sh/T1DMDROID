@@ -8,6 +8,8 @@ import com.t1dm.core.model.UnitSpace
 /** Theme/font/haptic ids are opaque strings: no design/alerts type crosses this signature. */
 @Composable
 fun DisplaySettingsScreen(
+    diabeticMode: Boolean,
+    onSetDiabeticMode: (Boolean) -> Unit,
     languageOptions: List<Pair<String, String>>,
     selectedLanguage: String,
     onSelectLanguage: (String) -> Unit,
@@ -38,6 +40,16 @@ fun DisplaySettingsScreen(
     onPreviewHaptic: (String) -> Unit = {},
 ) {
     SettingsScaffold(SettingsScreenKey.DISPLAY) {
+        SettingsSectionHeader(displayMode.section)
+        ChipPicker(
+            displayMode,
+            listOf(
+                false to stringResource(R.string.settings_display_mode_general),
+                true to stringResource(R.string.settings_display_mode_diabetic),
+            ),
+            diabeticMode,
+        ) { onSetDiabeticMode(it) }
+
         SettingsSectionHeader(displayLanguage.section)
         DropdownPicker(displayLanguage, languageOptions, selectedLanguage) { onSelectLanguage(it) }
 
@@ -98,6 +110,18 @@ fun DisplaySettingsScreen(
         }
     }
 }
+
+private val displayMode = SettingsKnob(
+    id = "display.mode",
+    screen = SettingsScreenKey.DISPLAY,
+    section = R.string.settings_display_sec_mode,
+    label = R.string.settings_display_mode_label,
+    subtitle = R.string.settings_display_mode_sub,
+    synonyms = listOf(
+        "mode", "general", "diabetic", "diabetes", "t1d", "cgm", "bg", "glucose", "twin",
+        "start page", "home", "default", "bar", "sensor panel",
+    ),
+)
 
 private val displayLanguage = SettingsKnob(
     id = "display.language",
@@ -242,6 +266,7 @@ private val displayHaptics = SettingsKnob(
 )
 
 internal val settingsDisplayKnobs = listOf(
+    displayMode,
     displayLanguage,
     displayTheme,
     displayBackgroundOpacity,

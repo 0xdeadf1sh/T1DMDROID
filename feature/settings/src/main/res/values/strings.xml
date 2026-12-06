@@ -85,6 +85,11 @@
     <string name="settings_hub_death_mode_row">Death mode</string>
     <string name="settings_hub_death_mode_row_sub">Silence every alarm, drop every rail - irrevocable until rescinded</string>
     <!-- Display -->
+    <string name="settings_display_sec_mode">Mode</string>
+    <string name="settings_display_mode_label">Mode</string>
+    <string name="settings_display_mode_sub">Diabetic shows BG in the bar and opens on BG</string>
+    <string name="settings_display_mode_general">General</string>
+    <string name="settings_display_mode_diabetic">Diabetic</string>
     <string name="settings_display_sec_language">Language</string>
     <string name="settings_display_language_label">App language</string>
     <string name="settings_display_language_sub">Screens, notifications and alarms</string>

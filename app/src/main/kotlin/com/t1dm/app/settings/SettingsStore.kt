@@ -340,6 +340,10 @@ class SettingsStore(
     val animationsEnabled: Flow<Boolean> = boolFlow(K_UI_ANIMATIONS, true)
     suspend fun setAnimationsEnabled(on: Boolean) = put(K_UI_ANIMATIONS, if (on) "1" else "0")
 
+    // Display-only: the CGM service, alarms and storage run the same in both modes.
+    val diabeticMode: Flow<Boolean> = boolFlow(K_UI_DIABETIC_MODE, false)
+    suspend fun setDiabeticMode(on: Boolean) = put(K_UI_DIABETIC_MODE, if (on) "1" else "0")
+
     val twinTutorialSeen: Flow<Boolean> = boolFlow(K_TWIN_TUTORIAL_SEEN, false)
     suspend fun setTwinTutorialSeen() = put(K_TWIN_TUTORIAL_SEEN, "1")
 
@@ -753,6 +757,7 @@ class SettingsStore(
         private const val K_DEATH = "death.enabled"
 
         private const val K_UI_ANIMATIONS = "ui.animations"
+        private const val K_UI_DIABETIC_MODE = "ui.diabetic_mode"
         /** Never written to kv; only the export document carries it. */
         internal const val K_UI_LANGUAGE = "ui.language"
         private const val K_TWIN_TUTORIAL_SEEN = "twin.tutorial_seen"
