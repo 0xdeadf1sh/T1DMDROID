@@ -40,7 +40,6 @@ fun DisplaySettingsScreen(
     onPreviewHaptic: (String) -> Unit = {},
 ) {
     SettingsScaffold(SettingsScreenKey.DISPLAY) {
-        SettingsSectionHeader(displayMode.section)
         ChipPicker(
             displayMode,
             listOf(
