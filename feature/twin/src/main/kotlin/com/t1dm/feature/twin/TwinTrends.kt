@@ -161,7 +161,7 @@ fun TwinTrendsContent(
         if (hasData) {
             item {
                 OutlinedButton(
-                    onClick = { confirmReset = true },
+                    onClick = { haptics.perform(HapticEvent.Warn); confirmReset = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.twin_reset)) }
