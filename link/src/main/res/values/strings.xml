@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_resume_failed">Resume failed: %1$s</string>
+    <string name="link_pairing_failed">Pairing failed: %1$s</string>
+    <string name="link_code_failed">Code not confirmed: %1$s</string>
+    <string name="link_rotation_failed">Rotation failed: %1$s</string>
+    <string name="link_status_unreadable">STATUS unreadable</string>
+    <string name="link_no_device">No device</string>
+    <string name="link_resume_keys">Session could not be resumed from persisted keys - re-pair required</string>
+    <string name="link_epoch_refused">Epoch %1$d refused - pair again</string>
+    <string name="link_keys_refused">Keys refused - pair again</string>
+    <string name="link_not_connected">not connected</string>
+    <string name="link_no_answer">no answer from the device</string>
+    <string name="link_refused_on_device">refused on the device</string>
+    <string name="link_code_not_confirmed">code not confirmed</string>
+    <string name="link_no_answer_open">no answer - open pairing on the device</string>
+    <string name="link_no_status">%1$s sent no readable STATUS</string>
+    <string name="link_reports">%1$s reports %2$s</string>
+    <string name="link_is_not">%1$s is not %2$s</string>
+    <string name="link_epoch_mismatch">%1$s at epoch %2$d, not %3$d - pair again</string>
+    <string name="link_gatt_disconnected">GATT disconnected (status=%1$d)</string>
+    <string name="link_gatt_service_changed">GATT service changed</string>
+</resources>

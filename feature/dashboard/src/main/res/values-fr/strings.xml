@@ -55,7 +55,7 @@
     <string name="dashboard_next_forecast_ms">Prochaine prévision %1$d min %2$d s</string>
     <string name="dashboard_next_forecast_s">Prochaine prévision %1$d s</string>
 
-    <string name="dashboard_chip_watch">MTR</string>
+    <string name="dashboard_chip_link">LIA</string>
     <string name="dashboard_sensor_exp">EXP</string>
     <string name="dashboard_sensor_warm">PRÉCH</string>
     <string name="dashboard_sensor_expired">Capteur expiré</string>

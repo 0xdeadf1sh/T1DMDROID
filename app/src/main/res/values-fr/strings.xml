@@ -12,7 +12,7 @@
     <string name="app_nav_insulin">Insuline</string>
     <string name="app_nav_exercise">Exercice</string>
     <string name="app_nav_cgm">CGM</string>
-    <string name="app_nav_watch">Montre</string>
+    <string name="app_nav_link">Liaison</string>
     <string name="app_nav_backup">Sauvegarde</string>
     <string name="app_nav_logs">Journaux</string>
     <string name="app_nav_settings">Réglages</string>
@@ -68,7 +68,7 @@
     <string name="app_void_no_thresholds">Aucun seuil défini</string>
     <string name="app_void_band_unavailable">Bande d\'alarme indisponible</string>
 
-    <!-- Glance summary, shared by the notification and the watch push -->
+    <!-- Glance summary, shared by the notification and the link push -->
     <string name="app_glance_collecting_context">collecte du contexte</string>
     <string name="app_glance_no_reading">aucune lecture</string>
     <string name="app_glance_forecast_unavailable">prévision indisponible</string>
@@ -122,7 +122,7 @@
     <string name="app_calc_objective_min_tor">Temps hors cible min</string>
     <string name="app_calc_objective_hit_target">Atteindre la cible (1 h)</string>
 
-    <string name="app_watch_last_push_ago">il y a %1$d s</string>
+    <string name="app_link_last_push_ago">il y a %1$d s</string>
 
     <!-- Route actions -->
     <string name="app_export_cancelled">Export annulé</string>
@@ -165,11 +165,11 @@
     <string name="app_reach_cgm_receiving">réception - %1$d min depuis la dernière lecture</string>
     <string name="app_reach_cgm_aging">vieillissante/interpolée - %1$d min</string>
     <string name="app_reach_cgm_lost">signal perdu - %1$d min depuis la dernière MESURÉE</string>
-    <string name="app_reach_watch_unpaired">rien d\'associé</string>
-    <string name="app_reach_watch_live">associée - envoi toutes les 5 min</string>
-    <string name="app_reach_watch_low_power">économie d\'énergie - envoi suspendu</string>
-    <string name="app_reach_watch_error">erreur de liaison - nouvelle association requise</string>
-    <string name="app_reach_watch_connecting">connexion - %1$s</string>
+    <string name="app_reach_link_unpaired">rien d\'associé</string>
+    <string name="app_reach_link_live">associée - envoi toutes les 5 min</string>
+    <string name="app_reach_link_low_power">économie d\'énergie - envoi suspendu</string>
+    <string name="app_reach_link_error">erreur de liaison - nouvelle association requise</string>
+    <string name="app_reach_link_connecting">connexion - %1$s</string>
 
     <!-- BG panel mask and edits -->
     <string name="app_mask_no_model">Aucun modèle sélectionné</string>

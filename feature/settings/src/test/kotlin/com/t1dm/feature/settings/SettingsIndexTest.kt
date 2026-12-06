@@ -236,7 +236,7 @@ private val SCREEN_SOURCES = mapOf(
     SettingsScreenKey.CALCULATOR to "CalculatorSettingsScreen.kt",
     SettingsScreenKey.CURVES to "CurveParamsScreen.kt",
     SettingsScreenKey.NIGHTSCOUT to "NightscoutSettingsScreen.kt",
-    SettingsScreenKey.WATCH to "WatchSettingsScreen.kt",
+    SettingsScreenKey.LINK to "LinkSettingsScreen.kt",
     SettingsScreenKey.POWER to "PowerSettingsScreen.kt",
     SettingsScreenKey.BACKGROUND to "BackgroundSettingsScreen.kt",
     SettingsScreenKey.DATA to "DataSettingsScreen.kt",

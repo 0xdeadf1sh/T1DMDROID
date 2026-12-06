@@ -40,7 +40,7 @@ include(
     ":feature:twin",
 )
 
-include(":cgm", ":sensors", ":inference", ":calc", ":sync", ":watch", ":alerts")
+include(":cgm", ":sensors", ":inference", ":calc", ":sync", ":link", ":alerts")
 
 include(":data", ":core:design", ":core:native", ":core:model", ":core:common", ":core:ble", ":core:i18n")
 

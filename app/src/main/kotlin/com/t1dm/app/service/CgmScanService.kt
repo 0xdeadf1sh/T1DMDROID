@@ -261,9 +261,9 @@ class CgmScanService : LifecycleService() {
                 // Opportunistic; the periodic drain and WorkManager are the fallbacks.
                 runCatching { container.syncManager.drainNow() }
                     .onFailure { Timber.tag(TAG).w(it, "post-tick drain failed (independent of inference)") }
-                // Off-main inside pushNow; self-suspends while the watch is in low-power mode.
-                runCatching { container.pushToWatch(System.currentTimeMillis()) }
-                    .onFailure { Timber.tag(TAG).w(it, "watch push failed (independent of alarm/inference)") }
+                // Off-main inside pushNow; self-suspends while the link is in low-power mode.
+                runCatching { container.pushToLink(System.currentTimeMillis()) }
+                    .onFailure { Timber.tag(TAG).w(it, "link push failed (independent of alarm/inference)") }
                 runCatching { container.repository.pruneRawSamples(System.currentTimeMillis()) }
                     .onFailure { Timber.tag(TAG).w(it, "raw sample prune failed (independent of alarm/inference)") }
             }
@@ -275,8 +275,8 @@ class CgmScanService : LifecycleService() {
                 .filter { it.provenance == ReadingProvenance.MEASURED }
                 .conflate()
                 .collect {
-                    runCatching { container.watchHub.pushReading(System.currentTimeMillis()) }
-                        .onFailure { Timber.tag(TAG).w(it, "watch push failed (independent of alarm/inference)") }
+                    runCatching { container.linkHub.pushReading(System.currentTimeMillis()) }
+                        .onFailure { Timber.tag(TAG).w(it, "link push failed (independent of alarm/inference)") }
                 }
         }
 
@@ -311,8 +311,8 @@ class CgmScanService : LifecycleService() {
 
         container.syncManager.launch(lifecycleScope)
 
-        container.watchHub.start(lifecycleScope)
-        container.startWatchFeeds(lifecycleScope)
+        container.linkHub.start(lifecycleScope)
+        container.startLinkFeeds(lifecycleScope)
 
         // One shared BgGlanceComputer so surfaces agree; off-main since lifecycleScope is Main.
         lifecycleScope.launch(container.dispatchers.default) {
@@ -535,24 +535,24 @@ class CgmScanService : LifecycleService() {
             ACTION_LOG_MOOD -> lifecycleScope.launch {
                 container.saveMood(intent.getIntExtra(EXTRA_MOOD, 3))
             }
-            ACTION_WATCH_PAIR -> { container.pairWatch(); Timber.tag(TAG).i("WATCH_PAIR") }
+            ACTION_LINK_PAIR -> { container.pairLink(); Timber.tag(TAG).i("LINK_PAIR") }
             // No EXTRA_DEVICE_ID confirms the pairing in progress; with it, that device's rotation.
-            ACTION_WATCH_CONFIRM -> {
-                container.confirmWatchSas(intent.getStringExtra(EXTRA_DEVICE_ID))
-                Timber.tag(TAG).i("WATCH_CONFIRM")
+            ACTION_LINK_CONFIRM -> {
+                container.confirmLinkSas(intent.getStringExtra(EXTRA_DEVICE_ID))
+                Timber.tag(TAG).i("LINK_CONFIRM")
             }
             // EXTRA_DEVICE_ID may be omitted while exactly one peripheral is paired.
-            ACTION_WATCH_ROTATE -> {
-                container.rotateWatchKeys(intent.getStringExtra(EXTRA_DEVICE_ID))
-                Timber.tag(TAG).i("WATCH_ROTATE")
+            ACTION_LINK_ROTATE -> {
+                container.rotateLinkKeys(intent.getStringExtra(EXTRA_DEVICE_ID))
+                Timber.tag(TAG).i("LINK_ROTATE")
             }
-            ACTION_WATCH_UNPAIR -> {
-                container.unpairWatch(intent.getStringExtra(EXTRA_DEVICE_ID))
-                Timber.tag(TAG).i("WATCH_UNPAIR")
+            ACTION_LINK_UNPAIR -> {
+                container.unpairLink(intent.getStringExtra(EXTRA_DEVICE_ID))
+                Timber.tag(TAG).i("LINK_UNPAIR")
             }
-            ACTION_WATCH_PUSH -> lifecycleScope.launch {
-                container.pushToWatch(System.currentTimeMillis())
-                Timber.tag(TAG).i("WATCH_PUSH state=%s", container.watchSecurity.value.phase)
+            ACTION_LINK_PUSH -> lifecycleScope.launch {
+                container.pushToLink(System.currentTimeMillis())
+                Timber.tag(TAG).i("LINK_PUSH state=%s", container.linkSecurity.value.phase)
             }
         }
         return START_STICKY
@@ -800,11 +800,11 @@ class CgmScanService : LifecycleService() {
         const val ACTION_LOG_BOLUS = "com.t1dm.app.LOG_BOLUS"
         const val ACTION_LOG_BASAL = "com.t1dm.app.LOG_BASAL"
         const val ACTION_LOG_MOOD = "com.t1dm.app.LOG_MOOD"
-        const val ACTION_WATCH_PAIR = "com.t1dm.app.WATCH_PAIR"
-        const val ACTION_WATCH_CONFIRM = "com.t1dm.app.WATCH_CONFIRM"
-        const val ACTION_WATCH_ROTATE = "com.t1dm.app.WATCH_ROTATE"
-        const val ACTION_WATCH_UNPAIR = "com.t1dm.app.WATCH_UNPAIR"
-        const val ACTION_WATCH_PUSH = "com.t1dm.app.WATCH_PUSH"
+        const val ACTION_LINK_PAIR = "com.t1dm.app.LINK_PAIR"
+        const val ACTION_LINK_CONFIRM = "com.t1dm.app.LINK_CONFIRM"
+        const val ACTION_LINK_ROTATE = "com.t1dm.app.LINK_ROTATE"
+        const val ACTION_LINK_UNPAIR = "com.t1dm.app.LINK_UNPAIR"
+        const val ACTION_LINK_PUSH = "com.t1dm.app.LINK_PUSH"
         const val EXTRA_BG = "bg"
         const val EXTRA_DEVICE_ID = "id"
         const val EXTRA_TRESIBA = "tresiba"

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_resume_failed">Reprise échouée : %1$s</string>
+    <string name="link_pairing_failed">Association échouée : %1$s</string>
+    <string name="link_code_failed">Code non confirmé : %1$s</string>
+    <string name="link_rotation_failed">Rotation échouée : %1$s</string>
+    <string name="link_status_unreadable">STATUS illisible</string>
+    <string name="link_no_device">Aucun appareil</string>
+    <string name="link_resume_keys">Session non reprise depuis les clés enregistrées - nouvelle association requise</string>
+    <string name="link_epoch_refused">Époque %1$d refusée - associer à nouveau</string>
+    <string name="link_keys_refused">Clés refusées - associer à nouveau</string>
+    <string name="link_not_connected">non connecté</string>
+    <string name="link_no_answer">pas de réponse de l\'appareil</string>
+    <string name="link_refused_on_device">refusé sur l\'appareil</string>
+    <string name="link_code_not_confirmed">code non confirmé</string>
+    <string name="link_no_answer_open">pas de réponse - ouvrir l\'association sur l\'appareil</string>
+    <string name="link_no_status">%1$s n\'a envoyé aucun STATUS lisible</string>
+    <string name="link_reports">%1$s indique %2$s</string>
+    <string name="link_is_not">%1$s n\'est pas %2$s</string>
+    <string name="link_epoch_mismatch">%1$s à l\'époque %2$d, pas %3$d - associer à nouveau</string>
+    <string name="link_gatt_disconnected">GATT déconnecté (status=%1$d)</string>
+    <string name="link_gatt_service_changed">Service GATT modifié</string>
+</resources>

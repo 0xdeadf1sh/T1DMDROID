@@ -11,7 +11,7 @@
     <string name="app_nav_insulin">İnsülin</string>
     <string name="app_nav_exercise">Egzersiz</string>
     <string name="app_nav_cgm">CGM</string>
-    <string name="app_nav_watch">Kol saati</string>
+    <string name="app_nav_link">Bağlantı</string>
     <string name="app_nav_backup">Yedek</string>
     <string name="app_nav_logs">Günlükler</string>
     <string name="app_nav_settings">Ayarlar</string>
@@ -115,7 +115,7 @@
     <string name="app_calc_objective_min_tor">En az aralık dışı süre</string>
     <string name="app_calc_objective_hit_target">Hedefe ulaş (1 sa)</string>
 
-    <string name="app_watch_last_push_ago">%1$d sn önce</string>
+    <string name="app_link_last_push_ago">%1$d sn önce</string>
 
     <string name="app_export_cancelled">Dışa aktarma iptal edildi</string>
     <string name="app_export_no_stats">Dışa aktarılacak istatistik yok</string>
@@ -153,11 +153,11 @@
     <string name="app_reach_cgm_receiving">alınıyor - son okumadan beri %1$d dk</string>
     <string name="app_reach_cgm_aging">eskiyor/enterpolasyonlu - %1$d dk eski</string>
     <string name="app_reach_cgm_lost">sinyal kayboldu - son ÖLÇÜMDEN beri %1$d dk</string>
-    <string name="app_reach_watch_unpaired">eşlenen yok</string>
-    <string name="app_reach_watch_live">eşlendi - 5 dk aralıkla gönderiyor</string>
-    <string name="app_reach_watch_low_power">düşük güç - gönderim askıda</string>
-    <string name="app_reach_watch_error">bağlantı hatası - yeniden eşleme gerekli</string>
-    <string name="app_reach_watch_connecting">bağlanıyor - %1$s</string>
+    <string name="app_reach_link_unpaired">eşlenen yok</string>
+    <string name="app_reach_link_live">eşlendi - 5 dk aralıkla gönderiyor</string>
+    <string name="app_reach_link_low_power">düşük güç - gönderim askıda</string>
+    <string name="app_reach_link_error">bağlantı hatası - yeniden eşleme gerekli</string>
+    <string name="app_reach_link_connecting">bağlanıyor - %1$s</string>
 
     <string name="app_mask_no_model">Model seçilmedi</string>
     <string name="app_mask_reconstructing">Yeniden oluşturuluyor...</string>

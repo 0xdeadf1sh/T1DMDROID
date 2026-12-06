@@ -53,7 +53,7 @@
     <string name="dashboard_next_forecast_ms">Next forecast %1$dm %2$ds</string>
     <string name="dashboard_next_forecast_s">Next forecast %1$ds</string>
 
-    <string name="dashboard_chip_watch">WCH</string>
+    <string name="dashboard_chip_link">LNK</string>
     <string name="dashboard_sensor_exp">EXP</string>
     <string name="dashboard_sensor_warm">WARM</string>
     <string name="dashboard_sensor_expired">Sensor expired</string>

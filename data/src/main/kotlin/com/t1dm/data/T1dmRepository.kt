@@ -1593,7 +1593,7 @@ class T1dmRepository(
             twinScans.deleteAll()
             twinOverrides.deleteAll()
             placements.deleteAll()
-            // kv LAST: it holds the watch nonce ceilings + pairing bits + every setting.
+            // kv LAST: it holds the link nonce ceilings + pairing bits + every setting.
             kv.deleteAll()
         }
     }

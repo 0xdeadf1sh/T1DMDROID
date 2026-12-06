@@ -15,7 +15,7 @@
     <string name="settings_crumb_models">Models</string>
     <string name="settings_crumb_cgm">CGM source</string>
     <string name="settings_crumb_nightscout">Nightscout</string>
-    <string name="settings_crumb_watch">Watch</string>
+    <string name="settings_crumb_link">Link</string>
     <string name="settings_crumb_power">Low power</string>
     <string name="settings_crumb_background">Background</string>
     <string name="settings_crumb_data">Reset</string>
@@ -67,8 +67,8 @@
     <string name="settings_hub_cgm_row_sub">Active sensor, recorded sources</string>
     <string name="settings_hub_nightscout_row">Nightscout bridge</string>
     <string name="settings_hub_nightscout_row_sub">Mirror BG, carbs &amp; bolus to a Nightscout host</string>
-    <string name="settings_hub_watch_row">Watch</string>
-    <string name="settings_hub_watch_row_sub">ESP32-C3 glance: pair, status</string>
+    <string name="settings_hub_link_row">Link</string>
+    <string name="settings_hub_link_row_sub">Receivers: pair, status</string>
     <string name="settings_hub_power_row">Low-power mode</string>
     <string name="settings_hub_power_row_sub" formatted="false">Battery-saver entry % and behaviour</string>
     <string name="settings_hub_background_row">Background</string>
@@ -355,21 +355,21 @@
     <string name="settings_ns_hold_label">Hold before upload</string>
     <string name="settings_ns_hold_sub">How long a logged event stays withdrawable before the mirror sends it</string>
 
-    <!-- Watch -->
-    <string name="settings_watch_glance">Glance every 5 min, encrypted</string>
-    <string name="settings_watch_nothing_paired">Nothing paired</string>
-    <string name="settings_watch_open_security">Pairing &amp; keys (Security panel) -&gt;</string>
-    <string name="settings_watch_sec">Watch</string>
-    <string name="settings_watch_pairing_label">Pairing &amp; keys</string>
-    <string name="settings_watch_pairing_sub">Paired devices: pair, compare the SAS, rotate keys, unpair (Security panel)</string>
+    <!-- Link -->
+    <string name="settings_link_glance">Glance every 5 min, encrypted</string>
+    <string name="settings_link_nothing_paired">Nothing paired</string>
+    <string name="settings_link_open_security">Pairing &amp; keys (Security panel) -&gt;</string>
+    <string name="settings_link_sec">Link</string>
+    <string name="settings_link_pairing_label">Pairing &amp; keys</string>
+    <string name="settings_link_pairing_sub">Paired devices: pair, compare the SAS, rotate keys, unpair (Security panel)</string>
 
     <!-- Low power -->
-    <string name="settings_power_note">Pauses only the watch push</string>
+    <string name="settings_power_note">Pauses only the link push</string>
     <string name="settings_power_sec">Low-power mode</string>
     <string name="settings_power_enabled_label">Enable low-power suspension</string>
-    <string name="settings_power_enabled_sub">Pause the watch push on low battery</string>
+    <string name="settings_power_enabled_sub">Pause the link push on low battery</string>
     <string name="settings_power_percent_label">Suspend at battery level</string>
-    <string name="settings_power_percent_sub">The battery percentage at which the watch push pauses</string>
+    <string name="settings_power_percent_sub">The battery percentage at which the link push pauses</string>
     <string name="settings_power_os_saver_label">Also follow OS battery-saver</string>
     <string name="settings_power_os_saver_sub">Also suspend when the system battery-saver is on, regardless of level</string>
 
@@ -396,7 +396,7 @@
     <!-- Reset and backup -->
     <string name="settings_data_note_backup_first">Back up before resetting - this screen cannot undo</string>
     <string name="settings_data_note_erases">Erases everything - irreversible</string>
-    <string name="settings_data_erase_banner">This ERASES EVERYTHING, irreversibly:\n* all glucose readings, the wide series, carb/bolus/basal logs, meals, forecasts\n* every drawing on the glucose graph\n* model performance and accuracy history (the model files themselves are kept)\n* every setting, threshold, target, curve, theme and font - back to defaults\n* the watch pairing and its keys - re-pair the watch\n\nRestarts</string>
+    <string name="settings_data_erase_banner">This ERASES EVERYTHING, irreversibly:\n* all glucose readings, the wide series, carb/bolus/basal logs, meals, forecasts\n* every drawing on the glucose graph\n* model performance and accuracy history (the model files themselves are kept)\n* every setting, threshold, target, curve, theme and font - back to defaults\n* the link pairing and its keys - re-pair the link\n\nRestarts</string>
     <string name="settings_data_type_to_confirm">Type %1$s to confirm</string>
     <string name="settings_data_cancel">Cancel</string>
     <string name="settings_data_erase_everything">Erase everything</string>

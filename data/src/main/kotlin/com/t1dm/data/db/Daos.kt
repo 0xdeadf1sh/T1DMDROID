@@ -618,7 +618,7 @@ interface KvDao {
     @Query("DELETE FROM kv WHERE `key` IN (:keys)")
     suspend fun delete(keys: List<String>)
 
-    /** Drops watch pairing/epoch/nonce-ceiling rows: a re-pair can't reuse a (key, nonce). */
+    /** Drops link pairing/epoch/nonce-ceiling rows: a re-pair can't reuse a (key, nonce). */
     @Query("DELETE FROM kv")
     suspend fun deleteAll()
 }

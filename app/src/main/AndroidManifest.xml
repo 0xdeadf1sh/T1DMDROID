@@ -6,7 +6,7 @@
     <!-- CGM: BLUETOOTH_SCAN for the brief device-discovery scan (obtain the BluetoothDevice for
          connectGatt, matched by name/serial, no location), and BLUETOOTH_CONNECT for the held GATT
          session that is the sole read path (the connected AiDEX/LinX link survives screen-off). The
-         watch (Phase 5) also uses BLUETOOTH_CONNECT. -->
+         link (Phase 5) also uses BLUETOOTH_CONNECT. -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" />
@@ -66,7 +66,7 @@
             </intent-filter>
         </activity>
 
-        <!-- connectedDevice ONLY (the CGM/watch BLE is the always-on justification). NOT dataSync:
+        <!-- connectedDevice ONLY (the CGM/link BLE is the always-on justification). NOT dataSync:
              on Android 15+ dataSync carries a 6 h/24 h runtime cap (the service is force-stopped when
              spent, and the watchdog restart then throws) AND cannot be started from BOOT_COMPLETED —
              both fatal to a 24/7 monitor. Network sync still runs from this FGS; no type demands it. -->

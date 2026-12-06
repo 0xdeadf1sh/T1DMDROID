@@ -11,7 +11,7 @@
     <string name="app_nav_insulin">Insulin</string>
     <string name="app_nav_exercise">Sport</string>
     <string name="app_nav_cgm">CGM</string>
-    <string name="app_nav_watch">Watch</string>
+    <string name="app_nav_link">Link</string>
     <string name="app_nav_backup">Backup</string>
     <string name="app_nav_logs">Protokolle</string>
     <string name="app_nav_settings">Einstellungen</string>
@@ -115,7 +115,7 @@
     <string name="app_calc_objective_min_tor">Min. Zeit außerhalb des Zielbereichs</string>
     <string name="app_calc_objective_hit_target">Ziel treffen (1 h)</string>
 
-    <string name="app_watch_last_push_ago">vor %1$d s</string>
+    <string name="app_link_last_push_ago">vor %1$d s</string>
 
     <string name="app_export_cancelled">Export abgebrochen</string>
     <string name="app_export_no_stats">Keine Statistik zum Exportieren</string>
@@ -153,11 +153,11 @@
     <string name="app_reach_cgm_receiving">Empfang - %1$d min seit letztem Wert</string>
     <string name="app_reach_cgm_aging">alternd/interpoliert - %1$d min alt</string>
     <string name="app_reach_cgm_lost">Signal verloren - %1$d min seit letztem GEMESSENEN</string>
-    <string name="app_reach_watch_unpaired">nichts gekoppelt</string>
-    <string name="app_reach_watch_live">gekoppelt - Push alle 5 min</string>
-    <string name="app_reach_watch_low_power">Energiesparen - Push ausgesetzt</string>
-    <string name="app_reach_watch_error">Verbindungsfehler - neu koppeln</string>
-    <string name="app_reach_watch_connecting">verbindet - %1$s</string>
+    <string name="app_reach_link_unpaired">nichts gekoppelt</string>
+    <string name="app_reach_link_live">gekoppelt - Push alle 5 min</string>
+    <string name="app_reach_link_low_power">Energiesparen - Push ausgesetzt</string>
+    <string name="app_reach_link_error">Verbindungsfehler - neu koppeln</string>
+    <string name="app_reach_link_connecting">verbindet - %1$s</string>
 
     <string name="app_mask_no_model">Kein Modell gewählt</string>
     <string name="app_mask_reconstructing">Rekonstruiere...</string>

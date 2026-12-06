@@ -1254,13 +1254,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "t1dm-watch",
+ "t1dm-link",
  "thiserror",
  "uniffi",
 ]
 
 [[package]]
-name = "t1dm-watch"
+name = "t1dm-link"
 version = "0.0.0"
 dependencies = [
  "aes-gcm",

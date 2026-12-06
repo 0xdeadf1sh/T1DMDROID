@@ -21,9 +21,9 @@ data class BgGlance(
     val trendTenths: Int?,
     val readingAgeMs: Long,
     val band: AlertBand?,
-    /** [directionOf]'s arrow, as the bottom bar and watch draw it; null = none or stale. */
+    /** [directionOf]'s arrow, as the bottom bar and link draw it; null = none or stale. */
     val trend: GlanceTrend?,
-    /** The selected forecast's own slope; drives the watch's fc_trend, not the drawn arrow. */
+    /** The selected forecast's own slope; drives the link's fc_trend, not the drawn arrow. */
     val fcTrend: GlanceTrend,
     /** §3.6-eligible — OK status, fresh reading and anchor — and not in warmup. */
     val forecastEligible: Boolean,
@@ -47,7 +47,7 @@ data class BgGlance(
     val approaching: PredictiveCrossing?,
     /** Earliest predicted crossing of an urgent band. */
     val urgent: PredictiveCrossing?,
-    /** Reused by the watch push, which cuts it to [SUMMARY_MAX] once resolved. */
+    /** Reused by the link push, which cuts it to [SUMMARY_MAX] once resolved. */
     val summary: UiText,
 ) {
     val hasReading: Boolean get() = bgMgdl != null
@@ -266,7 +266,7 @@ object BgGlanceComputer {
         )
     }
 
-    /** The badge the top bar and watch outlook show; [readingAgeMs] null is none. */
+    /** The badge the top bar and link outlook show; [readingAgeMs] null is none. */
     fun status(
         state: InferenceState,
         thresholds: AlertThresholds?,

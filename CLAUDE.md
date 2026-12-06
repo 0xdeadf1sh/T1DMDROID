@@ -13,10 +13,10 @@ restated here, and this file is only what is local and operational.
   layout, authority and ordering. Normative: where this repository's code
   disagrees with it, one of the two is a defect and neither may be assumed right.
 - `../T1DMCOMMON/PROJECTS/T1DMDROID.md` — the target device, the HyperOS traps,
-  the build traps, the debugging discipline, the watch link.
+  the build traps, the debugging discipline, the link.
 
 `docs/` is the interface documentation — `CGM.md`, `INFERENCE.md` and
-`WATCH_BLE.md`. `CGM.md` is tracked on `private` only; on `main` it is a
+`LINK_BLE.md`. `CGM.md` is tracked on `private` only; on `main` it is a
 gitignored local file and never pushed. Read the one your change touches, and keep
 it true afterwards.
 
@@ -47,7 +47,7 @@ that lives on `main`, this one included.
 
 **Everything outside that seam belongs on both branches** — see *T1DMDROID has
 two branches, and most work belongs on both* in `../T1DMCOMMON/CLAUDE.md`.
-Inference, calculators, alarms, storage, sync, the watch, the UI, the build: a
+Inference, calculators, alarms, storage, sync, the link, the UI, the build: a
 change to any of it applies to `main` as much as to `private`. Land it as its own
 commit on each branch. Never merge or cherry-pick across the seam — that is
 precisely how private content reached `main` the first time.

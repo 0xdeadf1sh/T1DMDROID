@@ -30,7 +30,7 @@ An Android testbed for biohackers and researchers who run and test machine-learn
 
 - **Alarms:** out-of-range and loss-of-signal.
 - **Nightscout:** uploads readings.
-- **Watch link:** pushes readings and forecasts over encrypted BLE to T1DMKDE (desktop) and T1DMAUTO (car head unit).
+- **Link:** pushes readings and forecasts over encrypted BLE to T1DMKDE (desktop) and T1DMAUTO (car head unit).
 - **Backup:** export and restore as one gzipped JSON file.
 
 

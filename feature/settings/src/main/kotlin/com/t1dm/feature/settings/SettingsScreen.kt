@@ -24,7 +24,7 @@ fun SettingsScreen(
     onOpenModels: () -> Unit = {},
     onOpenCgm: () -> Unit = {},
     onOpenNightscout: () -> Unit = {},
-    onOpenWatch: () -> Unit = {},
+    onOpenLink: () -> Unit = {},
     onOpenPower: () -> Unit = {},
     onOpenBackground: () -> Unit = {},
     onOpenData: () -> Unit = {},
@@ -70,7 +70,7 @@ fun SettingsScreen(
                 SettingsSectionHeader(stringResource(R.string.settings_hub_devices))
                 SettingsNavRow(stringResource(R.string.settings_hub_cgm_row), stringResource(R.string.settings_hub_cgm_row_sub), onClick = onOpenCgm)
                 SettingsNavRow(stringResource(R.string.settings_hub_nightscout_row), stringResource(R.string.settings_hub_nightscout_row_sub), onClick = onOpenNightscout)
-                SettingsNavRow(stringResource(R.string.settings_hub_watch_row), stringResource(R.string.settings_hub_watch_row_sub), onClick = onOpenWatch)
+                SettingsNavRow(stringResource(R.string.settings_hub_link_row), stringResource(R.string.settings_hub_link_row_sub), onClick = onOpenLink)
                 SettingsNavRow(stringResource(R.string.settings_hub_power_row), stringResource(R.string.settings_hub_power_row_sub), onClick = onOpenPower)
                 SettingsNavRow(stringResource(R.string.settings_hub_background_row), stringResource(R.string.settings_hub_background_row_sub), onClick = onOpenBackground)
 

@@ -9,7 +9,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Separate alias from the watch link's: a full erase must not burn this key while worn. */
+/** Separate alias from the link's: a full erase must not burn this key while worn. */
 class CgmSensorKeyCipher {
 
     fun seal(plain: ByteArray): ByteArray {
@@ -66,7 +66,7 @@ class CgmSensorKeyCipher {
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
 
-        /** No deleteKey() here, unlike the watch side: deleting this retires every bound sensor. */
+        /** No deleteKey() here, unlike the link side: deleting this retires every bound sensor. */
         const val KEY_ALIAS = "t1dm_cgm_sensor_key"
         const val TRANSFORM = "AES/GCM/NoPadding"
         const val GCM_TAG_BITS = 128

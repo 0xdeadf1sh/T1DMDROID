@@ -118,7 +118,7 @@ per model in the `conformal_delta` table.
   rails, the excursion detectors and the realized-accuracy suite all read the
   stored fan, which is the raw one. The correction reaches what is drawn and
   nothing else: the BG panel's forecast overlay, the hindsight sweep beside it,
-  and the watch forecast record, flagged `CALIBRATED` (`SPEC/watch.md` §5.5). All
+  and the link forecast record, flagged `CALIBRATED` (`SPEC/link.md` §5.5). All
   three, because a fan drawn raw beside a calibrated one — on the same axes or
   another screen — states a second and narrower uncertainty with nothing saying
   why. The sweep applies the correction in-sample, to rows it was fitted on,
@@ -238,7 +238,7 @@ has real evidence on both sides of it — the whole advantage of an infill over 
 forecast — and stores the reconstruction in its own `bg_infill` table.
 
 **A fill is not a reading.** It conditions the cycle forecast, and that fan is
-drawn, stored, scored by the accuracy suite and the band fit, pushed to the watch
+drawn, stored, scored by the accuracy suite and the band fit, pushed to the link
 and read by the predictive alerts. It never reaches the threshold alarms, the
 statistics, the dose calculator or a fit: `fitBgSeries`, the series a model is
 FITTED on, never sees one, and neither does `dosingBgSeries` — a dose scored

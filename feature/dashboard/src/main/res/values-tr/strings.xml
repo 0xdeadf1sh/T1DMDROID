@@ -53,7 +53,7 @@
     <string name="dashboard_next_forecast_ms">Sonraki tahmin %1$d dk %2$d sn</string>
     <string name="dashboard_next_forecast_s">Sonraki tahmin %1$d sn</string>
 
-    <string name="dashboard_chip_watch">WCH</string>
+    <string name="dashboard_chip_link">LNK</string>
     <string name="dashboard_sensor_exp">DOL</string>
     <string name="dashboard_sensor_warm">ISIN</string>
     <string name="dashboard_sensor_expired">Sensör süresi doldu</string>

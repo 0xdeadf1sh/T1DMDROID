@@ -102,7 +102,7 @@ private fun cgm(s: IconStyle) = glyph("cgm", s) { // a sensor disc and a broadca
     moveTo(19.5f, 3.5f); lineTo(20.5f, 3.5f); lineTo(20.5f, 6.5f); lineTo(19.5f, 6.5f); close()
 }
 
-private fun security(s: IconStyle) = glyph("watch", s) { // a wristwatch: route is the watch panel
+private fun security(s: IconStyle) = glyph("watch", s) { // a wristwatch: route is the link panel
     moveTo(12f, 6.5f); arcTo(5.5f, 5.5f, 0f, true, true, 11.99f, 6.5f); close()
     moveTo(9.6f, 6.9f); lineTo(14.4f, 6.9f); lineTo(13.9f, 2.2f); lineTo(10.1f, 2.2f); close()
     moveTo(9.6f, 17.1f); lineTo(14.4f, 17.1f); lineTo(13.9f, 21.8f); lineTo(10.1f, 21.8f); close()

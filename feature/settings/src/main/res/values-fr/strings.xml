@@ -15,7 +15,7 @@
     <string name="settings_crumb_models">Modèles</string>
     <string name="settings_crumb_cgm">Source CGM</string>
     <string name="settings_crumb_nightscout">Nightscout</string>
-    <string name="settings_crumb_watch">Montre</string>
+    <string name="settings_crumb_link">Liaison</string>
     <string name="settings_crumb_power">Économie d\'énergie</string>
     <string name="settings_crumb_background">Arrière-plan</string>
     <string name="settings_crumb_data">Réinitialisation</string>
@@ -68,8 +68,8 @@
     <string name="settings_hub_cgm_row_sub">Capteur actif, sources enregistrées</string>
     <string name="settings_hub_nightscout_row">Passerelle Nightscout</string>
     <string name="settings_hub_nightscout_row_sub">Copier BG, glucides &amp; bolus vers un hôte Nightscout</string>
-    <string name="settings_hub_watch_row">Montre</string>
-    <string name="settings_hub_watch_row_sub">Aperçu ESP32-C3 : association, état</string>
+    <string name="settings_hub_link_row">Liaison</string>
+    <string name="settings_hub_link_row_sub">Récepteurs : association, état</string>
     <string name="settings_hub_power_row">Mode économie d\'énergie</string>
     <string name="settings_hub_power_row_sub" formatted="false">Seuil % et comportement de l\'économiseur de batterie</string>
     <string name="settings_hub_background_row">Arrière-plan</string>
@@ -356,13 +356,13 @@
     <string name="settings_ns_hold_label">Délai avant envoi</string>
     <string name="settings_ns_hold_sub">Durée pendant laquelle un événement enregistré reste retirable avant l\'envoi par la copie</string>
 
-    <!-- Watch -->
-    <string name="settings_watch_glance">Aperçu toutes les 5 min, chiffré</string>
-    <string name="settings_watch_nothing_paired">Rien d\'associé</string>
-    <string name="settings_watch_open_security">Association &amp; clés (panneau Sécurité) -&gt;</string>
-    <string name="settings_watch_sec">Montre</string>
-    <string name="settings_watch_pairing_label">Association &amp; clés</string>
-    <string name="settings_watch_pairing_sub">Appareils associés : associer, comparer le SAS, renouveler les clés, dissocier (panneau Sécurité)</string>
+    <!-- Link -->
+    <string name="settings_link_glance">Aperçu toutes les 5 min, chiffré</string>
+    <string name="settings_link_nothing_paired">Rien d\'associé</string>
+    <string name="settings_link_open_security">Association &amp; clés (panneau Sécurité) -&gt;</string>
+    <string name="settings_link_sec">Liaison</string>
+    <string name="settings_link_pairing_label">Association &amp; clés</string>
+    <string name="settings_link_pairing_sub">Appareils associés : associer, comparer le SAS, renouveler les clés, dissocier (panneau Sécurité)</string>
 
     <!-- Low power -->
     <string name="settings_power_note">Suspend seulement l\'envoi à la montre</string>

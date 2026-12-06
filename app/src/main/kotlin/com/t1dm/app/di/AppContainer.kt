@@ -28,21 +28,21 @@ import com.t1dm.app.BuildConfig
 import com.t1dm.feature.settings.AboutInfo
 import com.t1dm.app.sync.RoomPredictionStore
 import com.t1dm.app.sync.SyncManager
-import com.t1dm.app.watch.AndroidLowPowerProvider
-import com.t1dm.app.watch.AppWatchExtendedSource
-import com.t1dm.app.watch.AppWatchGlanceSource
-import com.t1dm.app.watch.RoomWatchStores
-import com.t1dm.app.watch.UniffiWatchCodec
-import com.t1dm.watch.WatchHub
-import com.t1dm.watch.WatchLinkConfig
-import com.t1dm.watch.WatchSecurityState
-import com.t1dm.watch.ble.AndroidWatchCentral
-import com.t1dm.watch.ble.WatchScanner
-import com.t1dm.watch.proto.WatchDisplay
-import com.t1dm.watch.proto.WatchPalette
+import com.t1dm.app.link.AndroidLowPowerProvider
+import com.t1dm.app.link.AppLinkExtendedSource
+import com.t1dm.app.link.AppLinkGlanceSource
+import com.t1dm.app.link.RoomLinkStores
+import com.t1dm.app.link.UniffiLinkCodec
+import com.t1dm.link.LinkHub
+import com.t1dm.link.LinkConfig
+import com.t1dm.link.LinkSecurityState
+import com.t1dm.link.ble.AndroidLinkCentral
+import com.t1dm.link.ble.LinkScanner
+import com.t1dm.link.proto.LinkDisplay
+import com.t1dm.link.proto.LinkPalette
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.drop
-import com.t1dm.app.watch.UniffiWatchSessionFactory
+import com.t1dm.app.link.UniffiLinkSessionFactory
 import com.t1dm.core.ble.remoteLeDeviceCompat
 import com.t1dm.cgm.AidexXFamilyDriver
 import com.t1dm.cgm.ConnectedCgmRegistry
@@ -133,7 +133,7 @@ import com.t1dm.feature.dashboard.BgPulses
 import com.t1dm.feature.dashboard.BgReachability
 import com.t1dm.feature.dashboard.LinkHealth
 import com.t1dm.feature.dashboard.ReachLight
-import com.t1dm.watch.WatchLinkPhase
+import com.t1dm.link.LinkPhase
 import com.t1dm.data.curve.ChannelBuilder
 import com.t1dm.data.curve.ExerciseDisposal
 import com.t1dm.data.curve.CurveEngine
@@ -1351,7 +1351,7 @@ class AppContainer(context: Context) {
         return true
     }
 
-    // §8.4: correction reaches only drawn fans: BG panel overlay, hindsight sweep, watch forecast.
+    // §8.4: correction reaches only drawn fans: BG panel overlay, hindsight sweep, link forecast.
 
     /** One fit at a time, process-wide; a second entry is refused, never queued. */
     private val bandCalibrationRunning = AtomicBoolean(false)
@@ -1585,15 +1585,15 @@ class AppContainer(context: Context) {
 
     /** Erase everything, return to first-run in place. Process not killed, GATT survives. */
     suspend fun resetAllData() = withContext(dispatchers.io) {
-        // Drop the watch session before the wipe: a late push would re-persist the erased pairing.
-        runCatching { watchHub.stopForReset() }
+        // Drop the link session before the wipe: a late push would re-persist the erased pairing.
+        runCatching { linkHub.stopForReset() }
         try {
             repository.wipeAllData(preserveCgmSources = true)
             // A cut entry holds the erased rows; its undo would write them back.
             bgEdits.clear()
             _bgEditDepth.value = 0
             runCatching { tokenStore.clearAll() }
-            com.t1dm.app.watch.WatchKeyCipher.deleteKey()
+            com.t1dm.app.link.LinkKeyCipher.deleteKey()
             // Room-backed StateFlows self-heal from the wiped store; process-scoped caches do not.
             refreshAlarmConfig()
             runCatching { clearSnooze() }
@@ -1609,7 +1609,7 @@ class AppContainer(context: Context) {
             runCatching { inferenceController.resetWarmupLatch() }
         } finally {
             // Nothing else undoes `stopForReset`; a failed or cancelled wipe must still resume.
-            withContext(NonCancellable) { runCatching { watchHub.resumeAfterReset() } }
+            withContext(NonCancellable) { runCatching { linkHub.resumeAfterReset() } }
         }
         reevaluateInferenceNow()
     }
@@ -3031,22 +3031,22 @@ class AppContainer(context: Context) {
         while (true) { emit(System.currentTimeMillis()); delay(15_000L) }
     }
 
-    /** Neutral-typed so `:feature:dashboard` never sees `:watch`. */
+    /** Neutral-typed so `:feature:dashboard` never sees `:link`. */
     val bgReachability: Flow<BgReachability> by lazy {
-        combine(latestReading, watchSecurity, reachabilityTicker) { latest, watch, now ->
+        combine(latestReading, linkSecurity, reachabilityTicker) { latest, link, now ->
             BgReachability(
                 cgm = cgmLight(latest, now),
-                watch = watchLight(watch.phase),
+                link = linkLight(link.phase),
             )
         }
     }
 
     /** Per-channel "last activity" tokens: a change fires a flash; the value itself is opaque. */
     val bgPulses: Flow<BgPulses> by lazy {
-        combine(latestReading, watchSecurity) { latest, watch ->
+        combine(latestReading, linkSecurity) { latest, link ->
             BgPulses(
                 cgm = latest?.tsMs ?: 0L,
-                watch = watch.lastPushMs ?: 0L,
+                link = link.lastPushMs ?: 0L,
             )
         }
     }
@@ -3091,12 +3091,12 @@ class AppContainer(context: Context) {
         }
     }
 
-    private fun watchLight(phase: WatchLinkPhase): ReachLight = when (phase) {
-        WatchLinkPhase.UNPAIRED -> light(LinkHealth.OFF, R.string.app_reach_watch_unpaired)
-        WatchLinkPhase.LIVE -> light(LinkHealth.OK, R.string.app_reach_watch_live)
-        WatchLinkPhase.SUSPENDED_LOW_POWER -> light(LinkHealth.DEGRADED, R.string.app_reach_watch_low_power)
-        WatchLinkPhase.ERROR -> light(LinkHealth.DOWN, R.string.app_reach_watch_error)
-        else -> light(LinkHealth.DEGRADED, R.string.app_reach_watch_connecting, phase.name.lowercase().replace('_', ' '))
+    private fun linkLight(phase: LinkPhase): ReachLight = when (phase) {
+        LinkPhase.UNPAIRED -> light(LinkHealth.OFF, R.string.app_reach_link_unpaired)
+        LinkPhase.LIVE -> light(LinkHealth.OK, R.string.app_reach_link_live)
+        LinkPhase.SUSPENDED_LOW_POWER -> light(LinkHealth.DEGRADED, R.string.app_reach_link_low_power)
+        LinkPhase.ERROR -> light(LinkHealth.DOWN, R.string.app_reach_link_error)
+        else -> light(LinkHealth.DEGRADED, R.string.app_reach_link_connecting, phase.name.lowercase().replace('_', ' '))
     }
 
     val statsRepository: StatsRepository by lazy { StatsRepository(repository, nativeCore, dispatchers) }
@@ -3130,25 +3130,25 @@ class AppContainer(context: Context) {
         }
     }
 
-    private val watchScanner by lazy { WatchScanner(appContext) }
+    private val linkScanner by lazy { LinkScanner(appContext) }
 
-    val watchHub: WatchHub by lazy {
-        WatchHub(
-            centralProvider = { AndroidWatchCentral(appContext, dispatchers, watchScanner) },
-            sessionFactory = UniffiWatchSessionFactory(),
-            stores = RoomWatchStores(repository, appContext),
-            codec = UniffiWatchCodec(),
-            glanceSource = AppWatchGlanceSource(
+    val linkHub: LinkHub by lazy {
+        LinkHub(
+            centralProvider = { AndroidLinkCentral(appContext, dispatchers, linkScanner) },
+            sessionFactory = UniffiLinkSessionFactory(),
+            stores = RoomLinkStores(repository, appContext),
+            codec = UniffiLinkCodec(),
+            glanceSource = AppLinkGlanceSource(
                 repository = repository,
                 inferenceState = inferenceState,
-                // Read live each glance, so a Settings threshold edit reaches the watch.
+                // Read live each glance, so a Settings threshold edit reaches the link.
                 thresholdsProvider = { alarmConfig.thresholds },
                 edgesProvider = { alarmFanEdges },
                 lossMinProvider = { alarmConfig.lossMin },
                 sensorTelemetry = { registry.telemetryOf(it).first() },
                 resolveText = { it.resolve(appContext) },
             ),
-            extendedSource = AppWatchExtendedSource(
+            extendedSource = AppLinkExtendedSource(
                 repository = repository,
                 inferenceState = inferenceState,
                 calibratedBands = { p ->
@@ -3158,22 +3158,22 @@ class AppContainer(context: Context) {
                     )
                 },
                 stats = statsRepository,
-                display = ::watchDisplay,
+                display = ::linkDisplay,
             ),
             lowPower = lowPower,
             dispatchers = dispatchers,
-            config = WatchLinkConfig(enabled = true, autoConnect = true),
+            config = LinkConfig(enabled = true, autoConnect = true),
         )
     }
 
-    /** SPEC/watch.md §5.7: the theme, thresholds and graph frame the phone itself draws with. */
-    private suspend fun watchDisplay(): WatchDisplay {
+    /** SPEC/link.md §5.7: the theme, thresholds and graph frame the phone itself draws with. */
+    private suspend fun linkDisplay(): LinkDisplay {
         val p = com.t1dm.core.design.resolvePalette(settingsStore.currentThemeId())
         val t = alarmConfig.thresholds
         val range = graphSettings.currentRange()
-        return WatchDisplay(
+        return LinkDisplay(
             dark = p.dark,
-            palette = WatchPalette(
+            palette = LinkPalette(
                 background = p.background.toArgb(),
                 surface = p.surface.toArgb(),
                 surfaceVariant = p.surfaceVariant.toArgb(),
@@ -3194,14 +3194,14 @@ class AppContainer(context: Context) {
             rangeMin = range.minMgdl,
             rangeMax = range.maxMgdl,
             windowH = graphSettings.currentWindowHours(),
-            staleMin = AppWatchGlanceSource.STALE_MIN,
+            staleMin = AppLinkGlanceSource.STALE_MIN,
             lossMin = alarmConfig.lossMin,
             name = p.displayName,
         )
     }
 
     /** Pushes the display on any change it carries, and the forecast on each inference cycle. */
-    fun startWatchFeeds(scope: CoroutineScope) {
+    fun startLinkFeeds(scope: CoroutineScope) {
         scope.launch(dispatchers.default) {
             combine(
                 settingsStore.themeId,
@@ -3211,27 +3211,27 @@ class AppContainer(context: Context) {
             ) { a, b, c, d -> listOf(a, b, c, d) }
                 .distinctUntilChanged()
                 .drop(1)
-                .collect { runCatching { watchHub.pushDisplay(System.currentTimeMillis()) } }
+                .collect { runCatching { linkHub.pushDisplay(System.currentTimeMillis()) } }
         }
         scope.launch(dispatchers.default) {
             inferenceState.map { it.lastCycleTsMs }
                 .distinctUntilChanged()
                 .drop(1)
-                .collect { runCatching { watchHub.pushForecast(System.currentTimeMillis()) } }
+                .collect { runCatching { linkHub.pushForecast(System.currentTimeMillis()) } }
         }
     }
 
     /** The best-connected pairing, for the dashboard light. */
-    val watchSecurity: StateFlow<WatchSecurityState> get() = watchHub.summary
-    val watchDevices: StateFlow<List<WatchSecurityState>> get() = watchHub.devices
-    val watchPairing: StateFlow<WatchSecurityState?> get() = watchHub.pairing
+    val linkSecurity: StateFlow<LinkSecurityState> get() = linkHub.summary
+    val linkDevices: StateFlow<List<LinkSecurityState>> get() = linkHub.devices
+    val linkPairing: StateFlow<LinkSecurityState?> get() = linkHub.pairing
 
-    fun pairWatch() = watchHub.beginPairing()
-    fun cancelWatchPairing() = watchHub.cancelPairing()
+    fun pairLink() = linkHub.beginPairing()
+    fun cancelLinkPairing() = linkHub.cancelPairing()
     /** Null [id] confirms the pairing in progress; otherwise that pairing's rotation. */
-    fun confirmWatchSas(id: String?) = watchHub.confirmSas(id)
-    fun rotateWatchKeys(id: String?) = watchHub.rotate(id)
-    fun unpairWatch(id: String?) = watchHub.unpair(id)
+    fun confirmLinkSas(id: String?) = linkHub.confirmSas(id)
+    fun rotateLinkKeys(id: String?) = linkHub.rotate(id)
+    fun unpairLink(id: String?) = linkHub.unpair(id)
 
     /** One sensor's live read-outs, folded (combine's arity is 5; panel draws N sensors). */
     private fun cgmSensorLive(
@@ -3456,7 +3456,7 @@ class AppContainer(context: Context) {
     }
 
     /** Suspends in low-power mode. */
-    suspend fun pushToWatch(nowMs: Long) = watchHub.tick(nowMs)
+    suspend fun pushToLink(nowMs: Long) = linkHub.tick(nowMs)
 
     companion object {
         private const val CT5_IMPORT_FILE = "cgm_import.json"

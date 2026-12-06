@@ -3,7 +3,7 @@ name = "t1dm-core"
 version = "0.0.0"
 edition = "2021"
 publish = false
-description = "Correctness core for T1DMDROID (AiDEX decode, model pre/post, curves, watch crypto)."
+description = "Correctness core for T1DMDROID (AiDEX decode, model pre/post, curves, link crypto)."
 
 [lib]
 name = "t1dm_core"
@@ -22,8 +22,8 @@ thiserror = "2"
 # the app never touches the `.pt` pickle.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# Watch link session and codecs (T1DMCOMMON SPEC/watch.md); `watch.rs` is its uniffi face.
-t1dm-watch = { path = "../t1dm-watch" }
+# Link session and codecs (T1DMCOMMON SPEC/link.md); `link.rs` is its uniffi face.
+t1dm-link = { path = "../t1dm-link" }
 sha2 = "0.10"
 # AiDEX X connected-session crypto (CGM.md §4): the raw AES-128 block cipher (already
 # vendored transitively via aes-gcm) driven in CFB128 by hand, plus MD5 key derivation

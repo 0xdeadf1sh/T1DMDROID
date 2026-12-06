@@ -70,7 +70,7 @@ fun SecurityScreen(
 
 @Composable
 private fun DeviceCard(
-    d: WatchPanelDevice,
+    d: LinkPanelDevice,
     haptics: T1dmHaptics,
     onConfirmSas: () -> Unit,
     onRotate: (() -> Unit)?,
@@ -154,8 +154,8 @@ private fun Kv(key: String, value: String) {
     )
 }
 
-/** Keeps :feature:security free of a :watch dependency; :app maps each link's state onto it. */
-data class WatchPanelDevice(
+/** Keeps :feature:security free of a :link dependency; :app maps each link's state onto it. */
+data class LinkPanelDevice(
     /** STATUS device_id; empty on a pairing that has not read it yet. */
     val id: String = "",
     val name: String? = null,
@@ -179,7 +179,7 @@ data class WatchPanelDevice(
 )
 
 data class SecurityPanelState(
-    val devices: List<WatchPanelDevice> = emptyList(),
+    val devices: List<LinkPanelDevice> = emptyList(),
     /** The pairing in progress; null when none. */
-    val pairing: WatchPanelDevice? = null,
+    val pairing: LinkPanelDevice? = null,
 )

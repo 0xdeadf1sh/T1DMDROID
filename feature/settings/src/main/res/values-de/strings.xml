@@ -14,7 +14,7 @@
     <string name="settings_crumb_models">Modelle</string>
     <string name="settings_crumb_cgm">CGM-Quelle</string>
     <string name="settings_crumb_nightscout">Nightscout</string>
-    <string name="settings_crumb_watch">Watch</string>
+    <string name="settings_crumb_link">Link</string>
     <string name="settings_crumb_power">Energiesparen</string>
     <string name="settings_crumb_background">Hintergrund</string>
     <string name="settings_crumb_data">Zurücksetzen</string>
@@ -64,8 +64,8 @@
     <string name="settings_hub_cgm_row_sub">Aktiver Sensor, aufgezeichnete Quellen</string>
     <string name="settings_hub_nightscout_row">Nightscout-Brücke</string>
     <string name="settings_hub_nightscout_row_sub">BG, KH &amp; Bolus auf einen Nightscout-Host spiegeln</string>
-    <string name="settings_hub_watch_row">Watch</string>
-    <string name="settings_hub_watch_row_sub">ESP32-C3-Glance: koppeln, Status</string>
+    <string name="settings_hub_link_row">Link</string>
+    <string name="settings_hub_link_row_sub">Empfänger: koppeln, Status</string>
     <string name="settings_hub_power_row">Energiesparmodus</string>
     <string name="settings_hub_power_row_sub" formatted="false">Akkusparer: Einstieg in % und Verhalten</string>
     <string name="settings_hub_background_row">Hintergrund</string>
@@ -339,19 +339,19 @@
     <string name="settings_ns_hold_label">Halten vor Upload</string>
     <string name="settings_ns_hold_sub">Wie lange ein protokolliertes Ereignis zurückziehbar bleibt, bevor die Spiegelung es sendet</string>
 
-    <string name="settings_watch_glance">Glance alle 5 min, verschlüsselt</string>
-    <string name="settings_watch_nothing_paired">Nichts gekoppelt</string>
-    <string name="settings_watch_open_security">Kopplung &amp; Schlüssel (Sicherheits-Panel) -&gt;</string>
-    <string name="settings_watch_sec">Watch</string>
-    <string name="settings_watch_pairing_label">Kopplung &amp; Schlüssel</string>
-    <string name="settings_watch_pairing_sub">Gekoppelte Geräte: koppeln, SAS vergleichen, Schlüssel rotieren, entkoppeln (Sicherheits-Panel)</string>
+    <string name="settings_link_glance">Glance alle 5 min, verschlüsselt</string>
+    <string name="settings_link_nothing_paired">Nichts gekoppelt</string>
+    <string name="settings_link_open_security">Kopplung &amp; Schlüssel (Sicherheits-Panel) -&gt;</string>
+    <string name="settings_link_sec">Link</string>
+    <string name="settings_link_pairing_label">Kopplung &amp; Schlüssel</string>
+    <string name="settings_link_pairing_sub">Gekoppelte Geräte: koppeln, SAS vergleichen, Schlüssel rotieren, entkoppeln (Sicherheits-Panel)</string>
 
-    <string name="settings_power_note">Pausiert nur den Watch-Push</string>
+    <string name="settings_power_note">Pausiert nur den Link-Push</string>
     <string name="settings_power_sec">Energiesparmodus</string>
     <string name="settings_power_enabled_label">Energiespar-Aussetzung aktivieren</string>
-    <string name="settings_power_enabled_sub">Watch-Push bei niedrigem Akku pausieren</string>
+    <string name="settings_power_enabled_sub">Link-Push bei niedrigem Akku pausieren</string>
     <string name="settings_power_percent_label">Aussetzen bei Akkustand</string>
-    <string name="settings_power_percent_sub">Der Akkuprozentwert, bei dem der Watch-Push pausiert</string>
+    <string name="settings_power_percent_sub">Der Akkuprozentwert, bei dem der Link-Push pausiert</string>
     <string name="settings_power_os_saver_label">Auch dem Akkusparer des Systems folgen</string>
     <string name="settings_power_os_saver_sub">Auch aussetzen, wenn der System-Akkusparer an ist, unabhängig vom Stand</string>
 
@@ -376,7 +376,7 @@
 
     <string name="settings_data_note_backup_first">Vor dem Zurücksetzen sichern - dieser Bildschirm kann es nicht rückgängig machen</string>
     <string name="settings_data_note_erases">Löscht alles - unwiderruflich</string>
-    <string name="settings_data_erase_banner">Dies LÖSCHT ALLES, unwiderruflich:\n* alle Glukosewerte, die breite Serie, KH-/Bolus-/Basalprotokolle, Mahlzeiten, Prognosen\n* jede Zeichnung im Glukosegraphen\n* Modellleistung und Genauigkeitsverlauf (die Modelldateien selbst bleiben)\n* jede Einstellung, Schwelle, jedes Ziel, jede Kurve, jedes Design und jede Schrift - zurück auf Standard\n* die Watch-Kopplung und ihre Schlüssel - Watch neu koppeln\n\nStartet neu</string>
+    <string name="settings_data_erase_banner">Dies LÖSCHT ALLES, unwiderruflich:\n* alle Glukosewerte, die breite Serie, KH-/Bolus-/Basalprotokolle, Mahlzeiten, Prognosen\n* jede Zeichnung im Glukosegraphen\n* Modellleistung und Genauigkeitsverlauf (die Modelldateien selbst bleiben)\n* jede Einstellung, Schwelle, jedes Ziel, jede Kurve, jedes Design und jede Schrift - zurück auf Standard\n* die Link-Kopplung und ihre Schlüssel - Link neu koppeln\n\nStartet neu</string>
     <string name="settings_data_type_to_confirm">Zum Bestätigen %1$s eingeben</string>
     <string name="settings_data_cancel">Abbrechen</string>
     <string name="settings_data_erase_everything">Alles löschen</string>

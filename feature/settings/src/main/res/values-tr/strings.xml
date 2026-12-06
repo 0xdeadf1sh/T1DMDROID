@@ -14,7 +14,7 @@
     <string name="settings_crumb_models">Modeller</string>
     <string name="settings_crumb_cgm">CGM kaynağı</string>
     <string name="settings_crumb_nightscout">Nightscout</string>
-    <string name="settings_crumb_watch">Kol saati</string>
+    <string name="settings_crumb_link">Bağlantı</string>
     <string name="settings_crumb_power">Düşük güç</string>
     <string name="settings_crumb_background">Arka plan</string>
     <string name="settings_crumb_data">Sıfırla</string>
@@ -64,8 +64,8 @@
     <string name="settings_hub_cgm_row_sub">Etkin sensör, kayıtlı kaynaklar</string>
     <string name="settings_hub_nightscout_row">Nightscout köprüsü</string>
     <string name="settings_hub_nightscout_row_sub">BG, karbonhidrat &amp; bolusu Nightscout sunucusuna yansıt</string>
-    <string name="settings_hub_watch_row">Kol saati</string>
-    <string name="settings_hub_watch_row_sub">ESP32-C3 özet: eşle, durum</string>
+    <string name="settings_hub_link_row">Bağlantı</string>
+    <string name="settings_hub_link_row_sub">Alıcılar: eşle, durum</string>
     <string name="settings_hub_power_row">Düşük güç modu</string>
     <string name="settings_hub_power_row_sub" formatted="false">Pil tasarrufu giriş % ve davranış</string>
     <string name="settings_hub_background_row">Arka plan</string>
@@ -339,12 +339,12 @@
     <string name="settings_ns_hold_label">Yüklemeden önce beklet</string>
     <string name="settings_ns_hold_sub">Kaydedilen olayın, köprü göndermeden önce ne kadar geri çekilebilir kaldığı</string>
 
-    <string name="settings_watch_glance">Her 5 dk özet, şifreli</string>
-    <string name="settings_watch_nothing_paired">Eşlenen yok</string>
-    <string name="settings_watch_open_security">Eşleme &amp; anahtarlar (Güvenlik paneli) -&gt;</string>
-    <string name="settings_watch_sec">Kol saati</string>
-    <string name="settings_watch_pairing_label">Eşleme &amp; anahtarlar</string>
-    <string name="settings_watch_pairing_sub">Eşlenen cihazlar: eşle, SAS karşılaştır, anahtarları yenile, eşlemeyi kaldır (Güvenlik paneli)</string>
+    <string name="settings_link_glance">Her 5 dk özet, şifreli</string>
+    <string name="settings_link_nothing_paired">Eşlenen yok</string>
+    <string name="settings_link_open_security">Eşleme &amp; anahtarlar (Güvenlik paneli) -&gt;</string>
+    <string name="settings_link_sec">Bağlantı</string>
+    <string name="settings_link_pairing_label">Eşleme &amp; anahtarlar</string>
+    <string name="settings_link_pairing_sub">Eşlenen cihazlar: eşle, SAS karşılaştır, anahtarları yenile, eşlemeyi kaldır (Güvenlik paneli)</string>
 
     <string name="settings_power_note">Yalnızca saate gönderimi duraklatır</string>
     <string name="settings_power_sec">Düşük güç modu</string>

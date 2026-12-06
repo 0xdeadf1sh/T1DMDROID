@@ -11,7 +11,7 @@
     <string name="app_nav_insulin">Insulin</string>
     <string name="app_nav_exercise">Exercise</string>
     <string name="app_nav_cgm">CGM</string>
-    <string name="app_nav_watch">Watch</string>
+    <string name="app_nav_link">Link</string>
     <string name="app_nav_backup">Backup</string>
     <string name="app_nav_logs">Logs</string>
     <string name="app_nav_settings">Settings</string>
@@ -67,7 +67,7 @@
     <string name="app_void_no_thresholds">No thresholds set</string>
     <string name="app_void_band_unavailable">Alarm band unavailable</string>
 
-    <!-- Glance summary, shared by the notification and the watch push -->
+    <!-- Glance summary, shared by the notification and the link push -->
     <string name="app_glance_collecting_context">collecting context</string>
     <string name="app_glance_no_reading">no reading</string>
     <string name="app_glance_forecast_unavailable">forecast unavailable</string>
@@ -121,7 +121,7 @@
     <string name="app_calc_objective_min_tor">Min time out of range</string>
     <string name="app_calc_objective_hit_target">Hit target (1 h)</string>
 
-    <string name="app_watch_last_push_ago">%1$ds ago</string>
+    <string name="app_link_last_push_ago">%1$ds ago</string>
 
     <!-- Route actions -->
     <string name="app_export_cancelled">Export cancelled</string>
@@ -163,11 +163,11 @@
     <string name="app_reach_cgm_receiving">receiving - %1$dm since last reading</string>
     <string name="app_reach_cgm_aging">aging/interpolated - %1$dm old</string>
     <string name="app_reach_cgm_lost">signal lost - %1$dm since last MEASURED</string>
-    <string name="app_reach_watch_unpaired">nothing paired</string>
-    <string name="app_reach_watch_live">paired - pushing every 5 min</string>
-    <string name="app_reach_watch_low_power">low-power - push suspended</string>
-    <string name="app_reach_watch_error">link error - re-pair needed</string>
-    <string name="app_reach_watch_connecting">connecting - %1$s</string>
+    <string name="app_reach_link_unpaired">nothing paired</string>
+    <string name="app_reach_link_live">paired - pushing every 5 min</string>
+    <string name="app_reach_link_low_power">low-power - push suspended</string>
+    <string name="app_reach_link_error">link error - re-pair needed</string>
+    <string name="app_reach_link_connecting">connecting - %1$s</string>
 
     <!-- BG panel mask and edits -->
     <string name="app_mask_no_model">No model selected</string>

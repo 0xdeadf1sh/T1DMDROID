@@ -218,7 +218,7 @@ fun DashboardScreen(
     // The thermal-gate threshold in battery-sensor °C; null ⇒ the gate is disabled.
     thermalThresholdC: Double? = null,
     thermalWarnMarginC: Double = 3.0,
-    // Freehand annotation layer from :app; in-panel only, never reaches notify/watch.
+    // Freehand annotation layer from :app; in-panel only, never reaches notify/link.
     paintStrokes: List<PaintStroke> = emptyList(),
     // suspend: insert returns row id for undo, eraser addresses by it. Null hides paint toggle.
     onAddPaintStroke: (suspend (PaintStroke) -> Long)? = null,
@@ -1178,10 +1178,10 @@ enum class LinkHealth { OK, DEGRADED, DOWN, OFF }
 
 data class ReachLight(val health: LinkHealth, val label: String)
 
-data class BgReachability(val cgm: ReachLight, val watch: ReachLight)
+data class BgReachability(val cgm: ReachLight, val link: ReachLight)
 
 /** Per-channel last-activity token; any change flashes once. Unchanged/zero = no flash. */
-data class BgPulses(val cgm: Long = 0L, val watch: Long = 0L)
+data class BgPulses(val cgm: Long = 0L, val link: Long = 0L)
 
 @Composable
 private fun ReachabilityBar(
@@ -1201,7 +1201,7 @@ private fun ReachabilityBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ReachChip("CGM", r.cgm, pulses?.cgm ?: 0L)
-        ReachChip(stringResource(R.string.dashboard_chip_watch), r.watch, pulses?.watch ?: 0L)
+        ReachChip(stringResource(R.string.dashboard_chip_link), r.link, pulses?.link ?: 0L)
         deviceTempC?.let { TempChip(it, tempUnit, thermalThresholdC, thermalWarnMarginC) }
         stepsToday?.let { StepsChip(it) }
         // Either instant is enough; gating on expiry would suppress warm-up when expiry is unknown.

@@ -1012,7 +1012,7 @@ class AidexXConnectedSource(
     companion object {
         private const val TAG = "AidexConnect"
         private const val MASTERKEY_LEN = 16
-        /** Slow: the meter only reflects a held link. Matches the watch's poll. */
+        /** Slow: the meter only reflects a held link. Matches the link's poll. */
         private const val RSSI_POLL_MS = 15_000L
         private const val ACK_SETNEW = 0x120
         private const val ACK_DYNADV = 0x135

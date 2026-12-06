@@ -104,7 +104,7 @@ dependencies {
     implementation(project(":calc"))
     implementation(project(":alerts"))
     implementation(project(":sync"))
-    implementation(project(":watch"))
+    implementation(project(":link"))
 
     implementation(project(":feature:dashboard"))
     implementation(project(":feature:stats"))

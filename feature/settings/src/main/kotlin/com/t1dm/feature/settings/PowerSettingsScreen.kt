@@ -2,7 +2,7 @@ package com.t1dm.feature.settings
 
 import androidx.compose.runtime.Composable
 
-/** Crossing the floor suspends the watch push only; the CGM scan and alarms keep running. */
+/** Crossing the floor suspends the link push only; the CGM scan and alarms keep running. */
 @Composable
 fun PowerSettingsScreen(
     enabled: Boolean,
@@ -30,7 +30,7 @@ private val powerEnabled = SettingsKnob(
     subtitle = R.string.settings_power_enabled_sub,
     synonyms = listOf(
         "low power", "battery", "battery saver", "power saving", "suspend", "conserve", "economy",
-        "watch push", "energy", "drain",
+        "link push", "energy", "drain",
     ),
 )
 

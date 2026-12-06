@@ -175,7 +175,7 @@ import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.feature.security.SecurityPanelState
 import com.t1dm.feature.security.SecurityScreen
-import com.t1dm.feature.security.WatchPanelDevice
+import com.t1dm.feature.security.LinkPanelDevice
 import com.t1dm.feature.settings.AboutScreen
 import com.t1dm.feature.settings.AlarmThresholdsScreen
 import com.t1dm.feature.settings.AlertsSettingsScreen
@@ -196,7 +196,7 @@ import com.t1dm.feature.settings.BackgroundSettingsScreen
 import com.t1dm.feature.settings.PowerSettingsScreen
 import com.t1dm.feature.settings.SettingsScreen
 import com.t1dm.feature.settings.SignalSafetyScreen
-import com.t1dm.feature.settings.WatchSettingsScreen
+import com.t1dm.feature.settings.LinkSettingsScreen
 import com.t1dm.ui.graph.GraphFrame
 import com.t1dm.ui.graph.PredictedClock
 import com.t1dm.ui.graph.graphFrameOf
@@ -210,7 +210,7 @@ import com.t1dm.data.curve.ExerciseDisposal
 import com.t1dm.data.settings.GraphSettingsStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import com.t1dm.watch.WatchSecurityState
+import com.t1dm.link.LinkSecurityState
 import com.t1dm.feature.cgm.CgmLogScreen
 import com.t1dm.feature.cgm.CgmScreen
 import com.t1dm.feature.cgm.cgmLogFileName
@@ -228,7 +228,7 @@ import com.t1dm.core.design.text
 import com.t1dm.core.i18n.resolve
 import com.t1dm.core.model.UiText
 
-private fun WatchSecurityState.toPanelDevice(res: Resources) = WatchPanelDevice(
+private fun LinkSecurityState.toPanelDevice(res: Resources) = LinkPanelDevice(
     id = deviceId.orEmpty(),
     name = deviceName,
     phase = phase.name.lowercase().replace('_', ' '),
@@ -241,7 +241,7 @@ private fun WatchSecurityState.toPanelDevice(res: Resources) = WatchPanelDevice(
     sas = sas?.digits,
     sasWords = sas?.words,
     lastPush = lastPushMs?.let {
-        res.getString(R.string.app_watch_last_push_ago, (System.currentTimeMillis() - it) / 1000)
+        res.getString(R.string.app_link_last_push_ago, (System.currentTimeMillis() - it) / 1000)
     },
     lastAckSeq = lastAckSeq,
     lowPowerSuspended = lowPowerSuspended,
@@ -265,7 +265,7 @@ internal val destinations = listOf(
     Destination("insulin", R.string.app_nav_insulin),
     Destination("exercise", R.string.app_nav_exercise),
     Destination("cgm", R.string.app_nav_cgm),
-    Destination("security", R.string.app_nav_watch),
+    Destination("security", R.string.app_nav_link),
     Destination("backup", R.string.app_nav_backup),
     Destination("logs", R.string.app_nav_logs),
     Destination("settings", R.string.app_nav_settings),
@@ -469,7 +469,7 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "exercise/{sessionId}" -> listOf(Crumb(exercise, "exercise"), Crumb(R.string.app_crumb_session, null))
         "cgm" -> listOf(Crumb(cgm, null))
         "cgm/log/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_log, null))
-        "security" -> listOf(Crumb(R.string.app_nav_watch, null))
+        "security" -> listOf(Crumb(R.string.app_nav_link, null))
         "backup" -> listOf(Crumb(R.string.app_nav_backup, null))
         "logs" -> listOf(Crumb(R.string.app_nav_logs, null))
         "settings" -> listOf(Crumb(R.string.app_nav_settings, null))
@@ -486,7 +486,7 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "settings/curves" -> settings(Crumb(R.string.app_crumb_curves, null))
         "settings/cgm" -> settings(Crumb(R.string.app_crumb_cgm_source, null))
         "settings/nightscout" -> settings(Crumb(UiText.raw("Nightscout"), null))
-        "settings/watch" -> settings(Crumb(R.string.app_nav_watch, null))
+        "settings/link" -> settings(Crumb(R.string.app_nav_link, null))
         "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
         "settings/data" -> settings(Crumb(R.string.app_crumb_reset, null))
@@ -511,7 +511,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.MODELS -> "models"
     SettingsScreenKey.CGM -> "settings/cgm"
     SettingsScreenKey.NIGHTSCOUT -> "settings/nightscout"
-    SettingsScreenKey.WATCH -> "settings/watch"
+    SettingsScreenKey.LINK -> "settings/link"
     SettingsScreenKey.POWER -> "settings/power"
     SettingsScreenKey.BACKGROUND -> "settings/background"
     SettingsScreenKey.DATA -> "settings/data"
@@ -1909,19 +1909,19 @@ private fun T1dmNavHost(
             if (provisioning) Libre3Provision(container, name, onDismiss = { provisioning = false })
         }
         composable("security") {
-            val devices by container.watchDevices.collectAsState()
-            val pairing by container.watchPairing.collectAsState()
+            val devices by container.linkDevices.collectAsState()
+            val pairing by container.linkPairing.collectAsState()
             val res = LocalContext.current.resources
             SecurityScreen(
                 state = SecurityPanelState(
                     devices = devices.map { it.toPanelDevice(res) },
                     pairing = pairing?.toPanelDevice(res),
                 ),
-                onPair = container::pairWatch,
-                onCancelPairing = container::cancelWatchPairing,
-                onConfirmSas = container::confirmWatchSas,
-                onRotate = { container.rotateWatchKeys(it) },
-                onUnpair = { container.unpairWatch(it) },
+                onPair = container::pairLink,
+                onCancelPairing = container::cancelLinkPairing,
+                onConfirmSas = container::confirmLinkSas,
+                onRotate = { container.rotateLinkKeys(it) },
+                onUnpair = { container.unpairLink(it) },
             )
         }
         composable("settings") {
@@ -1941,7 +1941,7 @@ private fun T1dmNavHost(
                 onOpenModels = { navController.navigate("models") },
                 onOpenCgm = { navController.navigate("settings/cgm") },
                 onOpenNightscout = { navController.navigate("settings/nightscout") },
-                onOpenWatch = { navController.navigate("settings/watch") },
+                onOpenLink = { navController.navigate("settings/link") },
                 onOpenPower = { navController.navigate("settings/power") },
                 onOpenBackground = { navController.navigate("settings/background") },
                 onOpenData = { navController.navigate("settings/data") },
@@ -2215,9 +2215,9 @@ private fun T1dmNavHost(
         composable("backup") {
             BackupRoute(container, onNotice)
         }
-        composable("settings/watch") {
-            val devices by container.watchDevices.collectAsState()
-            WatchSettingsScreen(
+        composable("settings/link") {
+            val devices by container.linkDevices.collectAsState()
+            LinkSettingsScreen(
                 devices = devices.map { (it.deviceName ?: "-") to it.phase.name.lowercase().replace('_', ' ') },
                 onOpenSecurity = { navController.navigate("security") },
             )

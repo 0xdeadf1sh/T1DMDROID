@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 class AppCgmRepository(
     private val repository: T1dmRepository,
     private val nowMs: () -> Long = System::currentTimeMillis,
-    /** Its own Keystore alias, never the watch's. */
+    /** Its own Keystore alias, never the link's. */
     private val cipher: CgmSensorKeyCipher = CgmSensorKeyCipher(),
 ) : CgmRepository {
 

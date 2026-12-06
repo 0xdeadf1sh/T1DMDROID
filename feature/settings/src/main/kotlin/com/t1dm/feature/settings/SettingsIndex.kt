@@ -33,7 +33,7 @@ enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexe
     MODELS(R.string.settings_crumb_models),
     CGM(R.string.settings_crumb_cgm),
     NIGHTSCOUT(R.string.settings_crumb_nightscout),
-    WATCH(R.string.settings_crumb_watch),
+    LINK(R.string.settings_crumb_link),
     POWER(R.string.settings_crumb_power),
     BACKGROUND(R.string.settings_crumb_background),
     DATA(R.string.settings_crumb_data),
@@ -60,7 +60,7 @@ object SettingsIndex {
         addAll(settingsModelsKnobs)
         addAll(settingsCgmKnobs)
         addAll(settingsNightscoutKnobs)
-        addAll(settingsWatchKnobs)
+        addAll(settingsLinkKnobs)
         addAll(settingsPowerKnobs)
         addAll(settingsBackgroundKnobs)
         addAll(settingsDataKnobs)
