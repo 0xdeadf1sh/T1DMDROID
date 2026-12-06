@@ -79,7 +79,7 @@
     <string name="settings_hub_data_row_sub">Export/import JSON, or erase everything</string>
     <string name="settings_hub_about_row">About</string>
     <string name="settings_hub_about_row_sub">Version, build, licence, model provenance</string>
-    <string name="settings_hub_the_end">The end</string>
+    <string name="settings_hub_experimental">Experimental features</string>
     <string name="settings_hub_death_clock_row">Death clock</string>
     <string name="settings_hub_death_clock_row_sub">Hours from IOB-zero to DKA, coma, death</string>
     <string name="settings_hub_biohacker_mode_row">Biohacker mode</string>

@@ -80,7 +80,7 @@
     <string name="settings_hub_data_row_sub">Exporter/importer en JSON, ou tout effacer</string>
     <string name="settings_hub_about_row">À propos</string>
     <string name="settings_hub_about_row_sub">Version, build, licence, provenance du modèle</string>
-    <string name="settings_hub_the_end">La fin</string>
+    <string name="settings_hub_experimental">Fonctions expérimentales</string>
     <string name="settings_hub_death_clock_row">Horloge de la mort</string>
     <string name="settings_hub_death_clock_row_sub">Heures entre IOB nulle et DKA, coma, mort</string>
     <string name="settings_hub_biohacker_mode_row">Mode biohacker</string>

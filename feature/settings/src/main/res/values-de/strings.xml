@@ -76,7 +76,7 @@
     <string name="settings_hub_data_row_sub">JSON exportieren/importieren oder alles löschen</string>
     <string name="settings_hub_about_row">Info</string>
     <string name="settings_hub_about_row_sub">Version, Build, Lizenz, Modellherkunft</string>
-    <string name="settings_hub_the_end">Das Ende</string>
+    <string name="settings_hub_experimental">Experimentelle Funktionen</string>
     <string name="settings_hub_death_clock_row">Todesuhr</string>
     <string name="settings_hub_death_clock_row_sub">Stunden von IOB null bis DKA, Koma, Tod</string>
     <string name="settings_hub_biohacker_mode_row">Biohacker-Modus</string>

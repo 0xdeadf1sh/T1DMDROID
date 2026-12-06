@@ -76,7 +76,7 @@
     <string name="settings_hub_data_row_sub">JSON dışa/içe aktar veya her şeyi sil</string>
     <string name="settings_hub_about_row">Hakkında</string>
     <string name="settings_hub_about_row_sub">Sürüm, yapı, lisans, model kaynağı</string>
-    <string name="settings_hub_the_end">Son</string>
+    <string name="settings_hub_experimental">Deneysel özellikler</string>
     <string name="settings_hub_death_clock_row">Ölüm saati</string>
     <string name="settings_hub_death_clock_row_sub">IOB sıfırdan DKA, koma ve ölüme kadar saat</string>
     <string name="settings_hub_biohacker_mode_row">Biohacker modu</string>
