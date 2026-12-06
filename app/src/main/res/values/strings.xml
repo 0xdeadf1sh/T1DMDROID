@@ -145,7 +145,7 @@
     <!-- Backup and About -->
     <string name="app_backup_settings_not_restored">Settings could not be restored</string>
     <string name="app_backup_too_large">file is too large to be a backup</string>
-    <string name="app_about_license">GPL-3.0-or-later - no warranty - full text in LICENSE</string>
+    <string name="app_about_license">MIT - no warranty - full text in LICENSE</string>
     <string name="app_about_native_alive">t1dm-core (uniffi) - alive</string>
     <string name="app_about_native_stub">t1dm-core - stub / unavailable</string>
 

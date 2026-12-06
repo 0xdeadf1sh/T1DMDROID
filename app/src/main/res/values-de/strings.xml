@@ -137,7 +137,7 @@
 
     <string name="app_backup_settings_not_restored">Einstellungen konnten nicht wiederhergestellt werden</string>
     <string name="app_backup_too_large">Datei ist zu groß für ein Backup</string>
-    <string name="app_about_license">GPL-3.0-or-later - keine Gewährleistung - Volltext in LICENSE</string>
+    <string name="app_about_license">MIT - keine Gewährleistung - Volltext in LICENSE</string>
     <string name="app_about_native_alive">t1dm-core (uniffi) - aktiv</string>
     <string name="app_about_native_stub">t1dm-core - Stub / nicht verfügbar</string>
 

@@ -146,7 +146,7 @@
     <!-- Backup and About -->
     <string name="app_backup_settings_not_restored">Réglages non restaurés</string>
     <string name="app_backup_too_large">fichier trop gros pour être une sauvegarde</string>
-    <string name="app_about_license">GPL-3.0-or-later - sans garantie - texte complet dans LICENSE</string>
+    <string name="app_about_license">MIT - sans garantie - texte complet dans LICENSE</string>
     <string name="app_about_native_alive">t1dm-core (uniffi) - actif</string>
     <string name="app_about_native_stub">t1dm-core - stub / indisponible</string>
 

@@ -137,7 +137,7 @@
 
     <string name="app_backup_settings_not_restored">Ayarlar geri yüklenemedi</string>
     <string name="app_backup_too_large">dosya yedek olamayacak kadar büyük</string>
-    <string name="app_about_license">GPL-3.0-or-later - garanti yok - tam metin LICENSE içinde</string>
+    <string name="app_about_license">MIT - garanti yok - tam metin LICENSE içinde</string>
     <string name="app_about_native_alive">t1dm-core (uniffi) - çalışıyor</string>
     <string name="app_about_native_stub">t1dm-core - stub / yok</string>
 
