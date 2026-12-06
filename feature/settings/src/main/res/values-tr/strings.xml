@@ -414,7 +414,8 @@
     <string name="settings_about_sub">Sürüm, yapı, git SHA, lisans, model kaynağı, yerel çekirdek durumu</string>
 
     <string name="settings_biohacker_warning">Telefon sıcaklığı dışındaki her alarmı susturur, her doz sınırını kaldırır, uyarıları gizler</string>
-    <string name="settings_biohacker_ack">Riski kabul ediyorum</string>
+    <string name="settings_biohacker_confirm_title">Biohacker modu açılsın mı?</string>
+    <string name="settings_biohacker_cancel">İptal</string>
     <string name="settings_biohacker_enable">Aç</string>
     <string name="settings_biohacker_active">Açık - alarmlar sessiz, sınırlar kapalı</string>
     <string name="settings_biohacker_disable">Kapat</string>

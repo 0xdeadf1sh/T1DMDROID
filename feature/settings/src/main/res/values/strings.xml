@@ -436,7 +436,8 @@
 
     <!-- Biohacker mode -->
     <string name="settings_biohacker_warning">Silences every alarm but phone temperature, drops every dosing rail, hides warnings</string>
-    <string name="settings_biohacker_ack">I accept the risk</string>
+    <string name="settings_biohacker_confirm_title">Turn on biohacker mode?</string>
+    <string name="settings_biohacker_cancel">Cancel</string>
     <string name="settings_biohacker_enable">Turn on</string>
     <string name="settings_biohacker_active">On - alarms silenced, rails off</string>
     <string name="settings_biohacker_disable">Turn off</string>

@@ -437,7 +437,8 @@
 
     <!-- Biohacker mode -->
     <string name="settings_biohacker_warning">Coupe toute alarme sauf la température du téléphone, retire tout garde-fou de dose, masque les avertissements</string>
-    <string name="settings_biohacker_ack">J\'accepte le risque</string>
+    <string name="settings_biohacker_confirm_title">Activer le mode biohacker ?</string>
+    <string name="settings_biohacker_cancel">Annuler</string>
     <string name="settings_biohacker_enable">Activer</string>
     <string name="settings_biohacker_active">Actif - alarmes coupées, garde-fous retirés</string>
     <string name="settings_biohacker_disable">Désactiver</string>

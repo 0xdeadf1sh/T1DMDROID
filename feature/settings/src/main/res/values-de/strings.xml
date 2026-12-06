@@ -414,7 +414,8 @@
     <string name="settings_about_sub">Version, Build, Git-SHA, Lizenz, Modellherkunft, Status des nativen Kerns</string>
 
     <string name="settings_biohacker_warning">Schaltet jeden Alarm außer Telefontemperatur stumm, jede Dosis-Rail ab, Warnungen aus</string>
-    <string name="settings_biohacker_ack">Ich akzeptiere das Risiko</string>
+    <string name="settings_biohacker_confirm_title">Biohacker-Modus einschalten?</string>
+    <string name="settings_biohacker_cancel">Abbrechen</string>
     <string name="settings_biohacker_enable">Einschalten</string>
     <string name="settings_biohacker_active">An - Alarme stumm, Rails aus</string>
     <string name="settings_biohacker_disable">Ausschalten</string>
