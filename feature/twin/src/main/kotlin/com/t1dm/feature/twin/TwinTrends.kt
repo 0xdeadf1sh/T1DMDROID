@@ -40,6 +40,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.labelRes
@@ -159,7 +160,8 @@ private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, unit: Str
     val axis = MaterialTheme.typography.labelSmall.copy(color = cs.onSurfaceVariant)
     val tip = MaterialTheme.typography.labelSmall.copy(color = cs.onSurface)
     var scrubX by remember { mutableStateOf<Float?>(null) }
-    val stamp = remember { SimpleDateFormat("MMM d HH:mm", Locale.getDefault()) }
+    val locale = LocalConfiguration.current.locales[0]
+    val stamp = remember(locale) { SimpleDateFormat("MMM d HH:mm", locale) }
     Canvas(
         modifier
             .pointerInput(points) { detectTapGestures { scrubX = if (scrubX == null) it.x else null } }

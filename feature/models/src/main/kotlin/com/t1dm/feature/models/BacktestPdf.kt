@@ -255,7 +255,7 @@ object BacktestPdf {
 
         need(PANEL_BLOCK_H)
         y += 6f
-        canvas.drawText("${local(origin, tzMin)} | ${pn.label}", M, y + 11f, valP)
+        canvas.drawText("${local(origin, tzMin, res.configuration.locales[0])} | ${pn.label}", M, y + 11f, valP)
         y += 14f
         canvas.drawText(
             res.getString(R.string.models_pdf_panel_mae, d(e.maeMgdl, 1), d(e.persistMaeMgdl, 1)),
@@ -394,8 +394,8 @@ object BacktestPdf {
     private fun stamp(ms: Long): String = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(ms))
 
     /** In the reading's own zone (`SPEC/invariants.md` §2), not the phone's current one. */
-    private fun local(ms: Long, tzMin: Int): String {
-        val f = SimpleDateFormat("yyyy-MM-dd EEE HH:mm", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    private fun local(ms: Long, tzMin: Int, locale: Locale): String {
+        val f = SimpleDateFormat("yyyy-MM-dd EEE HH:mm", locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val sign = if (tzMin < 0) "-" else "+"
         val off = abs(tzMin)
         return "${f.format(Date(ms + tzMin * 60_000L))} UTC$sign%02d:%02d".format(Locale.US, off / 60, off % 60)
