@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insulin_bolus">Bolus</string>
+    <string name="insulin_basal">Bazal</string>
+    <string name="insulin_pk_action">PK etkisi - 5 dk başına ünite</string>
+    <string name="insulin_pk_action_basal">PK etkisi - 5 dk başına ünite (tasarım gereği geniş + neredeyse düz)</string>
+    <string name="insulin_log_bolus">Bolus kaydet</string>
+    <string name="insulin_log_basal">Bazal kaydet</string>
+    <string name="insulin_units_u">Ünite (U)</string>
+    <string name="insulin_provenance_logged">yalnızca kayıtlı dozlar | son kayıt %1$s dk önce</string>
+    <string name="insulin_provenance_none">henüz insülin kaydı yok</string>
+
+    <string name="insulin_type_summary">%1$s | DIA %2$d sa</string>
+    <string name="insulin_custom_curve_suffix">" | özel eğri"</string>
+    <string name="insulin_trial_dose">Deneme dozu (U)</string>
+    <string name="insulin_log_dose">Dozu kaydet</string>
+    <string name="insulin_delete_type">Türü sil</string>
+    <string name="insulin_add_custom_type">Özel insülin türü ekle</string>
+    <string name="insulin_name">Ad</string>
+    <string name="insulin_bolus_gamma">Bolus (gamma)</string>
+    <string name="insulin_basal_bateman">Bazal (Bateman)</string>
+    <string name="insulin_duration_min">Etki süresi (dk)</string>
+    <string name="insulin_draw_custom_curve">Özel etki eğrisi çiz (parametreleri geçersiz kılar)</string>
+    <string name="insulin_flat_curve">Düz eğri insülin içermez - tümsek çizin veya kapatın</string>
+    <string name="insulin_shape_k">şekil k</string>
+    <string name="insulin_scale_theta">ölçek theta</string>
+    <string name="insulin_max_action">En yüksek etki %1$d sa</string>
+    <string name="insulin_encodes_none">İnsülin içermiyor - süreyi ve şekli kontrol edin</string>
+    <string name="insulin_save_type">Türü kaydet</string>
+    <string name="insulin_kind_rapid_bolus">Hızlı etkili bolus</string>
+    <string name="insulin_kind_long_basal">Uzun etkili bazal</string>
+
+    <string name="insulin_settings_objective">Ayar hedefi: %1$s</string>
+    <string name="insulin_aims_median">Tahmin medyanını buraya hedefler</string>
+    <string name="insulin_no_recommendation">Henüz öneri yok</string>
+    <string name="insulin_recomputing">Yeniden hesaplanıyor...</string>
+    <string name="insulin_recompute">Yeniden hesapla</string>
+    <string name="insulin_target_bg">Hedef BG</string>
+    <string name="insulin_no_dose">Doz önerilmiyor</string>
+    <string name="insulin_expired_aged">Süresi doldu: %1$d dk üzeri eski</string>
+    <string name="insulin_expired_log_changed">Süresi doldu: kayıt sonradan değişti</string>
+    <string name="insulin_expired_clock_back">Süresi doldu: saat geri alındı</string>
+    <string name="insulin_treat_low_first">Önce düşüğü tedavi edin</string>
+    <string name="insulin_rescue_carbs">~%1$d g hızlı karbonhidrat - insülin geri tutuldu</string>
+    <string name="insulin_recommended">Önerilen</string>
+    <string name="insulin_split">bölünmüş: %1$s</string>
+    <string name="insulin_split_part">%1$s U @ +%2$s dk</string>
+    <string name="insulin_read_card">Karar kartını okudum.</string>
+    <string name="insulin_mandatory_confirmation">Zorunlu onay</string>
+    <string name="insulin_target_changed">Hesaplamadan beri hedef değişti</string>
+    <string name="insulin_accept_treat_low">Kabul et - düşüğü tedavi et</string>
+    <string name="insulin_accept_dose">%1$s U kabul et</string>
+
+    <string name="insulin_decision_card">Karar kartı</string>
+    <string name="insulin_card_last_reading">Son gerçek okuma</string>
+    <string name="insulin_card_interpolated">Enterpolasyon/ısınma</string>
+    <string name="insulin_warmup_suffix">" | ISINMA"</string>
+    <string name="insulin_card_backend">Arka uç</string>
+    <string name="insulin_card_assumed_iob">Varsayılan IOB</string>
+    <string name="insulin_iob_logged_only">%1$s U (yalnızca kayıtlı)</string>
+    <string name="insulin_card_last_dose">Son kayıtlı doz</string>
+    <string name="insulin_card_band_width">Tahmin bandı genişliği</string>
+    <string name="insulin_card_bg_filter">BG giriş filtresi</string>
+    <string name="insulin_filter_off">kapalı (ham)</string>
+    <plurals name="insulin_filter_samples">
+        <item quantity="one">%1$d örnek | %2$d dk</item>
+        <item quantity="other">%1$d örnek | %2$d dk</item>
+    </plurals>
+    <string name="insulin_min_ago">%1$s dk önce</string>
+    <string name="insulin_none">yok</string>
+    <string name="insulin_unknown">bilinmiyor</string>
+    <string name="insulin_never">hiç</string>
+    <string name="insulin_alternatives">Alternatifler</string>
+    <string name="insulin_score">skor %1$s</string>
+    <string name="insulin_min_suffix">" | min %1$d"</string>
+</resources>

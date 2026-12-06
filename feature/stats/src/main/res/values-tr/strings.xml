@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="stats_day_labels">
+        <item>Pzt</item>
+        <item>Sal</item>
+        <item>Çar</item>
+        <item>Per</item>
+        <item>Cum</item>
+        <item>Cmt</item>
+        <item>Paz</item>
+    </string-array>
+    <string name="stats_not_enough_history">%1$s için henüz yeterli geçmiş yok - okumalar toplanıyor</string>
+
+    <string name="stats_recomputing">Yeniden hesaplanıyor...</string>
+    <string name="stats_recompute">Yeniden hesapla</string>
+    <string name="stats_export_pdf">PDF dışa aktar</string>
+    <string name="stats_loading">Yükleniyor...</string>
+    <string name="stats_agp_title">Ambulatuvar glukoz profili</string>
+    <string name="stats_agp_caption" formatted="false">Gün boyunca medyan çizgisi, 25-75 % ve 5-95 % bantları</string>
+    <string name="stats_no_local_history">Bu aralıkta yerel BG geçmişi yok</string>
+    <string name="stats_tir_title">Aralıkta süre - hedef %1$d-%2$d mg/dL</string>
+    <string name="stats_below">Altında</string>
+    <string name="stats_in_range">Aralıkta</string>
+    <string name="stats_above">Üstünde</string>
+    <string name="stats_legend">%1$s %2$s</string>
+    <string name="stats_target">Hedef</string>
+
+    <string name="stats_glycemic_metrics">Glisemik ölçütler</string>
+    <string name="stats_variability">Değişkenlik &amp; risk</string>
+    <string name="stats_metric_mean">Ortalama</string>
+    <string name="stats_metric_median">Medyan</string>
+    <string name="stats_metric_samples">Örnekler</string>
+    <string name="stats_metric_day_to_day">Günden güne</string>
+    <string name="stats_unit_risk">risk</string>
+    <string name="stats_unit_index">indeks</string>
+    <string name="stats_unit_kovatchev">risk f(g)</string>
+    <string name="stats_grade_split">GRADE - hipo %1$s | normal %2$s | hiper %3$s</string>
+
+    <string name="stats_tod_title">Günün saatine göre aralıkta süre</string>
+    <string name="stats_tod_night">Gece 00-06</string>
+    <string name="stats_tod_morning">Sabah 06-12</string>
+    <string name="stats_tod_afternoon">Öğleden sonra 12-18</string>
+    <string name="stats_tod_evening">Akşam 18-24</string>
+    <string name="stats_tod_in_range">aralıkta %1$s | n=%2$d</string>
+    <string name="stats_no_readings">okuma yok</string>
+
+    <string name="stats_heatmap_title">Gün ve saate göre glukoz</string>
+    <string name="stats_heatmap_caption">%1$s glukoz, hafta günü ve saat başına, yerel saat</string>
+    <string name="stats_distribution_title">Glukoz dağılımı</string>
+    <string name="stats_distribution_caption">Her 20 mg/dL bandındaki okuma payı</string>
+
+    <string name="stats_episodes_title">Sapma epizotları</string>
+    <string name="stats_hypo_label">Hipo (&lt; %1$d)</string>
+    <string name="stats_hyper_label">Hiper (> %1$d)</string>
+    <string name="stats_no_excursions">Hedef dışında sürekli sapma yok (>=2 okuma)</string>
+    <string name="stats_episode_hypo">%1$d | ort %2$s | en düşük %3$s (en kötü %4$s) %5$s</string>
+    <string name="stats_episode_hyper">%1$d | ort %2$s | tepe %3$s (en kötü %4$s) %5$s</string>
+    <string name="stats_none">yok</string>
+    <string name="stats_duration_h_m">%1$d sa %2$s dk</string>
+    <string name="stats_duration_m">%1$d dk</string>
+
+    <string name="stats_treatments">Tedaviler &amp; aktivite</string>
+    <string name="stats_carbs_day">Karbonhidrat/gün</string>
+    <string name="stats_unit_u_per_day">U/gün</string>
+    <string name="stats_bolus_basal">Bolus:bazal</string>
+    <string name="stats_steps">Adım</string>
+    <string name="stats_unit_per_5min">/5 dk</string>
+    <string name="stats_mood">Ruh hali</string>
+    <string name="stats_n">n=%1$d</string>
+</resources>

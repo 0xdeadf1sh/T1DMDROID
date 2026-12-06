@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inference_lora_history_edited">Sonradan düzenlenen bir doz veya öğün geçmişiyle eğitildi - yeniden eğitin</string>
+    <string name="inference_lora_unchecked">Modelin doz yanıtına karşı hiç denetlenmedi - bu telefonda eğitin veya geçersiz kılın</string>
+    <string name="inference_lora_blocked">Modelin doz yanıtını değiştirdi</string>
+    <string name="inference_lora_inconclusive">Doz yanıtı denetimi karara varamadı</string>
+    <string name="inference_lora_gone">Adaptör yok</string>
+    <string name="inference_lora_no_head">Bu modelde head dosyası yok - adaptör takılacak yer yok</string>
+    <string name="inference_lora_wont_load">Bu adaptör yüklenmiyor</string>
+    <string name="inference_lora_other_head">Bu adaptör başka bir head için</string>
+    <string name="inference_lora_sites_mismatch">Kayıtlı konumlar ağırlıklarla uyuşmuyor</string>
+
+    <plurals name="inference_note_restored">
+        <item quantity="one">son çalıştırmadan %1$d tahmin geri yüklendi</item>
+        <item quantity="other">son çalıştırmadan %1$d tahmin geri yüklendi</item>
+    </plurals>
+    <plurals name="inference_note_wrong_backend">
+        <item quantity="one">Cihazdaki %1$d model başka bir hesaplama arka ucu (%2$s) için derlenmiş ve bu yapı hiçbirini çalıştırmıyor</item>
+        <item quantity="other">Cihazdaki %1$d model başka bir hesaplama arka ucu (%2$s) için derlenmiş ve bu yapı hiçbirini çalıştırmıyor</item>
+    </plurals>
+    <string name="inference_note_refused">reddedildi %1$s: %2$s</string>
+    <string name="inference_note_refused_more">reddedildi %1$s: %2$s (+%3$d daha)</string>
+    <string name="inference_note_no_model">model yok - model zip dosyası içe aktarın</string>
+    <string name="inference_note_pte_wont_load">tahmin yok - %1$s yüklenmiyor</string>
+    <string name="inference_note_pte_missing">tahmin yok - %1$s eksik</string>
+    <string name="inference_note_debug_degenerate">BOZUK tahmin zorlandı (debug) - ray/alarmlar için uygun değil</string>
+    <string name="inference_note_debug_synthetic">SENTETİK uygun tahmin (debug) %1$d-&gt;%2$d mg/dL</string>
+    <string name="inference_note_thermal">çıkarım duraklatıldı - cihaz %1$sC &gt;= %2$sC eşiği</string>
+    <string name="inference_note_warmup">bağlam toplanıyor - %1$s / %2$s sa ölçülmüş veri</string>
+    <string name="inference_note_context">bağlam toplanıyor - en az &gt;=%1$d sa BG gerekli</string>
+    <string name="inference_note_stale">tahmin ESKİ - son gerçek BG %1$d dk önce</string>
+
+    <string name="inference_descriptor_unreadable">okunamıyor</string>
+    <string name="inference_descriptor_not_json">geçerli JSON değil</string>
+    <string name="inference_descriptor_refused">ön/son ayrıştırmada reddedildi</string>
+    <plurals name="inference_import_descriptor_count">
+        <item quantity="one">zip içinde %1$d descriptor (1 gerekli)</item>
+        <item quantity="other">zip içinde %1$d descriptor (1 gerekli)</item>
+    </plurals>
+    <string name="inference_import_descriptor_not_json">descriptor geçerli JSON değil</string>
+    <string name="inference_import_zoo_refused">zoo descriptor reddedildi</string>
+    <string name="inference_import_engine">%1$s motoru desteklenmiyor</string>
+    <string name="inference_import_missing">zip içinde %1$s yok</string>
+    <string name="inference_import_installed">%1$s zaten kurulu</string>
+    <string name="inference_import_present">%1$s zaten var</string>
+    <string name="inference_import_move_failed">%1$s taşınamadı</string>
+    <string name="inference_import_unreadable">zip okunamıyor</string>
+    <plurals name="inference_import_too_many">
+        <item quantity="one">zip içinde %1$d dosyadan fazla</item>
+        <item quantity="other">zip içinde %1$d dosyadan fazla</item>
+    </plurals>
+    <string name="inference_import_twice">zip içinde %1$s iki kez var</string>
+    <string name="inference_import_too_big">zip açılınca %1$d MB üstü</string>
+    <string name="inference_import_empty">zip boş</string>
+    <string name="inference_import_open_failed">dosya açılamadı</string>
+    <string name="inference_import_failed">içe aktarma başarısız</string>
+
+    <string name="inference_head_unreadable">head dosyası okunamıyor: %1$s</string>
+    <string name="inference_head_mismatch">head dosyası descriptor ile uyuşmuyor</string>
+    <string name="inference_head_no_hidden">graf gizli durum üretmiyor; uyarlanacak bir şey yok</string>
+    <string name="inference_head_forward_failed">head forward başarısız: %1$s</string>
+    <string name="inference_head_size">head %1$d değer üretiyor, graf %2$d</string>
+    <string name="inference_head_disagrees">head grafla %1$s farklı</string>
+    <string name="inference_head_none">head dosyası yok</string>
+    <string name="inference_takes_no_adapter">%1$s modeli adaptör almıyor: %2$s</string>
+</resources>

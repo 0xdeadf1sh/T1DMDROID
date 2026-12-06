@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Polyphemus</string>
+
+    <string name="app_nav_twin">İkiz</string>
+    <string name="app_nav_bg">BG</string>
+    <string name="app_nav_clock">Saat</string>
+    <string name="app_nav_stats">İstatistik</string>
+    <string name="app_nav_models">Modeller</string>
+    <string name="app_nav_meals">Öğünler</string>
+    <string name="app_nav_insulin">İnsülin</string>
+    <string name="app_nav_exercise">Egzersiz</string>
+    <string name="app_nav_cgm">CGM</string>
+    <string name="app_nav_watch">Kol saati</string>
+    <string name="app_nav_backup">Yedek</string>
+    <string name="app_nav_logs">Günlükler</string>
+    <string name="app_nav_settings">Ayarlar</string>
+    <string name="app_nav_wheel_on">Gezinme çarkı: %1$s</string>
+    <string name="app_nav_wheel_open">Gezinmeyi aç</string>
+    <string name="app_crumb_scan">Tara</string>
+    <string name="app_crumb_trends">Eğilimler</string>
+    <string name="app_crumb_place">Yerleştir</string>
+    <string name="app_crumb_circadian">Sirkadiyen saat</string>
+    <string name="app_crumb_adapters">Adaptörler</string>
+    <string name="app_crumb_model">model</string>
+    <string name="app_crumb_meal_builder">Öğün oluşturucu</string>
+    <string name="app_crumb_edit_named">Düzenle: \"%1$s\"</string>
+    <string name="app_crumb_edit_meal">Öğünü düzenle</string>
+    <string name="app_crumb_edit_food">Yiyeceği düzenle</string>
+    <string name="app_crumb_insulin_types">Türler &amp; eğriler</string>
+    <string name="app_crumb_bolus_advisor">Bolus danışmanı</string>
+    <string name="app_crumb_session">Oturum</string>
+    <string name="app_crumb_log">Günlük</string>
+    <string name="app_crumb_about">Hakkında</string>
+    <string name="app_crumb_display">Ekran</string>
+    <string name="app_crumb_graph">Grafik</string>
+    <string name="app_crumb_games">Oyunlar</string>
+    <string name="app_crumb_alarms">Alarmlar</string>
+    <string name="app_crumb_thresholds">Eşikler</string>
+    <string name="app_crumb_signal">Sinyal</string>
+    <string name="app_crumb_sound">Ses</string>
+    <string name="app_crumb_forecast">Tahmin</string>
+    <string name="app_crumb_device_heat">Cihaz ısısı</string>
+    <string name="app_crumb_death_clock">Ölüm saati</string>
+    <string name="app_crumb_bolus_calculator">Bolus hesaplayıcı</string>
+    <string name="app_crumb_curves">Eğri &amp; PK</string>
+    <string name="app_crumb_cgm_source">CGM kaynağı</string>
+    <string name="app_crumb_low_power">Düşük güç</string>
+    <string name="app_crumb_background">Arka plan</string>
+    <string name="app_crumb_reset">Sıfırla</string>
+    <string name="app_crumb_death_mode">Ölüm modu</string>
+
+    <string name="app_gly_stable">KARARLI</string>
+    <string name="app_gly_unsure">BELİRSİZ</string>
+    <string name="app_gly_void">GEÇERSİZ</string>
+    <string name="app_gly_hypo_in">%1$d DK SONRA HİPO</string>
+    <string name="app_gly_hyper_in">%1$d DK SONRA HİPER</string>
+    <string name="app_gly_hypo_now">ŞİMDİ HİPO</string>
+    <string name="app_gly_hyper_now">ŞİMDİ HİPER</string>
+    <string name="app_gly_hypo">HİPO</string>
+    <string name="app_gly_hyper">HİPER</string>
+    <string name="app_void_collecting_context">Bağlam toplanıyor - %1$s / %2$s sa BG</string>
+    <string name="app_void_no_reading">Okuma yok</string>
+    <string name="app_void_reading_stale">Okuma eski</string>
+    <string name="app_void_no_forecast">Henüz tahmin yok</string>
+    <string name="app_void_anchor_stale">Çapa okuma eski</string>
+    <string name="app_void_degenerate">Tahmin bozuk (çökmüş veya ray sınırına sıkışmış)</string>
+    <string name="app_void_no_thresholds">Eşik ayarlanmadı</string>
+    <string name="app_void_band_unavailable">Alarm bandı yok</string>
+
+    <string name="app_glance_collecting_context">bağlam toplanıyor</string>
+    <string name="app_glance_no_reading">okuma yok</string>
+    <string name="app_glance_forecast_unavailable">tahmin yok</string>
+    <string name="app_glance_to">%1$d, %2$s sonra</string>
+    <string name="app_glance_rising_to">yükseliyor: %1$d, %2$s sonra</string>
+    <string name="app_glance_falling_to">düşüyor: %1$d, %2$s sonra</string>
+    <string name="app_glance_steady">sabit ~ %1$d, %2$s sonra</string>
+    <string name="app_horizon_h">%1$d sa</string>
+    <string name="app_horizon_m">%1$d dk</string>
+    <string name="app_unit_risk">risk</string>
+    <string name="app_age_now">şimdi</string>
+    <string name="app_age_just_now">az önce</string>
+    <string name="app_age_s">%1$d sn önce</string>
+    <string name="app_age_m">%1$d dk önce</string>
+    <string name="app_age_hm">%1$d sa %2$d dk önce</string>
+    <string name="app_crossing_low">~%1$d dk sonra düşük</string>
+    <string name="app_crossing_high">~%1$d dk sonra yüksek</string>
+
+    <string name="app_notif_no_reading_yet">Henüz okuma yok</string>
+    <string name="app_notif_signal_lost">Sinyal kayboldu %1$s</string>
+    <string name="app_notif_scanning">Taranıyor</string>
+    <string name="app_notif_updated">Güncellendi %1$s</string>
+    <string name="app_notif_collecting_context">Bağlam toplanıyor</string>
+    <string name="app_notif_forecast">Tahmin: %1$s</string>
+    <string name="app_notif_forecast_unavailable">Tahmin yok</string>
+    <string name="app_notif_rem_ms">%1$d dk %2$d sn</string>
+    <string name="app_notif_rem_s">%1$d sn</string>
+    <string name="app_notif_next_forecast">Sonraki tahmin - %1$s sonra</string>
+    <string name="app_notif_model_clock">Model saati ~%1$s (%2$d%%)</string>
+
+    <string name="app_trend_reported">R</string>
+    <string name="app_trend_fitted">S</string>
+    <string name="app_reading_suffix_warmup">"  * ısınma"</string>
+    <string name="app_reading_suffix_interpolated">"  * enterpolasyon"</string>
+    <string name="app_reading_suffix_reconstructed">"  * yeniden oluşturulmuş"</string>
+    <string name="app_no_source">kaynak yok</string>
+    <string name="app_reading_age_s">%1$2d sn önce</string>
+    <string name="app_reading_age_m">%1$2d dk önce</string>
+    <string name="app_reading_age_h">%1$2d sa önce</string>
+    <string name="app_reading_age_d">%1$2d gün önce</string>
+
+    <string name="app_log_receipt">Kaydedildi: %1$s, %2$s</string>
+    <string name="app_log_removed">Kaldırıldı: %1$s.</string>
+    <string name="app_log_undo">GERİ AL</string>
+
+    <string name="app_calc_objective_kovatchev">En düşük Kovatchev riski</string>
+    <string name="app_calc_objective_min_tor">En az aralık dışı süre</string>
+    <string name="app_calc_objective_hit_target">Hedefe ulaş (1 sa)</string>
+
+    <string name="app_watch_last_push_ago">%1$d sn önce</string>
+
+    <string name="app_export_cancelled">Dışa aktarma iptal edildi</string>
+    <string name="app_export_no_stats">Dışa aktarılacak istatistik yok</string>
+    <string name="app_export_no_backtest">Dışa aktarılacak geriye dönük test yok</string>
+    <string name="app_export_report_done">Rapor dışa aktarıldı</string>
+    <string name="app_export_failed">Dışa aktarma başarısız - %1$s</string>
+    <string name="app_could_not_open_file">dosya açılamadı</string>
+    <string name="app_link_meal_builder">Öğün oluşturucu -></string>
+    <string name="app_link_insulin_types">İnsülin türleri &amp; eğriler -></string>
+    <string name="app_link_bolus_advisor">Bolus danışmanı -></string>
+    <string name="app_log_caveat_recommendation_cleared">Öneri temizlendi - tekrar görmek için yeniden hesaplayın</string>
+    <string name="app_cgm_log_saved">kaydedildi</string>
+    <string name="app_cgm_log_save_failed">kaydetme başarısız</string>
+    <string name="app_cgm_active">etkin</string>
+    <string name="app_nightscout_off">kapalı</string>
+    <string name="app_model_imported">İçe aktarıldı: %1$s</string>
+
+    <string name="app_backup_settings_not_restored">Ayarlar geri yüklenemedi</string>
+    <string name="app_backup_too_large">dosya yedek olamayacak kadar büyük</string>
+    <string name="app_about_license">GPL-3.0-or-later - garanti yok - tam metin LICENSE içinde</string>
+    <string name="app_about_native_alive">t1dm-core (uniffi) - çalışıyor</string>
+    <string name="app_about_native_stub">t1dm-core - stub / yok</string>
+
+    <string name="app_log_label_meal">%1$s g (GI %2$s)</string>
+    <plurals name="app_log_label_builder">
+        <item quantity="one">%1$s g (%2$d yiyecek)</item>
+        <item quantity="other">%1$s g (%2$d yiyecek)</item>
+    </plurals>
+    <string name="app_log_label_bolus">%1$s U bolus | %2$s</string>
+    <string name="app_log_label_basal">%1$s U bazal | %2$s</string>
+    <string name="app_log_dose_units_invalid">Doz birimi pozitif ve sonlu olmalı (değer: %1$s).</string>
+    <string name="app_log_no_preset">İnsülin ön ayar kataloğunda %1$s girdisi yok.</string>
+
+    <string name="app_reach_cgm_none">henüz CGM okuması yok</string>
+    <string name="app_reach_cgm_receiving">alınıyor - son okumadan beri %1$d dk</string>
+    <string name="app_reach_cgm_aging">eskiyor/enterpolasyonlu - %1$d dk eski</string>
+    <string name="app_reach_cgm_lost">sinyal kayboldu - son ÖLÇÜMDEN beri %1$d dk</string>
+    <string name="app_reach_watch_unpaired">eşlenen yok</string>
+    <string name="app_reach_watch_live">eşlendi - 5 dk aralıkla gönderiyor</string>
+    <string name="app_reach_watch_low_power">düşük güç - gönderim askıda</string>
+    <string name="app_reach_watch_error">bağlantı hatası - yeniden eşleme gerekli</string>
+    <string name="app_reach_watch_connecting">bağlanıyor - %1$s</string>
+
+    <string name="app_mask_no_model">Model seçilmedi</string>
+    <string name="app_mask_reconstructing">Yeniden oluşturuluyor...</string>
+    <string name="app_mask_reconstruction_failed">Yeniden oluşturma başarısız</string>
+    <string name="app_mask_cut_failed">Kesme başarısız</string>
+    <string name="app_mask_nothing_stored">Orada kayıtlı bir şey yok</string>
+    <plurals name="app_mask_cut_readings">
+        <item quantity="one">%1$d okuma kesildi</item>
+        <item quantity="other">%1$d okuma kesildi</item>
+    </plurals>
+    <plurals name="app_mask_restored_readings">
+        <item quantity="one">%1$d okuma geri yüklendi</item>
+        <item quantity="other">%1$d okuma geri yüklendi</item>
+    </plurals>
+    <string name="app_mask_undo_failed">Geri alma başarısız</string>
+    <string name="app_mask_fill_removed">Dolgu kaldırıldı</string>
+    <string name="app_mask_fill_gone">Bu dolgu zaten yok</string>
+    <string name="app_mask_fill_promoted">Dolgu yükseltilmiş - önce düşürün</string>
+    <string name="app_mask_discard_failed">Atma başarısız</string>
+    <string name="app_mask_move_line_failed">Çizgi taşınamadı</string>
+    <string name="app_mask_promotion_failed">Yükseltme başarısız</string>
+    <string name="app_mask_demotion_failed">Düşürme başarısız</string>
+
+    <string name="app_lab_model_not_loaded">Model yüklü değil</string>
+    <string name="app_lab_no_head_fit">Bu modelde head dosyası yok - adaptör takılamaz</string>
+    <string name="app_lab_no_head_adapt">Bu modelde head dosyası yok - uyarlanacak bir şey yok</string>
+    <plurals name="app_lab_too_few_windows">
+        <item quantity="one">Yalnızca %1$d kullanılabilir pencere - daha fazla geçmiş gerekli</item>
+        <item quantity="other">Yalnızca %1$d kullanılabilir pencere - daha fazla geçmiş gerekli</item>
+    </plurals>
+    <string name="app_lab_fit_windows">%1$d+%2$d pencere (%3$d tanesi öğün veya dozda)</string>
+    <string name="app_lab_fit_best_epoch">\@ epoch %1$d</string>
+    <string name="app_lab_fit_no_gain">kazanç yok</string>
+    <plurals name="app_lab_fit_epochs_gated">
+        <item quantity="one">%1$d epoch doz denetiminde başarısız</item>
+        <item quantity="other">%1$d epoch doz denetiminde başarısız</item>
+    </plurals>
+    <plurals name="app_lab_probe_verdict">
+        <item quantity="one">%2$d pencerede %1$s</item>
+        <item quantity="other">%2$d pencerede %1$s</item>
+    </plurals>
+    <string name="app_lab_type_name_to_override">Geçersiz kılmak için adaptör adını aynen yazın</string>
+    <string name="app_lab_export_failed">Dışa aktarma başarısız: %1$s</string>
+    <string name="app_lab_no_files">%1$s dosyası yok: %2$s</string>
+    <string name="app_lab_imported">İçe aktarıldı: %1$d</string>
+    <string name="app_lab_imported_refused">İçe aktarıldı: %1$d, reddedildi: %2$d</string>
+    <string name="app_lab_adapter_unreadable">Takılı adaptör okunamadı - önce çıkarın</string>
+    <string name="app_lab_not_enough_history">Yeterli geçmiş yok</string>
+    <string name="app_lab_gap_outside">Boşluk pencerenin dışında</string>
+    <string name="app_lab_gap_no_fit">Boşluk tek pencereye sığmıyor</string>
+    <string name="app_lab_span_off_patch">Aralık yama sınırına denk gelmiyor</string>
+    <string name="app_lab_refused">Reddedildi: %1$s</string>
+    <string name="app_lab_forecast_drawn">Tahmin çizildi</string>
+    <string name="app_lab_gap_at_edge">Boşluk pencere kenarında</string>
+    <string name="app_lab_gap_too_long">Boşluk, head yuva sayısından (%1$d) uzun</string>
+    <plurals name="app_lab_gap_spans">
+        <item quantity="one">Boşluk %1$d yamaya yayılıyor; model %2$d yamaya kadar eğitildi</item>
+        <item quantity="other">Boşluk %1$d yamaya yayılıyor; model %2$d yamaya kadar eğitildi</item>
+    </plurals>
+    <string name="app_lab_nothing_to_fill">Doldurulacak bir şey yok</string>
+    <string name="app_lab_span_already_promoted">Aralık zaten yükseltilmiş</string>
+    <plurals name="app_lab_filled_steps">
+        <item quantity="one">%1$d adım dolduruldu</item>
+        <item quantity="other">%1$d adım dolduruldu</item>
+    </plurals>
+    <string name="app_lab_span_gone">Aralık yok</string>
+    <string name="app_lab_span_promoted_demote">Aralık yükseltilmiş - önce düşürün</string>
+    <string name="app_lab_fill_predates_fan">Bu dolgu, yelpaze saklanmadan önce çizildi</string>
+    <string name="app_lab_tau">tau %1$s</string>
+    <string name="app_lab_fill_discarded">Dolgu atıldı</string>
+    <string name="app_lab_span_promoted">Aralık yükseltilmiş</string>
+    <plurals name="app_lab_promoted_steps">
+        <item quantity="one">%1$d adım yükseltildi</item>
+        <item quantity="other">%1$d adım yükseltildi</item>
+    </plurals>
+    <plurals name="app_lab_demoted_steps">
+        <item quantity="one">%1$d adım düşürüldü</item>
+        <item quantity="other">%1$d adım düşürüldü</item>
+    </plurals>
+    <string name="app_lora_fit_failed">Fit başarısız</string>
+    <string name="app_lora_attach_failed">Takma başarısız</string>
+    <string name="app_lora_override_failed">Geçersiz kılma başarısız</string>
+    <string name="app_lora_probe_failed">Sınama başarısız</string>
+    <string name="app_lora_detach_failed">Çıkarma başarısız</string>
+    <string name="app_lora_export_failed">Dışa aktarma başarısız</string>
+    <string name="app_lora_import_failed">İçe aktarma başarısız</string>
+
+    <string name="app_backup_chosen_folder">seçilen klasör</string>
+    <string name="app_backup_folder_set">Klasör ayarlandı: %1$s</string>
+    <string name="app_backup_folder_failed">Bu klasör kullanılamadı - %1$s</string>
+    <string name="app_backup_writing">Yedek yazılıyor...</string>
+    <string name="app_backup_could_not_open">dosya açılamadı</string>
+    <plurals name="app_backup_exported_rows">
+        <item quantity="one">%1$d satır dışa aktarıldı</item>
+        <item quantity="other">%1$d satır dışa aktarıldı</item>
+    </plurals>
+    <string name="app_backup_import_cancelled">İçe aktarma iptal edildi</string>
+    <string name="app_backup_restoring">Geri yükleniyor...</string>
+    <string name="app_backup_restoring_named">Geri yükleniyor: %1$s...</string>
+    <string name="app_backup_backing_up">Yedekleniyor...</string>
+    <plurals name="app_backup_backed_up_rows">
+        <item quantity="one">%1$d satır yedeklendi</item>
+        <item quantity="other">%1$d satır yedeklendi</item>
+    </plurals>
+    <string name="app_backup_older_removed">%1$d eski kaldırıldı</string>
+    <string name="app_backup_failed">Yedekleme başarısız - %1$s</string>
+    <string name="app_backup_deleted">Silindi: %1$s</string>
+    <string name="app_backup_delete_failed">Silinemedi - %1$s</string>
+    <plurals name="app_backup_restored_rows">
+        <item quantity="one">%1$d satır geri yüklendi</item>
+        <item quantity="other">%1$d satır geri yüklendi</item>
+    </plurals>
+    <string name="app_backup_already_held">%1$d zaten var</string>
+    <string name="app_backup_unreadable">%1$d okunamadı</string>
+    <plurals name="app_backup_settings_count">
+        <item quantity="one">%1$d ayar</item>
+        <item quantity="other">%1$d ayar</item>
+    </plurals>
+    <string name="app_backup_settings_skipped">ayarlar geri yüklenmedi</string>
+    <string name="app_backup_truncated">dosya yarımdı</string>
+    <string name="app_backup_restore_failed">Geri yükleme başarısız - %1$s</string>
+    <string name="app_backup_no_folder">yedek klasörü seçilmedi</string>
+    <string name="app_backup_dest_create_failed">dosya oluşturulamadı: %1$s</string>
+    <string name="app_backup_dest_write_failed">yazmak için açılamadı: %1$s</string>
+    <string name="app_backup_dest_read_failed">yedek okumak için açılamadı</string>
+    <string name="app_backup_dest_delete_failed">yedek silinemedi</string>
+
+    <string name="app_config_render_failed">Ayarlar dışa aktarım için oluşturulamadı.</string>
+    <plurals name="app_config_drawings_left_out">
+        <item quantity="one">%1$d eski çizim dışarıda bırakıldı</item>
+        <item quantity="other">%1$d eski çizim dışarıda bırakıldı</item>
+    </plurals>
+    <string name="app_config_backup_not_json">Geçerli bir yedek dosyası değil (JSON ayrıştırılamadı).</string>
+    <string name="app_config_not_json">Geçerli bir yapılandırma dosyası değil (JSON ayrıştırılamadı).</string>
+    <string name="app_config_wrong_format">T1DM yapılandırma dosyası değil (biçim etiketi eksik veya yanlış).</string>
+    <string name="app_config_no_settings_block">Yapılandırma dosyasında içe aktarılacak ayar bloğu yok.</string>
+    <string name="app_config_no_recognised">Yapılandırma dosyasında tanınan ayar yok.</string>
+
+    <string name="app_l3_title">Hazırla: %1$s</string>
+    <string name="app_l3_account_label">Hesap kimliği (tireli UUID)</string>
+    <string name="app_l3_fold">fold %1$s</string>
+    <string name="app_l3_hold_phone">Telefonu sensöre tutun</string>
+    <string name="app_l3_provisioned">Hazırlandı: %1$s, %2$s</string>
+    <string name="app_l3_account_mismatch">Hesap/bölge uyuşmazlığı (0xB1)</string>
+    <string name="app_l3_failed_retry">%1$s - telefonu sensöre yeniden tutun</string>
+    <string name="app_l3_listening">Dinleniyor - telefonu sensöre tutun</string>
+    <string name="app_l3_start">Dinlemeyi başlat</string>
+    <string name="app_l3_done">Bitti</string>
+    <string name="app_l3_stop">Durdur</string>
+    <string name="app_l3_close">Kapat</string>
+    <string name="app_l3_cancel">İptal</string>
+
+    <string name="app_exercise_minutes">%1$d dk</string>
+    <string name="app_exercise_notif_title">Egzersiz</string>
+    <string name="app_exercise_stop">Durdur</string>
+    <string name="app_exercise_channel">Egzersiz</string>
+    <string name="app_exercise_channel_desc">Seans kaydedilirken konum izleme</string>
+    <string name="app_calc_notif_title">Bolus danışmanı</string>
+    <string name="app_calc_notif_text">Aday dozlar yürütülüyor...</string>
+    <string name="app_calc_channel_desc">Ana iş parçacığı dışında bolus dozu arama</string>
+    <string name="app_scan_notif_title">İzleme etkin</string>
+    <string name="app_scan_notif_text">CGM, adım ve alarmlar izleniyor</string>
+    <string name="app_scan_channel">CGM izleme</string>
+    <string name="app_scan_channel_desc">Süren CGM oturumu, adımlar ve alarm</string>
+    <string name="app_predict_urgent_low">Öngörülen acil düşük</string>
+    <string name="app_predict_urgent_high">Öngörülen acil yüksek</string>
+    <string name="app_predict_body">~%2$d dk sonra %1$d mg/dL (%3$d eşiğini geçer). Öngörü - doğrulayın.</string>
+    <string name="app_vendor_autostart">Otomatik başlatma</string>
+    <string name="app_vendor_background_usage">Arka plan kullanım sınırları</string>
+    <string name="app_vendor_auto_launch">Otomatik açılış</string>
+    <string name="app_vendor_background_startup">Arka planda başlatma</string>
+    <string name="app_vendor_app_launch">Uygulama açılışı</string>
+
+    <string name="app_pdf_title">T1DM - Glukoz istatistik raporu</string>
+    <string name="app_pdf_header">Aralık %1$s   |   Hedef %2$s-%3$s mg/dL   |   Birim %4$s   |   Oluşturma %5$s</string>
+    <plurals name="app_pdf_summary">
+        <item quantity="one">n = %1$s okuma, %2$s gün.  Aşağıdaki düzeyler mg/dL cinsindendir.</item>
+        <item quantity="other">n = %1$s okuma, %2$s gün.  Aşağıdaki düzeyler mg/dL cinsindendir.</item>
+    </plurals>
+    <string name="app_pdf_sec_tir">Aralıkta süre</string>
+    <string name="app_pdf_kv_bands">Altında / Aralıkta / Üstünde</string>
+    <string name="app_pdf_kv_very_low">Çok düşük%1$s / düşük</string>
+    <string name="app_pdf_kv_high">Yüksek / çok yüksek%1$s</string>
+    <string name="app_pdf_sec_agp">Ambulatuvar glukoz profili</string>
+    <string name="app_pdf_cap_agp" formatted="false">Gün boyunca medyan (çizgi) ile 25-75 % ve 5-95 % yüzdelik bantları.</string>
+    <string name="app_pdf_sec_metrics">Glisemik ölçütler</string>
+    <string name="app_pdf_kv_mean_bg">Ort. BG</string>
+    <string name="app_pdf_kv_gmi">GMI (tahmini HbA1c)</string>
+    <string name="app_pdf_kv_gri">GRI (glisemi risk indeksi)</string>
+    <string name="app_pdf_sec_variability">Değişkenlik &amp; risk</string>
+    <string name="app_pdf_kv_dtd_sd">Günden güne SD</string>
+    <string name="app_pdf_grade">%1$s   (hipo %2$s | normal %3$s | hiper %4$s)</string>
+    <string name="app_pdf_sec_tod">Günün saatine göre aralıkta süre</string>
+    <string name="app_pdf_tod">aralıkta %1$s | altında %2$s | üstünde %3$s  (n=%4$s)</string>
+    <string name="app_pdf_tod_night">Gece 00-06</string>
+    <string name="app_pdf_tod_morning">Sabah 06-12</string>
+    <string name="app_pdf_tod_afternoon">Öğleden sonra 12-18</string>
+    <string name="app_pdf_tod_evening">Akşam 18-24</string>
+    <string name="app_pdf_sec_heat">Gün ve saate göre glukoz</string>
+    <string name="app_pdf_cap_heat">Yerel saat. Mavi %1$s -> yeşil %2$s -> kırmızı %3$s mg/dL, sınırlı; çerçeveli hücrede okuma yok.</string>
+    <string name="app_pdf_heat_median">Hafta günü ve saat başına medyan</string>
+    <string name="app_pdf_heat_mean">Hafta günü ve saat başına ortalama</string>
+    <string name="app_pdf_hour_tick">%1$d sa</string>
+    <string name="app_pdf_sec_hist">Glukoz dağılımı</string>
+    <string name="app_pdf_cap_hist">Her 20 mg/dL bandındaki okuma payı (40-400).</string>
+    <string name="app_pdf_sec_episodes">Sapma epizotları</string>
+    <string name="app_pdf_ep_hypo">Hipoglisemi (&lt; %1$s)</string>
+    <string name="app_pdf_ep_hyper">Hiperglisemi (> %1$s)</string>
+    <string name="app_pdf_ep_none">yok</string>
+    <string name="app_pdf_ep_value">%1$s | ort %2$s | %3$s %4$s (en kötü %5$s) mg/dL</string>
+    <string name="app_pdf_nadir">en düşük</string>
+    <string name="app_pdf_peak">tepe</string>
+    <string name="app_pdf_dur_hm">%1$d sa %2$s dk</string>
+    <string name="app_pdf_dur_m">%1$d dk</string>
+    <string name="app_pdf_cap_no_episodes">Bu aralıkta hedef dışında sürekli sapma yok (>=2 ardışık okuma).</string>
+    <string name="app_pdf_sec_tx">Tedaviler &amp; aktivite</string>
+    <string name="app_pdf_kv_carbs">Karbonhidrat / gün</string>
+    <string name="app_pdf_u_per_day">%1$s U/gün</string>
+    <string name="app_pdf_kv_bolus_basal">Bolus : bazal</string>
+    <string name="app_pdf_kv_steps">Adım</string>
+    <string name="app_pdf_steps">%1$s /5 dk</string>
+    <string name="app_pdf_kv_mood">Ruh hali</string>
+    <string name="app_pdf_mood">%1$s (n=%2$s)</string>
+    <string name="app_pdf_unit_kovatchev">Kovatchev riski</string>
+</resources>

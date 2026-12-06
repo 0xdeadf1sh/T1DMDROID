@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_back">Geri</string>
+    <string name="game_discard">Vazgeç</string>
+    <string name="game_restart">Yeniden başlat</string>
+    <string name="game_exit">Çık</string>
+    <string name="game_golf_no_ground">Oynamak için yeterli zemin yok</string>
+    <string name="game_golf_unplayable">Bu kısım oynanamaz</string>
+    <string name="game_golf_discard_title">Tur silinsin mi?</string>
+    <string name="game_golf_keep">Oynamaya devam</string>
+    <string name="game_golf_holed">Deliğe girdi</string>
+    <plurals name="game_golf_strokes">
+        <item quantity="one">%1$d vuruş</item>
+        <item quantity="other">%1$d vuruş</item>
+    </plurals>
+    <string name="game_golf_score_water">%1$s | %2$d suda</string>
+    <string name="game_drive_no_ground">Sürmek için yeterli zemin yok</string>
+    <string name="game_drive_discard_title">Sürüş silinsin mi?</string>
+    <string name="game_drive_keep">Sürmeye devam</string>
+    <string name="game_drive_crashed">Çarptı</string>
+    <string name="game_drive_reached_now">Şimdiye ulaştı</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logs_empty">Henüz kayıt yok</string>
+    <string name="logs_mood">Ruh hali</string>
+    <string name="logs_edited">düzenlendi</string>
+    <string name="logs_edit">Düzenle</string>
+    <string name="logs_delete">Sil</string>
+</resources>

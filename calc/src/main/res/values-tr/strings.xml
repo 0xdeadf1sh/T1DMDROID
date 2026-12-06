@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calc_rail_no_forecast">Tahmin yok (seçili model / bağlam yok) - doz önerilmiyor.</string>
+    <string name="calc_rail_stale">Tahmin eski (çapa çok eski) - doz önerilmiyor.</string>
+    <string name="calc_rail_degenerate">Tahmin bozuk (%1$s) - doz önerilmiyor.</string>
+    <string name="calc_rail_unverified_low">Bu dozun hipoglisemi riski doğrulanamadı (tahmin %1$s) - güvenli tarafta kalmak için veto edildi.</string>
+    <string name="calc_rail_no_validated_window">Bu dozun hipoglisemi riski doğrulanamadı (doğrulanmış tahmin penceresi yok) - güvenli tarafta kalmak için veto edildi.</string>
+    <string name="calc_rail_predicted_low">Öngörülen düşük: medyan +%2$d dk sonra %1$d mg/dL değerine ulaşıyor (taban %3$d).</string>
+    <string name="calc_rail_iob_unknown">Aktif insülin (IOB) bilinmiyor - doz günlüğü yok - güvenli tarafta kalmak için sıfırdan büyük doz engellendi.</string>
+    <string name="calc_rail_iob_ceiling">Bolus IOB %1$s U + doz %2$s U = %3$s U, %4$s U sınırını aşıyor.</string>
+    <string name="calc_rail_no_dose_logged">Kayıtlı doz yok - IOB 0 varsayıldı. Yakın zamanda insülin almadığınızı doğrulayın.</string>
+    <string name="calc_rail_log_gap">Son kayıtlı doz %1$d dk önceydi - IOB eksik hesaplanmış olabilir. Kaydedilmemiş aktif insülin olmadığını doğrulayın.</string>
+    <string name="calc_no_selected_model">Seçili model yok - doz önerilmiyor.</string>
+    <string name="calc_blind_model">Model gelecekteki dozları görmüyor</string>
+    <string name="calc_backend_untrusted">Seçili arka uç %1$s, fp32 CPU referansı değil - güvenli tarafta kalmak için doz geri tutuldu (tahmin yine de görünebilir).</string>
+    <string name="calc_hypo_path">Hipo tedavi yolu: mevcut/yakın vadeli BG düşük - insülin geri tutuldu, ~%1$d g hızlı karbonhidrat önerilir.</string>
+    <string name="calc_all_withheld">Tüm dozlar geri tutuldu - 0 U veto edildi: %1$s</string>
+    <string name="calc_skipped_dose">%1$s U atlandı - %2$s</string>
+    <string name="calc_all_vetoed">Sıfırdan büyük tüm dozlar güvenli-kapalı bir ray tarafından veto edildi - 0 U öneriliyor.</string>
+    <string name="calc_error">Hesaplayıcı hatası - %1$s</string>
+    <string name="calc_roll_degenerated">Yürütülen tahmin yaklaşık %1$s sa sonra bozuldu; yalnızca geçerli kısım gösteriliyor.</string>
+    <string name="calc_roll_unavailable">tahmin yok</string>
+    <string name="calc_roll_no_model">seçili model yok</string>
+    <string name="calc_roll_zero_window">descriptor tahmin penceresi 0</string>
+    <plurals name="calc_roll_collecting">
+        <item quantity="one">bağlam hala toplanıyor (&lt; %1$d adım)</item>
+        <item quantity="other">bağlam hala toplanıyor (&lt; %1$d adım)</item>
+    </plurals>
+    <string name="calc_roll_bad_context">bağlam uzunluğu %1$d geçerli bir katı değil</string>
+    <string name="calc_roll_failed">Yürütme başarısız - %1$s</string>
+    <string name="calc_roll_forward_failed">tahmin forward başarısız: %1$s</string>
+</resources>

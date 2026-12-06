@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exercise_nothing_recorded">Henüz kayıt yok</string>
+    <string name="exercise_delete_title">Bu seans silinsin mi?</string>
+    <string name="exercise_delete_body">İz kaybolur</string>
+    <string name="exercise_delete">Sil</string>
+    <string name="exercise_keep">Sakla</string>
+    <string name="exercise_stop">Durdur</string>
+    <string name="exercise_start">Başlat</string>
+    <string name="exercise_body_mass">Vücut kütlesi %1$s</string>
+    <string name="exercise_na">yok</string>
+    <string name="exercise_replay">Tekrar oynat</string>
+    <string name="exercise_disposal">Tüketim - 5 dk başına g</string>
+    <string name="exercise_delete_bout">Seansı sil: %1$s</string>
+    <string name="exercise_kcal_needs_kind">kcal için yürüyüş veya koşu gerekli</string>
+    <string name="exercise_kcal_needs_mass">kcal için vücut kütlesi gerekli</string>
+    <string name="exercise_no_session">Seans yok</string>
+    <string name="exercise_no_track">İz yok</string>
+    <string name="exercise_ended_at_limit">%1$d sa sınırında bitti</string>
+    <string name="exercise_ended_early">Erken bitti - uygulama durdu</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section_automatic">Otomatik</string>
+    <string name="backup_no_folder">Klasör seçilmedi</string>
+    <string name="backup_choose">Seç...</string>
+    <string name="backup_change">Değiştir...</string>
+    <string name="backup_folder_note">Uygulama deposunun dışında, kaldırılınca silinmez</string>
+    <string name="backup_every">Sıklık</string>
+    <string name="backup_keep">Sakla</string>
+    <string name="backup_now">Şimdi yedekle</string>
+    <string name="backup_last_ok">Son %1$s | %2$s | %3$s satır</string>
+    <string name="backup_failed">Başarısız %1$s - %2$s</string>
+    <string name="backup_section_manual">Elle</string>
+    <string name="backup_export">Dışa aktar...</string>
+    <string name="backup_import">İçe aktar...</string>
+    <string name="backup_restore_note">Geri yükleme birleştirir - buradaki mevcut verinin üzerine asla yazmaz</string>
+    <string name="backup_in_folder">Yedek konumu: %1$s</string>
+    <string name="backup_folder">klasör</string>
+    <string name="backup_delete_title">Yedek silinsin mi?</string>
+    <string name="backup_delete">Sil</string>
+    <string name="backup_cancel">İptal</string>
+    <string name="backup_restore">Geri yükle</string>
+    <string name="backup_cadence_off">Kapalı</string>
+    <string name="backup_cadence_day">Gün</string>
+    <string name="backup_cadence_week">Hafta</string>
+    <string name="backup_cadence_hours">%1$d sa</string>
+    <string name="backup_age_just_now">az önce</string>
+    <string name="backup_age_minutes">%1$d dk önce</string>
+    <string name="backup_age_hours">%1$d sa önce</string>
+    <string name="backup_age_days">%1$d gün önce</string>
+    <string name="backup_age_weeks">%1$d hf önce</string>
+</resources>

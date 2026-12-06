@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_http">HTTP %1$d</string>
+    <string name="sync_http_secret">HTTP %1$d - gizli anahtar reddedildi</string>
+    <string name="sync_probe_ok">tamam</string>
+    <string name="sync_probe_ok_named">tamam - %1$s</string>
+    <string name="sync_probe_off">kapalı - URL ve gizli anahtar girin</string>
+    <string name="sync_probe_unreachable">erişilemiyor</string>
+</resources>

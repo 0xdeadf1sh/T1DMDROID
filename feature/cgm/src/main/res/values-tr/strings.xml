@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cgmscreen_scanning">Taranıyor</string>
+    <string name="cgmscreen_scan">Tara</string>
+    <plurals name="cgmscreen_unidentified_rssi">
+        <item quantity="one">%1$d tanımsız duyuldu (%2$d dBm)</item>
+        <item quantity="other">%1$d tanımsız duyuldu (%2$d dBm)</item>
+    </plurals>
+    <plurals name="cgmscreen_unidentified">
+        <item quantity="one">%1$d tanımsız duyuldu</item>
+        <item quantity="other">%1$d tanımsız duyuldu</item>
+    </plurals>
+    <string name="cgmscreen_no_sensors">henüz sensör yok</string>
+    <string name="cgmscreen_cancel">İptal</string>
+
+    <string name="cgmscreen_activate_title">Sensör etkinleştirilsin mi?</string>
+    <string name="cgmscreen_activate">Etkinleştir</string>
+    <string name="cgmscreen_bind_title">Bağla: %1$s?</string>
+    <string name="cgmscreen_bind_body">Geri alınamaz - sensör kalıcı olarak sahiplenilir</string>
+    <string name="cgmscreen_bind">Bağla</string>
+    <string name="cgmscreen_repair_title">Onar: %1$s?</string>
+    <string name="cgmscreen_repair_body">Okumalarını siler ve kullanım süresini varış zamanlarından yeniden tarihler</string>
+    <string name="cgmscreen_repair">Onar</string>
+    <string name="cgmscreen_provision_title">Hazırla: %1$s?</string>
+    <string name="cgmscreen_provision_body">Telefonu sensöre tutun; bu uygulama onun okuyucusu olur</string>
+    <string name="cgmscreen_provision">Hazırla</string>
+    <string name="cgmscreen_recover_title">Anahtarı kurtar: %1$s?</string>
+    <string name="cgmscreen_recover_body">Okumalarını siler ve anahtarı değiştirir</string>
+    <string name="cgmscreen_recover">Kurtar</string>
+    <string name="cgmscreen_remove_title">Kaldır: %1$s?</string>
+    <string name="cgmscreen_remove_body">Okumalar saklanır</string>
+    <string name="cgmscreen_remove">Kaldır</string>
+    <string name="cgmscreen_stop_title">Okumayı durdur: %1$s?</string>
+    <string name="cgmscreen_stop">Durdur</string>
+
+    <string name="cgmscreen_role_main">ana</string>
+    <string name="cgmscreen_role_use">kullanımda</string>
+    <string name="cgmscreen_role_idle">boşta</string>
+    <string name="cgmscreen_cd_stop_reading">Okumayı durdur: %1$s</string>
+    <string name="cgmscreen_cd_remove">Kaldır: %1$s</string>
+    <string name="cgmscreen_state">Durum</string>
+    <string name="cgmscreen_waiting_links">bekliyor - %1$d bağlantı kullanımda</string>
+    <string name="cgmscreen_signal">Sinyal</string>
+    <string name="cgmscreen_no_signal">sinyal yok</string>
+    <string name="cgmscreen_twin_glow_at">%1$s - ikiz parıltı = telefondaki sinyal</string>
+    <string name="cgmscreen_twin_glow">İkiz parıltı = telefondaki sinyal</string>
+    <string name="cgmscreen_sensor_age">Sensör yaşı</string>
+    <string name="cgmscreen_time_left">Kalan süre</string>
+    <string name="cgmscreen_expired">süresi doldu</string>
+    <string name="cgmscreen_rated_cycle">Nominal döngü</string>
+    <plurals name="cgmscreen_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="cgmscreen_log">Günlük</string>
+    <string name="cgmscreen_put_on_body">Vücuda tak</string>
+    <string name="cgmscreen_move_on_body">Vücutta taşı</string>
+    <string name="cgmscreen_use_as_main">Ana olarak kullan</string>
+    <string name="cgmscreen_start_reading">Okumayı başlat</string>
+    <string name="cgmscreen_reconnect">Yeniden bağlan</string>
+    <string name="cgmscreen_recover_key">Anahtarı kurtar</string>
+    <string name="cgmscreen_repair_history">Geçmişi onar</string>
+    <string name="cgmscreen_storage_full">Sensör deposu dolu - geçmiş yok</string>
+    <string name="cgmscreen_fetch_history">Geçmişi getir</string>
+    <string name="cgmscreen_temp">Sıcaklık</string>
+    <string name="cgmscreen_battery">Pil</string>
+    <string name="cgmscreen_electrodes">Elektrotlar</string>
+    <string name="cgmscreen_error">Hata</string>
+    <string name="cgmscreen_duration_days">%1$d gn</string>
+    <string name="cgmscreen_duration_hours">%1$d sa</string>
+    <string name="cgmscreen_duration_minutes">%1$d dk</string>
+
+
+    <string name="cgmscreen_log_all">%1$s tümü</string>
+    <string name="cgmscreen_log_warn">uyarı</string>
+    <string name="cgmscreen_log_error">hata</string>
+    <string name="cgmscreen_log_fold">katla</string>
+    <string name="cgmscreen_log_run">[çalıştır]</string>
+    <string name="cgmscreen_log_pause">[duraklat]</string>
+    <string name="cgmscreen_log_save">[kaydet]</string>
+    <string name="cgmscreen_log_loading">yükleniyor...</string>
+    <string name="cgmscreen_log_no_match">eşleşme yok</string>
+    <string name="cgmscreen_log_no_lines">henüz satır yok</string>
+    <string name="cgmscreen_log_prev">[&lt; önceki]</string>
+    <string name="cgmscreen_log_next">[sonraki &gt;]</string>
+    <string name="cgmscreen_log_follow">-- İZLE --</string>
+    <string name="cgmscreen_log_held_newer">-- TUTULUYOR +%1$d --</string>
+    <string name="cgmscreen_log_held">-- TUTULUYOR --</string>
+    <string name="cgmscreen_log_lines_rows">%1$d satır | %2$d kayıt</string>
+    <plurals name="cgmscreen_log_fold_lines">
+        <item quantity="one">%1$d satır</item>
+        <item quantity="other">%1$d satır</item>
+    </plurals>
+    <string name="cgmscreen_log_fold_action">Katla</string>
+    <string name="cgmscreen_log_unfold_action">Aç</string>
+</resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meals_carbs_g">Karbonhidrat (g)</string>
+    <string name="meals_recent">Son öğünler</string>
+    <string name="meals_gi_juice">Meyve suyu / glukoz</string>
+    <string name="meals_gi_white_bread">Beyaz ekmek</string>
+    <string name="meals_gi_rice">Pirinç / patates</string>
+    <string name="meals_gi_mixed">Karışık öğün</string>
+    <string name="meals_gi_pasta">Makarna / baklagil</string>
+    <string name="meals_appearance">Görünüm (Ra) - 5 dk başına gram</string>
+    <string name="meals_log_meal">Öğünü kaydet</string>
+
+    <string name="meals_saved_keep_copy">Kayıtlı öğünler kendi kopyasını tutar</string>
+    <string name="meals_name">Ad</string>
+    <string name="meals_carbs_per_100g">Karbonhidrat / 100 g</string>
+    <string name="meals_gi_optional">GI (ops.)</string>
+    <string name="meals_custom_curve">Özel görünüm eğrisi (GI geçersiz kılınır)</string>
+    <string name="meals_draw_custom_curve">Özel görünüm eğrisi çiz (GI geçersiz kılınır)</string>
+    <string name="meals_redraw">Yeniden çiz</string>
+    <string name="meals_flat_curve">Düz eğri karbonhidrat içermez - tümsek çizin veya kapatın</string>
+    <string name="meals_save">Kaydet</string>
+    <string name="meals_save_as_new">Yeni olarak kaydet</string>
+    <string name="meals_cancel">İptal</string>
+    <string name="meals_delete">Sil</string>
+    <string name="meals_edit">Düzenle</string>
+
+    <string name="meals_logged_carbs">%1$s g karbonhidrat kaydedildi</string>
+    <string name="meals_search_below">Aşağıdan yiyecek arayın</string>
+    <string name="meals_clear">Temizle</string>
+    <string name="meals_save_as">Farklı kaydet...</string>
+    <string name="meals_default_name">Öğün</string>
+    <string name="meals_saved_meals">Kayıtlı öğünler</string>
+    <string name="meals_none_yet">Henüz yok</string>
+    <string name="meals_tap_loads_copy">Dokununca kopya yüklenir</string>
+    <plurals name="meals_items_summary">
+        <item quantity="one">%1$d öğe | %2$s g</item>
+        <item quantity="other">%1$d öğe | %2$s g</item>
+    </plurals>
+    <string name="meals_add_custom_food">Özel yiyecek ekle</string>
+    <string name="meals_save_food">Yiyeceği kaydet</string>
+    <string name="meals_your_foods">Yiyecekleriniz</string>
+    <string name="meals_add_one_food">En az bir yiyecek ekleyin</string>
+
+    <string name="meals_g_carb">%1$s g karbonhidrat</string>
+    <string name="meals_grams">gram</string>
+    <string name="meals_remove">kaldır</string>
+    <string name="meals_portion_g">Porsiyon (g)</string>
+    <string name="meals_set">Ayarla</string>
+    <string name="meals_total_summary">Toplam %1$s g karbonhidrat | tepe ~%2$d dk</string>
+    <string name="meals_combined_appearance">Birleşik görünüm (Ra) - 5 dk başına gram</string>
+    <string name="meals_add_food">Yiyecek ekle</string>
+    <string name="meals_search_foods">Yiyecek ara</string>
+    <plurals name="meals_matches">
+        <item quantity="one">%1$d eşleşme</item>
+        <item quantity="other">%1$d eşleşme</item>
+    </plurals>
+    <string name="meals_selected">seçili</string>
+    <string name="meals_add">Ekle</string>
+</resources>

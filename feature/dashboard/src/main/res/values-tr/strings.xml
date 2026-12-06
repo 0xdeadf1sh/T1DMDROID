@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_fill_forecast">Tahmin</string>
+    <string name="dashboard_fill_backcast">Geriye tahmin</string>
+    <string name="dashboard_fill_infill">Doldur</string>
+    <string name="dashboard_cut">Kes</string>
+    <string name="dashboard_cut_count">Kes %1$d</string>
+    <string name="dashboard_cancel">İptal</string>
+    <string name="dashboard_cut_title">%1$d kes: %2$s-%3$s</string>
+    <string name="dashboard_cut_undo_note">Geri alma, uygulamadan çıkana kadar geçerli</string>
+    <string name="dashboard_done">Bitti</string>
+    <string name="dashboard_demote">Düşür</string>
+    <string name="dashboard_promote">Yükselt</string>
+    <string name="dashboard_discard">At</string>
+    <string name="dashboard_undo">Geri al</string>
+    <string name="dashboard_redo">Yinele</string>
+    <string name="dashboard_fills">Dolgular</string>
+
+    <string name="dashboard_roll_30_min">30 dk</string>
+    <string name="dashboard_roll_h_30_min">%1$d sa 30 dk</string>
+    <string name="dashboard_roll_h">%1$d sa</string>
+    <string name="dashboard_roll_confirm">Yürüt: %1$s</string>
+    <string name="dashboard_roll_title">Tahmini yürüt</string>
+    <plurals name="dashboard_roll_refeeds">
+        <item quantity="one">Tahmini %1$d kez yeniden besler</item>
+        <item quantity="other">Tahmini %1$d kez yeniden besler</item>
+    </plurals>
+    <string name="dashboard_roll_horizon">Ufuk: %1$s</string>
+    <plurals name="dashboard_roll_range">
+        <item quantity="one">30 dk-12 sa | %1$d forward</item>
+        <item quantity="other">30 dk-12 sa | %1$d forward</item>
+    </plurals>
+    <string name="dashboard_no_rolled">Yürütülmüş tahmin yok</string>
+    <string name="dashboard_clear">Temizle</string>
+    <string name="dashboard_collecting_context">Bağlam toplanıyor - %1$s / %2$s sa BG</string>
+    <string name="dashboard_no_iob_forecast">Tahmin boyunca aktif insülin yok</string>
+
+    <string name="dashboard_rolling">Yürütülüyor...</string>
+    <string name="dashboard_roll">Yürüt</string>
+    <string name="dashboard_clear_roll">Yürütmeyi temizle</string>
+    <string name="dashboard_carbs">Karbonhidrat</string>
+    <string name="dashboard_insulin">İnsülin</string>
+    <string name="dashboard_exercise">Egzersiz</string>
+    <string name="dashboard_smoothed">Yumuşatılmış</string>
+    <string name="dashboard_hindsight">Geriye dönük</string>
+    <string name="dashboard_paint">Boya</string>
+    <string name="dashboard_edit">Düzenle</string>
+    <string name="dashboard_golf">Golf</string>
+    <string name="dashboard_drive">Sürüş</string>
+    <string name="dashboard_window_h">%1$d sa</string>
+    <string name="dashboard_logged_ago">%1$d dk önce kaydedildi</string>
+    <string name="dashboard_adaptive_forecast">Uyarlanır tahmin</string>
+    <string name="dashboard_next_forecast_ms">Sonraki tahmin %1$d dk %2$d sn</string>
+    <string name="dashboard_next_forecast_s">Sonraki tahmin %1$d sn</string>
+
+    <string name="dashboard_chip_watch">WCH</string>
+    <string name="dashboard_sensor_exp">DOL</string>
+    <string name="dashboard_sensor_warm">ISIN</string>
+    <string name="dashboard_sensor_expired">Sensör süresi doldu</string>
+    <string name="dashboard_sensor_warming">Sensör ısınıyor</string>
+    <string name="dashboard_sensor_warmup_ends">Isınma bitişi: %1$s</string>
+    <string name="dashboard_sensor_left">Sensör kalan: %1$s</string>
+    <string name="dashboard_remaining_d">%1$d gn</string>
+    <string name="dashboard_remaining_h">%1$d sa</string>
+    <string name="dashboard_remaining_m">%1$d dk</string>
+    <string name="dashboard_remaining_s">%1$d sn</string>
+    <string name="dashboard_device_temperature">Cihaz sıcaklığı</string>
+    <string name="dashboard_steps_today">Bugünkü adım</string>
+    <string name="dashboard_tap_tee_off">Vuruşa başlamak için dokun</string>
+    <string name="dashboard_tap_drop_car">Arabayı bırakmak için dokun</string>
+
+    <string name="dashboard_paint_fine">İnce</string>
+    <string name="dashboard_paint_marker">Keçeli kalem</string>
+    <string name="dashboard_paint_chalk">Tebeşir</string>
+    <string name="dashboard_paint_highlighter">Fosforlu kalem</string>
+    <string name="dashboard_paint_broad">Geniş</string>
+    <string name="dashboard_paint_eraser">Silgi</string>
+    <string name="dashboard_paint_colour">Renk...</string>
+    <string name="dashboard_paint_style_title">Renk &amp; kalınlık</string>
+    <string name="dashboard_paint_width">Kalınlık - %1$s dp</string>
+
+    <string name="dashboard_circadian_intro">Modelin, mevcut fizyolojinin günün hangi saatine benzediğine dair kanısı</string>
+    <string name="dashboard_circadian_model_hour">Model saati</string>
+    <string name="dashboard_circadian_confidence">Güven (R)</string>
+    <string name="dashboard_circadian_local_time">Yerel saat</string>
+    <string name="dashboard_circadian_offset">Model - yerel fark</string>
+    <string name="dashboard_circadian_bins">Dilimler</string>
+    <string name="dashboard_circadian_bins_value">%1$d x %2$s sa</string>
+    <string name="dashboard_circadian_uniform">Neredeyse düzgün (R ~ 0) - bu döngüde güçlü bir sirkadiyen tercih yok</string>
+    <string name="dashboard_exhaustion_title">İnsülin tükenmesi projeksiyonu</string>
+    <string name="dashboard_exhaustion_unknown">Tükenme zamanı bilinmiyor</string>
+    <string name="dashboard_no_iob">Aktif insülin yok</string>
+    <string name="dashboard_countdown_dka">DKA</string>
+    <string name="dashboard_countdown_coma">Koma</string>
+    <string name="dashboard_countdown_death">Ölüm</string>
+    <string name="dashboard_circadian_no_model">Model saati yok - model kurulu değil</string>
+    <string name="dashboard_circadian_stub">Model saati yok - stub arka ucunda sirkadiyen prob yok</string>
+    <string name="dashboard_circadian_no_time_section">Model saati yok - bu modelde zaman bölümü yok</string>
+    <string name="dashboard_circadian_warming_up">Model saati yok - ısınıyor; ~8 sa BG gerekli</string>
+    <string name="dashboard_circadian_undecodable">Model saati yok - prob çıktısı bu döngüde çözülemedi</string>
+    <string name="dashboard_circadian_low_confidence">Düşük güven - sirkadiyen bir kanı, tahmin değil</string>
+</resources>

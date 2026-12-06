@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_not_recorded">kaydedilmedi</string>
+    <string name="design_log_carbs">%1$s g karbonhidrat</string>
+    <string name="design_log_insulin_bolus">%1$s U bolus</string>
+    <string name="design_log_insulin_basal">%1$s U bazal</string>
+    <string name="design_log_exercise">%1$s dk</string>
+    <string name="design_log_exercise_walk">%1$s dk yürüyüş</string>
+    <string name="design_log_exercise_run">%1$s dk koşu</string>
+    <string name="design_log_exercise_other">%1$s dk diğer</string>
+    <string name="design_log_exercise_detail">%1$s dk %2$s</string>
+    <string name="design_log_gi">GI %1$s</string>
+    <plurals name="design_logs_count">
+        <item quantity="one">%1$d kayıt</item>
+        <item quantity="other">%1$d kayıt</item>
+    </plurals>
+    <string name="design_exercise_walk">Yürüyüş</string>
+    <string name="design_exercise_run">Koşu</string>
+    <string name="design_exercise_other">Diğer</string>
+
+    <string name="design_field_gi">Glisemik indeks</string>
+    <string name="design_field_note">Not</string>
+    <string name="design_field_time">Saat</string>
+    <string name="design_field_edited">Düzenlendi</string>
+    <string name="design_field_carbs">Karbonhidrat</string>
+    <string name="design_field_foods">Yiyecekler</string>
+    <string name="design_field_dose">Doz</string>
+    <string name="design_field_insulin">İnsülin</string>
+
+    <string name="design_edit">Düzenle</string>
+    <string name="design_delete">Sil</string>
+    <string name="design_close">Kapat</string>
+    <string name="design_cancel">İptal</string>
+    <string name="design_save">Kaydet</string>
+    <string name="design_log">Kaydet</string>
+    <string name="design_edit_entry">Kaydı düzenle</string>
+    <string name="design_delete_entry">Bu kayıt silinsin mi?</string>
+    <string name="design_shift_min">kaydırma dk</string>
+
+    <string name="design_confirm_meal">Bu öğün kaydedilsin mi?</string>
+    <string name="design_confirm_bolus">Bu bolus kaydedilsin mi?</string>
+    <string name="design_confirm_basal">Bu bazal doz kaydedilsin mi?</string>
+    <string name="design_confirm_time">%1$s | 5 dk dilimi %2$s</string>
+    <string name="design_confirm_gi_combined">birleşik eğri (çoklu yiyecek)</string>
+
+    <string name="design_font_system">Sistem varsayılanı</string>
+    <string name="design_haptic_off">Kapalı</string>
+    <string name="design_haptic_subtle">Hafif</string>
+    <string name="design_haptic_standard">Standart</string>
+    <string name="design_haptic_strong">Güçlü</string>
+
+    <string name="design_sensitivity_na">ICR/ISF yok</string>
+    <string name="design_pdf_page">Sayfa %1$d</string>
+
+    <string name="design_backend_stub">Stub | .pte yok</string>
+    <string name="design_backend_unknown">bilinmeyen arka uç</string>
+
+    <string name="design_vital_hr">Nabız</string>
+    <string name="design_vital_rmssd">RMSSD</string>
+    <string name="design_vital_resp">Solunum</string>
+    <string name="design_vital_tremor">Tremor</string>
+    <string name="design_vital_blinks">Göz kırpma</string>
+    <string name="design_vital_perclos">PERCLOS</string>
+</resources>

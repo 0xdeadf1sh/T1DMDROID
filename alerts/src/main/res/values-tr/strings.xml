@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_msg_below">%1$d mg/dL, %2$d altında</string>
+    <string name="alerts_msg_at_above">%1$d mg/dL, %2$d ve üstünde</string>
+    <string name="alerts_msg_bg">%1$d mg/dL</string>
+    <string name="alerts_msg_overtemp">%1$sC, %2$sC altına inene kadar duraklatıldı</string>
+    <string name="alerts_msg_weak_signal">%1$d dBm (&lt;= %2$d) - okumalar kesilebilir</string>
+    <string name="alerts_msg_loss">%1$d dk üzeri okuma yok.</string>
+    <string name="alerts_msg_loss_last">%1$d dk üzeri okuma yok. Son: %2$d mg/dL.</string>
+    <string name="alerts_msg_loss_escalated">%1$d dk üzeri okuma yok - sonuncusu düşük/düşüyordu.</string>
+    <string name="alerts_msg_loss_escalated_last">%1$d dk üzeri okuma yok - sonuncusu düşük/düşüyordu. Son: %2$d mg/dL.</string>
+
+    <string name="alerts_title_urgent_low">Acil düşük glukoz</string>
+    <string name="alerts_title_low">Düşük glukoz</string>
+    <string name="alerts_title_high">Yüksek glukoz</string>
+    <string name="alerts_title_urgent_high">Acil yüksek glukoz</string>
+    <string name="alerts_title_in_range">Glukoz aralıkta</string>
+    <string name="alerts_title_signal_lost">Sinyal kayboldu</string>
+    <string name="alerts_title_weak_signal">Zayıf sinyal</string>
+    <string name="alerts_title_too_hot">Cihaz çok sıcak</string>
+    <string name="alerts_action_snooze">%1$d dk ertele</string>
+    <string name="alerts_action_dismiss">Kapat</string>
+
+    <string name="alerts_channel_glucose">Glukoz uyarıları</string>
+    <string name="alerts_channel_glucose_desc">Düşük/yüksek, zayıf sinyal ve sinyal kaybı uyarıları</string>
+    <string name="alerts_channel_glucose_urgent">Acil glukoz uyarıları</string>
+    <string name="alerts_channel_glucose_urgent_desc">Acil ve öngörülen acil alarmlar</string>
+    <string name="alerts_channel_device">Cihaz sıcaklığı</string>
+    <string name="alerts_channel_device_desc">Sıcaklık yüksek - tahmin duraklatıldı</string>
+    <string name="alerts_channel_device_urgent">Acil cihaz sıcaklığı</string>
+    <string name="alerts_channel_device_urgent_desc">Sıcaklık kritik düzeyde yüksek</string>
+</resources>

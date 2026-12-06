@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cgm_failure_account">hesap/bölge uyuşmazlığı</string>
+    <string name="cgm_failure_tables">tablolar: %1$s</string>
+    <string name="cgm_failure_link">bağlantı: %1$s</string>
+    <string name="cgm_failure_step">eşleme %1$s adımında başarısız: %2$s</string>
+    <string name="cgm_nfc_busy">bir dokunuş zaten sürüyor</string>
+    <string name="cgm_nfc_no_fold">alıcı fold yok</string>
+    <string name="cgm_nfc_no_command">sensör durumu %1$d için komut yok</string>
+    <string name="cgm_nfc_tap_failed">NFC dokunuşu başarısız</string>
+</resources>

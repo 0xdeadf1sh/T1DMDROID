@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="graph_no_data">Henüz glukoz verisi yok</string>
+    <string name="graph_carb">Karb</string>
+    <string name="graph_ins">İns</string>
+    <string name="graph_exr">Egz</string>
+    <string name="graph_steps">Adım</string>
+    <string name="graph_local">Yerel</string>
+    <string name="graph_model">Model</string>
+    <string name="graph_legend_smoothed">sensör - yumuşatılmış</string>
+    <string name="graph_legend_raw">sensör - ham</string>
+    <string name="graph_model_tag">model</string>
+    <string name="graph_model_na">model zamanı yok</string>
+    <string name="graph_axis_date">%2$d%3$s %1$s, %4$s</string>
+    <string name="graph_ordinal_1"></string>
+    <string name="graph_ordinal_2"></string>
+    <string name="graph_ordinal_3"></string>
+    <string name="graph_ordinal_n"></string>
+</resources>

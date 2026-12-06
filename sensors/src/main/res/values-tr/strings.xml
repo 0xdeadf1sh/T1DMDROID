@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sensors_location_off">Konum kapalı - iz yok</string>
+    <string name="sensors_no_precise">Yaklaşık konum - iz yok</string>
+    <string name="sensors_no_fix">%1$d dk konum alınamadı</string>
+    <string name="sensors_low_power">Düşük güç - %1$d sn aralıkla konum</string>
+    <string name="sensors_location_denied">Konum reddedildi - iz yok</string>
+    <string name="sensors_start_failed">Başlamadı - %1$s</string>
+</resources>
