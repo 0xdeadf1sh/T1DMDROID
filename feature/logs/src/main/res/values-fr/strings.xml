@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logs_empty">Rien d\'enregistré</string>
+    <string name="logs_mood">Humeur</string>
+    <string name="logs_edited">modifié</string>
+    <string name="logs_edit">Modifier</string>
+    <string name="logs_delete">Supprimer</string>
+</resources>

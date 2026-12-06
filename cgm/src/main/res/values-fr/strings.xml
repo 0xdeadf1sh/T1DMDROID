@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cgm_failure_account">compte/région incompatibles</string>
+    <string name="cgm_failure_tables">tables : %1$s</string>
+    <string name="cgm_failure_link">liaison : %1$s</string>
+    <string name="cgm_failure_step">échec de l\'association à %1$s : %2$s</string>
+    <string name="cgm_nfc_busy">un contact est déjà en cours</string>
+    <string name="cgm_nfc_no_fold">repli du récepteur indisponible</string>
+    <string name="cgm_nfc_no_command">état du capteur %1$d sans commande</string>
+    <string name="cgm_nfc_tap_failed">Contact NFC échoué</string>
+</resources>

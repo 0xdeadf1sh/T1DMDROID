@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sensors_location_off">Localisation désactivée - pas de tracé</string>
+    <string name="sensors_no_precise">Localisation approximative - pas de tracé</string>
+    <string name="sensors_no_fix">Pas de position depuis %1$d min</string>
+    <string name="sensors_low_power">Économie d\'énergie - position toutes les %1$d s</string>
+    <string name="sensors_location_denied">Localisation refusée - pas de tracé</string>
+    <string name="sensors_start_failed">Démarrage échoué - %1$s</string>
+</resources>

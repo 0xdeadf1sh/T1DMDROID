@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exercise_nothing_recorded">Rien d\'enregistré</string>
+    <string name="exercise_delete_title">Supprimer cette séance ?</string>
+    <string name="exercise_delete_body">Le tracé sera perdu</string>
+    <string name="exercise_delete">Supprimer</string>
+    <string name="exercise_keep">Garder</string>
+    <string name="exercise_stop">Arrêter</string>
+    <string name="exercise_start">Démarrer</string>
+    <string name="exercise_body_mass">Masse corporelle %1$s</string>
+    <string name="exercise_na">n/d</string>
+    <string name="exercise_replay">Rejouer</string>
+    <string name="exercise_disposal">Élimination - g par 5 min</string>
+    <string name="exercise_delete_bout">Supprimer la séance %1$s</string>
+    <string name="exercise_kcal_needs_kind">kcal : marche ou course requise</string>
+    <string name="exercise_kcal_needs_mass">kcal : masse corporelle requise</string>
+    <string name="exercise_no_session">Aucune session</string>
+    <string name="exercise_no_track">Aucun tracé</string>
+    <string name="exercise_ended_at_limit">Terminée à la limite de %1$d h</string>
+    <string name="exercise_ended_early">Terminée plus tôt - app arrêtée</string>
+</resources>

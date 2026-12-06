@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inference_lora_history_edited">Ajusté sur un historique de doses ou de repas modifié depuis - réajuster</string>
+    <string name="inference_lora_unchecked">Jamais vérifié face à la réponse du modèle aux doses - l\'ajuster sur ce téléphone, ou forcer</string>
+    <string name="inference_lora_blocked">A changé la réponse du modèle aux doses</string>
+    <string name="inference_lora_inconclusive">La vérification de la réponse aux doses n\'a pas pu conclure</string>
+    <string name="inference_lora_gone">Adaptateur disparu</string>
+    <string name="inference_lora_no_head">Ce modèle n\'a pas de fichier de tête - rien où attacher un adaptateur</string>
+    <string name="inference_lora_wont_load">Cet adaptateur ne se charge pas</string>
+    <string name="inference_lora_other_head">Cet adaptateur appartient à une autre tête</string>
+    <string name="inference_lora_sites_mismatch">Les sites enregistrés ne correspondent pas aux poids</string>
+
+    <plurals name="inference_note_restored">
+        <item quantity="one">%1$d prédiction(s) restaurée(s) de la dernière exécution</item>
+        <item quantity="many">%1$d prédiction(s) restaurée(s) de la dernière exécution</item>
+        <item quantity="other">%1$d prédiction(s) restaurée(s) de la dernière exécution</item>
+    </plurals>
+    <plurals name="inference_note_wrong_backend">
+        <item quantity="one">%1$d modèle(s) sur l\'appareil sont conçus pour un autre backend de calcul (%2$s) et cette version n\'en exécute aucun</item>
+        <item quantity="many">%1$d modèle(s) sur l\'appareil sont conçus pour un autre backend de calcul (%2$s) et cette version n\'en exécute aucun</item>
+        <item quantity="other">%1$d modèle(s) sur l\'appareil sont conçus pour un autre backend de calcul (%2$s) et cette version n\'en exécute aucun</item>
+    </plurals>
+    <string name="inference_note_refused">%1$s refusé : %2$s</string>
+    <string name="inference_note_refused_more">%1$s refusé : %2$s (+%3$d autres)</string>
+    <string name="inference_note_no_model">aucun modèle - importer un zip de modèle</string>
+    <string name="inference_note_pte_wont_load">pas de prévision - %1$s ne se charge pas</string>
+    <string name="inference_note_pte_missing">pas de prévision - %1$s manquant</string>
+    <string name="inference_note_debug_degenerate">prévision DÉGÉNÉRÉE forcée (debug) - inéligible aux garde-fous/alertes</string>
+    <string name="inference_note_debug_synthetic">prévision éligible SYNTHÉTIQUE (debug) %1$d-&gt;%2$d mg/dL</string>
+    <string name="inference_note_thermal">inférence en pause - appareil à %1$sC &gt;= seuil %2$sC</string>
+    <string name="inference_note_warmup">collecte du contexte - %1$s / %2$s h de données mesurées</string>
+    <string name="inference_note_context">collecte du contexte - &gt;=%1$d h de BG requises</string>
+    <string name="inference_note_stale">prévision PÉRIMÉE - dernière BG réelle vieille de %1$d min</string>
+
+    <string name="inference_descriptor_unreadable">illisible</string>
+    <string name="inference_descriptor_not_json">JSON invalide</string>
+    <string name="inference_descriptor_refused">refusé par l\'analyse pré/post</string>
+    <plurals name="inference_import_descriptor_count">
+        <item quantity="one">%1$d descripteur dans le zip (1 requis)</item>
+        <item quantity="many">%1$d descripteurs dans le zip (1 requis)</item>
+        <item quantity="other">%1$d descripteurs dans le zip (1 requis)</item>
+    </plurals>
+    <string name="inference_import_descriptor_not_json">descripteur : JSON invalide</string>
+    <string name="inference_import_zoo_refused">descripteur zoo refusé</string>
+    <string name="inference_import_engine">moteur %1$s non pris en charge</string>
+    <string name="inference_import_missing">%1$s absent du zip</string>
+    <string name="inference_import_installed">%1$s déjà installé</string>
+    <string name="inference_import_present">%1$s déjà présent</string>
+    <string name="inference_import_move_failed">déplacement de %1$s impossible</string>
+    <string name="inference_import_unreadable">zip illisible</string>
+    <plurals name="inference_import_too_many">
+        <item quantity="one">plus de %1$d fichier dans le zip</item>
+        <item quantity="many">plus de %1$d fichiers dans le zip</item>
+        <item quantity="other">plus de %1$d fichiers dans le zip</item>
+    </plurals>
+    <string name="inference_import_twice">%1$s en double dans le zip</string>
+    <string name="inference_import_too_big">zip de plus de %1$d Mo décompressé</string>
+    <string name="inference_import_empty">zip vide</string>
+    <string name="inference_import_open_failed">ouverture du fichier impossible</string>
+    <string name="inference_import_failed">import échoué</string>
+
+    <string name="inference_head_unreadable">fichier de tête illisible : %1$s</string>
+    <string name="inference_head_mismatch">le fichier de tête ne correspond pas à son descripteur</string>
+    <string name="inference_head_no_hidden">le graphe n\'émet aucun état caché ; rien à adapter</string>
+    <string name="inference_head_forward_failed">propagation de la tête échouée : %1$s</string>
+    <string name="inference_head_size">la tête émet %1$d valeurs, le graphe %2$d</string>
+    <string name="inference_head_disagrees">la tête diverge du graphe de %1$s</string>
+    <string name="inference_head_none">aucun fichier de tête</string>
+    <string name="inference_takes_no_adapter">le modèle %1$s n\'accepte aucun adaptateur : %2$s</string>
+</resources>

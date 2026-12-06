@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="graph_no_data">Aucune donnée de glycémie</string>
+    <string name="graph_carb">Gluc</string>
+    <string name="graph_ins">Ins</string>
+    <string name="graph_exr">Exo</string>
+    <string name="graph_steps">Pas</string>
+    <string name="graph_local">Local</string>
+    <string name="graph_model">Modèle</string>
+    <string name="graph_legend_smoothed">capteur - lissé</string>
+    <string name="graph_legend_raw">capteur - brut</string>
+    <string name="graph_model_tag">modèle</string>
+    <string name="graph_model_na">heure du modèle n/d</string>
+    <string name="graph_axis_date">%1$s %2$d%3$s, %4$s</string>
+    <string name="graph_ordinal_1">er</string>
+    <string name="graph_ordinal_2"></string>
+    <string name="graph_ordinal_3"></string>
+    <string name="graph_ordinal_n"></string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_msg_below">%1$d mg/dL, sous %2$d</string>
+    <string name="alerts_msg_at_above">%1$d mg/dL, à partir de %2$d</string>
+    <string name="alerts_msg_bg">%1$d mg/dL</string>
+    <string name="alerts_msg_overtemp">%1$sC, en pause jusqu\'à moins de %2$sC</string>
+    <string name="alerts_msg_weak_signal">%1$d dBm (&lt;= %2$d) - lectures possiblement perdues</string>
+    <string name="alerts_msg_loss">Aucune lecture depuis plus de %1$d min.</string>
+    <string name="alerts_msg_loss_last">Aucune lecture depuis plus de %1$d min. Dernière : %2$d mg/dL.</string>
+    <string name="alerts_msg_loss_escalated">Aucune lecture depuis plus de %1$d min - la dernière était basse/en baisse.</string>
+    <string name="alerts_msg_loss_escalated_last">Aucune lecture depuis plus de %1$d min - la dernière était basse/en baisse. Dernière : %2$d mg/dL.</string>
+
+    <string name="alerts_title_urgent_low">Glycémie basse urgente</string>
+    <string name="alerts_title_low">Glycémie basse</string>
+    <string name="alerts_title_high">Glycémie haute</string>
+    <string name="alerts_title_urgent_high">Glycémie haute urgente</string>
+    <string name="alerts_title_in_range">Glycémie dans la cible</string>
+    <string name="alerts_title_signal_lost">Signal perdu</string>
+    <string name="alerts_title_weak_signal">Signal faible</string>
+    <string name="alerts_title_too_hot">Appareil trop chaud</string>
+    <string name="alerts_action_snooze">Reporter %1$d min</string>
+    <string name="alerts_action_dismiss">Ignorer</string>
+
+    <string name="alerts_channel_glucose">Alertes de glycémie</string>
+    <string name="alerts_channel_glucose_desc">Alertes basse/haute, signal faible et signal perdu</string>
+    <string name="alerts_channel_glucose_urgent">Alertes de glycémie urgentes</string>
+    <string name="alerts_channel_glucose_urgent_desc">Alarmes urgentes et urgentes prédites</string>
+    <string name="alerts_channel_device">Température de l\'appareil</string>
+    <string name="alerts_channel_device_desc">Température élevée - prévision en pause</string>
+    <string name="alerts_channel_device_urgent">Température de l\'appareil urgente</string>
+    <string name="alerts_channel_device_urgent_desc">Température critique</string>
+</resources>

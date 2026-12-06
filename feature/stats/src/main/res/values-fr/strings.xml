@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="stats_day_labels">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mer</item>
+        <item>Jeu</item>
+        <item>Ven</item>
+        <item>Sam</item>
+        <item>Dim</item>
+    </string-array>
+    <string name="stats_not_enough_history">Historique insuffisant pour %1$s - collecte des lectures en cours</string>
+
+    <string name="stats_recomputing">Recalcul...</string>
+    <string name="stats_recompute">Recalculer</string>
+    <string name="stats_export_pdf">Exporter en PDF</string>
+    <string name="stats_loading">Chargement...</string>
+    <string name="stats_agp_title">Profil glycémique ambulatoire</string>
+    <string name="stats_agp_caption" formatted="false">Ligne médiane, bandes 25-75 % et 5-95 % sur la journée</string>
+    <string name="stats_no_local_history">Aucun historique de BG local dans cette fenêtre</string>
+    <string name="stats_tir_title">Temps dans la cible - cible %1$d-%2$d mg/dL</string>
+    <string name="stats_below">Sous</string>
+    <string name="stats_in_range">Dans la cible</string>
+    <string name="stats_above">Au-dessus</string>
+    <string name="stats_legend">%1$s %2$s</string>
+    <string name="stats_target">Cible</string>
+
+    <string name="stats_glycemic_metrics">Métriques glycémiques</string>
+    <string name="stats_variability">Variabilité &amp; risque</string>
+    <string name="stats_metric_mean">Moyenne</string>
+    <string name="stats_metric_median">Médiane</string>
+    <string name="stats_metric_samples">Échantillons</string>
+    <string name="stats_metric_day_to_day">Jour à jour</string>
+    <string name="stats_unit_risk">risque</string>
+    <string name="stats_unit_index">indice</string>
+    <string name="stats_unit_kovatchev">risque f(g)</string>
+    <string name="stats_grade_split">GRADE - hypo %1$s | eu %2$s | hyper %3$s</string>
+
+    <string name="stats_tod_title">Temps dans la cible par moment de la journée</string>
+    <string name="stats_tod_night">Nuit 00-06</string>
+    <string name="stats_tod_morning">Matin 06-12</string>
+    <string name="stats_tod_afternoon">Après-midi 12-18</string>
+    <string name="stats_tod_evening">Soir 18-24</string>
+    <string name="stats_tod_in_range">dans la cible %1$s | n=%2$d</string>
+    <string name="stats_no_readings">aucune lecture</string>
+
+    <string name="stats_heatmap_title">Glycémie par jour et heure</string>
+    <string name="stats_heatmap_caption">Glycémie %1$s par jour de semaine et heure, heure locale</string>
+    <string name="stats_distribution_title">Distribution de la glycémie</string>
+    <string name="stats_distribution_caption">Part des lectures par tranche de 20 mg/dL</string>
+
+    <string name="stats_episodes_title">Épisodes d\'écart</string>
+    <string name="stats_hypo_label">Hypo (&lt; %1$d)</string>
+    <string name="stats_hyper_label">Hyper (> %1$d)</string>
+    <string name="stats_no_excursions">Aucun écart soutenu (>=2 lectures) hors cible</string>
+    <string name="stats_episode_hypo">%1$d | moy %2$s | creux %3$s (pire %4$s) %5$s</string>
+    <string name="stats_episode_hyper">%1$d | moy %2$s | pic %3$s (pire %4$s) %5$s</string>
+    <string name="stats_none">aucun</string>
+    <string name="stats_duration_h_m">%1$dh%2$s</string>
+    <string name="stats_duration_m">%1$dm</string>
+
+    <string name="stats_treatments">Traitements &amp; activité</string>
+    <string name="stats_carbs_day">Glucides/jour</string>
+    <string name="stats_unit_u_per_day">U/jour</string>
+    <string name="stats_bolus_basal">Bolus:basal</string>
+    <string name="stats_steps">Pas</string>
+    <string name="stats_unit_per_5min">/5 min</string>
+    <string name="stats_mood">Humeur</string>
+    <string name="stats_n">n=%1$d</string>
+</resources>

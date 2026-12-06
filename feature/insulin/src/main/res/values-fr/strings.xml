@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insulin_bolus">Bolus</string>
+    <string name="insulin_basal">Basale</string>
+    <string name="insulin_pk_action">Action PK - unités par 5 min</string>
+    <string name="insulin_pk_action_basal">Action PK - unités par 5 min (large et quasi plate par conception)</string>
+    <string name="insulin_log_bolus">Enregistrer un bolus</string>
+    <string name="insulin_log_basal">Enregistrer une basale</string>
+    <string name="insulin_units_u">Unités (U)</string>
+    <string name="insulin_provenance_logged">doses enregistrées seulement | dernière il y a %1$s min</string>
+    <string name="insulin_provenance_none">aucune insuline enregistrée</string>
+
+    <string name="insulin_type_summary">%1$s | DIA %2$d h</string>
+    <string name="insulin_custom_curve_suffix">" | courbe personnalisée"</string>
+    <string name="insulin_trial_dose">Dose d\'essai (U)</string>
+    <string name="insulin_log_dose">Enregistrer la dose</string>
+    <string name="insulin_delete_type">Supprimer le type</string>
+    <string name="insulin_add_custom_type">Ajouter un type d\'insuline personnalisé</string>
+    <string name="insulin_name">Nom</string>
+    <string name="insulin_bolus_gamma">Bolus (gamma)</string>
+    <string name="insulin_basal_bateman">Basale (Bateman)</string>
+    <string name="insulin_duration_min">Durée d\'action (min)</string>
+    <string name="insulin_draw_custom_curve">Dessiner une courbe d\'action personnalisée (remplace les paramètres)</string>
+    <string name="insulin_flat_curve">Une courbe plate n\'encode aucune insuline - dessiner une bosse ou désactiver</string>
+    <string name="insulin_shape_k">forme k</string>
+    <string name="insulin_scale_theta">échelle theta</string>
+    <string name="insulin_max_action">Action max %1$d h</string>
+    <string name="insulin_encodes_none">N\'encode aucune insuline - vérifier durée et forme</string>
+    <string name="insulin_save_type">Enregistrer le type</string>
+    <string name="insulin_kind_rapid_bolus">Bolus à action rapide</string>
+    <string name="insulin_kind_long_basal">Basale à action prolongée</string>
+
+    <string name="insulin_settings_objective">Objectif des réglages : %1$s</string>
+    <string name="insulin_aims_median">Vise la médiane de la prévision ici</string>
+    <string name="insulin_no_recommendation">Aucune recommandation</string>
+    <string name="insulin_recomputing">Recalcul...</string>
+    <string name="insulin_recompute">Recalculer</string>
+    <string name="insulin_target_bg">BG cible</string>
+    <string name="insulin_no_dose">Aucune dose recommandée</string>
+    <string name="insulin_expired_aged">Expiré : plus de %1$d min</string>
+    <string name="insulin_expired_log_changed">Expiré : journal modifié depuis</string>
+    <string name="insulin_expired_clock_back">Expiré : horloge reculée</string>
+    <string name="insulin_treat_low_first">Traiter d\'abord l\'hypoglycémie</string>
+    <string name="insulin_rescue_carbs">~%1$d g de glucides rapides - insuline retenue</string>
+    <string name="insulin_recommended">Recommandé</string>
+    <string name="insulin_split">fractionné : %1$s</string>
+    <string name="insulin_split_part">%1$sU à +%2$smin</string>
+    <string name="insulin_read_card">J\'ai lu la fiche de décision.</string>
+    <string name="insulin_mandatory_confirmation">Confirmation obligatoire</string>
+    <string name="insulin_target_changed">Cible modifiée depuis le calcul</string>
+    <string name="insulin_accept_treat_low">Accepter - traiter l\'hypoglycémie</string>
+    <string name="insulin_accept_dose">Accepter %1$s U</string>
+
+    <string name="insulin_decision_card">Fiche de décision</string>
+    <string name="insulin_card_last_reading">Dernière lecture réelle</string>
+    <string name="insulin_card_interpolated">Interpolée/préchauffage</string>
+    <string name="insulin_warmup_suffix">" | PRÉCHAUFFAGE"</string>
+    <string name="insulin_card_backend">Backend</string>
+    <string name="insulin_card_assumed_iob">IOB supposée</string>
+    <string name="insulin_iob_logged_only">%1$s U (enregistrées seulement)</string>
+    <string name="insulin_card_last_dose">Dernière dose enregistrée</string>
+    <string name="insulin_card_band_width">Largeur de la bande de prévision</string>
+    <string name="insulin_card_bg_filter">Filtre d\'entrée BG</string>
+    <string name="insulin_filter_off">désactivé (brut)</string>
+    <plurals name="insulin_filter_samples">
+        <item quantity="one">%1$d échantillon | %2$d min</item>
+        <item quantity="many">%1$d échantillons | %2$d min</item>
+        <item quantity="other">%1$d échantillons | %2$d min</item>
+    </plurals>
+    <string name="insulin_min_ago">il y a %1$s min</string>
+    <string name="insulin_none">aucune</string>
+    <string name="insulin_unknown">inconnue</string>
+    <string name="insulin_never">jamais</string>
+    <string name="insulin_alternatives">Alternatives</string>
+    <string name="insulin_score">score %1$s</string>
+    <string name="insulin_min_suffix">" | min %1$d"</string>
+</resources>

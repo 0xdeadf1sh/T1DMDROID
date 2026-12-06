@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_back">Retour</string>
+    <string name="game_discard">Abandonner</string>
+    <string name="game_restart">Recommencer</string>
+    <string name="game_exit">Quitter</string>
+    <string name="game_golf_no_ground">Pas assez de terrain pour jouer</string>
+    <string name="game_golf_unplayable">Ce tronçon est injouable</string>
+    <string name="game_golf_discard_title">Abandonner la partie ?</string>
+    <string name="game_golf_keep">Continuer à jouer</string>
+    <string name="game_golf_holed">Dans le trou</string>
+    <plurals name="game_golf_strokes">
+        <item quantity="one">%1$d coup</item>
+        <item quantity="many">%1$d coups</item>
+        <item quantity="other">%1$d coups</item>
+    </plurals>
+    <string name="game_golf_score_water">%1$s | %2$d dans l\'eau</string>
+    <string name="game_drive_no_ground">Pas assez de terrain pour conduire</string>
+    <string name="game_drive_discard_title">Abandonner la course ?</string>
+    <string name="game_drive_keep">Continuer à conduire</string>
+    <string name="game_drive_crashed">Accident</string>
+    <string name="game_drive_reached_now">Arrivé à maintenant</string>
+</resources>

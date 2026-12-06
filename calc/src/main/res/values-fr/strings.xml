@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calc_rail_no_forecast">Aucune prévision disponible (pas de modèle/contexte sélectionné) - dose non recommandée.</string>
+    <string name="calc_rail_stale">Prévision périmée (ancrage trop ancien) - dose non recommandée.</string>
+    <string name="calc_rail_degenerate">Prévision dégénérée (%1$s) - dose non recommandée.</string>
+    <string name="calc_rail_unverified_low">Risque d\'hypoglycémie de cette dose invérifiable (prévision %1$s) - veto par sécurité.</string>
+    <string name="calc_rail_no_validated_window">Risque d\'hypoglycémie de cette dose invérifiable (aucune fenêtre de prévision validée) - veto par sécurité.</string>
+    <string name="calc_rail_predicted_low">Hypoglycémie prévue : la médiane atteint %1$d mg/dL à +%2$d min (plancher %3$d).</string>
+    <string name="calc_rail_iob_unknown">Insuline active (IOB) inconnue - journal des doses indisponible - dose non nulle bloquée par sécurité.</string>
+    <string name="calc_rail_iob_ceiling">IOB du bolus %1$s U + dose %2$s U = %3$s U dépasse le plafond %4$s U.</string>
+    <string name="calc_rail_no_dose_logged">Aucune dose enregistrée - IOB supposée à 0. Confirmer l\'absence d\'insuline récente.</string>
+    <string name="calc_rail_log_gap">Dernière dose enregistrée il y a %1$d min - IOB possiblement sous-estimée. Confirmer l\'absence d\'insuline active non enregistrée.</string>
+    <string name="calc_no_selected_model">Aucun modèle sélectionné - dose non recommandée.</string>
+    <string name="calc_blind_model">Modèle aveugle aux doses futures</string>
+    <string name="calc_backend_untrusted">Le backend sélectionné %1$s n\'est pas l\'autorité CPU fp32 - dose retenue par sécurité (la prévision peut rester affichée).</string>
+    <string name="calc_hypo_path">Traitement d\'hypoglycémie : BG actuelle/proche basse - insuline retenue, recommander ~%1$d g de glucides rapides.</string>
+    <string name="calc_all_withheld">Toutes les doses retenues - 0 U par veto : %1$s</string>
+    <string name="calc_skipped_dose">%1$s U ignorée - %2$s</string>
+    <string name="calc_all_vetoed">Toute dose non nulle écartée par un garde-fou fail-closed - 0 U recommandée.</string>
+    <string name="calc_error">Erreur du calculateur - %1$s</string>
+    <string name="calc_roll_degenerated">La prévision déroulée dégénère après environ %1$s h ; seule la partie valide est affichée.</string>
+    <string name="calc_roll_unavailable">prévision indisponible</string>
+    <string name="calc_roll_no_model">aucun modèle sélectionné</string>
+    <string name="calc_roll_zero_window">la fenêtre de prédiction du descripteur est 0</string>
+    <plurals name="calc_roll_collecting">
+        <item quantity="one">contexte en cours de collecte (&lt; %1$d pas)</item>
+        <item quantity="many">contexte en cours de collecte (&lt; %1$d pas)</item>
+        <item quantity="other">contexte en cours de collecte (&lt; %1$d pas)</item>
+    </plurals>
+    <string name="calc_roll_bad_context">longueur de contexte %1$d : multiple invalide</string>
+    <string name="calc_roll_failed">Déroulement échoué - %1$s</string>
+    <string name="calc_roll_forward_failed">propagation de la prévision échouée : %1$s</string>
+</resources>

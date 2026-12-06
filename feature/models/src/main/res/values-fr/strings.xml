@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Models list -->
+    <plurals name="models_installed_count">
+        <item quantity="one">%1$d installé | le sélectionné s\'exécute</item>
+        <item quantity="many">%1$d installés | le sélectionné s\'exécute</item>
+        <item quantity="other">%1$d installés | le sélectionné s\'exécute</item>
+    </plurals>
+    <string name="models_import_zip">Importer un zip</string>
+    <string name="models_none_installed">Aucun modèle installé</string>
+    <string name="models_remove_title">Retirer le modèle ?</string>
+    <string name="models_remove_body">Supprimer \"%1$s\" et son artefact ? Retirer le modèle sélectionné arrête la prévision et le conseil de dose.</string>
+    <string name="models_remove">Retirer</string>
+    <string name="models_cancel">Annuler</string>
+    <string name="models_anchor">ancrage %1$d mg/dL</string>
+    <string name="models_adapters">Adaptateurs</string>
+    <string name="models_zoo_line">zoo | %1$s | sans dosage</string>
+    <string name="models_zoo_30min">30 min %1$d mg/dL</string>
+    <string name="models_compare">Comparer</string>
+    <string name="models_stop">Arrêter</string>
+    <string name="models_days_short">%1$d j</string>
+    <string name="models_refusal_busy_lc">occupé</string>
+    <string name="models_refusal_not_loaded_lc">non chargé</string>
+    <string name="models_refusal_no_artifact_lc">pas d\'artefact</string>
+    <string name="models_refusal_no_sensor_lc">pas de capteur</string>
+    <string name="models_refusal_no_history_lc">pas d\'historique</string>
+    <string name="models_refusal_failed_lc">échoué</string>
+    <string name="models_compare_shared">%1$d fenêtres communes | RMSE mg/dL, Clarke A %%</string>
+    <string name="models_col_model">modèle</string>
+    <string name="models_transformer_note">* transformer</string>
+    <string name="models_meta_params">%1$s paramètres</string>
+    <string name="models_meta_na">méta n/d (pas de model_card dans le descripteur)</string>
+    <string name="models_status_off">désactivé</string>
+    <string name="models_status_no_forecast">pas de prévision</string>
+    <string name="models_status_stale">PÉRIMÉ</string>
+    <string name="models_status_ok">OK</string>
+
+    <!-- Model drill-down -->
+    <string name="models_selected_authority">SÉLECTIONNÉ (référence fp32)</string>
+    <string name="models_section_model">Modèle</string>
+    <string name="models_section_telemetry">Télémétrie d\'inférence (cette installation)</string>
+    <string name="models_section_backtest">Rétrotest</string>
+    <string name="models_section_accuracy">Précision réalisée - bande tau .25-.75</string>
+    <string name="models_section_calibration">Calibration</string>
+    <string name="models_section_clarke">Zones de Clarke - bande tau .25-.75</string>
+    <string name="models_section_dts">Zones DTS - bande tau .25-.75</string>
+    <string name="models_section_trend">Catégories de risque de tendance - ligne médiane</string>
+    <string name="models_section_median">Ligne médiane</string>
+    <string name="models_section_outer">Bande externe tau .05-.95 | persistance</string>
+    <string name="models_section_excursions">Écarts vs bandes d\'alarme</string>
+    <string name="models_section_cgega">CG-EGA</string>
+    <string name="models_section_band_recal">Recalibration des bandes</string>
+    <string name="models_grid_clarke_title">Grille d\'erreur de Clarke - ligne médiane</string>
+    <string name="models_grid_clarke_note">La projection de bande est tronquée à la vérité ; sa grille se lit comme une couverture</string>
+    <string name="models_grid_dts_title">Grille d\'erreur DTS - ligne médiane</string>
+    <string name="models_grid_dts_note">Klonoff 2024 | lire trop haut est pire que lire trop bas</string>
+    <string name="models_grid_trend_title">Précision de tendance - ligne médiane</string>
+    <string name="models_grid_trend_note">Vitesse sur 15 min vs réalisée</string>
+    <string name="models_no_descriptor">Aucune métadonnée de descripteur</string>
+    <string name="models_kv_parameters">paramètres</string>
+    <string name="models_na">n/d</string>
+    <string name="models_kv_artifact_size">taille de l\'artefact</string>
+    <string name="models_na_no_pte">n/d (pas de .pte sur le disque)</string>
+    <string name="models_kv_dims">d_model / couches / têtes</string>
+    <string name="models_kv_patch_dim">dim. des patchs</string>
+    <string name="models_kv_context">patchs de contexte</string>
+    <string name="models_kv_horizon">horizon de prévision</string>
+    <string name="models_kv_arch">archi / ExecuTorch</string>
+    <string name="models_no_forecasts">Aucune prévision enregistrée</string>
+    <string name="models_kv_predictions">prédictions faites</string>
+    <string name="models_kv_avg_exec">temps d\'exéc. moyen</string>
+    <string name="models_kv_total_inference">temps d\'inférence total</string>
+    <string name="models_kv_recent">récent p50 / p95</string>
+    <string name="models_replayed_vs">Prévision rejouée vs BG réalisée</string>
+    <string name="models_forecast_vs">Prévision vs BG réalisée</string>
+    <string name="models_computing">Calcul...</string>
+    <string name="models_insufficient_n">%1$d min : n=%2$d, %3$d requis</string>
+    <string name="models_recompute">Recalculer</string>
+    <string name="models_recomputing">Recalcul...</string>
+    <string name="models_trend_cat_note">1 sans risque | 2 sous | 3 sur | 4/5 extrême</string>
+    <string name="models_excursion_note">Hypo hors du bord tau .25, hyper hors de tau .75</string>
+    <string name="models_zones_unavailable">Régions de zones indisponibles</string>
+    <string name="models_no_pairs">Aucune paire notée</string>
+    <string name="models_needs_scored">Fenêtres notées requises</string>
+    <string name="models_nothing_scoreable">Rien à noter</string>
+    <string name="models_compute">Calculer</string>
+    <string name="models_display_only">Affichage seulement - alarmes et doses lisent la bande brute</string>
+    <string name="models_not_fitted">Non ajusté - bandes brutes</string>
+    <string name="models_expired_after">Expiré après %1$d j - bandes brutes</string>
+    <string name="models_kv_fitted">ajusté</string>
+    <string name="models_kv_fit_held">ajust. / réservé</string>
+    <string name="models_kv_cov">couv. tau .05-.95</string>
+    <string name="models_kv_band_width">largeur de bande</string>
+    <string name="models_kv_max_shift">décalage max</string>
+    <string name="models_fit_running">Ajustement déjà en cours</string>
+    <string name="models_no_forecast_horizon">Pas encore de prévision - horizon inconnu</string>
+    <string name="models_fit_windows_need">%1$d fenêtres d\'ajustement, %2$d requises</string>
+    <string name="models_recalibrate">Recalibrer</string>
+    <string name="models_drop">Abandonner</string>
+    <string name="models_drop_title">Abandonner la correction de bande ?</string>
+    <string name="models_drop_body">Bandes brutes jusqu\'à un nouvel ajustement. Requiert ~17 h de prévisions arrivées à maturité.</string>
+    <string name="models_horizon_short">%1$d min</string>
+    <string name="models_all">Tout</string>
+    <string name="models_no_readings">Aucune lecture</string>
+    <string name="models_no_readings_in">Aucune lecture en %1$d j</string>
+    <string name="models_run">Lancer</string>
+    <string name="models_backtest_done">%1$s | %2$s / %3$s prévisions | %4$s</string>
+    <string name="models_adapter_attached">Adaptateur attaché - peut être en échantillon</string>
+    <string name="models_stopped_hot">Arrêté - trop chaud</string>
+    <string name="models_stopped_reloaded">Arrêté - modèle rechargé</string>
+    <string name="models_export_pdf">Exporter en PDF</string>
+    <string name="models_bt_busy">Un autre rétrotest est en cours</string>
+    <string name="models_bt_not_loaded">Modèle non chargé</string>
+    <string name="models_bt_no_artifact">Pas d\'artefact</string>
+    <string name="models_bt_no_sensor">Pas de capteur</string>
+    <string name="models_bt_failed">Échoué</string>
+    <string name="models_live">En direct</string>
+    <string name="models_why_none">Historique insuffisant - rien de noté</string>
+    <plurals name="models_why_foreign">
+        <item quantity="one">%1$d prévision d\'autres capteurs - réajuster après ~17 h</item>
+        <item quantity="many">%1$d prévisions d\'autres capteurs - réajuster après ~17 h</item>
+        <item quantity="other">%1$d prévisions d\'autres capteurs - réajuster après ~17 h</item>
+    </plurals>
+    <string name="models_why_no_matured">Historique insuffisant - aucune prévision arrivée à maturité</string>
+    <string name="models_why_gaps">Lacunes CGM - %1$d prévisions sur %2$d écartées</string>
+    <plurals name="models_why_unscoreable">
+        <item quantity="one">Éventail non notable - %1$d prévision rejetée</item>
+        <item quantity="many">Éventail non notable - %1$d prévisions rejetées</item>
+        <item quantity="other">Éventail non notable - %1$d prévisions rejetées</item>
+    </plurals>
+    <plurals name="models_why_windows">
+        <item quantity="one">Historique insuffisant - %1$d fenêtre notée</item>
+        <item quantity="many">Historique insuffisant - %1$d fenêtres notées</item>
+        <item quantity="other">Historique insuffisant - %1$d fenêtres notées</item>
+    </plurals>
+    <string name="models_ms">%1$s ms</string>
+    <string name="models_dur_h">%1$s h</string>
+    <string name="models_dur_min">%1$s min</string>
+    <string name="models_dur_s">%1$s s</string>
+
+    <!-- Metric tables and figures -->
+    <string name="models_col_rmse_pt">RMSE pt</string>
+    <string name="models_col_rmse_wm">RMSE wm</string>
+    <string name="models_col_mae_pt">MAE pt</string>
+    <string name="models_col_mae_wm">MAE wm</string>
+    <string name="models_col_skill">gain</string>
+    <string name="models_col_persist_pt">persist pt</string>
+    <string name="models_col_persist_wm">persist wm</string>
+    <string name="models_col_hypo_rec">hypo rap</string>
+    <string name="models_col_hypo_prec">hypo préc</string>
+    <string name="models_col_hypo_tp">hypo v/p</string>
+    <string name="models_col_hyper_rec">hyper rap</string>
+    <string name="models_col_hyper_prec">hyper préc</string>
+    <string name="models_col_hyper_tp">hyper v/p</string>
+    <string name="models_col_risk">|risque|</string>
+    <string name="models_col_region">région</string>
+    <string name="models_region_hypo">hypo</string>
+    <string name="models_region_eu">eu</string>
+    <string name="models_region_hyper">hyper</string>
+    <string name="models_legend_persist">persist</string>
+    <string name="models_legend_target">cible</string>
+    <string name="models_legend_pairs">paires</string>
+    <string name="models_axis_trend">x vérité | y prévision | mg/dL/min</string>
+    <string name="models_grid_caption">x vérité | y prév | mg/dL | %1$d min | n=%2$d</string>
+    <string name="models_off_scale">%1$d hors échelle</string>
+
+    <!-- Backtest PDF -->
+    <string name="models_pdf_title">T1DM - Rapport de rétrotest</string>
+    <string name="models_pdf_model">Modèle %1$s</string>
+    <string name="models_pdf_summary">%1$s | %2$s / %3$s prévisions | %4$s | terminé %5$s</string>
+    <string name="models_pdf_bg_caption">BG en mg/dL. Éventails bruts : sans recalibration de bande.</string>
+    <string name="models_pdf_grids">Grilles d\'erreur - ligne médiane</string>
+    <string name="models_pdf_grid_axes">x vérité | y prév | mg/dL</string>
+    <string name="models_pdf_good">Bonnes prévisions</string>
+    <string name="models_pdf_good_rank">Plus grand gain de MAE sur la persistance</string>
+    <string name="models_pdf_bad">Mauvaises prévisions</string>
+    <string name="models_pdf_bad_rank">Plus grande MAE</string>
+    <string name="models_pdf_none">Aucune notée</string>
+    <string name="models_pdf_examples_caption">%1$s, ligne médiane, 0-%2$d min, espacées de &gt;=%3$s h. Éventail tau .05-.95 | .10-.90 | .25-.75.</string>
+    <string name="models_pdf_grid_clarke">Clarke | %1$d min | n=%2$d</string>
+    <string name="models_pdf_grid_dts">DTS | %1$d min | n=%2$d</string>
+    <string name="models_pdf_panel_mae">MAE %1$s | persistance %2$s mg/dL</string>
+
+    <!-- Adapters -->
+    <string name="models_lora_forecast">Prévision</string>
+    <string name="models_lora_infill">Comblement</string>
+    <string name="models_lora_backcast">Rétroprévision</string>
+    <string name="models_lora_forecast_lc">prévision</string>
+    <string name="models_lora_infill_lc">comblement</string>
+    <string name="models_lora_backcast_lc">rétroprévision</string>
+    <string name="models_lora_metric_rmse">RMSE médiane %1$s -&gt; %2$s mg/dL</string>
+    <string name="models_lora_metric_dts">DTS A médiane %1$s -&gt; %2$s%%</string>
+    <string name="models_lora_metric_pinball">pinball %1$s -&gt; %2$s</string>
+    <string name="models_lora_replay">Rejeu %1$d/%2$d</string>
+    <string name="models_lora_epoch">Époque %1$d/%2$d</string>
+    <string name="models_lora_fit">Ajuster</string>
+    <string name="models_lora_import">Importer</string>
+    <string name="models_lora_detach">Détacher</string>
+    <string name="models_lora_none">Aucun adaptateur</string>
+    <string name="models_lora_attach">Attacher</string>
+    <string name="models_lora_probe">Sonder</string>
+    <string name="models_lora_override">Forcer</string>
+    <string name="models_lora_dose_response">réponse aux doses %1$s%% sur %2$d fenêtres (%3$s vs %4$s mg/dL/U)</string>
+    <string name="models_lora_summary">%1$s | r%2$d | %3$d paramètres | %4$d+%5$d fenêtres</string>
+    <string name="models_lora_no_gain">aucun gain</string>
+    <string name="models_lora_rename">Renommer</string>
+    <string name="models_lora_export">Exporter</string>
+    <string name="models_lora_delete">Supprimer</string>
+    <string name="models_lora_default_name">ajustement %1$d</string>
+    <string name="models_lora_save">Enregistrer</string>
+    <string name="models_lora_override_title">Forcer la vérification de la réponse aux doses ?</string>
+    <string name="models_lora_type_confirm">Saisir %1$s pour confirmer</string>
+    <string name="models_lora_delete_title">Supprimer l\'adaptateur ?</string>
+    <string name="models_lora_delete_attached">\"%1$s\" est attaché - %2$s revient au modèle figé.</string>
+    <string name="models_lora_delete_body">Supprimer \"%1$s\" ? Un ajustement est irrécupérable sans sauvegarde.</string>
+    <string name="models_lora_fit_title">Ajuster l\'adaptateur</string>
+    <string name="models_lora_name">Nom</string>
+    <string name="models_lora_runs_on">S\'exécute sur</string>
+    <string name="models_lora_objective">Objectif</string>
+    <string name="models_lora_dose_response_chip">Réponse aux doses</string>
+    <string name="models_lora_rank">Rang %1$d</string>
+    <string name="models_lora_epochs">Époques %1$d</string>
+    <string name="models_lora_windows">Fenêtres %1$d</string>
+    <string name="models_lora_sites">Sites</string>
+    <string name="models_lora_site_hidden">caché</string>
+</resources>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meals_carbs_g">Glucides (g)</string>
+    <string name="meals_recent">Repas récents</string>
+    <string name="meals_gi_juice">Jus / glucose</string>
+    <string name="meals_gi_white_bread">Pain blanc</string>
+    <string name="meals_gi_rice">Riz / pomme de terre</string>
+    <string name="meals_gi_mixed">Repas mixte</string>
+    <string name="meals_gi_pasta">Pâtes / légumineuses</string>
+    <string name="meals_appearance">Apparition (Ra) - grammes par 5 min</string>
+    <string name="meals_log_meal">Enregistrer le repas</string>
+
+    <string name="meals_saved_keep_copy">Les repas enregistrés gardent leur propre copie</string>
+    <string name="meals_name">Nom</string>
+    <string name="meals_carbs_per_100g">Glucides / 100 g</string>
+    <string name="meals_gi_optional">IG (fac.)</string>
+    <string name="meals_custom_curve">Courbe d\'apparition personnalisée (remplace l\'IG)</string>
+    <string name="meals_draw_custom_curve">Dessiner une courbe d\'apparition personnalisée (remplace l\'IG)</string>
+    <string name="meals_redraw">Redessiner</string>
+    <string name="meals_flat_curve">Une courbe plate n\'encode aucun glucide - dessiner une bosse ou désactiver</string>
+    <string name="meals_save">Enregistrer</string>
+    <string name="meals_save_as_new">Enregistrer comme nouveau</string>
+    <string name="meals_cancel">Annuler</string>
+    <string name="meals_delete">Supprimer</string>
+    <string name="meals_edit">Modifier</string>
+
+    <string name="meals_logged_carbs">%1$s g de glucides enregistrés</string>
+    <string name="meals_search_below">Chercher un aliment ci-dessous</string>
+    <string name="meals_clear">Effacer</string>
+    <string name="meals_save_as">Enregistrer sous...</string>
+    <string name="meals_default_name">Repas</string>
+    <string name="meals_saved_meals">Repas enregistrés</string>
+    <string name="meals_none_yet">Aucun pour l\'instant</string>
+    <string name="meals_tap_loads_copy">Toucher charge une copie</string>
+    <plurals name="meals_items_summary">
+        <item quantity="one">%1$d élément | %2$s g</item>
+        <item quantity="many">%1$d éléments | %2$s g</item>
+        <item quantity="other">%1$d éléments | %2$s g</item>
+    </plurals>
+    <string name="meals_add_custom_food">Ajouter un aliment personnalisé</string>
+    <string name="meals_save_food">Enregistrer l\'aliment</string>
+    <string name="meals_your_foods">Vos aliments</string>
+    <string name="meals_add_one_food">Ajouter au moins un aliment</string>
+
+    <string name="meals_g_carb">%1$s g de glucides</string>
+    <string name="meals_grams">grammes</string>
+    <string name="meals_remove">retirer</string>
+    <string name="meals_portion_g">Portion (g)</string>
+    <string name="meals_set">Définir</string>
+    <string name="meals_total_summary">Total %1$s g de glucides | pic ~%2$d min</string>
+    <string name="meals_combined_appearance">Apparition combinée (Ra) - grammes par 5 min</string>
+    <string name="meals_add_food">Ajouter un aliment</string>
+    <string name="meals_search_foods">Chercher des aliments</string>
+    <plurals name="meals_matches">
+        <item quantity="one">%1$d résultat(s)</item>
+        <item quantity="many">%1$d résultat(s)</item>
+        <item quantity="other">%1$d résultat(s)</item>
+    </plurals>
+    <string name="meals_selected">sélectionné</string>
+    <string name="meals_add">Ajouter</string>
+</resources>

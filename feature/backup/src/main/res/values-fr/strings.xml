@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section_automatic">Automatique</string>
+    <string name="backup_no_folder">Aucun dossier choisi</string>
+    <string name="backup_choose">Choisir...</string>
+    <string name="backup_change">Changer...</string>
+    <string name="backup_folder_note">Hors du stockage de l\'app, donc conservé après désinstallation</string>
+    <string name="backup_every">Toutes les</string>
+    <string name="backup_keep">Garder</string>
+    <string name="backup_now">Sauvegarder maintenant</string>
+    <string name="backup_last_ok">Dernière %1$s | %2$s | %3$s lignes</string>
+    <string name="backup_failed">Échec %1$s - %2$s</string>
+    <string name="backup_section_manual">Manuel</string>
+    <string name="backup_export">Exporter...</string>
+    <string name="backup_import">Importer...</string>
+    <string name="backup_restore_note">La restauration fusionne - elle n\'écrase jamais l\'existant</string>
+    <string name="backup_in_folder">Dans %1$s</string>
+    <string name="backup_folder">dossier</string>
+    <string name="backup_delete_title">Supprimer la sauvegarde ?</string>
+    <string name="backup_delete">Supprimer</string>
+    <string name="backup_cancel">Annuler</string>
+    <string name="backup_restore">Restaurer</string>
+    <string name="backup_cadence_off">Désactivé</string>
+    <string name="backup_cadence_day">Jour</string>
+    <string name="backup_cadence_week">Semaine</string>
+    <string name="backup_cadence_hours">%1$d h</string>
+    <string name="backup_age_just_now">à l\'instant</string>
+    <string name="backup_age_minutes">il y a %1$d min</string>
+    <string name="backup_age_hours">il y a %1$d h</string>
+    <string name="backup_age_days">il y a %1$d j</string>
+    <string name="backup_age_weeks">il y a %1$d sem</string>
+</resources>

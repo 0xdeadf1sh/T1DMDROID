@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_span_gone">Plage disparue</string>
+    <string name="data_span_already_promoted">Déjà promue</string>
+    <string name="data_span_no_authoritative">Aucun capteur de référence</string>
+    <string name="data_span_no_measured">Aucune lecture mesurée sur laquelle s\'appuyer</string>
+    <string name="data_span_not_past">Pas dans le passé</string>
+    <string name="data_span_nothing_before">Rien de mesuré avant la plage</string>
+    <string name="data_span_slot_measured">Créneau mesuré</string>
+    <string name="data_span_band_degenerate">Bande dégénérée</string>
+    <string name="data_span_all_filled">Chaque créneau a déjà une valeur</string>
+    <string name="data_span_not_promoted">Non promue</string>
+</resources>
