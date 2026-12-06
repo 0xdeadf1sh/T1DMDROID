@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import com.t1dm.app.R
+import com.t1dm.core.i18n.localized
 import com.t1dm.alerts.AlertActuatorConfig
 import com.t1dm.alerts.AlertChannels
 import com.t1dm.alerts.VibrationActuator
@@ -36,13 +38,16 @@ class PredictiveAlertPresenter(
         }
         val key = "${urgent.kind}:${urgent.thresholdMgdl}"
         val channels = AlertChannels.ensure(app, config)
-        val title = if (urgent.kind == PredictiveCrossing.Kind.HYPO) {
-            "Predicted urgent low"
-        } else {
-            "Predicted urgent high"
-        }
-        val eta = if (urgent.etaMin <= 5) "~5 min" else "~${urgent.etaMin} min"
-        val body = "${urgent.projectedMgdl} mg/dL in $eta (crosses ${urgent.thresholdMgdl}). Predicted - verify."
+        val res = app.localized().resources
+        val title = res.getString(
+            if (urgent.kind == PredictiveCrossing.Kind.HYPO) R.string.app_predict_urgent_low else R.string.app_predict_urgent_high,
+        )
+        val body = res.getString(
+            R.string.app_predict_body,
+            urgent.projectedMgdl,
+            urgent.etaMin.coerceAtLeast(5),
+            urgent.thresholdMgdl,
+        )
         val builder = Notification.Builder(app, channels.critical)
             .setSmallIcon(NotificationIcons.res())
             .setColor(accentArgb)

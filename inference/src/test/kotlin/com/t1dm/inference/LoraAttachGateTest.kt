@@ -2,6 +2,7 @@ package com.t1dm.inference
 
 import com.t1dm.core.model.LoraGuardVerdict
 import com.t1dm.core.model.MaskGeometry
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,7 +28,7 @@ class LoraAttachGateTest {
     @Test
     fun a_blocked_adapter_reports_why() {
         val why = "keeps 5% of the model's dose response (-0.50 vs -10.50 mg/dL/U), floor 25%"
-        assertTrue(loraAttachRefusal(LoraGuardVerdict.BLOCKED, null, null, fitted, why) == why)
+        assertTrue(loraAttachRefusal(LoraGuardVerdict.BLOCKED, null, null, fitted, why) == UiText.raw(why))
     }
 
     @Test
@@ -40,8 +41,7 @@ class LoraAttachGateTest {
     @Test
     fun an_override_does_not_clear_a_rewritten_history() {
         val r = loraAttachRefusal(LoraGuardVerdict.PASS, fitted + 1, fitted + 500, fitted)
-        assertNotNull(r)
-        assertTrue(r!!, r.contains("re-fit"))
+        assertTrue(r == UiText.res(R.string.inference_lora_history_edited))
     }
 
     /** An edit before the fit is already in the adapter. */

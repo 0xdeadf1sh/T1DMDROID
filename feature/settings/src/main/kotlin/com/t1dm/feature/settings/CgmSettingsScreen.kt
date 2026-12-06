@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.SignalBars
@@ -27,18 +28,18 @@ fun CgmSettingsScreen(
     onSetWarmupMin: (Int) -> Unit = {},
 ) {
     SettingsScaffold(SettingsScreenKey.CGM) {
-        Text("Active source", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.settings_cgm_active_source), style = MaterialTheme.typography.labelMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = activeSourceName?.let { "$it${activeStatus?.let { s -> " | $s" } ?: ""}" }
-                    ?: "none yet - scanning",
+                    ?: stringResource(R.string.settings_cgm_none_yet),
                 style = MaterialTheme.typography.bodyLarge,
             )
             activeRssi?.let { SignalBars(it) }
         }
 
         Text(
-            "Sensor controls live in the CGM panel",
+            stringResource(R.string.settings_cgm_controls_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             modifier = Modifier.padding(top = 16.dp),
@@ -52,14 +53,14 @@ fun CgmSettingsScreen(
 /** Minutes. Governs only readings that arrive without a sensor-reported window. */
 @Composable
 private fun SensorWarmupSection(warmupMin: Int, onSet: (Int) -> Unit) {
-    Text("Sensor warm-up", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 16.dp))
+    Text(stringResource(cgmWarmup.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 16.dp))
     Text(
-        "Sensor overrides this",
+        stringResource(R.string.settings_cgm_warmup_override),
         style = MaterialTheme.typography.bodySmall,
         color = LocalContentColor.current.copy(alpha = 0.7f),
     )
     Text(
-        if (warmupMin == 0) "off" else "$warmupMin min",
+        if (warmupMin == 0) stringResource(R.string.settings_cgm_warmup_off) else stringResource(R.string.settings_cgm_warmup_min, warmupMin),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
     )
@@ -84,9 +85,9 @@ private const val WARMUP_STEP_MIN = 5
 private val cgmSource = SettingsKnob(
     id = "cgm.source",
     screen = SettingsScreenKey.CGM,
-    section = "Devices & sync",
-    label = "CGM source",
-    subtitle = "The active sensor and where its controls live (the CGM panel in the bottom nav)",
+    section = R.string.settings_cgm_sec,
+    label = R.string.settings_cgm_source_label,
+    subtitle = R.string.settings_cgm_source_sub,
     synonyms = listOf(
         "cgm", "sensor", "aidex", "glucose sensor", "transmitter", "source", "connect", "pair",
         "activate", "reset sensor", "bluetooth", "gatt", "signal", "rssi", "device",
@@ -97,9 +98,9 @@ private val cgmSource = SettingsKnob(
 private val cgmWarmup = SettingsKnob(
     id = "cgm.warmup",
     screen = SettingsScreenKey.CGM,
-    section = "Devices & sync",
-    label = "Sensor warm-up",
-    subtitle = "A sensor that reports its own overrides this",
+    section = R.string.settings_cgm_sec,
+    label = R.string.settings_cgm_warmup_label,
+    subtitle = R.string.settings_cgm_warmup_sub,
     synonyms = listOf(
         "warm-up", "warmup", "warm up", "settling", "startup", "first readings", "grace",
     ),

@@ -1,5 +1,7 @@
 package com.t1dm.app.di
 
+import com.t1dm.app.EnglishStrings
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,19 +23,21 @@ class LogReceiptTest {
         rowId = 7,
         clientId = "c-1",
         tsMs = slotTs,
-        label = label,
-        caveats = caveats,
+        label = UiText.raw(label),
+        caveats = caveats.map(UiText::raw),
     )
+
+    private fun en(t: UiText) = EnglishStrings.resolve(t)
 
     @Test
     fun `the receipt names what was written and when`() {
-        assertEquals("Logged 45 g (GI 60) at 14:30", logReceipt(handle(), utc))
+        assertEquals("Logged 45 g (GI 60) at 14:30", en(logReceipt(handle(), utc)))
     }
 
     /** A deletion is ordered against the create it removes, so there is nothing to hedge. */
     @Test
     fun `the undo names what was removed and hedges nothing`() {
-        val msg = undoReceipt(handle())
+        val msg = en(undoReceipt(handle()))
         assertEquals("Removed 45 g (GI 60).", msg)
         for (hedge in listOf("may have landed", "already sent", "next sync")) {
             assertFalse(msg, msg.contains(hedge, ignoreCase = true))
@@ -44,6 +48,6 @@ class LogReceiptTest {
     @Test
     fun `caveats are appended to the undo line`() {
         val h = handle(caveats = listOf("Recommendation cleared - recompute to see it again"))
-        assertTrue(undoReceipt(h).endsWith("Recommendation cleared - recompute to see it again"))
+        assertTrue(en(undoReceipt(h)).endsWith("Recommendation cleared - recompute to see it again"))
     }
 }

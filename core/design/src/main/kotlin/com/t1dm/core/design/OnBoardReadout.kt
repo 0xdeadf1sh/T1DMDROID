@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -19,8 +20,6 @@ import com.t1dm.core.model.UnitSpace
 
 /** One definition of the read-out's ORDER/WORDING (IOB,COB,ICR,ISF); layout is per-consumer. */
 object OnBoardReadout {
-
-    const val SENSITIVITY_NA = "ICR/ISF N/A"
 
     fun separator(compact: Boolean): String = if (compact) " | " else "   |   "
 
@@ -54,9 +53,15 @@ object OnBoardReadout {
     fun suspect(estimate: SensitivityEstimate): Boolean =
         estimate.isfMgdlPerU <= 0.0 || estimate.icrGPerU <= 0.0
 
-    fun sensitivityParts(estimate: SensitivityEstimate?, unit: UnitSpace, compact: Boolean): List<String> =
+    /** [notAvailable] is [R.string.design_sensitivity_na], resolved by the caller. */
+    fun sensitivityParts(
+        estimate: SensitivityEstimate?,
+        unit: UnitSpace,
+        compact: Boolean,
+        notAvailable: String,
+    ): List<String> =
         if (estimate == null) {
-            listOf(SENSITIVITY_NA)
+            listOf(notAvailable)
         } else {
             listOf(
                 icr(estimate.icrGPerU, compact),
@@ -80,13 +85,14 @@ fun IobCobLine(
     val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
     val suspectInk = MaterialTheme.colorScheme.error
     val sep = OnBoardReadout.separator(compact = false)
+    val na = stringResource(R.string.design_sensitivity_na)
     val text = buildAnnotatedString {
         withStyle(SpanStyle(color = ink)) {
             append(OnBoardReadout.iob(iobCob.iobU, compact = false))
             append(sep)
             append(OnBoardReadout.cob(iobCob.cobG, compact = false))
         }
-        val parts = OnBoardReadout.sensitivityParts(sensitivity, unit, compact = false)
+        val parts = OnBoardReadout.sensitivityParts(sensitivity, unit, compact = false, notAvailable = na)
         val marked = sensitivity != null && OnBoardReadout.suspect(sensitivity)
         // Only the figures are marked; the separators stay in the base ink, as the BG panel does.
         parts.forEach {

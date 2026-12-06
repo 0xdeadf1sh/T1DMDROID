@@ -1,5 +1,6 @@
 package com.t1dm.feature.models
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,13 +39,15 @@ import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.hapticClickable
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.design.text
+import com.t1dm.core.model.BacktestRefusal
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.InferenceState
 import com.t1dm.core.model.ModelComparison
 import com.t1dm.core.model.ModelMeta
 import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.RunningModel
-import com.t1dm.core.model.displayName
+import com.t1dm.core.design.label
 import kotlinx.coroutines.launch
 
 @Composable
@@ -71,14 +77,17 @@ fun ModelsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
+                val installed = state.running.size + zooModels.size
                 Text(
-                    "${state.running.size + zooModels.size} installed | selected one runs",
+                    pluralStringResource(R.plurals.models_installed_count, installed, installed),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 state.note?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
-                OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onImport() }) { Text("Import zip") }
+                OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onImport() }) {
+                    Text(stringResource(R.string.models_import_zip))
+                }
                 importStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 HorizontalDivider(Modifier.padding(top = 8.dp))
             }
@@ -101,7 +110,7 @@ fun ModelsScreen(
             if (state.running.isEmpty() && zooModels.isEmpty()) {
                 item {
                     Text(
-                        "No models installed",
+                        stringResource(R.string.models_none_installed),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -124,21 +133,19 @@ fun ModelsScreen(
             LaunchedEffect(id) { haptics.perform(HapticEvent.Warn) }
             AlertDialog(
                 onDismissRequest = { haptics.perform(HapticEvent.Reject); confirmDelete = null },
-                title = { Text("Remove model?") },
-                text = {
-                    Text("Delete \"$id\" and its artifact? Removing the selected model stops forecast and dose advice.")
-                },
+                title = { Text(stringResource(R.string.models_remove_title)) },
+                text = { Text(stringResource(R.string.models_remove_body, id)) },
                 confirmButton = {
                     TextButton(
                         onClick = { haptics.perform(HapticEvent.Commit); onDelete(id); confirmDelete = null },
                     ) {
-                        Text("Remove", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.models_remove), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
                     TextButton(
                         onClick = { haptics.perform(HapticEvent.Reject); confirmDelete = null },
-                    ) { Text("Cancel") }
+                    ) { Text(stringResource(R.string.models_cancel)) }
                 },
             )
         }
@@ -185,15 +192,15 @@ private fun ModelRow(
             }
         }
         Text(
-            // displayName() already ends in the precision; appending the enum repeats it.
-            model.backend.displayName() +
-                (prediction?.let { " | anchor ${it.lastBg.toInt()} mg/dL" } ?: ""),
+            // label() already ends in the precision; appending the enum repeats it.
+            model.backend.label() +
+                (prediction?.let { " | " + stringResource(R.string.models_anchor, it.lastBg.toInt()) } ?: ""),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         meta?.let { m ->
             Text(
-                metaLine(m),
+                metaLine(LocalContext.current.resources, m),
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = LocalT1dmFonts.current.mono,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -201,7 +208,7 @@ private fun ModelRow(
         }
         OutlinedButton(
             onClick = { haptics.perform(HapticEvent.Tap); onOpenAdapters(model.modelId) },
-        ) { Text("Adapters") }
+        ) { Text(stringResource(R.string.models_adapters)) }
     }
 }
 
@@ -244,7 +251,8 @@ private fun ZooRow(
             }
         }
         Text(
-            "zoo | $family | no dosing" + (prediction?.medianBg?.getOrNull(5)?.let { " | 30 min ${it.toInt()} mg/dL" } ?: ""),
+            stringResource(R.string.models_zoo_line, family) +
+                (prediction?.medianBg?.getOrNull(5)?.let { " | " + stringResource(R.string.models_zoo_30min, it.toInt()) } ?: ""),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 36.dp),
@@ -257,12 +265,20 @@ private fun CompareSection(comparison: ModelComparison?, onCompare: (Int?) -> Un
     val haptics = rememberT1dmHaptics()
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Compare", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(R.string.models_compare),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
             if (comparison is ModelComparison.Running) {
-                TextButton(onClick = { haptics.perform(HapticEvent.Reject); onCancel() }) { Text("Stop") }
+                TextButton(onClick = { haptics.perform(HapticEvent.Reject); onCancel() }) {
+                    Text(stringResource(R.string.models_stop))
+                }
             } else {
                 for (d in COMPARE_DAYS) {
-                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onCompare(d) }) { Text("$d d") }
+                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onCompare(d) }) {
+                        Text(stringResource(R.string.models_days_short, d))
+                    }
                 }
             }
         }
@@ -273,7 +289,16 @@ private fun CompareSection(comparison: ModelComparison?, onCompare: (Int?) -> Un
                 style = MaterialTheme.typography.bodySmall,
             )
             is ModelComparison.Refused -> Text(
-                comparison.refusal.name.lowercase().replace('_', ' '),
+                stringResource(
+                    when (comparison.refusal) {
+                        BacktestRefusal.BUSY -> R.string.models_refusal_busy_lc
+                        BacktestRefusal.NOT_LOADED -> R.string.models_refusal_not_loaded_lc
+                        BacktestRefusal.NO_ARTIFACT -> R.string.models_refusal_no_artifact_lc
+                        BacktestRefusal.NO_SENSOR -> R.string.models_refusal_no_sensor_lc
+                        BacktestRefusal.NO_HISTORY -> R.string.models_refusal_no_history_lc
+                        BacktestRefusal.FAILED -> R.string.models_refusal_failed_lc
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -285,19 +310,19 @@ private fun CompareSection(comparison: ModelComparison?, onCompare: (Int?) -> Un
 @Composable
 private fun CompareTable(done: ModelComparison.Done) {
     Text(
-        "${done.nShared} shared windows | RMSE mg/dL, Clarke A %",
+        stringResource(R.string.models_compare_shared, done.nShared),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     fun at(r: ModelComparison.Row, min: Int) = r.metrics.suite.horizons.firstOrNull { it.horizonMin == min }
     val rows = done.rows.sortedBy { r -> at(r, 30)?.medianLine?.rmsePoint?.takeIf { it.isFinite() } ?: Double.MAX_VALUE }
-    val header = listOf("model") + COMPARE_HORIZONS.map { "$it" } + listOf("A 30")
+    val header = listOf(stringResource(R.string.models_col_model)) + COMPARE_HORIZONS.map { "$it" } + listOf("A 30")
     CompareLine(header, bold = true)
     for (r in rows) {
         val cells = COMPARE_HORIZONS.map { h -> at(r, h)?.medianLine?.rmsePoint.fmt1() }
         CompareLine(listOf(r.modelId + if (r.zoo) "" else " *") + cells + at(r, 30)?.medianLine?.clarkeA.fmt1(), bold = false)
     }
-    Text("* transformer", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.models_transformer_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -321,9 +346,9 @@ private fun Double?.fmt1(): String = if (this == null || !isFinite()) "-" else "
 private val COMPARE_DAYS = listOf(7, 30)
 private val COMPARE_HORIZONS = listOf(30, 60, 120)
 
-internal fun metaLine(m: ModelMeta): String {
+internal fun metaLine(res: Resources, m: ModelMeta): String {
     val parts = buildList {
-        m.paramCount?.let { add("${fmtParams(it)} params") }
+        m.paramCount?.let { add(res.getString(R.string.models_meta_params, fmtParams(it))) }
         m.diskBytes?.let { add(fmtBytes(it)) }
         val dims = listOfNotNull(
             m.dModel?.let { "d$it" },
@@ -332,7 +357,7 @@ internal fun metaLine(m: ModelMeta): String {
         )
         if (dims.isNotEmpty()) add(dims.joinToString(" "))
     }
-    return if (parts.isEmpty()) "meta n/a (no descriptor model_card)" else parts.joinToString(" | ")
+    return if (parts.isEmpty()) res.getString(R.string.models_meta_na) else parts.joinToString(" | ")
 }
 
 internal fun fmtParams(n: Long): String = when {
@@ -358,15 +383,16 @@ private fun statusColor(p: ModelPrediction?) = when {
 private fun StatusText(p: ModelPrediction?, selected: Boolean) {
     val shown = p.takeIf { selected }
     Text(
-        if (selected) statusLabel(shown) else "off",
+        if (selected) statusLabel(shown) else stringResource(R.string.models_status_off),
         style = MaterialTheme.typography.labelMedium,
         color = statusColor(shown),
     )
 }
 
+@Composable
 private fun statusLabel(p: ModelPrediction?): String = when {
-    p == null -> "no forecast"
-    p.stale -> "STALE"
+    p == null -> stringResource(R.string.models_status_no_forecast)
+    p.stale -> stringResource(R.string.models_status_stale)
     p.status != ForecastStatus.OK -> p.status.name
-    else -> "OK"
+    else -> stringResource(R.string.models_status_ok)
 }

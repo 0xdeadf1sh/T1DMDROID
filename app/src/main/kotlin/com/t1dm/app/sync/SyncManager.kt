@@ -1,6 +1,7 @@
 package com.t1dm.app.sync
 
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.model.UiText
 import com.t1dm.sync.DrainResult
 import com.t1dm.sync.QueueDrainer
 import kotlinx.coroutines.CoroutineScope
@@ -19,10 +20,10 @@ class SyncManager(
     private val dispatchers: T1dmDispatchers,
     private val drainIntervalMs: Long = 60_000L,
 ) {
-    private val _nightscoutError = MutableStateFlow<String?>(null)
+    private val _nightscoutError = MutableStateFlow<UiText?>(null)
 
     /** Process-scoped, never persisted. */
-    val nightscoutError: StateFlow<String?> = _nightscoutError.asStateFlow()
+    val nightscoutError: StateFlow<UiText?> = _nightscoutError.asStateFlow()
 
     fun launch(scope: CoroutineScope) {
         scope.launch(dispatchers.io) {
@@ -53,7 +54,7 @@ class SyncManager(
 }
 
 /** Held until a row lands: backed-off rows leave most passes with nothing due and no error. */
-internal fun nextNightscoutError(previous: String?, result: DrainResult): String? = when {
+internal fun nextNightscoutError(previous: UiText?, result: DrainResult): UiText? = when {
     result.nightscoutError != null -> result.nightscoutError
     result.sent > 0 -> null
     else -> previous

@@ -8,7 +8,9 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.t1dm.app.R
 import com.t1dm.app.T1dmApplication
+import com.t1dm.core.i18n.localized
 import com.t1dm.app.di.AppContainer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,8 +65,8 @@ class DoseCalcService : LifecycleService() {
         val notif: Notification = Notification.Builder(this, CH_CALC)
             .setSmallIcon(com.t1dm.app.notify.NotificationIcons.res())
             .setColor(container.notificationAccentArgb)
-            .setContentTitle("Bolus advisor")
-            .setContentText("Rolling candidate doses...")
+            .setContentTitle(localized().getString(R.string.app_calc_notif_title))
+            .setContentText(localized().getString(R.string.app_calc_notif_text))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .build()
@@ -73,8 +75,12 @@ class DoseCalcService : LifecycleService() {
 
     private fun createChannel() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CH_CALC, "Bolus advisor", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Off-thread bolus dose search"
+            NotificationChannel(
+                CH_CALC,
+                localized().getString(R.string.app_calc_notif_title),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = localized().getString(R.string.app_calc_channel_desc)
                 setShowBadge(false)
             },
         )

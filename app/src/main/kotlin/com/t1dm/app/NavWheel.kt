@@ -83,6 +83,7 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.ui.res.stringResource
 
 /* No recompose: finger state is snapshot-read only in the draw lambda; only latched composes. */
 
@@ -248,7 +249,8 @@ internal fun NavWheelPuck(
         remember(seated, style, destinations) { navIcon(destinations[seated].route, style) },
     )
 
-    val hubLabel = destinations[seated].label
+    val hubDescription = stringResource(R.string.app_nav_wheel_on, stringResource(destinations[seated].label))
+    val openLabel = stringResource(R.string.app_nav_wheel_open)
     // Rebuilt in place each frame rather than allocated.
     val pointerPath = remember { Path() }
     val glowInk = cs.primary
@@ -265,9 +267,9 @@ internal fun NavWheelPuck(
             }
             .semantics {
                 role = Role.Button
-                contentDescription = "Navigation wheel, on $hubLabel"
+                contentDescription = hubDescription
                 // Role.Button alone leaves isClickable false; Switch Access finds nothing.
-                onClick(label = "Open navigation") {
+                onClick(label = openLabel) {
                     state.quantise()
                     state.latched = true
                     true
@@ -467,8 +469,9 @@ internal fun NavWheelArc(
     val labelStyle = remember(font) {
         TextStyle(fontFamily = font, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Color.White)
     }
-    val labels: List<TextLayoutResult> = remember(measurer, labelStyle, destinations) {
-        destinations.map { measurer.measure(it.label, labelStyle) }
+    val labelTexts = destinations.map { stringResource(it.label) }
+    val labels: List<TextLayoutResult> = remember(measurer, labelStyle, labelTexts) {
+        labelTexts.map { measurer.measure(it, labelStyle) }
     }
     val assets = remember(painters, labels) { NavWheelAssets(painters, labels) }
 
@@ -504,6 +507,7 @@ private fun NavWheelArcContent(
     val density = LocalDensity.current
     val select by rememberUpdatedState(onSelect)
     val swipeDetent = rememberHapticDetent(HapticEvent.SegmentTick)
+    val labelTexts = destinations.map { stringResource(it.label) }
 
     // Overlay origin and size, to put the hub's root-space centre into this Canvas's local space.
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -647,7 +651,7 @@ private fun NavWheelArcContent(
             val slotPx = with(density) { ARC_SLOT_TOUCH_DP.roundToPx() }
             for (k in -LATCHED_HALF..LATCHED_HALF) {
                 val idx = state.wrap(state.offset.roundToInt() + k)
-                val label = destinations[idx].label
+                val label = labelTexts[idx]
                 val go = {
                     state.latched = false
                     state.offset = (state.offset.roundToInt() + k).toFloat()

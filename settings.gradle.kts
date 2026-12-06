@@ -42,6 +42,6 @@ include(
 
 include(":cgm", ":sensors", ":inference", ":calc", ":sync", ":watch", ":alerts")
 
-include(":data", ":core:design", ":core:native", ":core:model", ":core:common", ":core:ble")
+include(":data", ":core:design", ":core:native", ":core:model", ":core:common", ":core:ble", ":core:i18n")
 
 include(":ui:graph", ":ui:game")

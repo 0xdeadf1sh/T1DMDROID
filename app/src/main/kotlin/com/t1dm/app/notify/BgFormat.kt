@@ -1,6 +1,8 @@
 package com.t1dm.app.notify
 
+import com.t1dm.app.R
 import com.t1dm.core.common.KovatchevScale
+import com.t1dm.core.model.UiText
 import com.t1dm.core.model.UnitSpace
 
 /** Kovatchev goes through KovatchevScale (§5), not native f: headless surfaces carry no lambda. */
@@ -24,10 +26,10 @@ object BgFormat {
         return if (v.startsWith('+') || v.startsWith('-')) v else SIGN_PAD + v
     }
 
-    fun unitLabel(unit: UnitSpace): String = when (unit) {
-        UnitSpace.MgDl -> "mg/dL"
-        UnitSpace.MmolL -> "mmol/L"
-        UnitSpace.Kovatchev -> "risk"
+    fun unitLabel(unit: UnitSpace): UiText = when (unit) {
+        UnitSpace.MgDl -> UiText.raw("mg/dL")
+        UnitSpace.MmolL -> UiText.raw("mmol/L")
+        UnitSpace.Kovatchev -> UiText.res(R.string.app_unit_risk)
     }
 
     /** Empty where no rate was measured; callers must not lay out a space around it. */
@@ -40,28 +42,28 @@ object BgFormat {
         null -> ""
     }
 
-    fun age(ageMs: Long): String {
+    fun age(ageMs: Long): UiText {
         val totalMin = ageMs / 60_000L
         return when {
-            totalMin <= 0L -> "now"
-            totalMin < 60L -> "${totalMin}m ago"
-            else -> "${totalMin / 60L}h ${totalMin % 60L}m ago"
+            totalMin <= 0L -> UiText.res(R.string.app_age_now)
+            totalMin < 60L -> UiText.res(R.string.app_age_m, totalMin)
+            else -> UiText.res(R.string.app_age_hm, totalMin / 60L, totalMin % 60L)
         }
     }
 
-    fun ageShort(ageMs: Long): String {
+    fun ageShort(ageMs: Long): UiText {
         val s = ageMs / 1000L
         return when {
-            s < 1 -> "just now"
-            s < 60 -> "${s}s ago"
-            s < 3600 -> "${s / 60}m ago"
-            else -> "${s / 3600}h ${(s % 3600) / 60}m ago"
+            s < 1 -> UiText.res(R.string.app_age_just_now)
+            s < 60 -> UiText.res(R.string.app_age_s, s)
+            s < 3600 -> UiText.res(R.string.app_age_m, s / 60)
+            else -> UiText.res(R.string.app_age_hm, s / 3600, (s % 3600) / 60)
         }
     }
 
-    fun crossingLine(c: PredictiveCrossing): String {
-        val what = if (c.kind == PredictiveCrossing.Kind.HYPO) "Low" else "High"
-        val eta = if (c.etaMin <= 5) "~5 min" else "~${c.etaMin} min"
-        return "$what in $eta"
+    fun crossingLine(c: PredictiveCrossing): UiText {
+        val low = c.kind == PredictiveCrossing.Kind.HYPO
+        val eta = if (c.etaMin <= 5) 5 else c.etaMin
+        return UiText.res(if (low) R.string.app_crossing_low else R.string.app_crossing_high, eta)
     }
 }

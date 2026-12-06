@@ -4,6 +4,7 @@ import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.ActiveExercise
 import com.t1dm.core.model.ExerciseSession
 import com.t1dm.core.model.TrackPoint
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -127,12 +128,12 @@ class ExerciseRecorder(
     private fun kcalNow(): Int? = ExerciseEnergy.kcal(session.kind, segments.values, bodyMass)
 
     /** Ordered by what the user can act on, most specific first. */
-    private fun degradedReason(nowMs: Long): String? {
+    private fun degradedReason(nowMs: Long): UiText? {
         if (!source.isPrecise()) return NO_PRECISE
         if (!source.isEnabled()) return LOCATION_OFF
         val sinceMs = nowMs - (bucketer.lastFix?.tsMs ?: session.startMs)
-        if (sinceMs >= STALE_FIX_MS) return "No fix for ${sinceMs / 60_000} min"
-        if (lowPowerNow) return "Low power - ${LocationSource.LOW_POWER_MIN_TIME_MS / 1000} s fixes"
+        if (sinceMs >= STALE_FIX_MS) return UiText.res(R.string.sensors_no_fix, sinceMs / 60_000)
+        if (lowPowerNow) return UiText.res(R.string.sensors_low_power, LocationSource.LOW_POWER_MIN_TIME_MS / 1000)
         return null
     }
 
@@ -166,9 +167,9 @@ class ExerciseRecorder(
         /** Below this a pace is the receiver's own scatter divided by a small number. */
         const val MIN_PACE_DISTANCE_M = 50.0
 
-        const val LOCATION_OFF = "Location off - no track"
+        val LOCATION_OFF: UiText = UiText.res(R.string.sensors_location_off)
 
         /** Separate from "no fix", which would point the user at the sky, not at the toggle. */
-        const val NO_PRECISE = "Approximate location - no track"
+        val NO_PRECISE: UiText = UiText.res(R.string.sensors_no_precise)
     }
 }

@@ -1,6 +1,7 @@
 package com.t1dm.feature.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 
 /** The loss windows count minutes with no MEASURED reading; they have a 1-minute floor only. */
 @Composable
@@ -13,19 +14,20 @@ fun SignalSafetyScreen(
     onSetLoss: (lossMin: Int, escalatedMin: Int) -> Unit,
     onSetWeakSignal: (enabled: Boolean, dbm: Int, sustainMin: Int) -> Unit,
 ) {
+    val min = stringResource(R.string.settings_unit_min)
     SettingsScaffold(SettingsScreenKey.SIGNAL) {
-        SettingsSectionHeader("Loss of signal")
-        SettingsNote("Silence before the alarm; escalated if last was low/falling")
-        IntStepper(signalLossWindow, lossMin, "min", step = 1, min = 1) { onSetLoss(it, lossEscalatedMin) }
-        IntStepper(signalLossEscalated, lossEscalatedMin, "min", step = 1, min = 1) { onSetLoss(lossMin, it) }
+        SettingsSectionHeader(signalLossWindow.section)
+        SettingsNote(R.string.settings_signal_note_loss)
+        IntStepper(signalLossWindow, lossMin, min, step = 1, min = 1) { onSetLoss(it, lossEscalatedMin) }
+        IntStepper(signalLossEscalated, lossEscalatedMin, min, step = 1, min = 1) { onSetLoss(lossMin, it) }
 
-        SettingsSectionHeader("Weak signal")
-        SettingsNote("Warn at or below this for the sustain window")
+        SettingsSectionHeader(signalWeakEnabled.section)
+        SettingsNote(R.string.settings_signal_note_weak)
         ToggleRow(signalWeakEnabled, weakSignalEnabled) { onSetWeakSignal(it, weakSignalDbm, weakSignalSustainMin) }
         IntStepper(signalWeakDbm, weakSignalDbm, "dBm", step = 5, min = -110, max = -40) {
             onSetWeakSignal(weakSignalEnabled, it, weakSignalSustainMin)
         }
-        IntStepper(signalWeakSustain, weakSignalSustainMin, "min", step = 1, min = 0) {
+        IntStepper(signalWeakSustain, weakSignalSustainMin, min, step = 1, min = 0) {
             onSetWeakSignal(weakSignalEnabled, weakSignalDbm, it)
         }
     }
@@ -34,9 +36,9 @@ fun SignalSafetyScreen(
 private val signalLossWindow = SettingsKnob(
     id = "signal.loss_window",
     screen = SettingsScreenKey.SIGNAL,
-    section = "Loss of signal",
-    label = "Loss-of-signal window",
-    subtitle = "Minutes with no measured reading before the loss-of-signal alarm fires",
+    section = R.string.settings_signal_sec_loss,
+    label = R.string.settings_signal_loss_window_label,
+    subtitle = R.string.settings_signal_loss_window_sub,
     synonyms = listOf(
         "loss of signal", "signal loss", "no signal", "no readings", "disconnected", "dropout",
         "gap", "silence", "missing data", "timeout", "sensor lost", "bluetooth",
@@ -46,9 +48,9 @@ private val signalLossWindow = SettingsKnob(
 private val signalLossEscalated = SettingsKnob(
     id = "signal.loss_escalated",
     screen = SettingsScreenKey.SIGNAL,
-    section = "Loss of signal",
-    label = "Escalated window",
-    subtitle = "The shorter window used when the last real reading was low or falling",
+    section = R.string.settings_signal_sec_loss,
+    label = R.string.settings_signal_loss_escalated_label,
+    subtitle = R.string.settings_signal_loss_escalated_sub,
     synonyms = listOf(
         "escalated", "escalation", "shorter window", "falling", "low and falling", "urgent gap",
         "loss of signal", "signal loss",
@@ -58,9 +60,9 @@ private val signalLossEscalated = SettingsKnob(
 private val signalWeakEnabled = SettingsKnob(
     id = "signal.weak_enabled",
     screen = SettingsScreenKey.SIGNAL,
-    section = "Weak signal",
-    label = "Weak-signal alarm",
-    subtitle = "Warn while the sensor's radio link is weak but still delivering",
+    section = R.string.settings_signal_sec_weak,
+    label = R.string.settings_signal_weak_enabled_label,
+    subtitle = R.string.settings_signal_weak_enabled_sub,
     synonyms = listOf(
         "weak signal", "rssi", "dbm", "radio", "reception", "range", "bars", "link quality",
         "bluetooth", "ble", "far away", "out of range",
@@ -70,18 +72,18 @@ private val signalWeakEnabled = SettingsKnob(
 private val signalWeakDbm = SettingsKnob(
     id = "signal.weak_dbm",
     screen = SettingsScreenKey.SIGNAL,
-    section = "Weak signal",
-    label = "Weak below",
-    subtitle = "The dBm at or under which the link counts as weak (lower is weaker)",
+    section = R.string.settings_signal_sec_weak,
+    label = R.string.settings_signal_weak_dbm_label,
+    subtitle = R.string.settings_signal_weak_dbm_sub,
     synonyms = listOf("dbm", "rssi", "signal strength", "weak", "threshold", "radio", "reception", "bars"),
 )
 
 private val signalWeakSustain = SettingsKnob(
     id = "signal.weak_sustain",
     screen = SettingsScreenKey.SIGNAL,
-    section = "Weak signal",
-    label = "Sustained for",
-    subtitle = "How long the signal must stay weak before the warning is raised",
+    section = R.string.settings_signal_sec_weak,
+    label = R.string.settings_signal_weak_sustain_label,
+    subtitle = R.string.settings_signal_weak_sustain_sub,
     synonyms = listOf("sustain", "sustained", "duration", "hold", "debounce", "how long", "weak signal", "rssi"),
 )
 

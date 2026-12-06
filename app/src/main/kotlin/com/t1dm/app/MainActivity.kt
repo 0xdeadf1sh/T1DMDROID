@@ -7,8 +7,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -37,7 +37,8 @@ fun bgIntent(context: Context): Intent =
 private const val EXTRA_ROUTE = "com.t1dm.app.ROUTE"
 private const val ROUTE_BG = "dashboard"
 
-class MainActivity : ComponentActivity() {
+/** AppCompat, not ComponentActivity: setApplicationLocales reaches only AppCompat delegates. */
+class MainActivity : AppCompatActivity() {
 
     private val container: AppContainer get() = (application as T1dmApplication).container
 

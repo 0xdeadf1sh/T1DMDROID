@@ -24,19 +24,32 @@ class LoggedEntryDialogTest {
         updatedAtMs = ts, mutatedAtMs = null,
     )
 
-    private fun fields(entry: LoggedEntry) = logEntryFields(entry).toMap()
+    private fun exercise(minutes: Double, detail: String?) = LoggedEntry(
+        rowId = 3, clientId = "e", kind = CurveKind.EXERCISE, insulin = null,
+        tsMs = ts, tzOffsetMin = 120, amount = minutes, gi = null, detail = detail,
+        updatedAtMs = ts, mutatedAtMs = null,
+    )
+
+    private fun fields(entry: LoggedEntry) = logEntryFields(entry).associate { en(it.first) to en(it.second) }
 
     @Test
     fun `an amount keeps its unit and its shape`() {
-        assertEquals("45 g carbs", logAmountLabel(meal(45.0, 60.0)))
-        assertEquals("4 U bolus", logAmountLabel(dose(4.0, InsulinKind.BOLUS, "NovoRapid")))
-        assertEquals("18 U basal", logAmountLabel(dose(18.0, InsulinKind.BASAL, "Lantus")))
+        assertEquals("45 g carbs", en(logAmountLabel(meal(45.0, 60.0))))
+        assertEquals("4 U bolus", en(logAmountLabel(dose(4.0, InsulinKind.BOLUS, "NovoRapid"))))
+        assertEquals("18 U basal", en(logAmountLabel(dose(18.0, InsulinKind.BASAL, "Lantus"))))
+    }
+
+    @Test
+    fun `an exercise bout reads its minutes and its kind in lower case`() {
+        assertEquals("30 min walk", en(logAmountLabel(exercise(30.0, "Walk"))))
+        assertEquals("30 min", en(logAmountLabel(exercise(30.0, null))))
+        assertEquals("30 min swim", en(logAmountLabel(exercise(30.0, "Swim"))))
     }
 
     @Test
     fun `a half unit is not rounded away`() {
-        assertEquals("4.5 U bolus", logAmountLabel(dose(4.5, InsulinKind.BOLUS, "NovoRapid")))
-        assertEquals("12.5 g carbs", logAmountLabel(meal(12.5, 60.0)))
+        assertEquals("4.5 U bolus", en(logAmountLabel(dose(4.5, InsulinKind.BOLUS, "NovoRapid"))))
+        assertEquals("12.5 g carbs", en(logAmountLabel(meal(12.5, 60.0))))
     }
 
     @Test
@@ -81,19 +94,19 @@ class LoggedEntryDialogTest {
 
     @Test
     fun `the detail line is the index for a meal and the note for a dose`() {
-        assertEquals("GI 60", logDetailLabel(meal(45.0, 60.0)))
-        assertEquals("NovoRapid", logDetailLabel(dose(4.0, InsulinKind.BOLUS, "NovoRapid")))
+        assertEquals("GI 60", en(logDetailLabel(meal(45.0, 60.0))))
+        assertEquals("NovoRapid", en(logDetailLabel(dose(4.0, InsulinKind.BOLUS, "NovoRapid"))))
     }
 
     @Test
     fun `a meal states its index and its note, either alone or both`() {
-        assertEquals("hospital canteen", logDetailLabel(meal(62.0, null, detail = "hospital canteen")))
-        assertEquals("GI 60 | hospital canteen", logDetailLabel(meal(45.0, 60.0, detail = "hospital canteen")))
+        assertEquals("hospital canteen", en(logDetailLabel(meal(62.0, null, detail = "hospital canteen"))))
+        assertEquals("GI 60 | hospital canteen", en(logDetailLabel(meal(45.0, 60.0, detail = "hospital canteen"))))
     }
 
     @Test
     fun `a fractional index left by an older slider still reads whole`() {
-        assertEquals("GI 54", logDetailLabel(meal(45.0, 54.317)))
+        assertEquals("GI 54", en(logDetailLabel(meal(45.0, 54.317))))
         assertEquals("54", fields(meal(45.0, 54.317))["Glycemic index"])
     }
 
@@ -107,8 +120,8 @@ class LoggedEntryDialogTest {
     fun `a single log titles itself and several are counted`() {
         val m = meal(45.0, 60.0)
         val d = dose(4.0, InsulinKind.BOLUS, "NovoRapid")
-        assertEquals("45 g carbs", logEntriesTitle(listOf(m)))
-        assertEquals("2 logs", logEntriesTitle(listOf(m, d)))
-        assertEquals("5 logs", logEntriesTitle(listOf(m, d, m, d, m)))
+        assertEquals("45 g carbs", en(logEntriesTitle(listOf(m))))
+        assertEquals("2 logs", en(logEntriesTitle(listOf(m, d))))
+        assertEquals("5 logs", en(logEntriesTitle(listOf(m, d, m, d, m))))
     }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="security_pair_device">Pair device</string>
+    <string name="security_device">Device</string>
+    <string name="security_link">Link</string>
+    <string name="security_records">Records</string>
+    <string name="security_records_all">all</string>
+    <string name="security_records_glance">glance</string>
+    <string name="security_session">Session</string>
+    <string name="security_epoch">Epoch</string>
+    <string name="security_key_fingerprint">Key fingerprint</string>
+    <string name="security_send_nonce">Send nonce (seq)</string>
+    <string name="security_recv_nonce">Recv nonce (seq)</string>
+    <string name="security_last_push_ack">Last PUSH_ACK</string>
+    <string name="security_last_push">Last push</string>
+    <string name="security_signal">Signal (RSSI)</string>
+    <string name="security_rssi_dbm">%1$d dBm</string>
+    <string name="security_no_signal">no signal</string>
+    <string name="security_low_power">Low-power</string>
+    <string name="security_pusher_suspended">pusher suspended</string>
+    <string name="security_compare_on_device">Compare on the device</string>
+    <string name="security_codes_match">Codes match - confirm</string>
+    <string name="security_rotate_keys">Rotate keys</string>
+    <string name="security_unpair">Unpair</string>
+    <string name="security_cancel">Cancel</string>
+</resources>

@@ -39,6 +39,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.t1dm.core.design.labelRes
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
 import com.t1dm.core.model.TwinVital
@@ -47,34 +51,40 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
-private enum class Range(val label: String, val ms: Long?) {
-    WEEK("7d", 7L * 86_400_000),
-    MONTH("30d", 30L * 86_400_000),
-    ALL("All", null),
+private enum class Range(val days: Int?) {
+    WEEK(7),
+    MONTH(30),
+    ALL(null),
+    ;
+
+    val ms: Long? get() = days?.let { it * 86_400_000L }
 }
 
+/** [key] is the list key; [labelRes] is shown upper-cased, [unitRes] overrides [unit] when set. */
 private class Trend(
-    val label: String,
+    val key: String,
+    @StringRes val labelRes: Int,
     val unit: String,
     val digits: Int,
     val conf: ((TwinScan) -> Double?)? = null,
+    @StringRes val unitRes: Int? = null,
     val of: (TwinScan) -> Double?,
 )
 
 private val TRENDS = listOf(
-    Trend("AGE", "y", 1) { it[TwinTrait.AGE] },
-    Trend("HEIGHT", "cm", 1) { it[TwinTrait.HEIGHT] },
-    Trend("WEIGHT", "kg", 1) { it[TwinTrait.WEIGHT] },
-    Trend("BMI", "kg/m^2", 1) { s ->
+    Trend("age", R.string.twin_trend_age, "", 1, unitRes = R.string.twin_unit_years) { it[TwinTrait.AGE] },
+    Trend("height", R.string.twin_trend_height, "cm", 1) { it[TwinTrait.HEIGHT] },
+    Trend("weight", R.string.twin_trend_weight, "kg", 1) { it[TwinTrait.WEIGHT] },
+    Trend("bmi", R.string.twin_trend_bmi, "kg/m^2", 1) { s ->
         val h = s[TwinTrait.HEIGHT] ?: return@Trend null
         val w = s[TwinTrait.WEIGHT] ?: return@Trend null
         w / ((h / 100) * (h / 100))
     },
-    Trend("BODY FAT", "%", 1) { it[TwinTrait.BODY_FAT] },
-    Trend("MUSCLE", "", 2) { it[TwinTrait.MUSCLE] },
-    Trend("SURVIVAL 10 Y", "%", 1) { s -> s[TwinTrait.SURVIVAL_10Y]?.let { it * 100 } },
+    Trend("body_fat", R.string.twin_trend_body_fat, "%", 1) { it[TwinTrait.BODY_FAT] },
+    Trend("muscle", R.string.twin_trend_muscle, "", 2) { it[TwinTrait.MUSCLE] },
+    Trend("survival_10y", R.string.twin_trend_survival, "%", 1) { s -> s[TwinTrait.SURVIVAL_10Y]?.let { it * 100 } },
 ) + TwinVital.entries.map { v ->
-    Trend(v.label.uppercase(Locale.ROOT), v.unit, v.digits, conf = { it.confidence(v) }) { it[v] }
+    Trend(v.key, v.labelRes(), v.unit, v.digits, conf = { it.confidence(v) }) { it[v] }
 }
 
 /** Scans only, oldest first; manual edits are not history. */
@@ -90,10 +100,14 @@ fun TwinTrendsScreen(scans: List<TwinScan>, modifier: Modifier = Modifier) {
     ) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Range.entries.forEach { r -> FilterChip(selected = r == range, onClick = { range = r }, label = { Text(r.label) }) }
+                Range.entries.forEach { r ->
+                    val label = r.days?.let { stringResource(R.string.twin_range_days, it) }
+                        ?: stringResource(R.string.twin_range_all)
+                    FilterChip(selected = r == range, onClick = { range = r }, label = { Text(label) })
+                }
             }
         }
-        items(TRENDS, key = { it.label }) { TrendCard(it, shown) }
+        items(TRENDS, key = { it.key }) { TrendCard(it, shown) }
     }
 }
 
@@ -101,6 +115,8 @@ fun TwinTrendsScreen(scans: List<TwinScan>, modifier: Modifier = Modifier) {
 private fun TrendCard(trend: Trend, scans: List<TwinScan>) {
     val cs = MaterialTheme.colorScheme
     val points = remember(scans, trend) { scans.mapNotNull { s -> trend.of(s)?.let { s.atMs to it } } }
+    val label = stringResource(trend.labelRes).uppercase(LocalContext.current.resources.configuration.locales[0])
+    val unit = trend.unitRes?.let { stringResource(it) } ?: trend.unit
     Column(
         Modifier
             .fillMaxWidth()
@@ -109,31 +125,35 @@ private fun TrendCard(trend: Trend, scans: List<TwinScan>) {
             .padding(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(trend.label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             points.lastOrNull()?.let { (_, v) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val conf = trend.conf?.let { c -> scans.lastOrNull { trend.of(it) != null }?.let(c) }
-                    if (conf != null) ConfidenceIcon(null, trend.label, conf.toFloat(), cs.primary, 16.dp)
-                    Text(fmt(v, trend), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                    if (conf != null) ConfidenceIcon(null, label, conf.toFloat(), cs.primary, 16.dp)
+                    Text(fmt(v, trend, unit), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 }
             }
         }
         if (points.size >= 2) {
             val delta = points.last().second - points.first().second
             Text(
-                (if (delta >= 0) "+" else "-") + fmt(abs(delta), trend) + " since first",
+                stringResource(R.string.twin_since_first, (if (delta >= 0) "+" else "-") + fmt(abs(delta), trend, unit)),
                 style = MaterialTheme.typography.labelSmall,
                 color = cs.onSurfaceVariant,
             )
-            TrendChart(points, trend, Modifier.fillMaxWidth().height(120.dp).padding(top = 8.dp))
+            TrendChart(points, trend, unit, Modifier.fillMaxWidth().height(120.dp).padding(top = 8.dp))
         } else {
-            Text("Needs 2 scans in range", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+            Text(
+                stringResource(R.string.twin_needs_scans),
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
-private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, modifier: Modifier) {
+private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, unit: String, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val axis = MaterialTheme.typography.labelSmall.copy(color = cs.onSurfaceVariant)
@@ -170,7 +190,7 @@ private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, modifier:
 
         val grid = cs.onSurface.copy(alpha = 0.08f)
         listOf(top, (top + bottom) / 2, bottom).forEach { gy -> drawLine(grid, Offset(left, gy), Offset(right, gy), 1.dp.toPx()) }
-        drawText(measurer.measure(fmt(hi - pad, trend), axis), topLeft = Offset(left, bottom + 1.dp.toPx()))
+        drawText(measurer.measure(fmt(hi - pad, trend, unit), axis), topLeft = Offset(left, bottom + 1.dp.toPx()))
 
         val line = Path()
         val area = Path()
@@ -201,7 +221,7 @@ private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, modifier:
             drawLine(cs.onSurfaceVariant.copy(alpha = 0.5f), Offset(px, top), Offset(px, bottom), 1.dp.toPx())
             drawCircle(cs.surface, 6.dp.toPx(), Offset(px, py))
             drawCircle(cs.secondary, 4.dp.toPx(), Offset(px, py))
-            val label = measurer.measure("${fmt(near.second, trend)} | ${stamp.format(Date(near.first))}", tip)
+            val label = measurer.measure("${fmt(near.second, trend, unit)} | ${stamp.format(Date(near.first))}", tip)
             val lx = (px - label.size.width / 2f).coerceIn(0f, size.width - label.size.width)
             val box = 4.dp.toPx()
             drawRoundRect(
@@ -213,5 +233,5 @@ private fun TrendChart(points: List<Pair<Long, Double>>, trend: Trend, modifier:
     }
 }
 
-private fun fmt(v: Double, t: Trend): String =
-    "%.${t.digits}f".format(Locale.ROOT, v) + if (t.unit.isEmpty()) "" else " ${t.unit}"
+private fun fmt(v: Double, t: Trend, unit: String): String =
+    "%.${t.digits}f".format(Locale.ROOT, v) + if (unit.isEmpty()) "" else " $unit"

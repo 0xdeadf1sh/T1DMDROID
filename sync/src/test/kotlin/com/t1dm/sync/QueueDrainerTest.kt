@@ -157,7 +157,7 @@ class QueueDrainerTest {
                 dao.delete(withdrawnId) // the undo lands while the row ahead is still on the wire
                 return ok()
             }
-            override suspend fun probe() = "ok"
+            override suspend fun probe() = com.t1dm.core.model.UiText.raw("ok")
             override suspend fun alreadyPosted(request: SyncRequest) = false
         }
 

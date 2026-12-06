@@ -1,5 +1,6 @@
 package com.t1dm.watch.ble
 
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.flow.Flow
 
 /** Which peripheral to connect to. */
@@ -49,5 +50,5 @@ sealed interface WatchCentralEvent {
         override fun hashCode() = bytes.contentHashCode()
     }
 
-    data class Disconnected(val reason: String) : WatchCentralEvent
+    data class Disconnected(val reason: UiText) : WatchCentralEvent
 }

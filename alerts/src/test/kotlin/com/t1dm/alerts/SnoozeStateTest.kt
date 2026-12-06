@@ -1,6 +1,7 @@
 package com.t1dm.alerts
 
 import com.t1dm.core.model.AlertBand
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -10,12 +11,13 @@ import org.junit.Test
 /** Pins the §3.6 presentation gate: guards C1–C5 and [visibleAfterGates]. */
 class SnoozeStateTest {
 
-    private fun lowBreach() = ThresholdBreach(AlertBand.LOW, 65, 0L, AlarmSeverity.WARNING, false, "low")
-    private fun urgentLowBreach() = ThresholdBreach(AlertBand.URGENT_LOW, 45, 0L, AlarmSeverity.CRITICAL, true, "urgent low")
-    private fun highBreach() = ThresholdBreach(AlertBand.HIGH, 200, 0L, AlarmSeverity.WARNING, false, "high")
+    private fun lowBreach() = ThresholdBreach(AlertBand.LOW, 65, 0L, AlarmSeverity.WARNING, false, UiText.raw("low"))
+    private fun urgentLowBreach() =
+        ThresholdBreach(AlertBand.URGENT_LOW, 45, 0L, AlarmSeverity.CRITICAL, true, UiText.raw("urgent low"))
+    private fun highBreach() = ThresholdBreach(AlertBand.HIGH, 200, 0L, AlarmSeverity.WARNING, false, UiText.raw("high"))
     private fun loss(severity: AlarmSeverity) =
-        SignalLoss(0L, 20, null, null, severity, severity == AlarmSeverity.CRITICAL, "loss")
-    private fun overTemp() = OverTemperature(45.0, 0L, 44.0, 41.0, AlarmSeverity.WARNING, false, "hot")
+        SignalLoss(0L, 20, null, null, severity, severity == AlarmSeverity.CRITICAL, UiText.raw("loss"))
+    private fun overTemp() = OverTemperature(45.0, 0L, 44.0, 41.0, AlarmSeverity.WARNING, false, UiText.raw("hot"))
 
     @Test
     fun `snooze suppresses within the window then auto-expires`() {

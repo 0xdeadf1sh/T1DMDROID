@@ -13,7 +13,7 @@ class ConfirmLogDialogTest {
     private val atFourteenThirtyTwo = 14 * 3_600_000L + 32 * 60_000L + 10_000L
 
     private fun fields(pending: PendingLog, nowMs: Long = atFourteenThirtyTwo) =
-        confirmFields(pending, nowMs, utc).toMap()
+        confirmFields(pending, nowMs, utc).associate { en(it.first) to en(it.second) }
 
     @Test
     fun `a simple meal restates grams, gi and time`() {
@@ -47,7 +47,7 @@ class ConfirmLogDialogTest {
     fun `a basal reads as basal`() {
         val f = fields(PendingLog.Dose(18.0, InsulinKind.BASAL, "Glargine U100 - Lantus"))
         assertEquals("18 U basal", f["Dose"])
-        assertEquals("Log this basal dose?", confirmTitle(PendingLog.Dose(18.0, InsulinKind.BASAL, "x")))
+        assertEquals("Log this basal dose?", en(confirmTitle(PendingLog.Dose(18.0, InsulinKind.BASAL, "x"))))
     }
 
     @Test
@@ -67,7 +67,7 @@ class ConfirmLogDialogTest {
 
     @Test
     fun `titles are sentence case and ask a question`() {
-        assertEquals("Log this meal?", confirmTitle(PendingLog.Meal(1.0, 1.0)))
-        assertEquals("Log this bolus?", confirmTitle(PendingLog.Dose(1.0, InsulinKind.BOLUS, "x")))
+        assertEquals("Log this meal?", en(confirmTitle(PendingLog.Meal(1.0, 1.0))))
+        assertEquals("Log this bolus?", en(confirmTitle(PendingLog.Dose(1.0, InsulinKind.BOLUS, "x"))))
     }
 }

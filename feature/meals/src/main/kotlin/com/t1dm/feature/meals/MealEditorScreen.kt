@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.fadingEdges
@@ -56,14 +57,14 @@ fun MealEditorScreen(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.meals_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         ComponentRows(draft)
         if (draft.isEmpty) {
             Text(
-                "Add at least one food",
+                stringResource(R.string.meals_add_one_food),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
@@ -77,14 +78,14 @@ fun MealEditorScreen(
             Button(
                 onClick = { haptics.perform(HapticEvent.Commit); onSave(name.trim(), draft.snapshot()) },
                 enabled = savable,
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.meals_save)) }
             OutlinedButton(
                 onClick = { haptics.perform(HapticEvent.Confirm); onSaveAsNew(name.trim(), draft.snapshot()) },
                 enabled = savable,
-            ) { Text("Save as new") }
+            ) { Text(stringResource(R.string.meals_save_as_new)) }
             TextButton(
                 onClick = { haptics.perform(HapticEvent.Reject); onCancel() },
-            ) { Text("Cancel") }
+            ) { Text(stringResource(R.string.meals_cancel)) }
         }
         HorizontalDivider()
         FoodSearch(onSearch) { food, grams -> draft.add(food.toComponentUi(grams)) }

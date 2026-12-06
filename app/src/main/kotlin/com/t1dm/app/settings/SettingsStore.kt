@@ -4,6 +4,8 @@ import com.t1dm.alerts.AlarmConfig
 import com.t1dm.alerts.AlarmSeverity
 import com.t1dm.alerts.VibrationPreset
 import com.t1dm.app.DeathFlavor
+import com.t1dm.app.R
+import com.t1dm.app.refuse
 import com.t1dm.calc.Asymmetry
 import com.t1dm.calc.CalcConfig
 import com.t1dm.calc.GridSpec
@@ -12,6 +14,7 @@ import com.t1dm.calc.RailToggles
 import com.t1dm.calc.TargetRange as CalcTargetRange
 import com.t1dm.core.design.HapticStrength
 import com.t1dm.core.design.normalizeThemeId
+import com.t1dm.core.i18n.AppLanguage
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.GamePropDensity
 import com.t1dm.data.T1dmRepository
@@ -33,6 +36,9 @@ class BackupRunError(val atMs: Long, val message: String)
 class SettingsStore(
     private val repository: T1dmRepository,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** The language lives with the framework, not in kv; export reads it, import applies it. */
+    private val chosenLanguage: () -> String? = { null },
+    private val applyLanguage: (AppLanguage) -> Unit = {},
 ) {
     private fun intFlow(key: String, default: Int): Flow<Int> =
         repository.observeKv(key).map { it?.toIntOrNull() ?: default }
@@ -470,7 +476,8 @@ class SettingsStore(
     // Allowlisted keys only, never runtime state: cross-device nonce import risks reuse.
 
     suspend fun exportJson(): String {
-        val kv = repository.allKv().filterKeys(::isConfigKey)
+        val kv = repository.allKv().filterKeys(::isConfigKey).toMutableMap()
+        chosenLanguage()?.let { kv[K_UI_LANGUAGE] = it }
         val body = JSONObject()
         for ((k, v) in kv.toSortedMap()) body.put(k, v)
         return JSONObject()
@@ -484,23 +491,31 @@ class SettingsStore(
     /** Fail-closed: bad doc/tag throws; only allowlisted keys write, tampered file can't inject. */
     suspend fun importJson(text: String): Int {
         val root = runCatching { JSONObject(text) }
-            .getOrElse { throw IllegalArgumentException("Not a valid config file (could not parse JSON).") }
+            .getOrElse { refuse(R.string.app_config_not_json) }
         if (root.optString("format") != CONFIG_FORMAT) {
-            throw IllegalArgumentException("Not a T1DM config file (missing or wrong format tag).")
+            refuse(R.string.app_config_wrong_format)
         }
         val kv = root.optJSONObject("kv")
-            ?: throw IllegalArgumentException("Config file has no settings block to import.")
+            ?: refuse(R.string.app_config_no_settings_block)
         val pairs = mutableMapOf<String, String>()
+        var language: AppLanguage? = null
         for (key in kv.keys()) {
             if (!isConfigKey(key)) continue
             val raw = kv.getString(key)
+            if (key == K_UI_LANGUAGE) {
+                language = AppLanguage.of(raw)
+                continue
+            }
             val coerce = CONFIG_COERCE[key]
             val value = if (coerce == null) raw else coerce(raw)
             if (value != null) pairs[key] = value
         }
-        if (pairs.isEmpty()) throw IllegalArgumentException("Config file contained no recognised settings.")
-        repository.putKvBatch(pairs, clock())
-        return pairs.size
+        if (pairs.isEmpty() && language == null) {
+            refuse(R.string.app_config_no_recognised)
+        }
+        if (pairs.isNotEmpty()) repository.putKvBatch(pairs, clock())
+        language?.let { applyLanguage(it) }
+        return pairs.size + (if (language != null) 1 else 0)
     }
 
     companion object {
@@ -738,6 +753,8 @@ class SettingsStore(
         private const val K_DEATH = "death.enabled"
 
         private const val K_UI_ANIMATIONS = "ui.animations"
+        /** Never written to kv; only the export document carries it. */
+        internal const val K_UI_LANGUAGE = "ui.language"
         private const val K_TWIN_TUTORIAL_SEEN = "twin.tutorial_seen"
         private const val K_UI_VOLUME_NAV = "ui.volume_nav"
         private const val K_UI_HAPTICS = "ui.haptics"

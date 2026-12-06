@@ -1,6 +1,7 @@
 package com.t1dm.calc
 
 import com.t1dm.core.model.BackendId
+import com.t1dm.core.model.UiText
 import com.t1dm.inference.InferenceControllerDefaults
 
 /** [doseU] is the TOTAL insulin; [splits], when present, sums back to it. */
@@ -26,7 +27,7 @@ data class DecisionCard(
     /** Samples. INFERENCE.md §7.1. */
     val smoothingWindow: Int,
     val requiresConfirmation: Boolean,
-    val confirmationReasons: List<String>,
+    val confirmationReasons: List<UiText>,
 ) {
     companion object {
         /** Re-exported so `:feature:insulin` need not depend on `:inference`. */
@@ -37,14 +38,14 @@ data class DecisionCard(
 /** No administer/deliver/actuate member by design; the no-actuator test asserts it. */
 sealed interface AdviceResult {
 
-    data class Refused(val reasons: List<String>) : AdviceResult
+    data class Refused(val reasons: List<UiText>) : AdviceResult
 
     /** [ranked] is best-first. [rescueCarbsG] is non-null only on the hypo-treatment path. */
     data class Recommended(
         val best: Candidate,
         val ranked: List<Candidate>,
         val card: DecisionCard,
-        val railNotes: List<String>,
+        val railNotes: List<UiText>,
         val requiresConfirmation: Boolean,
         val rescueCarbsG: Double? = null,
     ) : AdviceResult

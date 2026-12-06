@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -52,17 +53,17 @@ fun NightscoutSettingsScreen(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Mirror BG, carbs & bolus", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(nsEnabled.label), style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = enabled, onCheckedChange = { enabled = it })
             }
-            SettingsNote("One-way; basal and exercise are not sent")
+            SettingsNote(R.string.settings_ns_note_one_way)
         }
 
         SettingsAnchor(nsUrl) {
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text("URL") },
+                label = { Text(stringResource(nsUrl.label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -72,12 +73,12 @@ fun NightscoutSettingsScreen(
             OutlinedTextField(
                 value = secret,
                 onValueChange = { secret = it },
-                label = { Text(if (hasSecret) "API secret (stored - blank keeps)" else "API secret") },
+                label = { Text(stringResource(if (hasSecret) R.string.settings_ns_secret_stored else nsSecret.label)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
-            SettingsNote("Token or its SHA-1 - either works")
+            SettingsNote(R.string.settings_ns_note_secret)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -88,19 +89,19 @@ fun NightscoutSettingsScreen(
                         onSave(url.trim(), secret.trim(), enabled)
                     },
                     enabled = !busy && url.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text(stringResource(nsSave.label)) }
             }
             SettingsAnchor(nsTest, modifier = Modifier) {
                 OutlinedButton(
                     onClick = { haptics.perform(HapticEvent.Tap); onTest() },
                     enabled = !busy,
-                ) { Text(if (busy) "testing..." else "Test") }
+                ) { Text(stringResource(if (busy) R.string.settings_ns_testing else nsTest.label)) }
             }
         }
 
         if (status != null) {
             KeyValueRow(
-                label = "status",
+                label = stringResource(R.string.settings_ns_status),
                 value = status,
                 labelStyle = MaterialTheme.typography.bodyMedium,
                 valueStyle = MaterialTheme.typography.bodyMedium,
@@ -110,7 +111,7 @@ fun NightscoutSettingsScreen(
 
         if (initialEnabled && lastError != null) {
             KeyValueRow(
-                label = "upload error",
+                label = stringResource(R.string.settings_ns_upload_error),
                 value = lastError,
                 labelStyle = MaterialTheme.typography.bodyMedium,
                 valueStyle = MaterialTheme.typography.bodyMedium,
@@ -128,10 +129,10 @@ private const val HOLD_STEP_MIN = 5
 
 @Composable
 private fun PushHoldSection(holdMin: Int, maxMin: Int, onSet: (Int) -> Unit) {
-    Text("Hold before upload", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 16.dp))
-    SettingsNote("An undo inside the window recalls the copy unsent")
+    Text(stringResource(nsHold.label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 16.dp))
+    SettingsNote(R.string.settings_ns_note_hold)
     Text(
-        if (holdMin == 0) "off" else "$holdMin min",
+        if (holdMin == 0) stringResource(R.string.settings_ns_hold_off) else stringResource(R.string.settings_ns_hold_min, holdMin),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
     )
@@ -151,14 +152,14 @@ private fun PushHoldSection(holdMin: Int, maxMin: Int, onSet: (Int) -> Unit) {
     }
 }
 
-private const val NS_SECTION = "Nightscout bridge"
+private val NS_SECTION = R.string.settings_ns_sec
 
 private val nsEnabled = SettingsKnob(
     id = "nightscout.enabled",
     screen = SettingsScreenKey.NIGHTSCOUT,
     section = NS_SECTION,
-    label = "Mirror BG, carbs & bolus",
-    subtitle = "Upload readings and logged events to a Nightscout-compatible host",
+    label = R.string.settings_ns_enabled_label,
+    subtitle = R.string.settings_ns_enabled_sub,
     synonyms = listOf(
         "nightscout", "bridge", "mirror", "upload", "share", "xdrip", "sync",
         "third party", "logbook", "export",
@@ -169,8 +170,8 @@ private val nsUrl = SettingsKnob(
     id = "nightscout.url",
     screen = SettingsScreenKey.NIGHTSCOUT,
     section = NS_SECTION,
-    label = "URL",
-    subtitle = "The Nightscout URL the host gave you",
+    label = R.string.settings_ns_url_label,
+    subtitle = R.string.settings_ns_url_sub,
     synonyms = listOf("url", "site", "address", "host", "endpoint", "nightscout"),
 )
 
@@ -178,8 +179,8 @@ private val nsSecret = SettingsKnob(
     id = "nightscout.secret",
     screen = SettingsScreenKey.NIGHTSCOUT,
     section = NS_SECTION,
-    label = "API secret",
-    subtitle = "Stored in the Keystore and never shown again",
+    label = R.string.settings_ns_secret_label,
+    subtitle = R.string.settings_ns_secret_sub,
     synonyms = listOf(
         "secret", "api secret", "api-secret", "token", "credential", "password", "key", "sha1",
         "sha-1", "auth", "keystore",
@@ -190,8 +191,8 @@ private val nsSave = SettingsKnob(
     id = "nightscout.save",
     screen = SettingsScreenKey.NIGHTSCOUT,
     section = NS_SECTION,
-    label = "Save",
-    subtitle = "Persist the URL and secret and apply the switch",
+    label = R.string.settings_ns_save_label,
+    subtitle = R.string.settings_ns_save_sub,
     synonyms = listOf("save", "apply", "commit", "store"),
 )
 
@@ -199,8 +200,8 @@ private val nsTest = SettingsKnob(
     id = "nightscout.test",
     screen = SettingsScreenKey.NIGHTSCOUT,
     section = NS_SECTION,
-    label = "Test",
-    subtitle = "Probe the host and report what came back",
+    label = R.string.settings_ns_test_label,
+    subtitle = R.string.settings_ns_test_sub,
     synonyms = listOf("test", "probe", "check", "ping", "status", "reachable", "connection", "diagnose"),
 )
 
@@ -208,8 +209,8 @@ private val nsHold = SettingsKnob(
     id = "nightscout.push_hold",
     screen = SettingsScreenKey.NIGHTSCOUT,
     section = NS_SECTION,
-    label = "Hold before upload",
-    subtitle = "How long a logged event stays withdrawable before the mirror sends it",
+    label = R.string.settings_ns_hold_label,
+    subtitle = R.string.settings_ns_hold_sub,
     synonyms = listOf(
         "hold", "delay", "defer", "withdraw", "undo", "grace", "window", "queue", "outbox",
         "wait", "before sending",

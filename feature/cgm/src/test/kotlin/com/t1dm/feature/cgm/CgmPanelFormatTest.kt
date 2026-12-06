@@ -43,11 +43,14 @@ class CgmPanelFormatTest {
 
     @Test
     fun `a duration names every non-zero unit and never renders empty`() {
-        assertEquals("9 d 3 h 20 m", fullDuration((9 * 1440 + 3 * 60 + 20) * 60_000L))
-        assertEquals("15 d", fullDuration(15 * 1440 * 60_000L))
-        assertEquals("2 h", fullDuration(120 * 60_000L))
-        assertEquals("0 m", fullDuration(0L))
+        assertEquals("9 d 3 h 20 m", fullDuration((9 * 1440 + 3 * 60 + 20) * 60_000L, UNITS))
+        assertEquals("15 d", fullDuration(15 * 1440 * 60_000L, UNITS))
+        assertEquals("2 h", fullDuration(120 * 60_000L, UNITS))
+        assertEquals("0 m", fullDuration(0L, UNITS))
         // The card says "expired" past the deadline; this only has to not render a negative.
-        assertEquals("0 m", fullDuration(-5_000L))
+        assertEquals("0 m", fullDuration(-5_000L, UNITS))
     }
 }
+
+/** The English values of `cgmscreen_duration_*`. */
+internal val UNITS = DurationUnits("%1\$d d", "%1\$d h", "%1\$d m")

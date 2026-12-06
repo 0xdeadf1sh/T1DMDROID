@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insulin_bolus">Bolus</string>
+    <string name="insulin_basal">Basal</string>
+    <string name="insulin_pk_action">PK action - units per 5 min</string>
+    <string name="insulin_pk_action_basal">PK action - units per 5 min (broad + near-flat by design)</string>
+    <string name="insulin_log_bolus">Log bolus</string>
+    <string name="insulin_log_basal">Log basal</string>
+    <string name="insulin_units_u">Units (U)</string>
+    <string name="insulin_provenance_logged">logged doses only | last logged %1$s min ago</string>
+    <string name="insulin_provenance_none">no insulin logged yet</string>
+
+    <string name="insulin_type_summary">%1$s | DIA %2$d h</string>
+    <string name="insulin_custom_curve_suffix">" | custom curve"</string>
+    <string name="insulin_trial_dose">Trial dose (U)</string>
+    <string name="insulin_log_dose">Log dose</string>
+    <string name="insulin_delete_type">Delete type</string>
+    <string name="insulin_add_custom_type">Add a custom insulin type</string>
+    <string name="insulin_name">Name</string>
+    <string name="insulin_bolus_gamma">Bolus (gamma)</string>
+    <string name="insulin_basal_bateman">Basal (Bateman)</string>
+    <string name="insulin_duration_min">Duration of action (min)</string>
+    <string name="insulin_draw_custom_curve">Draw a custom action curve (overrides parameters)</string>
+    <string name="insulin_flat_curve">Flat curve encodes no insulin - draw a hump or turn it off</string>
+    <string name="insulin_shape_k">shape k</string>
+    <string name="insulin_scale_theta">scale theta</string>
+    <string name="insulin_max_action">Max action %1$d h</string>
+    <string name="insulin_encodes_none">Encodes no insulin - check duration and shape</string>
+    <string name="insulin_save_type">Save type</string>
+    <string name="insulin_kind_rapid_bolus">Rapid-acting bolus</string>
+    <string name="insulin_kind_long_basal">Long-acting basal</string>
+
+    <string name="insulin_settings_objective">Settings objective: %1$s</string>
+    <string name="insulin_aims_median">Aims the forecast median here</string>
+    <string name="insulin_no_recommendation">No recommendation yet</string>
+    <string name="insulin_recomputing">Recomputing...</string>
+    <string name="insulin_recompute">Recompute</string>
+    <string name="insulin_target_bg">Target BG</string>
+    <string name="insulin_no_dose">No dose recommended</string>
+    <string name="insulin_expired_aged">Expired: over %1$d min old</string>
+    <string name="insulin_expired_log_changed">Expired: log changed since</string>
+    <string name="insulin_expired_clock_back">Expired: clock moved back</string>
+    <string name="insulin_treat_low_first">Treat the low first</string>
+    <string name="insulin_rescue_carbs">~%1$d g fast carbs - insulin withheld</string>
+    <string name="insulin_recommended">Recommended</string>
+    <string name="insulin_split">split: %1$s</string>
+    <string name="insulin_split_part">%1$sU @ +%2$sm</string>
+    <string name="insulin_read_card">I have read the decision card.</string>
+    <string name="insulin_mandatory_confirmation">Mandatory confirmation</string>
+    <string name="insulin_target_changed">Target changed since compute</string>
+    <string name="insulin_accept_treat_low">Accept - treat low</string>
+    <string name="insulin_accept_dose">Accept %1$s U</string>
+
+    <string name="insulin_decision_card">Decision card</string>
+    <string name="insulin_card_last_reading">Last real reading</string>
+    <string name="insulin_card_interpolated">Interpolated/warm-up</string>
+    <string name="insulin_warmup_suffix">" | WARM-UP"</string>
+    <string name="insulin_card_backend">Backend</string>
+    <string name="insulin_card_assumed_iob">Assumed IOB</string>
+    <string name="insulin_iob_logged_only">%1$s U (logged only)</string>
+    <string name="insulin_card_last_dose">Last logged dose</string>
+    <string name="insulin_card_band_width">Forecast band width</string>
+    <string name="insulin_card_bg_filter">BG input filter</string>
+    <string name="insulin_filter_off">off (raw)</string>
+    <plurals name="insulin_filter_samples">
+        <item quantity="one">%1$d samples | %2$d min</item>
+        <item quantity="other">%1$d samples | %2$d min</item>
+    </plurals>
+    <string name="insulin_min_ago">%1$s min ago</string>
+    <string name="insulin_none">none</string>
+    <string name="insulin_unknown">unknown</string>
+    <string name="insulin_never">never</string>
+    <string name="insulin_alternatives">Alternatives</string>
+    <string name="insulin_score">score %1$s</string>
+    <string name="insulin_min_suffix">" | min %1$d"</string>
+</resources>

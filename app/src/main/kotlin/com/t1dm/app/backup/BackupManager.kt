@@ -2,7 +2,10 @@ package com.t1dm.app.backup
 
 import android.content.Context
 import android.net.Uri
+import com.t1dm.app.R
+import com.t1dm.app.detail
 import com.t1dm.app.settings.SettingsStore
+import com.t1dm.core.i18n.localized
 import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.data.T1dmRepository
 import com.t1dm.data.backup.ArchiveCounts
@@ -30,12 +33,13 @@ class BackupManager(
     suspend fun destination(): BackupDestination? {
         val uri = settings.currentBackupFolder() ?: return null
         // The URI-derived label is the fallback for a grant made before the label was stored.
-        val label = settings.currentBackupFolderLabel() ?: uri.toDisplayLabel()
+        val label = settings.currentBackupFolderLabel()
+            ?: uri.toDisplayLabel(appContext.localized().getString(R.string.app_backup_chosen_folder))
         return SafFolderDestination(appContext, Uri.parse(uri), label)
     }
 
     suspend fun runBackup(): BackupRun = withContext(dispatchers.io) {
-        val dest = destination() ?: throw BackupDestinationException("no backup folder chosen")
+        val dest = destination() ?: throw BackupDestinationException(R.string.app_backup_no_folder)
         val now = clock()
         try {
             val configJson = settings.exportJson()
@@ -50,7 +54,8 @@ class BackupManager(
             settings.clearBackupError()
             BackupRun(file, counts, pruned)
         } catch (t: Throwable) {
-            settings.recordBackupError(now, t.message ?: t::class.simpleName ?: "unknown failure")
+            // Stored resolved: the panel shows it later, outside any coroutine holding the cause.
+            settings.recordBackupError(now, t.detail(appContext))
             throw t
         }
     }
@@ -76,11 +81,11 @@ class BackupManager(
     }
 
     suspend fun delete(id: String) = withContext(dispatchers.io) {
-        (destination() ?: throw BackupDestinationException("no backup folder chosen")).delete(id)
+        (destination() ?: throw BackupDestinationException(R.string.app_backup_no_folder)).delete(id)
     }
 
     suspend fun open(id: String): InputStream = withContext(dispatchers.io) {
-        (destination() ?: throw BackupDestinationException("no backup folder chosen")).open(id)
+        (destination() ?: throw BackupDestinationException(R.string.app_backup_no_folder)).open(id)
     }
 
     /** [out] is closed by the caller. */
@@ -100,7 +105,7 @@ class BackupManager(
 }
 
 /** Panel label only; nothing keys on it. */
-private fun String.toDisplayLabel(): String {
+private fun String.toDisplayLabel(fallback: String): String {
     val decoded = Uri.decode(this)
-    return decoded.substringAfterLast('/').substringAfterLast(':').ifBlank { "the chosen folder" }
+    return decoded.substringAfterLast('/').substringAfterLast(':').ifBlank { fallback }
 }

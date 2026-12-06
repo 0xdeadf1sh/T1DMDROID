@@ -53,6 +53,14 @@ import com.t1dm.cgm.UniffiCt5Session
 import com.t1dm.core.common.DefaultT1dmDispatchers
 import com.t1dm.core.common.NativeCore
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.i18n.AppLocale
+import com.t1dm.core.i18n.localized
+import com.t1dm.core.i18n.resolve
+import com.t1dm.core.model.UiText
+import com.t1dm.core.model.UiTextException
+import com.t1dm.app.R
+import com.t1dm.app.toUiText
+import com.t1dm.app.refuse
 import com.t1dm.core.model.isRealMeasurement
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.BackendId
@@ -496,7 +504,13 @@ class AppContainer(context: Context) {
     private fun screenInteractive(): Boolean =
         appContext.getSystemService(PowerManager::class.java)?.isInteractive ?: true
 
-    val settingsStore: SettingsStore by lazy { SettingsStore(repository) }
+    val settingsStore: SettingsStore by lazy {
+        SettingsStore(
+            repository,
+            chosenLanguage = { AppLocale.chosen()?.tag },
+            applyLanguage = AppLocale::set,
+        )
+    }
 
     private val alarmLive = LiveConfig(AlarmConfig.DEFAULT)
 
@@ -688,7 +702,7 @@ class AppContainer(context: Context) {
     suspend fun importConfigJson(text: String): ImportResult = withContext(dispatchers.io) {
         val parsed = ConfigBackup.parse(text)
         // Null only for a drawings-only backup; drawings apply regardless of the settings half.
-        var settingsError: String? = null
+        var settingsError: UiText? = null
         val keys = if (parsed.configJson != null) {
             runCatching {
                 settingsStore.importJson(parsed.configJson).also {
@@ -696,7 +710,7 @@ class AppContainer(context: Context) {
                     refreshAlertActuatorConfig()
                 }
             }.getOrElse {
-                settingsError = it.message ?: "Settings could not be restored"
+                settingsError = it.toUiText(R.string.app_backup_settings_not_restored)
                 0
             }
         } else {
@@ -721,13 +735,13 @@ class AppContainer(context: Context) {
         val keys: Int,
         val paintingsAdded: Int,
         val paintingsSkipped: Int,
-        val settingsError: String? = null,
+        val settingsError: UiText? = null,
     )
 
     class RestoreResult(
         val archive: ArchiveResult,
         val settingsKeys: Int,
-        val settingsError: String?,
+        val settingsError: UiText?,
     )
 
     /** [open] is a factory: the legacy fallback re-reads the same file from the beginning. */
@@ -739,7 +753,7 @@ class AppContainer(context: Context) {
                 // The legacy document's own format tag still refuses a foreign JSON.
                 val bytes = open().use { it.readAtMost(MAX_LEGACY_BACKUP_BYTES + 1) }
                 if (bytes.size > MAX_LEGACY_BACKUP_BYTES) {
-                    throw IllegalArgumentException("file is too large to be a backup")
+                    refuse(R.string.app_backup_too_large)
                 }
                 val legacy = importConfigJson(bytes.decodeToString())
                 return@withContext RestoreResult(
@@ -758,7 +772,7 @@ class AppContainer(context: Context) {
             }
 
             // Separately, so a configuration that will not import cannot cost the history that did.
-            var settingsError: String? = null
+            var settingsError: UiText? = null
             val configJson = result.configJson
             val keys = if (configJson != null) {
                 runCatching {
@@ -767,7 +781,7 @@ class AppContainer(context: Context) {
                         refreshAlertActuatorConfig()
                     }
                 }.getOrElse {
-                    settingsError = it.message ?: "Settings could not be restored"
+                    settingsError = it.toUiText(R.string.app_backup_settings_not_restored)
                     0
                 }
             } else {
@@ -926,20 +940,21 @@ class AppContainer(context: Context) {
         val meta = inferenceState.value.let { st -> st.selectedPrediction?.modelId ?: st.running.firstOrNull { it.selected }?.modelId }
             ?.let { id -> inferenceState.value.metaOf(id) } ?: inferenceState.value.metas.firstOrNull()
         val nativeOk = runCatching { nativeCore.roundtrip("about") == "rust-core echo: about" }.getOrDefault(false)
+        val res = appContext.localized().resources
         return AboutInfo(
-            appName = "Polyphemus",
+            appName = res.getString(R.string.app_name),
             versionName = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE,
             applicationId = appContext.packageName,
             flavor = BuildConfig.FLAVOR,
             buildType = BuildConfig.BUILD_TYPE,
             gitSha = BuildConfig.GIT_SHA,
-            license = "GPL-3.0-or-later - no warranty - full text in LICENSE",
+            license = res.getString(R.string.app_about_license),
             modelId = meta?.modelId,
             modelArchVersion = meta?.archVersion,
             modelParamCount = meta?.paramCount,
             executorchVersion = meta?.executorchVersion ?: BuildConfig.EXECUTORCH_VERSION,
-            nativeCoreStatus = if (nativeOk) "t1dm-core (uniffi) - alive" else "t1dm-core - stub / unavailable",
+            nativeCoreStatus = res.getString(if (nativeOk) R.string.app_about_native_alive else R.string.app_about_native_stub),
         )
     }
 
@@ -1333,7 +1348,7 @@ class AppContainer(context: Context) {
         val good = done.examples.good.map { panelOf(it) }
         val bad = done.examples.bad.map { panelOf(it) }
         withContext(dispatchers.io) {
-            BacktestPdf.write(out, modelId, done, labels, target, lattices, good, bad)
+            BacktestPdf.write(appContext.localized().resources, out, modelId, done, labels, target, lattices, good, bad)
         }
         return true
     }
@@ -1540,10 +1555,14 @@ class AppContainer(context: Context) {
     suspend fun saveNightscoutBridge(url: String, secret: String, enabled: Boolean): String {
         nightscoutConfigStore.save(url, secret, enabled, System.currentTimeMillis())
         refreshNightscoutEnabled()
-        return if (enabled) nightscoutClient.probe() else "off"
+        return if (enabled) {
+            nightscoutClient.probe().resolve(appContext)
+        } else {
+            appContext.localized().getString(R.string.app_nightscout_off)
+        }
     }
 
-    suspend fun probeNightscout(): String = nightscoutClient.probe()
+    suspend fun probeNightscout(): String = nightscoutClient.probe().resolve(appContext)
 
     private val queueDrainer: QueueDrainer by lazy {
         QueueDrainer(
@@ -1560,7 +1579,7 @@ class AppContainer(context: Context) {
         SyncManager(drainer = queueDrainer, dispatchers = dispatchers)
     }
 
-    val nightscoutError: StateFlow<String?> get() = syncManager.nightscoutError
+    val nightscoutError: StateFlow<UiText?> get() = syncManager.nightscoutError
 
     /** Erase everything, return to first-run in place. Process not killed, GATT survives. */
     suspend fun resetAllData() = withContext(dispatchers.io) {
@@ -1634,10 +1653,13 @@ class AppContainer(context: Context) {
     private val _loraPanel = MutableStateFlow(LoraPanelState(modelId = ""))
     val loraPanel: StateFlow<LoraPanelState> = _loraPanel.asStateFlow()
 
-    private val _panelMaskNote = MutableStateFlow<String?>(null)
+    private val _panelMaskNote = MutableStateFlow<UiText?>(null)
 
     /** Last mask run or promotion message; a silent refusal reads as a no-op control. */
-    val panelMaskNote: StateFlow<String?> = _panelMaskNote.asStateFlow()
+    val panelMaskNote: StateFlow<UiText?> = _panelMaskNote.asStateFlow()
+
+    /** LoraPanelState holds Strings; resolved here so a locale switch takes the next update. */
+    private fun UiText.str(): String = resolve(appContext)
 
     /** What the selected model's descriptor permits a mask to be; null hides the control. */
     suspend fun maskControls(): MaskControls? {
@@ -1680,14 +1702,14 @@ class AppContainer(context: Context) {
     fun runPanelMask(selection: MaskSelection, geometry: MaskGeometry) {
         // The SAME model [maskControls] took the geometry from.
         val modelId = inferenceController.selectedModelInfo()?.takeIf { it.real }?.id ?: run {
-            _panelMaskNote.value = "No model selected"
+            _panelMaskNote.value = UiText.res(R.string.app_mask_no_model)
             return
         }
         appScope.launch {
-            _panelMaskNote.value = "Reconstructing..."
+            _panelMaskNote.value = UiText.res(R.string.app_mask_reconstructing)
             val note = runCatching {
                 labController.runSpan(modelId, selection.startMs, selection.endMs, geometry)
-            }.getOrElse { it.message ?: "Reconstruction failed" }
+            }.getOrElse { it.toUiText(R.string.app_mask_reconstruction_failed) }
             // Undoable only when a span landed: an undo for a refusal would take back another edit.
             if (geometry != MaskGeometry.FORECAST &&
                 repository.reconstructedSpanSize(selection.startMs) > 0
@@ -1726,15 +1748,15 @@ class AppContainer(context: Context) {
             val cut = runCatching { repository.cutBgRange(from, to, System.currentTimeMillis()) }
                 .getOrElse {
                     Timber.tag("AppContainer").w(it, "BG cut failed")
-                    _panelMaskNote.value = it.message ?: "Cut failed"
+                    _panelMaskNote.value = it.toUiText(R.string.app_mask_cut_failed)
                     return@launch
                 }
             if (cut.isEmpty()) {
-                _panelMaskNote.value = "Nothing stored there"
+                _panelMaskNote.value = UiText.res(R.string.app_mask_nothing_stored)
                 return@launch
             }
             pushBgEdit(BgEdit.Cut(cut))
-            _panelMaskNote.value = "Cut ${cut.size} readings"
+            _panelMaskNote.value = UiText.plural(R.plurals.app_mask_cut_readings, cut.size)
         }
     }
 
@@ -1745,17 +1767,19 @@ class AppContainer(context: Context) {
             _panelMaskNote.value = when (edit) {
                 is BgEdit.Cut -> runCatching {
                     repository.restoreBgCut(edit.rows, System.currentTimeMillis())
-                    "Restored ${edit.rows.size} readings"
-                }.getOrElse { it.message ?: "Undo failed" }
+                    UiText.plural(R.plurals.app_mask_restored_readings, edit.rows.size)
+                }.getOrElse { it.toUiText(R.string.app_mask_undo_failed) }
 
                 is BgEdit.Fill -> runCatching {
-                    when {
-                        repository.discardInfillSpan(edit.spanStartMs) -> "Fill removed"
-                        // A promoted span reverses by demoting; one a later cut dropped is gone.
-                        repository.infillSpan(edit.spanStartMs).isEmpty() -> "That fill is already gone"
-                        else -> "Fill was promoted - demote it first"
-                    }
-                }.getOrElse { it.message ?: "Undo failed" }
+                    // A promoted span reverses by demoting; one a later cut dropped is gone.
+                    UiText.res(
+                        when {
+                            repository.discardInfillSpan(edit.spanStartMs) -> R.string.app_mask_fill_removed
+                            repository.infillSpan(edit.spanStartMs).isEmpty() -> R.string.app_mask_fill_gone
+                            else -> R.string.app_mask_fill_promoted
+                        },
+                    )
+                }.getOrElse { it.toUiText(R.string.app_mask_undo_failed) }
             }
         }
     }
@@ -1763,7 +1787,7 @@ class AppContainer(context: Context) {
     fun discardSpan(spanStartMs: Long) {
         appScope.launch {
             _panelMaskNote.value = runCatching { labController.discard(spanStartMs) }
-                .getOrElse { it.message ?: "Discard failed" }
+                .getOrElse { it.toUiText(R.string.app_mask_discard_failed) }
         }
     }
 
@@ -1771,7 +1795,7 @@ class AppContainer(context: Context) {
     fun retauSpan(spanStartMs: Long, tau: Double) {
         appScope.launch {
             _panelMaskNote.value = runCatching { labController.retau(spanStartMs, tau) }
-                .getOrElse { it.message ?: "Could not move the line" }
+                .getOrElse { it.toUiText(R.string.app_mask_move_line_failed) }
             _tauPreview.value = null
         }
     }
@@ -1800,7 +1824,7 @@ class AppContainer(context: Context) {
         appScope.launch {
             _panelMaskNote.value =
                 runCatching { labController.promote(spanStartMs) }
-                    .getOrElse { it.message ?: "Promotion failed" }
+                    .getOrElse { it.toUiText(R.string.app_mask_promotion_failed) }
         }
     }
 
@@ -1808,16 +1832,16 @@ class AppContainer(context: Context) {
         appScope.launch {
             _panelMaskNote.value =
                 runCatching { labController.demote(spanStartMs) }
-                    .getOrElse { it.message ?: "Demotion failed" }
+                    .getOrElse { it.toUiText(R.string.app_mask_demotion_failed) }
         }
     }
 
     suspend fun refreshLoraPanel(modelId: String) {
         val desc = inferenceController.descriptorOf(modelId)
         val unavailable = when {
-            desc == null -> "Model not loaded"
-            desc.head == null -> "This model ships no head file - nothing to adapt"
-            else -> (inferenceController.headState(modelId) as? HeadCache.State.Unusable)?.why
+            desc == null -> UiText.res(R.string.app_lab_model_not_loaded).str()
+            desc.head == null -> UiText.res(R.string.app_lab_no_head_adapt).str()
+            else -> (inferenceController.headState(modelId) as? HeadCache.State.Unusable)?.why?.resolve(appContext)
         }
         val adapters = runCatching { labController.adaptersOf(modelId) }.getOrElse { emptyList() }
         _loraPanel.value = LoraPanelState(modelId = modelId, unavailable = unavailable, adapters = adapters)
@@ -1852,11 +1876,11 @@ class AppContainer(context: Context) {
                 )
             }.getOrElse {
                 Timber.w(it, "adapter fit failed for %s", modelId)
-                _loraPanel.update { s -> s.copy(progress = null, error = it.message ?: "Fit failed") }
+                _loraPanel.update { s -> s.copy(progress = null, error = it.toUiText(R.string.app_lora_fit_failed).str()) }
                 return@launch
             }
             val adapters = runCatching { labController.adaptersOf(modelId) }.getOrElse { emptyList() }
-            _loraPanel.update { it.copy(progress = null, lastReport = note, adapters = adapters) }
+            _loraPanel.update { it.copy(progress = null, lastReport = note.str(), adapters = adapters) }
         }
     }
 
@@ -1867,13 +1891,13 @@ class AppContainer(context: Context) {
         runCatching { labController.attach(modelId, adapterId) }
             .onSuccess { refusal ->
                 if (refusal != null) {
-                    _loraPanel.update { s -> s.copy(error = refusal) }
+                    _loraPanel.update { s -> s.copy(error = refusal.resolve(appContext)) }
                 } else {
                     // Only when something changed; a refused attach would waste a full forward.
                     reevaluateInferenceNow()
                 }
             }
-            .onFailure { _loraPanel.update { s -> s.copy(error = it.message ?: "Attach failed") } }
+            .onFailure { _loraPanel.update { s -> s.copy(error = it.toUiText(R.string.app_lora_attach_failed).str()) } }
         refreshLoraPanel(modelId)
     }
 
@@ -1881,9 +1905,9 @@ class AppContainer(context: Context) {
     suspend fun overrideAdapterGuard(modelId: String, adapterId: Long, typedName: String) {
         runCatching { labController.overrideGuard(adapterId, typedName) }
             .onSuccess { refusal ->
-                if (refusal != null) _loraPanel.update { s -> s.copy(error = refusal) }
+                if (refusal != null) _loraPanel.update { s -> s.copy(error = refusal.str()) }
             }
-            .onFailure { _loraPanel.update { s -> s.copy(error = it.message ?: "Override failed") } }
+            .onFailure { _loraPanel.update { s -> s.copy(error = it.toUiText(R.string.app_lora_override_failed).str()) } }
         refreshLoraPanel(modelId)
     }
 
@@ -1904,8 +1928,8 @@ class AppContainer(context: Context) {
                         it.copy(progress = LoraFitProgress(LoraFitProgress.Phase.Replay, done, total))
                     }
                 }
-            }.getOrElse { it.message ?: "Probe failed" }
-            _loraPanel.update { it.copy(progress = null, lastReport = note) }
+            }.getOrElse { it.toUiText(R.string.app_lora_probe_failed) }
+            _loraPanel.update { it.copy(progress = null, lastReport = note.str()) }
             refreshLoraPanel(modelId)
         }
     }
@@ -1913,35 +1937,39 @@ class AppContainer(context: Context) {
     suspend fun detachAdapter(modelId: String) {
         dropBacktest(modelId)
         runCatching { labController.detach(modelId) }
-            .onFailure { _loraPanel.update { s -> s.copy(error = it.message ?: "Detach failed") } }
+            .onFailure { _loraPanel.update { s -> s.copy(error = it.toUiText(R.string.app_lora_detach_failed).str()) } }
         refreshLoraPanel(modelId)
         reevaluateInferenceNow()
     }
 
     suspend fun exportAdapter(adapterId: Long) {
-        val note = runCatching { labController.export(adapterId) }.getOrElse { it.message ?: "Export failed" }
-        _loraPanel.update { it.copy(lastReport = note) }
+        val note = runCatching { labController.export(adapterId) }.getOrElse { it.toUiText(R.string.app_lora_export_failed) }
+        _loraPanel.update { it.copy(lastReport = note.str()) }
     }
 
     suspend fun importAdapters(modelId: String) {
-        val note = runCatching { labController.import(modelId) }.getOrElse { it.message ?: "Import failed" }
+        val note = runCatching { labController.import(modelId) }.getOrElse { it.toUiText(R.string.app_lora_import_failed) }
         val adapters = runCatching { labController.adaptersOf(modelId) }.getOrElse { emptyList() }
-        _loraPanel.update { it.copy(lastReport = note, adapters = adapters) }
+        _loraPanel.update { it.copy(lastReport = note.str(), adapters = adapters) }
     }
 
     suspend fun importModel(uri: Uri): String {
         val result = runCatching {
             withContext(dispatchers.io) {
                 appContext.contentResolver.openInputStream(uri)?.use { inferenceController.importModel(it) }
-            } ?: ModelImport.Refused("could not open file")
-        }.getOrElse { ModelImport.Refused(it.message ?: "import failed") }
+            } ?: ModelImport.Refused(UiText.res(com.t1dm.inference.R.string.inference_import_open_failed))
+        }.getOrElse {
+            ModelImport.Refused(
+                it.message?.let(UiText::raw) ?: UiText.res(com.t1dm.inference.R.string.inference_import_failed),
+            )
+        }
         return when (result) {
             is ModelImport.Imported -> {
                 refreshZoo()
                 reevaluateInferenceNow()
-                "Imported ${result.id}"
+                appContext.localized().getString(R.string.app_model_imported, result.id)
             }
-            is ModelImport.Refused -> result.reason
+            is ModelImport.Refused -> result.reason.resolve(appContext)
         }
     }
 
@@ -2081,10 +2109,10 @@ class AppContainer(context: Context) {
     val activeExercise = MutableStateFlow<ActiveExercise?>(null)
 
     /** Why no bout could start; a running bout has its own reason in [ActiveExercise.degraded]. */
-    val exerciseRefusal = MutableStateFlow<String?>(null)
+    val exerciseRefusal = MutableStateFlow<UiText?>(null)
 
     /** One degraded-exercise reason to render. Derived, not stored, so the two can't disagree. */
-    val exerciseDegraded: StateFlow<String?> =
+    val exerciseDegraded: StateFlow<UiText?> =
         combine(activeExercise, exerciseRefusal) { active, refusal -> active?.degraded ?: refusal }
             .stateIn(appScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -2309,7 +2337,10 @@ class AppContainer(context: Context) {
         } else emptyList()
         // DEATH also lifts the §3.6-B degeneracy refusal, so the advisor emits rather than refuses.
         val result = runCatching { doseAdvisor.recommendBolus(now, announced, cfg, bypassDegeneracyGate = deathModeSnapshot) }
-            .getOrElse { AdviceResult.Refused(listOf("Calculator error - ${it.message ?: it::class.simpleName}")) }
+            .getOrElse {
+                val why = it.message ?: it::class.simpleName.toString()
+                AdviceResult.Refused(listOf(UiText.res(com.t1dm.calc.R.string.calc_error, why)))
+            }
         bolusAdvice.value = BolusAdviceUi.Ready(result, now, manualTargetMgdl)
     }
 
@@ -2332,7 +2363,10 @@ class AppContainer(context: Context) {
                 val rf = runCatching {
                     rollingForecaster.rollForDisplay(System.currentTimeMillis(), requestedHours)
                 }.getOrElse {
-                    RolledForecast.missing(requestedHours, 0, "Roll failed - ${it.message ?: it::class.simpleName}")
+                    RolledForecast.missing(
+                        requestedHours, 0,
+                        UiText.res(com.t1dm.calc.R.string.calc_roll_failed, it.message ?: it::class.simpleName.toString()),
+                    )
                 }
                 rolledForecast.value = rf
             } finally {
@@ -2452,7 +2486,7 @@ class AppContainer(context: Context) {
         )
         mirrorToNightscout { nightscoutEnqueuer.enqueueMeal(meal, now, holdMs = pushHoldMs()) }
         reforecastAfterCurveWrite()
-        return meal.handle("${fmtAmount(grams)} g (GI ${fmtAmount(gi)})")
+        return meal.handle(UiText.res(R.string.app_log_label_meal, fmtAmount(grams), fmtAmount(gi)))
     }
 
     /** Multi-food path: [MealsController] resolves the combined curve into `customCurve`. */
@@ -2462,7 +2496,7 @@ class AppContainer(context: Context) {
         mirrorToNightscout { nightscoutEnqueuer.enqueueMeal(meal, now, holdMs = pushHoldMs()) }
         reforecastAfterCurveWrite()
         val foods = components.size
-        return meal.handle("${fmtAmount(meal.grams)} g ($foods food${if (foods == 1) "" else "s"})")
+        return meal.handle(UiText.plural(R.plurals.app_log_label_builder, foods, fmtAmount(meal.grams), foods))
     }
 
     /** Insulins the Insulin screen writes; [insulinChoices] unions this with `insulin_type`. */
@@ -2470,17 +2504,15 @@ class AppContainer(context: Context) {
 
     /** Throws on an empty catalogue: a dose with invented PK is worse than no row at all. */
     private suspend fun resolvePreset(family: InsulinFamily, requestedLabel: String?): InsulinPresetSpec =
-        requireNotNull(
-            resolveInsulinPreset(
-                catalog = insulinPresetCatalog(),
-                family = family,
-                requested = requestedLabel,
-                lastLogged = when (family) {
-                    InsulinFamily.RapidGamma -> settingsStore.lastRapidPreset()
-                    InsulinFamily.BasalBateman -> settingsStore.lastBasalPreset()
-                },
-            ),
-        ) { "The insulin preset catalogue holds no $family entry." }
+        resolveInsulinPreset(
+            catalog = insulinPresetCatalog(),
+            family = family,
+            requested = requestedLabel,
+            lastLogged = when (family) {
+                InsulinFamily.RapidGamma -> settingsStore.lastRapidPreset()
+                InsulinFamily.BasalBateman -> settingsStore.lastBasalPreset()
+            },
+        ) ?: refuse(R.string.app_log_no_preset, family.toString())
 
     private suspend fun resolveRapidPreset(label: String?) = resolvePreset(InsulinFamily.RapidGamma, label)
 
@@ -2493,7 +2525,7 @@ class AppContainer(context: Context) {
 
     /** `units > 0.0` alone admits +Infinity, which settles as NaN, defeating the §3.6-C ceiling. */
     private fun requireLoggableDose(units: Double) {
-        require(units.isFinite() && units > 0.0) { "Dose units must be positive and finite (was $units)." }
+        if (!(units.isFinite() && units > 0.0)) refuse(R.string.app_log_dose_units_invalid, units.toString())
     }
 
     /** Row carries the dose's gamma k/theta/DIA (§3.1); null label falls to last logged. */
@@ -2513,7 +2545,7 @@ class AppContainer(context: Context) {
         rememberLoggedPreset(rapid, presetLabel)
         mirrorToNightscout { nightscoutEnqueuer.enqueueDose(dose, now, holdMs = pushHoldMs()) }
         reforecastAfterCurveWrite()
-        return dose.handle("${fmtAmount(units)} U bolus | ${rapid.label}")
+        return dose.handle(UiText.res(R.string.app_log_label_bolus, fmtAmount(units), rapid.label))
     }
 
     /** Long-acting twin of [logBolus]: row carries the action window + ka/ke, Bateman reconstructs it. */
@@ -2532,7 +2564,7 @@ class AppContainer(context: Context) {
         rememberLoggedPreset(basal, presetLabel)
         mirrorToNightscout { nightscoutEnqueuer.enqueueDose(dose, now, holdMs = pushHoldMs()) }
         reforecastAfterCurveWrite()
-        return dose.handle("${fmtAmount(units)} U basal | ${basal.label}")
+        return dose.handle(UiText.res(R.string.app_log_label_basal, fmtAmount(units), basal.label))
     }
 
     /** Stickiness, not a setting. Called after persisting, only when caller named a preset. */
@@ -2552,8 +2584,8 @@ class AppContainer(context: Context) {
         mirrorToNightscout { nightscoutEnqueuer.enqueueDose(dose, now, holdMs = pushHoldMs()) }
         // Owed to the row, not the mirror: forecast reads `logged_dose`, never the queue.
         reforecastAfterCurveWrite()
-        val kind = if (type.kind == InsulinKind.BOLUS) "bolus" else "basal"
-        return dose.handle("${fmtAmount(units)} U $kind | ${type.name}")
+        val label = if (type.kind == InsulinKind.BOLUS) R.string.app_log_label_bolus else R.string.app_log_label_basal
+        return dose.handle(UiText.res(label, fmtAmount(units), type.name))
     }
 
     /** One transaction writes the tombstone and recalls a mirror still queued. */
@@ -2587,7 +2619,7 @@ class AppContainer(context: Context) {
             .onFailure { Timber.tag("Nightscout").w(it, "mirror re-enqueue failed") }
     }
 
-    private fun LoggedMealEntity.handle(label: String) = LogHandle(
+    private fun LoggedMealEntity.handle(label: UiText) = LogHandle(
         kind = LoggedEventKind.MEAL,
         rowId = id,
         clientId = clientId,
@@ -2595,7 +2627,7 @@ class AppContainer(context: Context) {
         label = label,
     )
 
-    private fun LoggedDoseEntity.handle(label: String) = LogHandle(
+    private fun LoggedDoseEntity.handle(label: UiText) = LogHandle(
         kind = LoggedEventKind.DOSE,
         rowId = id,
         clientId = clientId,
@@ -3051,23 +3083,27 @@ class AppContainer(context: Context) {
         }
     }
 
+    /** ReachLight holds a String; resolved per emission, so a locale switch takes the next tick. */
+    private fun light(health: LinkHealth, id: Int, vararg args: Any) =
+        ReachLight(health, appContext.localized().getString(id, *args))
+
     private fun cgmLight(latest: CgmReading?, nowMs: Long): ReachLight {
-        if (latest == null) return ReachLight(LinkHealth.DOWN, "no CGM readings yet")
-        val ageMin = (nowMs - latest.tsMs) / 60_000L
+        if (latest == null) return light(LinkHealth.DOWN, R.string.app_reach_cgm_none)
+        val ageMin = ((nowMs - latest.tsMs) / 60_000L).toInt()
         val measured = latest.provenance == ReadingProvenance.MEASURED && latest.flag != ReadingFlag.WARMUP
         return when {
-            ageMin <= 7 && measured -> ReachLight(LinkHealth.OK, "receiving - ${ageMin}m since last reading")
-            ageMin <= alarmConfig.lossMin -> ReachLight(LinkHealth.DEGRADED, "aging/interpolated - ${ageMin}m old")
-            else -> ReachLight(LinkHealth.DOWN, "signal lost - ${ageMin}m since last MEASURED")
+            ageMin <= 7 && measured -> light(LinkHealth.OK, R.string.app_reach_cgm_receiving, ageMin)
+            ageMin <= alarmConfig.lossMin -> light(LinkHealth.DEGRADED, R.string.app_reach_cgm_aging, ageMin)
+            else -> light(LinkHealth.DOWN, R.string.app_reach_cgm_lost, ageMin)
         }
     }
 
     private fun watchLight(phase: WatchLinkPhase): ReachLight = when (phase) {
-        WatchLinkPhase.UNPAIRED -> ReachLight(LinkHealth.OFF, "nothing paired")
-        WatchLinkPhase.LIVE -> ReachLight(LinkHealth.OK, "paired - pushing every 5 min")
-        WatchLinkPhase.SUSPENDED_LOW_POWER -> ReachLight(LinkHealth.DEGRADED, "low-power - push suspended")
-        WatchLinkPhase.ERROR -> ReachLight(LinkHealth.DOWN, "link error - re-pair needed")
-        else -> ReachLight(LinkHealth.DEGRADED, "connecting - ${phase.name.lowercase().replace('_', ' ')}")
+        WatchLinkPhase.UNPAIRED -> light(LinkHealth.OFF, R.string.app_reach_watch_unpaired)
+        WatchLinkPhase.LIVE -> light(LinkHealth.OK, R.string.app_reach_watch_live)
+        WatchLinkPhase.SUSPENDED_LOW_POWER -> light(LinkHealth.DEGRADED, R.string.app_reach_watch_low_power)
+        WatchLinkPhase.ERROR -> light(LinkHealth.DOWN, R.string.app_reach_watch_error)
+        else -> light(LinkHealth.DEGRADED, R.string.app_reach_watch_connecting, phase.name.lowercase().replace('_', ' '))
     }
 
     val statsRepository: StatsRepository by lazy { StatsRepository(repository, nativeCore, dispatchers) }
@@ -3117,6 +3153,7 @@ class AppContainer(context: Context) {
                 edgesProvider = { alarmFanEdges },
                 lossMinProvider = { alarmConfig.lossMin },
                 sensorTelemetry = { registry.telemetryOf(it).first() },
+                resolveText = { it.resolve(appContext) },
             ),
             extendedSource = AppWatchExtendedSource(
                 repository = repository,
@@ -3252,7 +3289,7 @@ class AppContainer(context: Context) {
                 supportsHistory = facts.supportsHistory,
                 backfillInFlight = backfilling,
                 historyExhausted = exhausted,
-                failureNote = failure,
+                failureNote = failure?.resolve(appContext),
                 supportsHistoryRepair = facts.supportsHistoryRepair,
                 supportsProvision = facts.supportsProvision,
                 supportsFrameCrypto = facts.supportsFrameCrypto,

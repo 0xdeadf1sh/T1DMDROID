@@ -3,6 +3,8 @@ package com.t1dm.alerts
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import com.t1dm.core.i18n.localized
+import com.t1dm.core.i18n.resolve
 import com.t1dm.core.model.AlertBand
 
 /** Presents the [AlarmState] the engine produces; never decides when an alarm fires (§3.6). */
@@ -95,10 +97,12 @@ class AndroidAlarmNotifier(
             is OverTemperature -> channels().let { if (critical) it.deviceCritical else it.device }
             else -> channels().let { if (critical) it.critical else it.warning }
         }
+        val res = app.localized().resources
+        val message = alarm.message.resolve(res)
         val builder = Notification.Builder(app, channel)
-            .setContentTitle(titleOf(alarm))
-            .setContentText(alarm.message)
-            .setStyle(Notification.BigTextStyle().bigText(alarm.message))
+            .setContentTitle(res.getString(titleOf(alarm)))
+            .setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(alertOnce)
@@ -112,13 +116,21 @@ class AndroidAlarmNotifier(
         if (alarm !is OverTemperature) {
             snoozeIntent(alarm)?.let { pi ->
                 builder.addAction(
-                    Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Snooze ${snoozeMinutes()}m", pi).build(),
+                    Notification.Action.Builder(
+                        null as android.graphics.drawable.Icon?,
+                        res.getString(R.string.alerts_action_snooze, snoozeMinutes()),
+                        pi,
+                    ).build(),
                 )
             }
             if (alarm.isDismissable()) {
                 dismissIntent(alarm)?.let { pi ->
                     builder.addAction(
-                        Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Dismiss", pi).build(),
+                        Notification.Action.Builder(
+                            null as android.graphics.drawable.Icon?,
+                            res.getString(R.string.alerts_action_dismiss),
+                            pi,
+                        ).build(),
                     )
                 }
             }
@@ -140,17 +152,17 @@ class AndroidAlarmNotifier(
         vibrations.buzz(preset)
     }
 
-    private fun titleOf(alarm: ActiveAlarm): String = when (alarm) {
+    private fun titleOf(alarm: ActiveAlarm): Int = when (alarm) {
         is ThresholdBreach -> when (alarm.band) {
-            AlertBand.URGENT_LOW -> "Urgent low glucose"
-            AlertBand.LOW -> "Low glucose"
-            AlertBand.HIGH -> "High glucose"
-            AlertBand.URGENT_HIGH -> "Urgent high glucose"
-            AlertBand.IN_RANGE -> "Glucose in range"
+            AlertBand.URGENT_LOW -> R.string.alerts_title_urgent_low
+            AlertBand.LOW -> R.string.alerts_title_low
+            AlertBand.HIGH -> R.string.alerts_title_high
+            AlertBand.URGENT_HIGH -> R.string.alerts_title_urgent_high
+            AlertBand.IN_RANGE -> R.string.alerts_title_in_range
         }
-        is SignalLoss -> "Signal lost"
-        is WeakSignal -> "Weak signal"
-        is OverTemperature -> "Device too hot"
+        is SignalLoss -> R.string.alerts_title_signal_lost
+        is WeakSignal -> R.string.alerts_title_weak_signal
+        is OverTemperature -> R.string.alerts_title_too_hot
     }
 
     private companion object {

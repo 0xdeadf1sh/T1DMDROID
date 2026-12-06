@@ -13,8 +13,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.InsulinKind
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -48,35 +50,40 @@ sealed interface PendingLog {
     ) : PendingLog
 }
 
-internal fun confirmTitle(pending: PendingLog): String = when (pending) {
-    is PendingLog.Meal -> "Log this meal?"
+internal fun confirmTitle(pending: PendingLog): UiText = when (pending) {
+    is PendingLog.Meal -> UiText.res(R.string.design_confirm_meal)
     is PendingLog.Dose -> when (pending.kind) {
-        InsulinKind.BOLUS -> "Log this bolus?"
-        InsulinKind.BASAL -> "Log this basal dose?"
+        InsulinKind.BOLUS -> UiText.res(R.string.design_confirm_bolus)
+        InsulinKind.BASAL -> UiText.res(R.string.design_confirm_basal)
     }
 }
 
 /** Pure, so wording is unit-testable without a composition; nowMs is the wall clock at the ask. */
-internal fun confirmFields(pending: PendingLog, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): List<Pair<String, String>> {
+internal fun confirmFields(pending: PendingLog, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): List<Pair<UiText, UiText>> {
     val slot = Math.floorDiv(nowMs + GRID_MS / 2, GRID_MS) * GRID_MS
-    val time = "${hhmm(nowMs, zone)} | 5-min slot ${hhmm(slot, zone)}"
+    val time = UiText.res(R.string.design_confirm_time, hhmm(nowMs, zone), hhmm(slot, zone))
+    val timeLabel = UiText.res(R.string.design_field_time)
     return when (pending) {
         is PendingLog.Meal -> buildList {
-            add("Carbs" to "${fmtNum(pending.grams)} g")
-            add("Glycemic index" to (pending.gi?.let { fmtGi(it) } ?: "combined curve (multi-food)"))
-            pending.detail?.takeIf { it.isNotBlank() }?.let { add("Foods" to it) }
-            pending.note?.takeIf { it.isNotBlank() }?.let { add("Note" to it) }
-            add("Time" to time)
+            add(UiText.res(R.string.design_field_carbs) to UiText.raw("${fmtNum(pending.grams)} g"))
+            val gi = pending.gi?.let { UiText.raw(fmtGi(it)) } ?: UiText.res(R.string.design_confirm_gi_combined)
+            add(UiText.res(R.string.design_field_gi) to gi)
+            pending.detail?.takeIf { it.isNotBlank() }?.let { add(UiText.res(R.string.design_field_foods) to UiText.raw(it)) }
+            pending.note?.takeIf { it.isNotBlank() }?.let { add(UiText.res(R.string.design_field_note) to UiText.raw(it)) }
+            add(timeLabel to time)
         }
         is PendingLog.Dose -> listOf(
-            "Dose" to "${fmtNum(pending.units)} U ${kindWord(pending.kind)}",
-            "Insulin" to pending.typeLabel,
-            "Time" to time,
+            UiText.res(R.string.design_field_dose) to doseWords(pending.units, pending.kind),
+            UiText.res(R.string.design_field_insulin) to UiText.raw(pending.typeLabel),
+            timeLabel to time,
         )
     }
 }
 
-private fun kindWord(kind: InsulinKind) = if (kind == InsulinKind.BOLUS) "bolus" else "basal"
+private fun doseWords(units: Double, kind: InsulinKind): UiText = UiText.res(
+    if (kind == InsulinKind.BOLUS) R.string.design_log_insulin_bolus else R.string.design_log_insulin_basal,
+    fmtNum(units),
+)
 
 private fun hhmm(ms: Long, zone: ZoneId): String =
     HHMM.format(Instant.ofEpochMilli(ms).atZone(zone))
@@ -114,26 +121,30 @@ fun ConfirmLogDialog(
 
     AlertDialog(
         onDismissRequest = { haptics.perform(HapticEvent.Reject); onDismiss() },
-        title = { Text(confirmTitle(pending)) },
+        title = { Text(confirmTitle(pending).text()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 fields.forEach { (label, value) ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
-                            label,
+                            label.text(),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         )
-                        Text(value, style = MaterialTheme.typography.bodyMedium)
+                        Text(value.text(), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Confirm); onConfirm() }) { Text("Log") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Confirm); onConfirm() }) {
+                Text(stringResource(R.string.design_log))
+            }
         },
         dismissButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) {
+                Text(stringResource(R.string.design_cancel))
+            }
         },
     )
 }

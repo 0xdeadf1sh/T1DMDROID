@@ -21,7 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.t1dm.app.R
+import com.t1dm.core.design.text
+import com.t1dm.core.model.UiText
 import com.t1dm.cgm.AndroidLibre3NfcVLink
 import com.t1dm.cgm.Libre3NfcProvision
 import com.t1dm.cgm.Libre3Region
@@ -59,7 +63,7 @@ fun Libre3ProvisionSheet(
     var regionEu by remember { mutableStateOf(true) }
     var listening by remember { mutableStateOf(false) }
     var done by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(Unit) {
         val (savedId, savedRegion) = prefs()
         if (!savedId.isNullOrBlank()) accountId = savedId
@@ -80,23 +84,26 @@ fun Libre3ProvisionSheet(
         if (!listening || !idValid) return@LaunchedEffect
         val act = activity ?: return@LaunchedEffect
         while (isActive && !done) {
-            status = "Hold the phone to the sensor"
+            status = UiText.res(R.string.app_l3_hold_phone)
             val outcome = withContext(Dispatchers.IO) {
                 provision(normalized, region, AndroidLibre3NfcVLink(act))
             }
             when (outcome) {
                 is Libre3NfcProvision.Outcome.Provisioned -> {
-                    status = "Provisioned ${outcome.state.serial} at " +
-                        outcome.state.bleAddressDisplay
+                    status = UiText.res(
+                        R.string.app_l3_provisioned,
+                        outcome.state.serial,
+                        outcome.state.bleAddressDisplay,
+                    )
                     done = true
                     onPersist(normalized, region.name)
                 }
                 Libre3NfcProvision.Outcome.AccountMismatch -> {
-                    status = "Account/region mismatch (0xB1)"
+                    status = UiText.res(R.string.app_l3_account_mismatch)
                     listening = false
                 }
                 is Libre3NfcProvision.Outcome.Failed ->
-                    status = "${outcome.reason} - hold the phone to the sensor again"
+                    status = UiText.res(R.string.app_l3_failed_retry, outcome.reason)
             }
             if (!done && listening) delay(4_000L)
         }
@@ -104,13 +111,13 @@ fun Libre3ProvisionSheet(
 
     AlertDialog(
         onDismissRequest = { if (!listening) onDismiss() },
-        title = { Text("Provision $name") },
+        title = { Text(stringResource(R.string.app_l3_title, name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = accountId,
                     onValueChange = { accountId = it },
-                    label = { Text("Account ID (dashed UUID)") },
+                    label = { Text(stringResource(R.string.app_l3_account_label)) },
                     singleLine = true,
                     enabled = !listening && !done,
                 )
@@ -130,7 +137,7 @@ fun Libre3ProvisionSheet(
                 }
                 if (idValid && fold != null) {
                     Text(
-                        "fold %08x".format(fold.toInt()),
+                        stringResource(R.string.app_l3_fold, "%08x".format(fold.toInt())),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -138,16 +145,16 @@ fun Libre3ProvisionSheet(
                     onClick = { listening = true },
                     enabled = idValid && !listening && !done && activity != null,
                 ) {
-                    Text(if (listening) "Listening - hold the phone to the sensor" else "Start listening")
+                    Text(stringResource(if (listening) R.string.app_l3_listening else R.string.app_l3_start))
                 }
                 status?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall)
+                    Text(it.text(), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
         confirmButton = {
             if (done) {
-                TextButton(onClick = onDismiss) { Text("Done") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.app_l3_done)) }
             }
         },
         dismissButton = {
@@ -156,11 +163,13 @@ fun Libre3ProvisionSheet(
                 enabled = if (listening) true else !done,
             ) {
                 Text(
-                    when {
-                        listening -> "Stop"
-                        done -> "Close"
-                        else -> "Cancel"
-                    }
+                    stringResource(
+                        when {
+                            listening -> R.string.app_l3_stop
+                            done -> R.string.app_l3_close
+                            else -> R.string.app_l3_cancel
+                        },
+                    ),
                 )
             }
         },

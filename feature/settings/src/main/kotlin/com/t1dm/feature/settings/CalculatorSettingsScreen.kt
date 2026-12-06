@@ -32,24 +32,24 @@ fun CalculatorSettingsScreen(
     onSetRailHypoTreatment: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.CALCULATOR) {
-        SettingsSectionHeader("Objective")
+        SettingsSectionHeader(calcObjective.section)
         ChipPicker(calcObjective, objectiveOptions, objective) { onSetObjective(it) }
 
-        SettingsSectionHeader("Target range (mg/dL)")
+        SettingsSectionHeader(TARGET_SECTION)
         DoubleStepper(calcTargetLow, targetLow, "mg/dL", step = 5.0, min = 0.0) { onSetTarget(it, targetHigh, targetMid) }
         DoubleStepper(calcTargetHigh, targetHigh, "mg/dL", step = 5.0, min = 0.0) { onSetTarget(targetLow, it, targetMid) }
         DoubleStepper(calcAimPoint, targetMid, "mg/dL", step = 5.0, min = 0.0) { onSetTarget(targetLow, targetHigh, it) }
 
-        SettingsSectionHeader("Risk asymmetry")
-        SettingsNote("Relative penalty per direction - punish hypo harder than hyper, or the reverse.")
+        SettingsSectionHeader(ASYMMETRY_SECTION)
+        SettingsNote(R.string.settings_calc_note_asymmetry)
         DoubleStepper(calcHypoWeight, hypoWeight, "x", step = 0.5, min = 0.0) { onSetAsymmetry(it, hyperWeight) }
         DoubleStepper(calcHyperWeight, hyperWeight, "x", step = 0.5, min = 0.0) { onSetAsymmetry(hypoWeight, it) }
 
-        SettingsSectionHeader("Candidate grid")
+        SettingsSectionHeader(GRID_SECTION)
         DoubleStepper(calcGridMax, gridMaxU, "U", step = 0.5, min = 0.0) { onSetGrid(it, gridStepU) }
         DoubleStepper(calcGridStep, gridStepU, "U", step = 0.1, min = 0.1) { onSetGrid(gridMaxU, it) }
 
-        SettingsSectionHeader("Rails")
+        SettingsSectionHeader(RAILS_SECTION)
         ToggleRow(calcRailPredictedLow, railPredictedLow) { onSetRailPredictedLow(it) }
         DoubleStepper(calcPredictedLowFloor, predictedLow, "mg/dL", step = 5.0, min = 0.0) { onSetPredictedLow(it) }
         ToggleRow(calcRailIobCeiling, railIobCeiling) { onSetRailIobCeiling(it) }
@@ -59,12 +59,17 @@ fun CalculatorSettingsScreen(
     }
 }
 
+private val TARGET_SECTION = R.string.settings_calc_sec_target
+private val ASYMMETRY_SECTION = R.string.settings_calc_sec_asymmetry
+private val GRID_SECTION = R.string.settings_calc_sec_grid
+private val RAILS_SECTION = R.string.settings_calc_sec_rails
+
 private val calcObjective = SettingsKnob(
     id = "calc.objective",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Objective",
-    label = "Score the forecast by",
-    subtitle = "Minimum Kovatchev risk, minimum time out of range, or hitting the aim point at 1 h",
+    section = R.string.settings_calc_sec_objective,
+    label = R.string.settings_calc_objective_label,
+    subtitle = R.string.settings_calc_objective_sub,
     synonyms = listOf(
         "objective", "score", "scoring", "risk", "kovatchev", "cost", "criterion", "optimise",
         "optimize", "time out of range", "tor", "hit target", "goal", "strategy",
@@ -74,36 +79,36 @@ private val calcObjective = SettingsKnob(
 private val calcTargetLow = SettingsKnob(
     id = "calc.target_low",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Target range (mg/dL)",
-    label = "Low",
-    subtitle = "The bottom of the band the dose search aims to keep the forecast inside",
+    section = TARGET_SECTION,
+    label = R.string.settings_calc_target_low_label,
+    subtitle = R.string.settings_calc_target_low_sub,
     synonyms = listOf("target low", "low", "band", "target range", "bottom", "floor", "dose target", "calculator"),
 )
 
 private val calcTargetHigh = SettingsKnob(
     id = "calc.target_high",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Target range (mg/dL)",
-    label = "High",
-    subtitle = "The top of the band the dose search aims to keep the forecast inside",
+    section = TARGET_SECTION,
+    label = R.string.settings_calc_target_high_label,
+    subtitle = R.string.settings_calc_target_high_sub,
     synonyms = listOf("target high", "high", "band", "target range", "top", "ceiling", "dose target", "calculator"),
 )
 
 private val calcAimPoint = SettingsKnob(
     id = "calc.aim_point",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Target range (mg/dL)",
-    label = "Aim point",
-    subtitle = "The single value the hit-target objective steers towards",
+    section = TARGET_SECTION,
+    label = R.string.settings_calc_aim_label,
+    subtitle = R.string.settings_calc_aim_sub,
     synonyms = listOf("aim", "aim point", "midpoint", "mid", "centre", "center", "setpoint", "ideal", "target"),
 )
 
 private val calcHypoWeight = SettingsKnob(
     id = "calc.hypo_weight",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Risk asymmetry",
-    label = "Hypo weight",
-    subtitle = "How much harder a predicted low is punished than a predicted high",
+    section = ASYMMETRY_SECTION,
+    label = R.string.settings_calc_hypo_weight_label,
+    subtitle = R.string.settings_calc_hypo_weight_sub,
     synonyms = listOf(
         "hypo", "hypoglycemia", "hypoglycaemia", "low", "weight", "penalty", "asymmetry",
         "conservative", "cautious", "bias", "risk",
@@ -113,9 +118,9 @@ private val calcHypoWeight = SettingsKnob(
 private val calcHyperWeight = SettingsKnob(
     id = "calc.hyper_weight",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Risk asymmetry",
-    label = "Hyper weight",
-    subtitle = "How much a predicted high is punished relative to a predicted low",
+    section = ASYMMETRY_SECTION,
+    label = R.string.settings_calc_hyper_weight_label,
+    subtitle = R.string.settings_calc_hyper_weight_sub,
     synonyms = listOf(
         "hyper", "hyperglycemia", "hyperglycaemia", "high", "weight", "penalty", "asymmetry",
         "aggressive", "bias", "risk",
@@ -125,9 +130,9 @@ private val calcHyperWeight = SettingsKnob(
 private val calcGridMax = SettingsKnob(
     id = "calc.grid_max",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Candidate grid",
-    label = "Max bolus searched",
-    subtitle = "The largest candidate dose the search will consider, in units",
+    section = GRID_SECTION,
+    label = R.string.settings_calc_grid_max_label,
+    subtitle = R.string.settings_calc_grid_max_sub,
     synonyms = listOf(
         "max bolus", "maximum dose", "largest", "cap", "units", "search space", "candidate",
         "grid", "upper", "limit",
@@ -137,18 +142,18 @@ private val calcGridMax = SettingsKnob(
 private val calcGridStep = SettingsKnob(
     id = "calc.grid_step",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Candidate grid",
-    label = "Grid step",
-    subtitle = "The dose increment between candidates, in units",
+    section = GRID_SECTION,
+    label = R.string.settings_calc_grid_step_label,
+    subtitle = R.string.settings_calc_grid_step_sub,
     synonyms = listOf("grid", "step", "increment", "resolution", "granularity", "units", "search", "quantisation"),
 )
 
 private val calcRailPredictedLow = SettingsKnob(
     id = "calc.rail_predicted_low",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Rails",
-    label = "Predicted-low veto",
-    subtitle = "Block a dose whose lower band dips below the floor",
+    section = RAILS_SECTION,
+    label = R.string.settings_calc_rail_predicted_low_label,
+    subtitle = R.string.settings_calc_rail_predicted_low_sub,
     synonyms = listOf(
         "predicted low", "veto", "rail", "block", "hypo", "lower band", "forecast low",
         "safety", "refuse",
@@ -158,18 +163,18 @@ private val calcRailPredictedLow = SettingsKnob(
 private val calcPredictedLowFloor = SettingsKnob(
     id = "calc.predicted_low_floor",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Rails",
-    label = "Predicted-low floor",
-    subtitle = "The mg/dL the forecast's lower band must not dip below",
+    section = RAILS_SECTION,
+    label = R.string.settings_calc_predicted_low_floor_label,
+    subtitle = R.string.settings_calc_predicted_low_floor_sub,
     synonyms = listOf("predicted low", "floor", "threshold", "hypo", "lower band", "mgdl", "veto level", "rail"),
 )
 
 private val calcRailIobCeiling = SettingsKnob(
     id = "calc.rail_iob_ceiling",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Rails",
-    label = "IOB ceiling",
-    subtitle = "Block when bolus IOB + candidate exceeds the ceiling",
+    section = RAILS_SECTION,
+    label = R.string.settings_calc_iob_ceiling_label,
+    subtitle = R.string.settings_calc_rail_iob_ceiling_sub,
     synonyms = listOf(
         "iob", "insulin on board", "stacking", "rail", "ceiling", "block", "cap", "safety", "veto",
     ),
@@ -178,9 +183,9 @@ private val calcRailIobCeiling = SettingsKnob(
 private val calcIobCeiling = SettingsKnob(
     id = "calc.iob_ceiling_units",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Rails",
-    label = "IOB ceiling",
-    subtitle = "The units of IOB plus candidate dose that may never be exceeded",
+    section = RAILS_SECTION,
+    label = R.string.settings_calc_iob_ceiling_label,
+    subtitle = R.string.settings_calc_iob_ceiling_units_sub,
     synonyms = listOf(
         "iob", "insulin on board", "stacking", "ceiling", "units", "maximum iob", "threshold", "cap",
     ),
@@ -189,9 +194,9 @@ private val calcIobCeiling = SettingsKnob(
 private val calcRailConfirm = SettingsKnob(
     id = "calc.rail_confirm",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Rails",
-    label = "Mandatory confirmation",
-    subtitle = "Require an explicit acknowledgement to accept",
+    section = RAILS_SECTION,
+    label = R.string.settings_calc_rail_confirm_label,
+    subtitle = R.string.settings_calc_rail_confirm_sub,
     synonyms = listOf(
         "confirm", "confirmation", "acknowledge", "double check", "are you sure", "dialog",
         "rail", "accept", "safety",
@@ -201,9 +206,9 @@ private val calcRailConfirm = SettingsKnob(
 private val calcRailHypoTreatment = SettingsKnob(
     id = "calc.rail_hypo_treatment",
     screen = SettingsScreenKey.CALCULATOR,
-    section = "Rails",
-    label = "Hypo-treatment path",
-    subtitle = "Switch to a carb rescue when low / predicted low",
+    section = RAILS_SECTION,
+    label = R.string.settings_calc_rail_hypo_label,
+    subtitle = R.string.settings_calc_rail_hypo_sub,
     synonyms = listOf(
         "hypo treatment", "rescue", "carbs", "sugar", "juice", "glucose tabs", "low",
         "rail", "path", "treat",

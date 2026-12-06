@@ -6,6 +6,7 @@ import com.t1dm.core.model.CgmSourceTelemetry
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.core.model.SensorArrow
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -990,7 +991,7 @@ class Libre3DataStreamTest {
         assertEquals(CgmSourceStatus.SignalLost, source.status.value)
         assertEquals(
             "S15: the tables gate names the offender on the row",
-            "tables: runtime table missing: sbox_12bit_full.bin",
+            UiText.res(R.string.cgm_failure_tables, "runtime table missing: sbox_12bit_full.bin"),
             source.failure.value,
         )
         assertTrue("fail-closed: the transport died with the refused session", fake.closed)
@@ -1016,7 +1017,11 @@ class Libre3DataStreamTest {
         source.start()
         runCurrent()
 
-        assertEquals("S15: 0xB1 reads as the account class on the row", "account/region mismatch", source.failure.value)
+        assertEquals(
+            "S15: 0xB1 reads as the account class on the row",
+            UiText.res(R.string.cgm_failure_account),
+            source.failure.value,
+        )
         source.close()
     }
 
@@ -1053,7 +1058,7 @@ class Libre3DataStreamTest {
         runCurrent()
 
         assertEquals(CgmSourceStatus.SignalLost, source.status.value)
-        assertEquals("data plane: wrongKEncSize(32)", source.failure.value)
+        assertEquals(UiText.raw("data plane: wrongKEncSize(32)"), source.failure.value)
         assertTrue(fake.closed)
         source.close()
     }

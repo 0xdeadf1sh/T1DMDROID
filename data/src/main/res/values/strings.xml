@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_span_gone">Span is gone</string>
+    <string name="data_span_already_promoted">Already promoted</string>
+    <string name="data_span_no_authoritative">No authoritative sensor</string>
+    <string name="data_span_no_measured">No measured reading to promote behind</string>
+    <string name="data_span_not_past">Not in the past</string>
+    <string name="data_span_nothing_before">Nothing measured before the span</string>
+    <string name="data_span_slot_measured">Slot measured</string>
+    <string name="data_span_band_degenerate">Band is degenerate</string>
+    <string name="data_span_all_filled">Every slot already holds a value</string>
+    <string name="data_span_not_promoted">Not promoted</string>
+</resources>

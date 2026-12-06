@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberHapticDetent
@@ -67,39 +68,46 @@ internal fun BgEditBar(
         ) {
             AssistChip(
                 onClick = { haptics.perform(HapticEvent.NavSwitch); onDone() },
-                label = { Text("Done") },
+                label = { Text(stringResource(R.string.dashboard_done)) },
             )
             // Named with its count: the one control here that destroys measured data.
             TextButton(
                 onClick = { haptics.perform(HapticEvent.Warn); onCut() },
                 enabled = state.cutCount > 0 && !state.busy,
-            ) { Text(if (state.cutCount > 0) "Cut ${state.cutCount}" else "Cut") }
+            ) {
+                Text(
+                    if (state.cutCount > 0) stringResource(R.string.dashboard_cut_count, state.cutCount)
+                    else stringResource(R.string.dashboard_cut),
+                )
+            }
             TextButton(
                 onClick = { haptics.perform(HapticEvent.Commit); onFill() },
                 enabled = state.fillLabel != null && !state.busy,
-            ) { Text(state.fillLabel ?: "Fill") }
+            ) { Text(state.fillLabel ?: stringResource(R.string.dashboard_fill_infill)) }
             if (state.spanStartMs != null) {
                 if (state.spanPromoted) {
                     TextButton(
                         onClick = { haptics.perform(HapticEvent.Warn); onDemote() },
                         enabled = !state.busy,
-                    ) { Text("Demote") }
+                    ) { Text(stringResource(R.string.dashboard_demote)) }
                 } else {
                     TextButton(
                         onClick = { haptics.perform(HapticEvent.Commit); onPromote() },
                         enabled = !state.busy,
-                    ) { Text("Promote") }
+                    ) { Text(stringResource(R.string.dashboard_promote)) }
                     TextButton(
                         onClick = { haptics.perform(HapticEvent.Warn); onDiscard() },
                         enabled = !state.busy,
-                    ) { Text("Discard") }
+                    ) { Text(stringResource(R.string.dashboard_discard)) }
                 }
             }
-            TextButton(onClick = onUndo, enabled = state.canUndo && !state.busy) { Text("Undo") }
+            TextButton(onClick = onUndo, enabled = state.canUndo && !state.busy) {
+                Text(stringResource(R.string.dashboard_undo))
+            }
             FilterChip(
                 selected = showSpans,
                 onClick = { haptics.toggled(!showSpans); onToggleSpans(!showSpans) },
-                label = { Text("Fills") },
+                label = { Text(stringResource(R.string.dashboard_fills)) },
             )
         }
         // Every position is a level the model already emitted; nothing interpolated between them.

@@ -1,5 +1,6 @@
 package com.t1dm.app
 
+import com.t1dm.core.model.UiText
 import com.t1dm.feature.settings.SettingsIndex
 import com.t1dm.feature.settings.SettingsScreenKey
 import java.io.File
@@ -20,21 +21,23 @@ class SettingsSearchRoutingTest {
             // `crumbsFor` falls through to a single crumb labelled with the raw route.
             assertNotEquals(
                 "${knob.id}: route \"$route\" has no breadcrumb entry",
-                listOf(Crumb(route, null)),
+                listOf(Crumb(UiText.raw(route), null)),
                 crumbs,
             )
         }
     }
 
+    /** Compared as resolved English: the two halves name their labels by different keys. */
     @Test
     fun `the advertised breadcrumb is the one the trail will render`() {
+        val root = EnglishStrings.get(R.string.app_nav_settings)
         SettingsScreenKey.entries.forEach { screen ->
             val rendered = crumbsFor(settingsRouteFor(screen), null)
-                .map { it.label }
-                .filterNot { it == "Settings" }
+                .map { EnglishStrings.resolve(it.label) }
+                .filterNot { it == root }
                 .joinToString(" > ")
-                .ifEmpty { "Settings" }
-            assertEquals("$screen advertises a stale path", rendered, screen.breadcrumb)
+                .ifEmpty { root }
+            assertEquals("$screen advertises a stale path", rendered, EnglishStrings.get(screen.breadcrumb))
         }
     }
 

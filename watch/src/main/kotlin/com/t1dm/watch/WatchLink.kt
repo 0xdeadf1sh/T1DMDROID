@@ -1,6 +1,8 @@
 package com.t1dm.watch
 
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.model.UiText
+import com.t1dm.core.model.UiTextException
 import com.t1dm.watch.ble.WatchCentral
 import com.t1dm.watch.ble.WatchCentralEvent
 import com.t1dm.watch.ble.WatchTarget
@@ -100,7 +102,7 @@ class WatchLink internal constructor(
         startRssiPoll(scope)
         val d = device ?: return
         launchOp(scope) {
-            attempt(::fail, "Resume failed") {
+            attempt(::fail, R.string.watch_resume_failed) {
                 val pairing = stores.pairing(d.id).load()
                 when {
                     !config.enabled -> setPhase(WatchLinkPhase.UNPAIRED)
@@ -138,7 +140,7 @@ class WatchLink internal constructor(
     /** A peripheral that re-registered its service keeps the link up and drops every push. */
     private suspend fun lost(c: WatchCentral) {
         linkMutex.withLock { if (central === c) teardown() else return }
-        _state.update { it.copy(lastError = "STATUS unreadable") }
+        _state.update { it.copy(lastError = UiText.res(R.string.watch_status_unreadable)) }
         scheduleReconnect()
     }
 
@@ -160,7 +162,7 @@ class WatchLink internal constructor(
         val s = scope ?: return
         pairExclude = exclude
         launchOp(s) {
-            attempt(::handshakeFailed, "Pairing failed") {
+            attempt(::handshakeFailed, R.string.watch_pairing_failed) {
                 val fresh = sessionFactory.fresh().also { handshake = it }
                 connectTransport()
                 doHandshakeFromHello(fresh)
@@ -172,14 +174,16 @@ class WatchLink internal constructor(
         val s = scope ?: return
         launchOp(s) {
             val hs = handshake ?: return@launchOp Timber.tag(TAG).w("confirmSas: no handshake")
-            attempt(::handshakeFailed, "Code not confirmed") {
-                val c = central ?: error("not connected")
+            attempt(::handshakeFailed, R.string.watch_code_failed) {
+                val c = central ?: throw refusal(R.string.watch_not_connected, "not connected")
                 val d = CompletableDeferred<ControlFrame.ConfirmAck>().also { confirmAck = it }
                 linkMutex.withLock { confirming = true }
                 c.writeKex(codec.kex(WatchHandshake.confirm(hs)))
                 val ack = withTimeoutOrNull(config.handshakeTimeoutMs) { d.await() }.also { confirmAck = null }
-                    ?: error("no answer from the device")
-                check(WatchHandshake.onConfirmAck(hs, ack)) { "refused on the device" }
+                    ?: throw refusal(R.string.watch_no_answer, "no answer from the device")
+                if (!WatchHandshake.onConfirmAck(hs, ack)) {
+                    throw refusal(R.string.watch_refused_on_device, "refused on the device")
+                }
                 onSessionLive(hs)
             }
         }
@@ -190,12 +194,12 @@ class WatchLink internal constructor(
         val s = scope ?: return
         launchOp(s) {
             if (session?.state != WatchSessionState.LIVE) return@launchOp Timber.tag(TAG).w("rotate: not live")
-            attempt(::handshakeFailed, "Rotation failed") {
+            attempt(::handshakeFailed, R.string.watch_rotation_failed) {
                 val fresh = sessionFactory.fresh().also { handshake = it }
                 if (central?.isReady != true) connectTransport()
                 doHandshakeFromHello(fresh)
                 delay(config.rotationSasTimeoutMs) // the next op, confirm included, cancels this
-                if (handshake === fresh) error("code not confirmed")
+                if (handshake === fresh) throw refusal(R.string.watch_code_not_confirmed, "code not confirmed")
             }
         }
     }
@@ -241,24 +245,24 @@ class WatchLink internal constructor(
     }
 
     private suspend fun doHandshakeFromHello(hs: WatchSession) {
-        val c = central ?: error("not connected")
+        val c = central ?: throw refusal(R.string.watch_not_connected, "not connected")
         setPhase(WatchLinkPhase.HANDSHAKE)
         val d = CompletableDeferred<ControlFrame.HelloAck>().also { helloAck = it }
         c.writeKex(codec.kex(WatchHandshake.hello(hs)))
         val ack = withTimeoutOrNull(config.handshakeTimeoutMs) { d.await() }.also { helloAck = null }
-            ?: error("no answer - open pairing on the device")
+            ?: throw refusal(R.string.watch_no_answer_open, "no answer - open pairing on the device")
         val sas = WatchHandshake.onHelloAck(hs, ack)
         _state.update { it.copy(phase = WatchLinkPhase.AWAIT_SAS, sas = sas) }
     }
 
     /** A rotation falls back to the live keys; a pairing ends in ERROR. */
-    private fun handshakeFailed(reason: String) {
+    private fun handshakeFailed(reason: UiText) {
         handshake = null
         helloAck = null
         confirmAck = null
         confirming = false
         if (session?.state != WatchSessionState.LIVE) return fail(reason)
-        Timber.tag(TAG).w(reason)
+        Timber.tag(TAG).w("handshake failed: %s", reason)
         val up = central?.isReady == true
         _state.update {
             it.copy(phase = if (up) WatchLinkPhase.LIVE else WatchLinkPhase.RECONNECTING, sas = null, lastError = reason)
@@ -267,7 +271,7 @@ class WatchLink internal constructor(
     }
 
     private suspend fun onSessionLive(hs: WatchSession) {
-        val d = device ?: return fail("No device")
+        val d = device ?: return fail(UiText.res(R.string.watch_no_device))
         linkMutex.withLock {
             session = hs
             handshake = null
@@ -400,11 +404,11 @@ class WatchLink internal constructor(
             if (session.state == WatchSessionState.LIVE) {
                 onReconnected()
             } else {
-                fail("Session could not be resumed from persisted keys - re-pair required")
+                fail(UiText.res(R.string.watch_resume_keys))
             }
         } catch (e: Exception) {
             if (e.isCancellation()) throw e
-            _state.update { it.copy(lastError = e.message) }
+            _state.update { it.copy(lastError = e.uiTextOrNull()) }
             scheduleReconnect()
         }
     }
@@ -445,23 +449,27 @@ class WatchLink internal constructor(
         val status = c.readStatus()?.let(codec::status)
         if (status == null) {
             teardown()
-            error("${conn.deviceName} sent no readable STATUS")
+            throw refusal(R.string.watch_no_status, "${conn.deviceName} sent no readable STATUS", conn.deviceName)
         }
         // A name derives from its id (§1); a mismatch is not the device that advertised.
         if (known == null && (status.name != conn.deviceName || status.name in pairExclude)) {
             teardown()
-            error("${conn.deviceName} reports ${status.name}")
+            throw refusal(R.string.watch_reports, "${conn.deviceName} reports ${status.name}", conn.deviceName, status.name)
         }
         if (known != null && status.deviceId != known.id) {
             teardown()
             // Someone else answered at the cached address: forget the address, keep the keys.
             device = known.copy(address = null).also { stores.devices.put(it) }
-            error("${conn.deviceName} is not ${known.name}")
+            throw refusal(R.string.watch_is_not, "${conn.deviceName} is not ${known.name}", conn.deviceName, known.name)
         }
         val live = session
         if (live?.state == WatchSessionState.LIVE && status.epoch != live.epoch) {
             teardown()
-            error("${conn.deviceName} at epoch ${status.epoch}, not ${live.epoch} - pair again")
+            throw refusal(
+                R.string.watch_epoch_mismatch,
+                "${conn.deviceName} at epoch ${status.epoch}, not ${live.epoch}",
+                conn.deviceName, status.epoch, live.epoch,
+            )
         }
         val now = (known ?: WatchDevice(status.deviceId, status.name, null)).copy(address = conn.address)
         device = now
@@ -495,14 +503,14 @@ class WatchLink internal constructor(
             is ControlFrame.HelloAck -> helloAck?.complete(f)
             is ControlFrame.ConfirmAck -> confirmAck?.complete(f)
             is ControlFrame.PushAck -> _state.update { it.copy(lastAckSeq = f.seq) }
-            is ControlFrame.ErrEpoch -> if (settled) rejected("Epoch ${f.watchEpoch} refused - pair again")
-            is ControlFrame.ErrAuth -> if (settled) rejected("Keys refused - pair again")
+            is ControlFrame.ErrEpoch -> if (settled) rejected(UiText.res(R.string.watch_epoch_refused, f.watchEpoch))
+            is ControlFrame.ErrAuth -> if (settled) rejected(UiText.res(R.string.watch_keys_refused))
             null -> Timber.tag(TAG).w("unparseable control frame (%d bytes)", bytes.size)
         }
     }
 
     /** ERR frames are unauthenticated (§7): drop the connection, keep the keys, retry slowly. */
-    private fun rejected(reason: String) {
+    private fun rejected(reason: UiText) {
         val s = scope ?: return
         Timber.tag(TAG).w("rejected: %s", reason)
         s.launch(dispatchers.default) {
@@ -526,7 +534,7 @@ class WatchLink internal constructor(
                     true
                 } catch (e: Exception) {
                     if (e.isCancellation()) throw e
-                    _state.update { it.copy(lastError = e.message) }
+                    _state.update { it.copy(lastError = e.uiTextOrNull()) }
                     false
                 }
                 if (ok && central?.isReady == true) {
@@ -548,8 +556,8 @@ class WatchLink internal constructor(
     private fun setPhase(phase: WatchLinkPhase) = _state.update { it.copy(phase = phase) }
 
     /** Nothing retries from ERROR, so the connection would only hold the peripheral. */
-    private fun fail(reason: String) {
-        Timber.tag(TAG).w(reason)
+    private fun fail(reason: UiText) {
+        Timber.tag(TAG).w("failed: %s", reason)
         teardown()
         _state.update { it.copy(phase = WatchLinkPhase.ERROR, lastError = reason) }
     }
@@ -575,15 +583,20 @@ class WatchLink internal constructor(
         const val DAY_SLOTS = 288
         val FULL: Set<WatchRecordKind> = WatchRecordKind.entries.toSet() - WatchRecordKind.HISTORY_RECENT
 
-        /** Runs [block]; any failure but cancellation goes to [onFail] as "[what]: reason". */
-        inline fun attempt(onFail: (String) -> Unit, what: String, block: () -> Unit) {
+        /** Runs [block]; any failure but cancellation goes to [onFail] wrapped in [what]. */
+        inline fun attempt(onFail: (UiText) -> Unit, what: Int, block: () -> Unit) {
             try {
                 block()
             } catch (e: Exception) {
                 if (e.isCancellation()) throw e
-                onFail("$what: ${e.message}")
+                onFail(UiText.res(what, e.uiTextOrNull() ?: UiText.raw("null")))
             }
         }
+
+        fun refusal(id: Int, log: String, vararg args: Any) = UiTextException(UiText.res(id, *args), log)
+
+        fun Throwable.uiTextOrNull(): UiText? =
+            (this as? UiTextException)?.uiText ?: message?.let(UiText::raw)
 
         /** A timeout is a failure like any other; only a cancelled job propagates. */
         fun Throwable.isCancellation() = this is CancellationException && this !is TimeoutCancellationException

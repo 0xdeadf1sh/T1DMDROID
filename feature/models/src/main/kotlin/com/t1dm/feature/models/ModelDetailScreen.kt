@@ -1,5 +1,7 @@
 package com.t1dm.feature.models
 
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +37,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
+import com.t1dm.core.design.text
+import com.t1dm.core.model.UiText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
@@ -55,7 +61,7 @@ import com.t1dm.core.model.ModelMeta
 import com.t1dm.core.model.ModelBacktest
 import com.t1dm.core.model.ModelMetrics
 import com.t1dm.core.model.ModelTelemetry
-import com.t1dm.core.model.displayName
+import com.t1dm.core.design.label
 import kotlin.math.abs
 
 /** Realized accuracy per §6.1-6.3. */
@@ -117,43 +123,52 @@ fun ModelDetailScreen(
             Text(modelId, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, fontFamily = LocalT1dmFonts.current.mono)
             running?.let {
                 Text(
-                    // displayName() carries precision; only a graph model is fp32 authority.
-                    it.backend.displayName() + if (it.selected) " | SELECTED (fp32-authoritative)" else "",
+                    // label() carries precision; only a graph model is fp32 authority.
+                    it.backend.label() +
+                        if (it.selected) " | " + stringResource(R.string.models_selected_authority) else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        section("Model") {
+        section(R.string.models_section_model) {
+            val na = stringResource(R.string.models_na)
             if (meta == null) {
-                Note("No descriptor metadata")
+                Note(R.string.models_no_descriptor)
             } else {
-                KeyVal("parameters", meta.paramCount?.let { "${fmtParams(it)}  (${"%,d".format(it)})" } ?: "n/a")
-                KeyVal("artifact size", meta.diskBytes?.let { fmtBytes(it) } ?: "n/a (no .pte on disk)")
-                KeyVal("d_model / layers / heads", listOfNotNull(meta.dModel, meta.nLayers, meta.nHeads).joinToStringOrNa())
-                KeyVal("patch dim", meta.patchDim?.toString() ?: "n/a")
-                KeyVal("context patches", rangeOrNa(meta.minContextPatches, meta.maxContextPatches))
-                KeyVal("forecast horizon", meta.predictionHorizonHours?.let { "$it h" } ?: "n/a")
-                KeyVal("arch / ExecuTorch", "${meta.archVersion ?: "?"} / ${meta.executorchVersion ?: "?"}")
+                KeyVal(R.string.models_kv_parameters, meta.paramCount?.let { "${fmtParams(it)}  (${"%,d".format(it)})" } ?: na)
+                KeyVal(
+                    R.string.models_kv_artifact_size,
+                    meta.diskBytes?.let { fmtBytes(it) } ?: stringResource(R.string.models_na_no_pte),
+                )
+                KeyVal(R.string.models_kv_dims, listOfNotNull(meta.dModel, meta.nLayers, meta.nHeads).joinToStringOr(na))
+                KeyVal(R.string.models_kv_patch_dim, meta.patchDim?.toString() ?: na)
+                KeyVal(R.string.models_kv_context, rangeOr(na, meta.minContextPatches, meta.maxContextPatches))
+                KeyVal(
+                    R.string.models_kv_horizon,
+                    meta.predictionHorizonHours?.let { stringResource(R.string.models_dur_h, it.toString()) } ?: na,
+                )
+                KeyVal(R.string.models_kv_arch, "${meta.archVersion ?: "?"} / ${meta.executorchVersion ?: "?"}")
             }
         }
 
-        section("Inference telemetry (this install)") {
+        section(R.string.models_section_telemetry) {
+            val res = LocalContext.current.resources
             if (telemetry == null || telemetry.predictions == 0L) {
-                Note("No forecasts recorded yet")
+                Note(R.string.models_no_forecasts)
             } else {
-                KeyVal("predictions made", "%,d".format(telemetry.predictions))
-                KeyVal("avg exec time", fmtMs(telemetry.avgInferenceMs))
-                KeyVal("total inference time", fmtDuration(telemetry.totalInferenceMs))
+                KeyVal(R.string.models_kv_predictions, "%,d".format(telemetry.predictions))
+                KeyVal(R.string.models_kv_avg_exec, fmtMs(res, telemetry.avgInferenceMs))
+                KeyVal(R.string.models_kv_total_inference, fmtDuration(res, telemetry.totalInferenceMs))
                 state.latencyOf(modelId)?.let {
-                    KeyVal("recent p50 / p95", "${fmtMs(it.p50Ms)} / ${fmtMs(it.p95Ms)}")
+                    KeyVal(R.string.models_kv_recent, "${fmtMs(res, it.p50Ms)} / ${fmtMs(res, it.p95Ms)}")
                 }
             }
         }
 
 
-        section("Backtest") {
+        section(R.string.models_section_backtest) {
             BacktestControls(backtest, backtestSensors, onBacktest, onCancelBacktest, onExportBacktest, backtestExportStatus)
         }
 
@@ -161,28 +176,28 @@ fun ModelDetailScreen(
         val suite = shown?.suite
         val scored = suite?.horizons.orEmpty().filter { it.sufficient }
 
-        section("Realized accuracy - band tau .25-.75") {
+        section(R.string.models_section_accuracy) {
             if (backtestDone != null) AccuracySourcePicker(showingBacktest) { viewBacktest = it }
-            Note(if (showingBacktest) "Replayed forecast vs realized BG" else "Forecast vs realized BG")
+            Note(if (showingBacktest) R.string.models_replayed_vs else R.string.models_forecast_vs)
             when {
                 scored.isNotEmpty() -> {
-                    Table(bandTable(scored))
+                    Table(bandTable(LocalContext.current.resources, scored))
                     // §6.2: band figure may not stand apart from coverage/width; table has both.
                     ErrorByHorizonFigure(scored)
                 }
-                shownLoading -> Note("Computing...")
-                else -> Note(emptyWhy(shown))
+                shownLoading -> Note(R.string.models_computing)
+                else -> Note(emptyWhy(shown).text())
             }
             suite?.horizons.orEmpty().filterNot { it.sufficient }.forEach {
-                Note("${it.horizonMin} min: n=${it.n}, need ${shown?.minSamples ?: 0}")
+                Note(stringResource(R.string.models_insufficient_n, it.horizonMin, it.n, shown?.minSamples ?: 0))
             }
             if (!showingBacktest) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         onClick = { haptics.perform(HapticEvent.Tap); onRecomputeAccuracy() },
-                    ) { Text("Recompute") }
+                    ) { Text(stringResource(R.string.models_recompute)) }
                     if (accuracyLoading && scored.isNotEmpty()) {
-                        Note("Recomputing...")
+                        Note(R.string.models_recomputing)
                     }
                 }
             }
@@ -190,25 +205,25 @@ fun ModelDetailScreen(
 
         if (scored.isNotEmpty()) {
             // §6.2: realized coverage against what both bands claim.
-            section("Calibration") { CalibrationFigure(scored) }
-            section("Clarke zones - band tau .25-.75") { ClarkeFigure(scored) }
+            section(R.string.models_section_calibration) { CalibrationFigure(scored) }
+            section(R.string.models_section_clarke) { ClarkeFigure(scored) }
             // Five shares individually, never an A+B: the paper's panel declines to report one.
-            section("DTS zones - band tau .25-.75") {
+            section(R.string.models_section_dts) {
                 DtsFigure(scored)
-                Table(dtsTable(scored))
+                Table(dtsTable(LocalContext.current.resources, scored))
             }
             // Per horizon: trend agreement decays, pooling would hide that.
-            section("Trend risk categories - median line") {
-                Note("1 no risk | 2 under | 3 over | 4/5 extreme")
+            section(R.string.models_section_trend) {
+                Note(R.string.models_trend_cat_note)
                 TrendCategoryFigure(scored)
-                Table(trendTable(scored))
+                Table(trendTable(LocalContext.current.resources, scored))
             }
             // §6.2: the same block on the median line, kept a table apart from the band figures.
-            section("Median line") { Table(medianTable(scored)) }
-            section("Outer band tau .05-.95 | persistence") { Table(outerTable(scored)) }
-            section("Excursions vs alarm bands") {
-                Note("Hypo off the tau .25 edge, hyper off tau .75")
-                Table(excursionTable(scored))
+            section(R.string.models_section_median) { Table(medianTable(LocalContext.current.resources, scored)) }
+            section(R.string.models_section_outer) { Table(outerTable(LocalContext.current.resources, scored)) }
+            section(R.string.models_section_excursions) {
+                Note(R.string.models_excursion_note)
+                Table(excursionTable(LocalContext.current.resources, scored))
             }
         }
 
@@ -218,88 +233,92 @@ fun ModelDetailScreen(
 
         // One horizon for all three: a 30-min Clarke share never reads against a 120-min DTS one.
         gridSection(
-            "Clarke error grid - median line",
-            "Band projection clips to the truth; its grid reads as coverage",
+            R.string.models_grid_clarke_title,
+            R.string.models_grid_clarke_note,
             pick, gridRefusal, shown, { gridHorizonMin = it },
         ) { h ->
             when {
-                lattices == null -> Note("Computing...")
-                lattices.clarke.isEmpty -> Note("Zone regions unavailable")
-                h.medianLine.points.isEmpty() -> Note("No scored pairs")
+                lattices == null -> Note(R.string.models_computing)
+                lattices.clarke.isEmpty -> Note(R.string.models_zones_unavailable)
+                h.medianLine.points.isEmpty() -> Note(R.string.models_no_pairs)
                 else -> ErrorGridFigure(h.horizonMin, h.medianLine.points, { it.clarke.ordinal }, lattices.clarke, dotCache)
             }
         }
 
         // Beside Clarke, not replacing: DTS zone A isn't Clarke's flat ±20%, edges are dts_risk's.
         gridSection(
-            "DTS error grid - median line",
-            "Klonoff 2024 | reading high scores worse than reading low",
+            R.string.models_grid_dts_title,
+            R.string.models_grid_dts_note,
             pick, gridRefusal, shown, { gridHorizonMin = it },
         ) { h ->
             when {
-                lattices == null -> Note("Computing...")
-                lattices.dts.isEmpty -> Note("Zone regions unavailable")
-                h.medianLine.points.isEmpty() -> Note("No scored pairs")
+                lattices == null -> Note(R.string.models_computing)
+                lattices.dts.isEmpty -> Note(R.string.models_zones_unavailable)
+                h.medianLine.points.isEmpty() -> Note(R.string.models_no_pairs)
                 else -> ErrorGridFigure(h.horizonMin, h.medianLine.points, { it.dts.ordinal }, lattices.dts, dotCache)
             }
         }
 
         // §6.2: band projection equals truth wherever covered; a rate off it sits on the diagonal.
         gridSection(
-            "Trend accuracy - median line",
-            "Rate over 15 min vs realized",
+            R.string.models_grid_trend_title,
+            R.string.models_grid_trend_note,
             pick, gridRefusal, shown, { gridHorizonMin = it },
         ) { h ->
-            if (h.trend.isEmpty) Note("No scored pairs") else TrendMatrixFigure(h.trend, trendBinLabels(trendBinEdges))
+            if (h.trend.isEmpty) {
+                Note(R.string.models_no_pairs)
+            } else {
+                TrendMatrixFigure(h.trend, trendBinLabels(trendBinEdges))
+            }
         }
 
         // §6.3: whole window, the costly pass, so only on request.
-        section("CG-EGA") {
+        section(R.string.models_section_cgega) {
             // A backtest walks it in the same pass; the live one only on request.
             val shownCgEga = if (showingBacktest) suite?.cgega else cgEga
             when {
                 shownCgEga != null -> {
                     CgEgaFigure(shownCgEga)
-                    Table(cgEgaTable(shownCgEga))
+                    Table(cgEgaTable(LocalContext.current.resources, shownCgEga))
                 }
-                !showingBacktest && cgEgaLoading -> Note("Computing...")
-                scored.isEmpty() -> Note("Needs scored windows")
-                showingBacktest -> Note("Nothing scoreable")
+                !showingBacktest && cgEgaLoading -> Note(R.string.models_computing)
+                scored.isEmpty() -> Note(R.string.models_needs_scored)
+                showingBacktest -> Note(R.string.models_nothing_scoreable)
                 else -> TextButton(
                     onClick = { haptics.perform(HapticEvent.Tap); onComputeCgEga() },
-                ) { Text("Compute") }
+                ) { Text(stringResource(R.string.models_compute)) }
             }
         }
 
-        section("Band recalibration") {
-            Note("Display only - alarms and doses read the raw band")
+        section(R.string.models_section_band_recal) {
+            Note(R.string.models_display_only)
             if (bandCalibration == null) {
-                Note("Not fitted - raw bands")
+                Note(R.string.models_not_fitted)
             } else {
                 // The apply reads the same predicate; a lapsed correction's rows are a past record.
                 if (bandCalibration.expiredAt(System.currentTimeMillis())) {
-                    Note("Expired after ${bandCalibration.windowDays} d - raw bands")
+                    Note(stringResource(R.string.models_expired_after, bandCalibration.windowDays))
                 }
-                KeyVal("fitted", "%tF %<tR".format(bandCalibration.fittedAtMs))
-                KeyVal("fit / held out", "${bandCalibration.nCal} / ${bandCalibration.nEval}")
+                KeyVal(R.string.models_kv_fitted, "%tF %<tR".format(bandCalibration.fittedAtMs))
+                KeyVal(R.string.models_kv_fit_held, "${bandCalibration.nCal} / ${bandCalibration.nEval}")
                 KeyVal(
-                    "cov tau .05-.95",
+                    R.string.models_kv_cov,
                     "${f2(bandCalibration.cov90Raw)} -> ${f2(bandCalibration.cov90Cal)}",
                 )
                 KeyVal(
-                    "band width",
+                    R.string.models_kv_band_width,
                     "${f1(bandCalibration.meanWidth90Raw)} -> ${f1(bandCalibration.meanWidth90Cal)} mg/dL",
                 )
-                KeyVal("max shift", "${f1(bandCalibration.maxAbsDeltaMgdl)} mg/dL")
+                KeyVal(R.string.models_kv_max_shift, "${f1(bandCalibration.maxAbsDeltaMgdl)} mg/dL")
             }
             // The two BandFitRefusal arms come first: neither reached the window walk.
             bandCalibrationOutcome?.let { o ->
                 val fit = o.fit
                 when {
-                    o.refusal == BandFitRefusal.BUSY -> Note("Fit already running")
-                    o.refusal == BandFitRefusal.HORIZON_UNKNOWN -> Note("No forecast yet - horizon unknown")
-                    fit == null -> Note(emptyWhy(accuracy))
-                    !fit.sufficient -> Note("${fit.nCal} fit windows, need ${fit.minCalWindows}")
+                    o.refusal == BandFitRefusal.BUSY -> Note(R.string.models_fit_running)
+                    o.refusal == BandFitRefusal.HORIZON_UNKNOWN -> Note(R.string.models_no_forecast_horizon)
+                    fit == null -> Note(emptyWhy(accuracy).text())
+                    !fit.sufficient -> Note(stringResource(R.string.models_fit_windows_need, fit.nCal, fit.minCalWindows))
                     else -> Unit // The rows above already say it.
                 }
             }
@@ -307,13 +326,13 @@ fun ModelDetailScreen(
                 TextButton(
                     enabled = !bandCalibrationFitting,
                     onClick = { haptics.perform(HapticEvent.Tap); onFitBandCalibration() },
-                ) { Text("Recalibrate") }
+                ) { Text(stringResource(R.string.models_recalibrate)) }
                 // Confirmed: a refit costs half a day of matured windows to earn back.
                 if (bandCalibration != null) {
                     TextButton(
                         enabled = !bandCalibrationFitting,
                         onClick = { haptics.perform(HapticEvent.Warn); showDropCalibration = true },
-                    ) { Text("Drop") }
+                    ) { Text(stringResource(R.string.models_drop)) }
                 }
                 if (bandCalibrationFitting) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -325,8 +344,8 @@ fun ModelDetailScreen(
     if (showDropCalibration) {
         AlertDialog(
             onDismissRequest = { haptics.perform(HapticEvent.Reject); showDropCalibration = false },
-            title = { Text("Drop the band correction?") },
-            text = { Text("Raw bands until a refit. Needs ~17 h of matured forecasts.") },
+            title = { Text(stringResource(R.string.models_drop_title)) },
+            text = { Text(stringResource(R.string.models_drop_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -334,12 +353,12 @@ fun ModelDetailScreen(
                         onDropBandCalibration()
                         showDropCalibration = false
                     },
-                ) { Text("Drop") }
+                ) { Text(stringResource(R.string.models_drop)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Reject); showDropCalibration = false },
-                ) { Text("Cancel") }
+                ) { Text(stringResource(R.string.models_cancel)) }
             },
         )
     }
@@ -359,8 +378,9 @@ internal data class ClarkeGridPick(
     val selected: HorizonMetrics?,
 ) {
     /** Null where it may be drawn. Never substitutes another horizon. */
-    fun refusal(minSamples: Int): String? =
-        selected?.takeUnless { it.sufficient }?.let { "${it.horizonMin} min: n=${it.n}, need $minSamples" }
+    fun refusal(minSamples: Int): UiText? =
+        selected?.takeUnless { it.sufficient }
+            ?.let { UiText.res(R.string.models_insufficient_n, it.horizonMin, it.n, minSamples) }
 }
 
 /** wantedMin is minutes, not an index, so it survives a recompute that adds/drops a horizon. */
@@ -381,7 +401,7 @@ private fun ClarkeHorizonPicker(options: List<Int>, selected: Int?, onSelect: (I
                 selected = h == selected,
                 onClick = { haptics.perform(HapticEvent.SegmentTick); onSelect(h) },
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
-            ) { Text("${h}m") }
+            ) { Text(stringResource(R.string.models_horizon_short, h)) }
         }
     }
 }
@@ -389,9 +409,12 @@ private fun ClarkeHorizonPicker(options: List<Int>, selected: Int?, onSelect: (I
 /** Null: the whole record. */
 private val BACKTEST_DAYS = listOf(30, 90, null)
 
-internal fun backtestSpan(days: Int?): String = if (days == null) "All" else "$days d"
+internal fun backtestSpan(res: Resources, days: Int?): String =
+    if (days == null) res.getString(R.string.models_all) else res.getString(R.string.models_days_short, days)
 
-private fun noReadingsIn(days: Int?): String = if (days == null) "No readings" else "No readings in $days d"
+@Composable
+private fun noReadingsIn(days: Int?): String =
+    if (days == null) stringResource(R.string.models_no_readings) else stringResource(R.string.models_no_readings_in, days)
 
 @Composable
 private fun BacktestControls(
@@ -403,6 +426,7 @@ private fun BacktestControls(
     exportStatus: String?,
 ) {
     val haptics = rememberT1dmHaptics()
+    val res = LocalContext.current.resources
     val running = backtest as? ModelBacktest.Running
     var days by rememberSaveable {
         mutableStateOf(if (backtest != null && backtest.days in BACKTEST_DAYS) backtest.days else 30)
@@ -417,7 +441,7 @@ private fun BacktestControls(
                 enabled = running == null,
                 onClick = { haptics.perform(HapticEvent.SegmentTick); days = d },
                 shape = SegmentedButtonDefaults.itemShape(i, BACKTEST_DAYS.size),
-            ) { Text(backtestSpan(d)) }
+            ) { Text(backtestSpan(res, d)) }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -425,10 +449,12 @@ private fun BacktestControls(
             TextButton(
                 onClick = { haptics.perform(HapticEvent.Tap); onRun(days) },
                 enabled = hasReadings,
-            ) { Text("Run") }
+            ) { Text(stringResource(R.string.models_run)) }
             if (!hasReadings) Note(noReadingsIn(days))
         } else {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onCancel() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onCancel() }) {
+                Text(stringResource(R.string.models_cancel))
+            }
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             if (running.total > 0) {
                 Spacer(Modifier.width(8.dp))
@@ -439,8 +465,13 @@ private fun BacktestControls(
     when (backtest) {
         is ModelBacktest.Done -> {
             Note(
-                "${backtestSpan(backtest.days)} | %,d / %,d forecasts | ".format(backtest.nForecasts, backtest.nOrigins) +
-                    fmtDuration(backtest.elapsedMs.toDouble()),
+                stringResource(
+                    R.string.models_backtest_done,
+                    backtestSpan(res, backtest.days),
+                    "%,d".format(backtest.nForecasts),
+                    "%,d".format(backtest.nOrigins),
+                    fmtDuration(res, backtest.elapsedMs.toDouble()),
+                ),
             )
             if (backtest.forecastsBySource.size > 1) {
                 // Never the raw id: it can carry the serial the name-privacy setting hides.
@@ -450,23 +481,25 @@ private fun BacktestControls(
                     },
                 )
             }
-            if (backtest.adapterAttached) Note("Adapter attached - may be in-sample")
+            if (backtest.adapterAttached) Note(R.string.models_adapter_attached)
             when (backtest.stopped) {
-                BacktestStop.TOO_HOT -> Note("Stopped - too hot")
-                BacktestStop.MODEL_CHANGED -> Note("Stopped - model reloaded")
+                BacktestStop.TOO_HOT -> Note(R.string.models_stopped_hot)
+                BacktestStop.MODEL_CHANGED -> Note(R.string.models_stopped_reloaded)
                 null -> Unit
             }
-            TextButton(onClick = { haptics.perform(HapticEvent.Tap); onExport() }) { Text("Export PDF") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Tap); onExport() }) {
+                Text(stringResource(R.string.models_export_pdf))
+            }
             exportStatus?.let { Note(it) }
         }
         is ModelBacktest.Refused -> Note(
             when (backtest.refusal) {
-                BacktestRefusal.BUSY -> "Another backtest running"
-                BacktestRefusal.NOT_LOADED -> "Model not loaded"
-                BacktestRefusal.NO_ARTIFACT -> "No artifact"
-                BacktestRefusal.NO_SENSOR -> "No sensor"
+                BacktestRefusal.BUSY -> stringResource(R.string.models_bt_busy)
+                BacktestRefusal.NOT_LOADED -> stringResource(R.string.models_bt_not_loaded)
+                BacktestRefusal.NO_ARTIFACT -> stringResource(R.string.models_bt_no_artifact)
+                BacktestRefusal.NO_SENSOR -> stringResource(R.string.models_bt_no_sensor)
                 BacktestRefusal.NO_HISTORY -> noReadingsIn(backtest.days)
-                BacktestRefusal.FAILED -> "Failed"
+                BacktestRefusal.FAILED -> stringResource(R.string.models_bt_failed)
             },
         )
         is ModelBacktest.Running, null -> Unit
@@ -477,7 +510,10 @@ private fun BacktestControls(
 private fun AccuracySourcePicker(backtest: Boolean, onSelect: (backtest: Boolean) -> Unit) {
     val haptics = rememberT1dmHaptics()
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        listOf(false to "Live", true to "Backtest").forEachIndexed { i, (isBacktest, label) ->
+        listOf(
+            false to stringResource(R.string.models_live),
+            true to stringResource(R.string.models_section_backtest),
+        ).forEachIndexed { i, (isBacktest, label) ->
             SegmentedButton(
                 selected = backtest == isBacktest,
                 onClick = { haptics.perform(HapticEvent.SegmentTick); onSelect(isBacktest) },
@@ -487,26 +523,25 @@ private fun AccuracySourcePicker(backtest: Boolean, onSelect: (backtest: Boolean
     }
 }
 
-internal fun emptyWhy(m: ModelMetrics?): String {
-    if (m == null) return "Insufficient history - nothing scored yet"
+internal fun emptyWhy(m: ModelMetrics?): UiText {
+    if (m == null) return UiText.res(R.string.models_why_none)
     val built = m.nMatured - m.nIncomplete
     return when {
         // Ahead of the history arms: after a sensor change there IS history.
-        m.nForeignSource > 0 && m.nMatured == 0 ->
-            "${m.nForeignSource} forecasts from other sensors - refit after ~17 h"
-        m.nMatured == 0 -> "Insufficient history - no matured forecast yet"
-        built == 0 -> "CGM gaps - ${m.nIncomplete} of ${m.nMatured} forecasts dropped"
-        m.suite.nWindows == 0 -> "Fan not scoreable - $built forecasts rejected"
-        else -> "Insufficient history - ${m.suite.nWindows} scored windows"
+        m.nForeignSource > 0 && m.nMatured == 0 -> UiText.plural(R.plurals.models_why_foreign, m.nForeignSource)
+        m.nMatured == 0 -> UiText.res(R.string.models_why_no_matured)
+        built == 0 -> UiText.res(R.string.models_why_gaps, m.nIncomplete, m.nMatured)
+        m.suite.nWindows == 0 -> UiText.plural(R.plurals.models_why_unscoreable, built)
+        else -> UiText.plural(R.plurals.models_why_windows, m.suite.nWindows)
     }
 }
 
 /** A LazyListScope extension, not composable: body composes later, inside the lazy item. */
 private inline fun androidx.compose.foundation.lazy.LazyListScope.gridSection(
-    title: String,
-    note: String,
+    @StringRes title: Int,
+    @StringRes note: Int,
     pick: ClarkeGridPick,
-    refusal: String?,
+    refusal: UiText?,
     accuracy: ModelMetrics?,
     crossinline onSelect: (Int) -> Unit,
     crossinline body: @Composable (HorizonMetrics) -> Unit,
@@ -522,27 +557,27 @@ private inline fun androidx.compose.foundation.lazy.LazyListScope.gridSection(
         }
         val h = pick.selected
         when {
-            h == null -> Note(emptyWhy(accuracy))
-            refusal != null -> Note(refusal)
+            h == null -> Note(emptyWhy(accuracy).text())
+            refusal != null -> Note(refusal.text())
             else -> body(h)
         }
     }
 }
 
 private inline fun androidx.compose.foundation.lazy.LazyListScope.section(
-    title: String,
+    @StringRes title: Int,
     crossinline body: @Composable () -> Unit,
 ) {
     item {
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { body() }
     }
 }
 
 @Composable
-private fun KeyVal(k: String, v: String) {
-    com.t1dm.core.design.KeyValueRow(k, v, numeric = false)
+private fun KeyVal(@StringRes k: Int, v: String) {
+    com.t1dm.core.design.KeyValueRow(stringResource(k), v, numeric = false)
 }
 
 @Composable
@@ -551,20 +586,24 @@ private fun Note(text: String) {
 }
 
 @Composable
+private fun Note(@StringRes id: Int) = Note(stringResource(id))
+
+@Composable
 private fun Mono(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = LocalT1dmFonts.current.mono)
 }
 
-private fun List<Int>.joinToStringOrNa(): String = if (isEmpty()) "n/a" else joinToString(" / ")
+private fun List<Int>.joinToStringOr(na: String): String = if (isEmpty()) na else joinToString(" / ")
 
-private fun rangeOrNa(lo: Int?, hi: Int?): String =
-    if (lo == null && hi == null) "n/a" else "${lo ?: "?"}-${hi ?: "?"}"
+private fun rangeOr(na: String, lo: Int?, hi: Int?): String =
+    if (lo == null && hi == null) na else "${lo ?: "?"}-${hi ?: "?"}"
 
-private fun fmtMs(ms: Double): String = if (ms >= 100) "${ms.toInt()} ms" else "%.1f ms".format(ms)
+private fun fmtMs(res: Resources, ms: Double): String =
+    res.getString(R.string.models_ms, if (ms >= 100) "${ms.toInt()}" else "%.1f".format(ms))
 
-internal fun fmtDuration(ms: Double): String = when {
-    ms >= 3_600_000 -> "%.2f h".format(ms / 3_600_000)
-    ms >= 60_000 -> "%.1f min".format(ms / 60_000)
-    ms >= 1_000 -> "%.2f s".format(ms / 1_000)
-    else -> "${ms.toInt()} ms"
+internal fun fmtDuration(res: Resources, ms: Double): String = when {
+    ms >= 3_600_000 -> res.getString(R.string.models_dur_h, "%.2f".format(ms / 3_600_000))
+    ms >= 60_000 -> res.getString(R.string.models_dur_min, "%.1f".format(ms / 60_000))
+    ms >= 1_000 -> res.getString(R.string.models_dur_s, "%.2f".format(ms / 1_000))
+    else -> res.getString(R.string.models_ms, "${ms.toInt()}")
 }

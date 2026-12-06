@@ -1,2 +1,404 @@
 <resources>
-    <string name="app_name">Polyphemus</string></resources>
+    <string name="app_name">Polyphemus</string>
+
+    <!-- Navigation wheel and breadcrumb -->
+    <string name="app_nav_twin">Twin</string>
+    <string name="app_nav_bg">BG</string>
+    <string name="app_nav_clock">Clock</string>
+    <string name="app_nav_stats">Stats</string>
+    <string name="app_nav_models">Models</string>
+    <string name="app_nav_meals">Meals</string>
+    <string name="app_nav_insulin">Insulin</string>
+    <string name="app_nav_exercise">Exercise</string>
+    <string name="app_nav_cgm">CGM</string>
+    <string name="app_nav_watch">Watch</string>
+    <string name="app_nav_backup">Backup</string>
+    <string name="app_nav_logs">Logs</string>
+    <string name="app_nav_settings">Settings</string>
+    <string name="app_nav_wheel_on">Navigation wheel, on %1$s</string>
+    <string name="app_nav_wheel_open">Open navigation</string>
+    <string name="app_crumb_scan">Scan</string>
+    <string name="app_crumb_trends">Trends</string>
+    <string name="app_crumb_place">Place</string>
+    <string name="app_crumb_circadian">Circadian clock</string>
+    <string name="app_crumb_adapters">Adapters</string>
+    <string name="app_crumb_model">model</string>
+    <string name="app_crumb_meal_builder">Meal builder</string>
+    <string name="app_crumb_edit_named">Edit \"%1$s\"</string>
+    <string name="app_crumb_edit_meal">Edit meal</string>
+    <string name="app_crumb_edit_food">Edit food</string>
+    <string name="app_crumb_insulin_types">Types &amp; curves</string>
+    <string name="app_crumb_bolus_advisor">Bolus advisor</string>
+    <string name="app_crumb_session">Session</string>
+    <string name="app_crumb_log">Log</string>
+    <string name="app_crumb_about">About</string>
+    <string name="app_crumb_display">Display</string>
+    <string name="app_crumb_graph">Graph</string>
+    <string name="app_crumb_games">Games</string>
+    <string name="app_crumb_alarms">Alarms</string>
+    <string name="app_crumb_thresholds">Thresholds</string>
+    <string name="app_crumb_signal">Signal</string>
+    <string name="app_crumb_sound">Sound</string>
+    <string name="app_crumb_forecast">Forecast</string>
+    <string name="app_crumb_device_heat">Device heat</string>
+    <string name="app_crumb_death_clock">Death clock</string>
+    <string name="app_crumb_bolus_calculator">Bolus calculator</string>
+    <string name="app_crumb_curves">Curve &amp; PK</string>
+    <string name="app_crumb_cgm_source">CGM source</string>
+    <string name="app_crumb_low_power">Low power</string>
+    <string name="app_crumb_background">Background</string>
+    <string name="app_crumb_reset">Reset</string>
+    <string name="app_crumb_death_mode">Death mode</string>
+
+    <!-- Glycemic status badge -->
+    <string name="app_gly_stable">STABLE</string>
+    <string name="app_gly_unsure">UNSURE</string>
+    <string name="app_gly_void">VOID</string>
+    <string name="app_gly_hypo_in">HYPO in %1$dM</string>
+    <string name="app_gly_hyper_in">HYPER in %1$dM</string>
+    <string name="app_gly_hypo_now">HYPO NOW</string>
+    <string name="app_gly_hyper_now">HYPER NOW</string>
+    <string name="app_gly_hypo">HYPO</string>
+    <string name="app_gly_hyper">HYPER</string>
+    <string name="app_void_collecting_context">Collecting context - %1$s / %2$s h BG</string>
+    <string name="app_void_no_reading">No reading</string>
+    <string name="app_void_reading_stale">Reading stale</string>
+    <string name="app_void_no_forecast">No forecast yet</string>
+    <string name="app_void_anchor_stale">Anchor reading stale</string>
+    <string name="app_void_degenerate">Forecast degenerate (collapsed or rail-pinned)</string>
+    <string name="app_void_no_thresholds">No thresholds set</string>
+    <string name="app_void_band_unavailable">Alarm band unavailable</string>
+
+    <!-- Glance summary, shared by the notification and the watch push -->
+    <string name="app_glance_collecting_context">collecting context</string>
+    <string name="app_glance_no_reading">no reading</string>
+    <string name="app_glance_forecast_unavailable">forecast unavailable</string>
+    <string name="app_glance_to">to %1$d in %2$s</string>
+    <string name="app_glance_rising_to">rising to %1$d in %2$s</string>
+    <string name="app_glance_falling_to">falling to %1$d in %2$s</string>
+    <string name="app_glance_steady">steady ~ %1$d in %2$s</string>
+    <string name="app_horizon_h">%1$dh</string>
+    <string name="app_horizon_m">%1$dm</string>
+    <string name="app_unit_risk">risk</string>
+    <string name="app_age_now">now</string>
+    <string name="app_age_just_now">just now</string>
+    <string name="app_age_s">%1$ds ago</string>
+    <string name="app_age_m">%1$dm ago</string>
+    <string name="app_age_hm">%1$dh %2$dm ago</string>
+    <string name="app_crossing_low">Low in ~%1$d min</string>
+    <string name="app_crossing_high">High in ~%1$d min</string>
+
+    <!-- Ongoing BG notification -->
+    <string name="app_notif_no_reading_yet">No reading yet</string>
+    <string name="app_notif_signal_lost">Signal lost %1$s</string>
+    <string name="app_notif_scanning">Scanning</string>
+    <string name="app_notif_updated">Updated %1$s</string>
+    <string name="app_notif_collecting_context">Collecting context</string>
+    <string name="app_notif_forecast">Forecast: %1$s</string>
+    <string name="app_notif_forecast_unavailable">Forecast unavailable</string>
+    <string name="app_notif_rem_ms">%1$dm %2$ds</string>
+    <string name="app_notif_rem_s">%1$ds</string>
+    <string name="app_notif_next_forecast">Next forecast in %1$s</string>
+    <string name="app_notif_model_clock">Model clock ~%1$s (%2$d%%)</string>
+
+    <!-- Bottom bar -->
+    <string name="app_trend_reported">R</string>
+    <string name="app_trend_fitted">S</string>
+    <string name="app_reading_suffix_warmup">"  * warmup"</string>
+    <string name="app_reading_suffix_interpolated">"  * interpolated"</string>
+    <string name="app_reading_suffix_reconstructed">"  * reconstructed"</string>
+    <string name="app_no_source">no source</string>
+    <string name="app_reading_age_s">%1$2ds ago</string>
+    <string name="app_reading_age_m">%1$2dm ago</string>
+    <string name="app_reading_age_h">%1$2dh ago</string>
+    <string name="app_reading_age_d">%1$2dd ago</string>
+
+    <!-- Log receipts -->
+    <string name="app_log_receipt">Logged %1$s at %2$s</string>
+    <string name="app_log_removed">Removed %1$s.</string>
+    <string name="app_log_undo">UNDO</string>
+
+    <!-- Calculator objectives -->
+    <string name="app_calc_objective_kovatchev">Min Kovatchev risk</string>
+    <string name="app_calc_objective_min_tor">Min time out of range</string>
+    <string name="app_calc_objective_hit_target">Hit target (1 h)</string>
+
+    <string name="app_watch_last_push_ago">%1$ds ago</string>
+
+    <!-- Route actions -->
+    <string name="app_export_cancelled">Export cancelled</string>
+    <string name="app_export_no_stats">No stats to export</string>
+    <string name="app_export_no_backtest">No backtest to export</string>
+    <string name="app_export_report_done">Report exported</string>
+    <string name="app_export_failed">Export failed - %1$s</string>
+    <string name="app_could_not_open_file">could not open file</string>
+    <string name="app_link_meal_builder">Meal builder -></string>
+    <string name="app_link_insulin_types">Insulin types &amp; curves -></string>
+    <string name="app_link_bolus_advisor">Bolus advisor -></string>
+    <string name="app_log_caveat_recommendation_cleared">Recommendation cleared - recompute to see it again</string>
+    <string name="app_cgm_log_saved">saved</string>
+    <string name="app_cgm_log_save_failed">save failed</string>
+    <string name="app_cgm_active">active</string>
+    <string name="app_nightscout_off">off</string>
+    <string name="app_model_imported">Imported %1$s</string>
+
+    <!-- Backup and About -->
+    <string name="app_backup_settings_not_restored">Settings could not be restored</string>
+    <string name="app_backup_too_large">file is too large to be a backup</string>
+    <string name="app_about_license">GPL-3.0-or-later - no warranty - full text in LICENSE</string>
+    <string name="app_about_native_alive">t1dm-core (uniffi) - alive</string>
+    <string name="app_about_native_stub">t1dm-core - stub / unavailable</string>
+
+    <!-- Logged meal and dose labels -->
+    <string name="app_log_label_meal">%1$s g (GI %2$s)</string>
+    <plurals name="app_log_label_builder">
+        <item quantity="one">%1$s g (%2$d food)</item>
+        <item quantity="other">%1$s g (%2$d foods)</item>
+    </plurals>
+    <string name="app_log_label_bolus">%1$s U bolus | %2$s</string>
+    <string name="app_log_label_basal">%1$s U basal | %2$s</string>
+    <string name="app_log_dose_units_invalid">Dose units must be positive and finite (was %1$s).</string>
+    <string name="app_log_no_preset">The insulin preset catalogue holds no %1$s entry.</string>
+
+    <!-- Reachability lights -->
+    <string name="app_reach_cgm_none">no CGM readings yet</string>
+    <string name="app_reach_cgm_receiving">receiving - %1$dm since last reading</string>
+    <string name="app_reach_cgm_aging">aging/interpolated - %1$dm old</string>
+    <string name="app_reach_cgm_lost">signal lost - %1$dm since last MEASURED</string>
+    <string name="app_reach_watch_unpaired">nothing paired</string>
+    <string name="app_reach_watch_live">paired - pushing every 5 min</string>
+    <string name="app_reach_watch_low_power">low-power - push suspended</string>
+    <string name="app_reach_watch_error">link error - re-pair needed</string>
+    <string name="app_reach_watch_connecting">connecting - %1$s</string>
+
+    <!-- BG panel mask and edits -->
+    <string name="app_mask_no_model">No model selected</string>
+    <string name="app_mask_reconstructing">Reconstructing...</string>
+    <string name="app_mask_reconstruction_failed">Reconstruction failed</string>
+    <string name="app_mask_cut_failed">Cut failed</string>
+    <string name="app_mask_nothing_stored">Nothing stored there</string>
+    <plurals name="app_mask_cut_readings">
+        <item quantity="one">Cut %1$d readings</item>
+        <item quantity="other">Cut %1$d readings</item>
+    </plurals>
+    <plurals name="app_mask_restored_readings">
+        <item quantity="one">Restored %1$d readings</item>
+        <item quantity="other">Restored %1$d readings</item>
+    </plurals>
+    <string name="app_mask_undo_failed">Undo failed</string>
+    <string name="app_mask_fill_removed">Fill removed</string>
+    <string name="app_mask_fill_gone">That fill is already gone</string>
+    <string name="app_mask_fill_promoted">Fill was promoted - demote it first</string>
+    <string name="app_mask_discard_failed">Discard failed</string>
+    <string name="app_mask_move_line_failed">Could not move the line</string>
+    <string name="app_mask_promotion_failed">Promotion failed</string>
+    <string name="app_mask_demotion_failed">Demotion failed</string>
+
+    <!-- Adapters and fills -->
+    <string name="app_lab_model_not_loaded">Model not loaded</string>
+    <string name="app_lab_no_head_fit">This model ships no head file - no adapter can attach</string>
+    <string name="app_lab_no_head_adapt">This model ships no head file - nothing to adapt</string>
+    <plurals name="app_lab_too_few_windows">
+        <item quantity="one">Only %1$d usable windows - need more history</item>
+        <item quantity="other">Only %1$d usable windows - need more history</item>
+    </plurals>
+    <string name="app_lab_fit_windows">%1$d+%2$d windows (%3$d at a meal or dose)</string>
+    <string name="app_lab_fit_best_epoch">\@ epoch %1$d</string>
+    <string name="app_lab_fit_no_gain">no gain</string>
+    <plurals name="app_lab_fit_epochs_gated">
+        <item quantity="one">%1$d epochs failed dose check</item>
+        <item quantity="other">%1$d epochs failed dose check</item>
+    </plurals>
+    <plurals name="app_lab_probe_verdict">
+        <item quantity="one">%1$s over %2$d windows</item>
+        <item quantity="other">%1$s over %2$d windows</item>
+    </plurals>
+    <string name="app_lab_type_name_to_override">Type the adapter\'s name exactly to override</string>
+    <string name="app_lab_export_failed">Export failed: %1$s</string>
+    <string name="app_lab_no_files">No %1$s files in %2$s</string>
+    <string name="app_lab_imported">Imported %1$d</string>
+    <string name="app_lab_imported_refused">Imported %1$d, refused %2$d</string>
+    <string name="app_lab_adapter_unreadable">Attached adapter could not be read - detach it first</string>
+    <string name="app_lab_not_enough_history">Not enough history</string>
+    <string name="app_lab_gap_outside">Gap is outside the window</string>
+    <string name="app_lab_gap_no_fit">Gap does not fit one window</string>
+    <string name="app_lab_span_off_patch">Span does not land on a patch boundary</string>
+    <string name="app_lab_refused">Refused: %1$s</string>
+    <string name="app_lab_forecast_drawn">Forecast drawn</string>
+    <string name="app_lab_gap_at_edge">Gap sits at the window edge</string>
+    <string name="app_lab_gap_too_long">Gap is longer than the head\'s %1$d slots</string>
+    <plurals name="app_lab_gap_spans">
+        <item quantity="one">Gap spans %1$d patches; the model was trained to %2$d</item>
+        <item quantity="other">Gap spans %1$d patches; the model was trained to %2$d</item>
+    </plurals>
+    <string name="app_lab_nothing_to_fill">Nothing to fill</string>
+    <string name="app_lab_span_already_promoted">Span already promoted</string>
+    <plurals name="app_lab_filled_steps">
+        <item quantity="one">Filled %1$d steps</item>
+        <item quantity="other">Filled %1$d steps</item>
+    </plurals>
+    <string name="app_lab_span_gone">Span is gone</string>
+    <string name="app_lab_span_promoted_demote">Span is promoted - demote it first</string>
+    <string name="app_lab_fill_predates_fan">This fill was drawn before the fan was kept</string>
+    <string name="app_lab_tau">tau %1$s</string>
+    <string name="app_lab_fill_discarded">Fill discarded</string>
+    <string name="app_lab_span_promoted">Span is promoted</string>
+    <plurals name="app_lab_promoted_steps">
+        <item quantity="one">Promoted %1$d steps</item>
+        <item quantity="other">Promoted %1$d steps</item>
+    </plurals>
+    <plurals name="app_lab_demoted_steps">
+        <item quantity="one">Demoted %1$d steps</item>
+        <item quantity="other">Demoted %1$d steps</item>
+    </plurals>
+    <string name="app_lora_fit_failed">Fit failed</string>
+    <string name="app_lora_attach_failed">Attach failed</string>
+    <string name="app_lora_override_failed">Override failed</string>
+    <string name="app_lora_probe_failed">Probe failed</string>
+    <string name="app_lora_detach_failed">Detach failed</string>
+    <string name="app_lora_export_failed">Export failed</string>
+    <string name="app_lora_import_failed">Import failed</string>
+
+    <!-- Backup panel -->
+    <string name="app_backup_chosen_folder">the chosen folder</string>
+    <string name="app_backup_folder_set">Folder set to %1$s</string>
+    <string name="app_backup_folder_failed">Could not use that folder - %1$s</string>
+    <string name="app_backup_writing">Writing backup...</string>
+    <string name="app_backup_could_not_open">could not open the file</string>
+    <plurals name="app_backup_exported_rows">
+        <item quantity="one">Exported %1$d rows</item>
+        <item quantity="other">Exported %1$d rows</item>
+    </plurals>
+    <string name="app_backup_import_cancelled">Import cancelled</string>
+    <string name="app_backup_restoring">Restoring...</string>
+    <string name="app_backup_restoring_named">Restoring %1$s...</string>
+    <string name="app_backup_backing_up">Backing up...</string>
+    <plurals name="app_backup_backed_up_rows">
+        <item quantity="one">Backed up %1$d rows</item>
+        <item quantity="other">Backed up %1$d rows</item>
+    </plurals>
+    <string name="app_backup_older_removed">%1$d older removed</string>
+    <string name="app_backup_failed">Backup failed - %1$s</string>
+    <string name="app_backup_deleted">Deleted %1$s</string>
+    <string name="app_backup_delete_failed">Could not delete - %1$s</string>
+    <plurals name="app_backup_restored_rows">
+        <item quantity="one">Restored %1$d rows</item>
+        <item quantity="other">Restored %1$d rows</item>
+    </plurals>
+    <string name="app_backup_already_held">%1$d already held</string>
+    <string name="app_backup_unreadable">%1$d unreadable</string>
+    <plurals name="app_backup_settings_count">
+        <item quantity="one">%1$d settings</item>
+        <item quantity="other">%1$d settings</item>
+    </plurals>
+    <string name="app_backup_settings_skipped">settings not restored</string>
+    <string name="app_backup_truncated">file was incomplete</string>
+    <string name="app_backup_restore_failed">Restore failed - %1$s</string>
+    <string name="app_backup_no_folder">no backup folder chosen</string>
+    <string name="app_backup_dest_create_failed">could not create a file in %1$s</string>
+    <string name="app_backup_dest_write_failed">could not open %1$s for writing</string>
+    <string name="app_backup_dest_read_failed">could not open the backup for reading</string>
+    <string name="app_backup_dest_delete_failed">could not delete the backup</string>
+
+    <!-- Settings import -->
+    <string name="app_config_render_failed">Could not render the settings for export.</string>
+    <plurals name="app_config_drawings_left_out">
+        <item quantity="one">%1$d older drawing left out</item>
+        <item quantity="other">%1$d older drawings left out</item>
+    </plurals>
+    <string name="app_config_backup_not_json">Not a valid backup file (could not parse JSON).</string>
+    <string name="app_config_not_json">Not a valid config file (could not parse JSON).</string>
+    <string name="app_config_wrong_format">Not a T1DM config file (missing or wrong format tag).</string>
+    <string name="app_config_no_settings_block">Config file has no settings block to import.</string>
+    <string name="app_config_no_recognised">Config file contained no recognised settings.</string>
+
+    <!-- Libre 3 NFC provisioning -->
+    <string name="app_l3_title">Provision %1$s</string>
+    <string name="app_l3_account_label">Account ID (dashed UUID)</string>
+    <string name="app_l3_fold">fold %1$s</string>
+    <string name="app_l3_hold_phone">Hold the phone to the sensor</string>
+    <string name="app_l3_provisioned">Provisioned %1$s at %2$s</string>
+    <string name="app_l3_account_mismatch">Account/region mismatch (0xB1)</string>
+    <string name="app_l3_failed_retry">%1$s - hold the phone to the sensor again</string>
+    <string name="app_l3_listening">Listening - hold the phone to the sensor</string>
+    <string name="app_l3_start">Start listening</string>
+    <string name="app_l3_done">Done</string>
+    <string name="app_l3_stop">Stop</string>
+    <string name="app_l3_close">Close</string>
+    <string name="app_l3_cancel">Cancel</string>
+
+    <!-- Foreground services and alerts -->
+    <string name="app_exercise_minutes">%1$d min</string>
+    <string name="app_exercise_notif_title">Exercise</string>
+    <string name="app_exercise_stop">Stop</string>
+    <string name="app_exercise_channel">Exercise</string>
+    <string name="app_exercise_channel_desc">Location tracking while a bout is recording</string>
+    <string name="app_calc_notif_title">Bolus advisor</string>
+    <string name="app_calc_notif_text">Rolling candidate doses...</string>
+    <string name="app_calc_channel_desc">Off-thread bolus dose search</string>
+    <string name="app_scan_notif_title">Monitoring active</string>
+    <string name="app_scan_notif_text">Watching CGM, steps, and alarms</string>
+    <string name="app_scan_channel">CGM monitoring</string>
+    <string name="app_scan_channel_desc">Ongoing CGM session, steps, and alarm</string>
+    <string name="app_predict_urgent_low">Predicted urgent low</string>
+    <string name="app_predict_urgent_high">Predicted urgent high</string>
+    <string name="app_predict_body">%1$d mg/dL in ~%2$d min (crosses %3$d). Predicted - verify.</string>
+    <string name="app_vendor_autostart">Autostart</string>
+    <string name="app_vendor_background_usage">Background usage limits</string>
+    <string name="app_vendor_auto_launch">Auto launch</string>
+    <string name="app_vendor_background_startup">Background startup</string>
+    <string name="app_vendor_app_launch">App launch</string>
+
+    <!-- Statistics PDF report -->
+    <string name="app_pdf_title">T1DM - Glucose statistics report</string>
+    <string name="app_pdf_header">Window %1$s   |   Target %2$s-%3$s mg/dL   |   Units %4$s   |   Generated %5$s</string>
+    <plurals name="app_pdf_summary">
+        <item quantity="one">n = %1$s readings over %2$s days.  Levels below are in mg/dL.</item>
+        <item quantity="other">n = %1$s readings over %2$s days.  Levels below are in mg/dL.</item>
+    </plurals>
+    <string name="app_pdf_sec_tir">Time in range</string>
+    <string name="app_pdf_kv_bands">Below / In range / Above</string>
+    <string name="app_pdf_kv_very_low">Very low%1$s / low</string>
+    <string name="app_pdf_kv_high">High / very high%1$s</string>
+    <string name="app_pdf_sec_agp">Ambulatory glucose profile</string>
+    <string name="app_pdf_cap_agp" formatted="false">Median (line) with the 25-75 % and 5-95 % percentile bands across the day.</string>
+    <string name="app_pdf_sec_metrics">Glycemic metrics</string>
+    <string name="app_pdf_kv_mean_bg">Mean BG</string>
+    <string name="app_pdf_kv_gmi">GMI (est. HbA1c)</string>
+    <string name="app_pdf_kv_gri">GRI (glycemia risk index)</string>
+    <string name="app_pdf_sec_variability">Variability &amp; risk</string>
+    <string name="app_pdf_kv_dtd_sd">Day-to-day SD</string>
+    <string name="app_pdf_grade">%1$s   (hypo %2$s | eu %3$s | hyper %4$s)</string>
+    <string name="app_pdf_sec_tod">Time in range by time of day</string>
+    <string name="app_pdf_tod">in %1$s | below %2$s | above %3$s  (n=%4$s)</string>
+    <string name="app_pdf_tod_night">Night 00-06</string>
+    <string name="app_pdf_tod_morning">Morning 06-12</string>
+    <string name="app_pdf_tod_afternoon">Afternoon 12-18</string>
+    <string name="app_pdf_tod_evening">Evening 18-24</string>
+    <string name="app_pdf_sec_heat">Glucose by day and hour</string>
+    <string name="app_pdf_cap_heat">Local time. Blue %1$s -> green %2$s -> red %3$s mg/dL, clamped; an outlined cell has no reading.</string>
+    <string name="app_pdf_heat_median">Median per weekday and hour</string>
+    <string name="app_pdf_heat_mean">Mean per weekday and hour</string>
+    <string name="app_pdf_hour_tick">%1$dh</string>
+    <string name="app_pdf_sec_hist">Glucose distribution</string>
+    <string name="app_pdf_cap_hist">Share of readings per 20 mg/dL band (40-400).</string>
+    <string name="app_pdf_sec_episodes">Excursion episodes</string>
+    <string name="app_pdf_ep_hypo">Hypoglycemia (&lt; %1$s)</string>
+    <string name="app_pdf_ep_hyper">Hyperglycemia (> %1$s)</string>
+    <string name="app_pdf_ep_none">none</string>
+    <string name="app_pdf_ep_value">%1$s | avg %2$s | %3$s %4$s (worst %5$s) mg/dL</string>
+    <string name="app_pdf_nadir">nadir</string>
+    <string name="app_pdf_peak">peak</string>
+    <string name="app_pdf_dur_hm">%1$dh%2$s</string>
+    <string name="app_pdf_dur_m">%1$dm</string>
+    <string name="app_pdf_cap_no_episodes">No sustained excursions (>=2 consecutive readings) outside the target range in this window.</string>
+    <string name="app_pdf_sec_tx">Treatments &amp; activity</string>
+    <string name="app_pdf_kv_carbs">Carbs / day</string>
+    <string name="app_pdf_u_per_day">%1$s U/day</string>
+    <string name="app_pdf_kv_bolus_basal">Bolus : basal</string>
+    <string name="app_pdf_kv_steps">Steps</string>
+    <string name="app_pdf_steps">%1$s /5min</string>
+    <string name="app_pdf_kv_mood">Mood</string>
+    <string name="app_pdf_mood">%1$s (n=%2$s)</string>
+    <string name="app_pdf_unit_kovatchev">Kovatchev risk</string>
+</resources>

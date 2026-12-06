@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -109,7 +110,7 @@ fun GameScreen(
     Box(modifier) {
         when {
             built == null || carTuning == null -> GameLoading()
-            !built.track.isPlayable -> GameRefusal("Not enough ground to drive", onExit)
+            !built.track.isPlayable -> GameRefusal(stringResource(R.string.game_drive_no_ground), onExit)
             else -> key(built) {
                 GameStage(
                     scene = built,
@@ -290,9 +291,11 @@ private fun GameStage(
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
-            title = { Text("Discard run?") },
-            confirmButton = { TextButton(onClick = onExit) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Keep driving") } },
+            title = { Text(stringResource(R.string.game_drive_discard_title)) },
+            confirmButton = { TextButton(onClick = onExit) { Text(stringResource(R.string.game_discard)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) { Text(stringResource(R.string.game_drive_keep)) }
+            },
         )
     }
 }
@@ -302,8 +305,8 @@ private fun TerminalCard(hud: HudState, modifier: Modifier, onRestart: () -> Uni
     val run = hud.value.run
     if (run == RunState.Running) return
     val text = when (run) {
-        RunState.Crashed -> "Crashed"
-        RunState.Finished -> "Reached now"
+        RunState.Crashed -> stringResource(R.string.game_drive_crashed)
+        RunState.Finished -> stringResource(R.string.game_drive_reached_now)
         RunState.Running -> return
     }
     Surface(modifier, color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
@@ -313,8 +316,8 @@ private fun TerminalCard(hud: HudState, modifier: Modifier, onRestart: () -> Uni
         ) {
             Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Row {
-                TextButton(onClick = onRestart) { Text("Restart") }
-                TextButton(onClick = onExit) { Text("Exit") }
+                TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }
+                TextButton(onClick = onExit) { Text(stringResource(R.string.game_exit)) }
             }
         }
     }

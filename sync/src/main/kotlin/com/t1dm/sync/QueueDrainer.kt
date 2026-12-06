@@ -1,6 +1,7 @@
 package com.t1dm.sync
 
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.model.UiText
 import com.t1dm.data.db.OutboxDao
 import com.t1dm.data.db.OutboxEntity
 import com.t1dm.data.db.OutboxState
@@ -25,7 +26,7 @@ data class DrainResult(
     val evicted: Int = 0,
     val remaining: Int = 0,
     /** The bridge never stands the queue down, so without this its failures are invisible. */
-    val nightscoutError: String? = null,
+    val nightscoutError: UiText? = null,
 )
 
 /** drainOnce: evict, then one FIFO pass to the Nightscout bridge. */
@@ -72,7 +73,7 @@ class QueueDrainer(
         var sent = 0
         var dropped = 0
         var retried = 0
-        var error: String? = null
+        var error: UiText? = null
         // One unreachable host must not cost a connect timeout per row; batch is FIFO.
         var unreachable = false
         var requests = 0
@@ -109,7 +110,7 @@ class QueueDrainer(
                 continue@loop
             } catch (e: Exception) {
                 rows.forEach { reschedule(it, now); retried++ }
-                error = e.javaClass.simpleName
+                error = UiText.raw(e.javaClass.simpleName)
                 unreachable = true
                 continue@loop
             }
@@ -117,16 +118,16 @@ class QueueDrainer(
                 response.ok -> rows.forEach { dao.delete(it.id); sent++ }
                 response.authError -> {
                     rows.forEach { reschedule(it, now); retried++ }
-                    error = "HTTP ${response.code} - secret rejected"
+                    error = UiText.res(R.string.sync_http_secret, response.code)
                 }
                 response.permanentClientError -> {
                     Timber.tag(TAG).w("dropping %d row(s): HTTP %d", rows.size, response.code)
                     rows.forEach { dao.delete(it.id); dropped++ }
-                    error = "HTTP ${response.code}"
+                    error = UiText.res(R.string.sync_http, response.code)
                 }
                 else -> {
                     rows.forEach { reschedule(it, now); retried++ }
-                    error = "HTTP ${response.code}"
+                    error = UiText.res(R.string.sync_http, response.code)
                 }
             }
         }

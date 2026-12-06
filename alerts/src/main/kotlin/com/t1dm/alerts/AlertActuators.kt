@@ -6,6 +6,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.VibrationEffect
+import com.t1dm.core.i18n.localized
 
 /** A null sound means silent — vibration only. */
 data class AlertActuatorConfig(
@@ -76,26 +77,35 @@ object AlertChannels {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-        val warning = NotificationChannel(ids.warning, "Glucose alerts", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Low/high, weak-signal and lost-signal warnings"
+        val res = context.localized().resources
+        val warning = NotificationChannel(
+            ids.warning, res.getString(R.string.alerts_channel_glucose), NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = res.getString(R.string.alerts_channel_glucose_desc)
             configureVibration(config.warningVibration)
             setSound(config.warningSound, if (config.warningSound != null) alarmAttrs else null)
         }
-        val critical = NotificationChannel(ids.critical, "Urgent glucose alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Urgent and predicted-urgent alarms"
+        val critical = NotificationChannel(
+            ids.critical, res.getString(R.string.alerts_channel_glucose_urgent), NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = res.getString(R.string.alerts_channel_glucose_urgent_desc)
             configureVibration(config.criticalVibration)
             setBypassDnd(config.bypassDnd)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             setSound(config.criticalSound, if (config.criticalSound != null) alarmAttrs else null)
         }
         // Device temperature never bypasses DND, unlike the urgent glucose tier.
-        val device = NotificationChannel(ids.device, "Device temperature", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Temperature high - forecasting paused"
+        val device = NotificationChannel(
+            ids.device, res.getString(R.string.alerts_channel_device), NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = res.getString(R.string.alerts_channel_device_desc)
             configureVibration(config.warningVibration)
             setSound(config.warningSound, if (config.warningSound != null) alarmAttrs else null)
         }
-        val deviceCritical = NotificationChannel(ids.deviceCritical, "Urgent device temperature", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Temperature critically high"
+        val deviceCritical = NotificationChannel(
+            ids.deviceCritical, res.getString(R.string.alerts_channel_device_urgent), NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = res.getString(R.string.alerts_channel_device_urgent_desc)
             configureVibration(config.criticalVibration)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             setSound(config.criticalSound, if (config.criticalSound != null) alarmAttrs else null)

@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.CurveKind
@@ -78,7 +79,7 @@ fun EditLogDialog(
 
     AlertDialog(
         onDismissRequest = { haptics.perform(HapticEvent.Reject); onDismiss() },
-        title = { Text("Edit entry") },
+        title = { Text(stringResource(R.string.design_edit_entry)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -107,7 +108,7 @@ fun EditLogDialog(
                     OutlinedTextField(
                         value = noteText,
                         onValueChange = { noteText = it },
-                        label = { Text("Note") },
+                        label = { Text(stringResource(R.string.design_field_note)) },
                         singleLine = true,
                     )
                 }
@@ -137,7 +138,7 @@ fun EditLogDialog(
                 OutlinedTextField(
                     value = shiftText,
                     onValueChange = { shiftText = it },
-                    label = { Text("shift min") },
+                    label = { Text(stringResource(R.string.design_shift_min)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
@@ -158,10 +159,12 @@ fun EditLogDialog(
                         ),
                     )
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.design_save)) }
         },
         dismissButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) {
+                Text(stringResource(R.string.design_cancel))
+            }
         },
     )
 }
@@ -172,15 +175,19 @@ fun DeleteLogDialog(entry: LoggedEntry, onConfirm: () -> Unit, onDismiss: () -> 
     val haptics = LocalT1dmHaptics.current
     AlertDialog(
         onDismissRequest = { haptics.perform(HapticEvent.Reject); onDismiss() },
-        title = { Text("Delete this entry?") },
+        title = { Text(stringResource(R.string.design_delete_entry)) },
         text = {
-            Text("${logAmountLabel(entry)} | ${logTimeLabel(entry.tsMs, entry.tzOffsetMin)}")
+            Text("${logAmountLabel(entry).text()} | ${logTimeLabel(entry.tsMs, entry.tzOffsetMin)}")
         },
         confirmButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Commit); onConfirm() }) { Text("Delete") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Commit); onConfirm() }) {
+                Text(stringResource(R.string.design_delete))
+            }
         },
         dismissButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) {
+                Text(stringResource(R.string.design_cancel))
+            }
         },
     )
 }

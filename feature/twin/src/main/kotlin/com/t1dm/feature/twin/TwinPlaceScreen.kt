@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberT1dmHaptics
@@ -58,7 +59,7 @@ fun TwinPlaceScreen(
                 },
             )
             Text(
-                "Tap to place $sensorName",
+                stringResource(R.string.twin_tap_to_place, sensorName),
                 style = MaterialTheme.typography.labelMedium,
                 color = cs.secondary,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -68,11 +69,13 @@ fun TwinPlaceScreen(
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
-            OutlinedButton(onClick = { haptics.perform(HapticEvent.Reject); onCancel() }) { Text("Cancel") }
+            OutlinedButton(onClick = { haptics.perform(HapticEvent.Reject); onCancel() }) {
+                Text(stringResource(R.string.twin_cancel))
+            }
             Button(
                 onClick = { pick?.let { haptics.perform(HapticEvent.Commit); onSave(it) } },
                 enabled = pick != null,
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.twin_save)) }
         }
     }
 }

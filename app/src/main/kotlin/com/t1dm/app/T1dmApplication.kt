@@ -8,6 +8,7 @@ import com.t1dm.app.backup.AutoBackupWorker
 import com.t1dm.app.di.AppContainer
 import com.t1dm.app.service.CgmWatchdog
 import com.t1dm.app.sync.SyncDrainWorker
+import com.t1dm.core.i18n.AppLocale
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -18,6 +19,7 @@ class T1dmApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLocale.init(this)
 
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable) {

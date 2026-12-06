@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
@@ -108,7 +110,7 @@ fun GolfScreen(
     Box(modifier) {
         when {
             built == null || golfTuning == null -> GameLoading()
-            !built.track.isPlayable -> GameRefusal("Not enough ground to play", onExit)
+            !built.track.isPlayable -> GameRefusal(stringResource(R.string.game_golf_no_ground), onExit)
             else -> key(built) {
                 GolfStage(
                     scene = built,
@@ -222,7 +224,7 @@ private fun GolfStage(
     // The shell draws nothing until the loop hands off, so a refused world must say so itself.
     var openFailed by remember { mutableStateOf(false) }
     if (openFailed) {
-        GameRefusal("This stretch cannot be played", onExit)
+        GameRefusal(stringResource(R.string.game_golf_unplayable), onExit)
         return
     }
 
@@ -348,9 +350,11 @@ private fun GolfStage(
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
-            title = { Text("Discard round?") },
-            confirmButton = { TextButton(onClick = onExit) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Keep playing") } },
+            title = { Text(stringResource(R.string.game_golf_discard_title)) },
+            confirmButton = { TextButton(onClick = onExit) { Text(stringResource(R.string.game_discard)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) { Text(stringResource(R.string.game_golf_keep)) }
+            },
         )
     }
 }
@@ -369,16 +373,17 @@ private fun EndCard(hud: GolfHudState, modifier: Modifier, onRestart: () -> Unit
             Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Holed", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.game_golf_holed), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            val strokes = pluralStringResource(R.plurals.game_golf_strokes, h.score, h.score)
             val score = if (h.penalties > 0) {
-                "${h.score} strokes | ${h.penalties} in water"
+                stringResource(R.string.game_golf_score_water, strokes, h.penalties)
             } else {
-                "${h.score} strokes"
+                strokes
             }
             Text(score, style = MaterialTheme.typography.bodyMedium)
             Row {
-                TextButton(onClick = onRestart) { Text("Restart") }
-                TextButton(onClick = onExit) { Text("Exit") }
+                TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }
+                TextButton(onClick = onExit) { Text(stringResource(R.string.game_exit)) }
             }
         }
     }

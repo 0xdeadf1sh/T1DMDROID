@@ -4,6 +4,8 @@ import android.Manifest
 import com.t1dm.core.model.ActiveExercise
 import com.t1dm.core.model.ExerciseKind
 import com.t1dm.core.model.ExerciseSession
+import com.t1dm.core.model.UiText
+import com.t1dm.sensors.ExerciseRecorder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -38,13 +40,13 @@ class ExerciseServiceTest {
     @Test
     fun `a reason the line does not carry does not rebuild it`() {
         val a = active(30_000L, 100.0)
-        assertEquals(progressKey(a), progressKey(a.copy(degraded = "Location off - no track")))
+        assertEquals(progressKey(a), progressKey(a.copy(degraded = ExerciseRecorder.LOCATION_OFF)))
     }
 
     @Test
     fun `the line the user reads keeps its metres`() {
-        assertEquals("3 min | 412 m", progressText(active(200_000L, 411.6)))
-        assertEquals("0 min", progressText(active(0L, 0.0)))
+        assertEquals("3 min | 412 m", com.t1dm.app.EnglishStrings.resolve(progressText(active(200_000L, 411.6))))
+        assertEquals("0 min", com.t1dm.app.EnglishStrings.resolve(progressText(active(0L, 0.0))))
     }
 
     @Test
@@ -104,8 +106,14 @@ class ExerciseServiceTest {
 
     @Test
     fun `a start that failed names the fault`() {
-        assertEquals("Didn't start - disk full", startFailureText(IllegalStateException("disk full")))
-        assertEquals("Didn't start - IllegalStateException", startFailureText(IllegalStateException()))
+        assertEquals(
+            UiText.res(com.t1dm.sensors.R.string.sensors_start_failed, "disk full"),
+            startFailureText(IllegalStateException("disk full")),
+        )
+        assertEquals(
+            UiText.res(com.t1dm.sensors.R.string.sensors_start_failed, "IllegalStateException"),
+            startFailureText(IllegalStateException()),
+        )
     }
 
     @Test

@@ -27,7 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
+import com.t1dm.core.design.text
+import com.t1dm.core.model.UiText
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberHapticDetent
@@ -36,11 +39,23 @@ import com.t1dm.core.model.LoraObjective
 import com.t1dm.core.model.MaskGeometry
 import kotlin.math.roundToInt
 
-val MaskGeometry.label: String get() = when (this) {
-    MaskGeometry.FORECAST -> "Forecast"
-    MaskGeometry.INFILL -> "Infill"
-    MaskGeometry.BACKCAST -> "Backcast"
-}
+@Composable
+fun MaskGeometry.label(): String = stringResource(
+    when (this) {
+        MaskGeometry.FORECAST -> R.string.models_lora_forecast
+        MaskGeometry.INFILL -> R.string.models_lora_infill
+        MaskGeometry.BACKCAST -> R.string.models_lora_backcast
+    },
+)
+
+@Composable
+private fun MaskGeometry.lowerLabel(): String = stringResource(
+    when (this) {
+        MaskGeometry.FORECAST -> R.string.models_lora_forecast_lc
+        MaskGeometry.INFILL -> R.string.models_lora_infill_lc
+        MaskGeometry.BACKCAST -> R.string.models_lora_backcast_lc
+    },
+)
 
 data class LoraFitSpec(
     val name: String,
@@ -65,14 +80,25 @@ fun loraMetricLine(objective: LoraObjective?, before: Double?, after: Double?): 
     }
 }
 
+/** The panel's [loraMetricLine]; that one stays English while LabController's note is a String. */
+fun loraMetric(objective: LoraObjective?, before: Double?, after: Double?): UiText {
+    fun f(v: Double?, fmt: String) = v?.takeIf { it.isFinite() }?.let { fmt.format(it) } ?: "-"
+    return when (objective) {
+        LoraObjective.MEAN_RMSE -> UiText.res(R.string.models_lora_metric_rmse, f(before, "%.1f"), f(after, "%.1f"))
+        LoraObjective.DTS_A -> UiText.res(R.string.models_lora_metric_dts, f(before, "%.1f"), f(after, "%.1f"))
+        LoraObjective.DOSE_RESPONSE, null ->
+            UiText.res(R.string.models_lora_metric_pinball, f(before, "%.4f"), f(after, "%.4f"))
+    }
+}
+
 data class LoraFitProgress(val phase: Phase, val done: Int, val total: Int) {
     enum class Phase { Replay, Train }
 
     val fraction: Float? get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
 
-    val label: String get() = when (phase) {
-        Phase.Replay -> "Replay $done/$total"
-        Phase.Train -> "Epoch $done/$total"
+    val label: UiText get() = when (phase) {
+        Phase.Replay -> UiText.res(R.string.models_lora_replay, done, total)
+        Phase.Train -> UiText.res(R.string.models_lora_epoch, done, total)
     }
 }
 
@@ -90,7 +116,7 @@ data class LoraAdapter(
     val attached: Boolean,
     val updatedAtMs: Long,
     /** Null when it may attach; resolved by the same predicate LabController.attach enforces. */
-    val attachRefusal: String? = null,
+    val attachRefusal: UiText? = null,
     /** Marginal dose response kept, as a ratio in risk space; 1.0 is preservation. */
     val guardRetention: Double = 0.0,
     val guardWindows: Int = 0,
@@ -150,7 +176,7 @@ fun LoraPanel(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
         state.progress?.let { p ->
-            Text(p.label, style = MaterialTheme.typography.bodySmall, fontFamily = LocalT1dmFonts.current.mono)
+            Text(p.label.text(), style = MaterialTheme.typography.bodySmall, fontFamily = LocalT1dmFonts.current.mono)
             val f = p.fraction
             if (f == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -167,22 +193,22 @@ fun LoraPanel(
             Button(
                 onClick = { haptics.perform(HapticEvent.Tap); fitting = true },
                 enabled = state.unavailable == null && !state.busy,
-            ) { Text("Fit") }
+            ) { Text(stringResource(R.string.models_lora_fit)) }
             OutlinedButton(
                 onClick = { haptics.perform(HapticEvent.Tap); onImport() },
                 enabled = !state.busy,
-            ) { Text("Import") }
+            ) { Text(stringResource(R.string.models_lora_import)) }
             if (state.adapters.any { it.attached }) {
                 OutlinedButton(
                     onClick = { haptics.perform(HapticEvent.Commit); onDetach() },
                     enabled = !state.busy,
-                ) { Text("Detach") }
+                ) { Text(stringResource(R.string.models_lora_detach)) }
             }
         }
         HorizontalDivider()
 
         if (state.adapters.isEmpty()) {
-            Text("No adapters", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.models_lora_none), style = MaterialTheme.typography.bodyMedium)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(state.adapters, key = { it.id }) { a ->
@@ -199,21 +225,21 @@ fun LoraPanel(
                             TextButton(
                                 enabled = a.attachRefusal == null,
                                 onClick = { haptics.perform(HapticEvent.Commit); onAttach(a.id) },
-                            ) { Text("Attach") }
+                            ) { Text(stringResource(R.string.models_lora_attach)) }
                             if (a.attachRefusal != null && !a.guardOverridden) {
                                 TextButton(
                                     enabled = !state.busy,
                                     onClick = { haptics.perform(HapticEvent.Tap); onProbe(a.id) },
-                                ) { Text("Probe") }
+                                ) { Text(stringResource(R.string.models_lora_probe)) }
                                 TextButton(onClick = { haptics.perform(HapticEvent.Warn); overriding = a }) {
-                                    Text("Override")
+                                    Text(stringResource(R.string.models_lora_override))
                                 }
                             }
                         }
                     }
                     a.attachRefusal?.let {
                         Text(
-                            it,
+                            it.text(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -221,23 +247,29 @@ fun LoraPanel(
                     // INCONCLUSIVE can carry a non-finite retention; NaN% reads as a measurement.
                     if (a.guardWindows > 0 && a.guardRetention.isFinite()) {
                         Text(
-                            "dose response ${"%.0f".format(a.guardRetention * 100)}% over " +
-                                "${a.guardWindows} windows " +
-                                "(${"%.1f".format(a.guardAdaptedMgdl)} vs " +
-                                "${"%.1f".format(a.guardFrozenMgdl)} mg/dL/U)",
+                            stringResource(
+                                R.string.models_lora_dose_response,
+                                "%.0f".format(a.guardRetention * 100),
+                                a.guardWindows,
+                                "%.1f".format(a.guardAdaptedMgdl),
+                                "%.1f".format(a.guardFrozenMgdl),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     Text(
-                        "${a.kind.label} | r${a.rank} | ${a.nParams} params | ${a.nTrain}+${a.nHoldout} windows",
+                        stringResource(
+                            R.string.models_lora_summary,
+                            a.kind.label(), a.rank, a.nParams, a.nTrain, a.nHoldout,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
                         (if (a.objective == null) {
-                            loraMetricLine(null, a.holdoutBefore, a.holdoutAfter)
+                            loraMetric(null, a.holdoutBefore, a.holdoutAfter)
                         } else {
-                            loraMetricLine(a.objective, a.metricBefore, a.metricAfter)
-                        }) + if (a.improved) "" else " | no gain",
+                            loraMetric(a.objective, a.metricBefore, a.metricAfter)
+                        }).text() + if (a.improved) "" else " | " + stringResource(R.string.models_lora_no_gain),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (a.improved) {
                             MaterialTheme.colorScheme.onSurface
@@ -248,12 +280,12 @@ fun LoraPanel(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(
                             onClick = { haptics.perform(HapticEvent.Tap); renaming = a },
-                        ) { Text("Rename") }
+                        ) { Text(stringResource(R.string.models_lora_rename)) }
                         TextButton(
                             onClick = { haptics.perform(HapticEvent.Confirm); onExport(a.id) },
-                        ) { Text("Export") }
+                        ) { Text(stringResource(R.string.models_lora_export)) }
                         TextButton(onClick = { haptics.perform(HapticEvent.Tap); deleting = a }) {
-                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.models_lora_delete), color = MaterialTheme.colorScheme.error)
                         }
                     }
                     HorizontalDivider()
@@ -264,7 +296,7 @@ fun LoraPanel(
 
     if (fitting) {
         FitDialog(
-            defaultName = "fit ${state.adapters.size + 1}",
+            defaultName = stringResource(R.string.models_lora_default_name, state.adapters.size + 1),
             onDismiss = { haptics.perform(HapticEvent.Reject); fitting = false },
             onFit = { haptics.perform(HapticEvent.Commit); fitting = false; onFit(it) },
         )
@@ -273,7 +305,7 @@ fun LoraPanel(
         var name by remember(a.id) { mutableStateOf(a.name) }
         AlertDialog(
             onDismissRequest = { haptics.perform(HapticEvent.Reject); renaming = null },
-            title = { Text("Rename") },
+            title = { Text(stringResource(R.string.models_lora_rename)) },
             text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
             confirmButton = {
                 TextButton(
@@ -282,12 +314,12 @@ fun LoraPanel(
                         onRename(a.id, name.trim().ifBlank { a.name })
                         renaming = null
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.models_lora_save)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Reject); renaming = null },
-                ) { Text("Cancel") }
+                ) { Text(stringResource(R.string.models_cancel)) }
             },
         )
     }
@@ -296,11 +328,11 @@ fun LoraPanel(
         LaunchedEffect(a.id) { haptics.perform(HapticEvent.Warn) }
         AlertDialog(
             onDismissRequest = { haptics.perform(HapticEvent.Reject); overriding = null },
-            title = { Text("Override the dose-response check?") },
+            title = { Text(stringResource(R.string.models_lora_override_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(a.attachRefusal.orEmpty())
-                    Text("Type ${a.name} to confirm")
+                    Text(a.attachRefusal?.text().orEmpty())
+                    Text(stringResource(R.string.models_lora_type_confirm, a.name))
                     OutlinedTextField(
                         value = typed,
                         onValueChange = { typed = it },
@@ -316,12 +348,12 @@ fun LoraPanel(
                         onOverride(a.id, typed)
                         overriding = null
                     },
-                ) { Text("Override") }
+                ) { Text(stringResource(R.string.models_lora_override)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Reject); overriding = null },
-                ) { Text("Cancel") }
+                ) { Text(stringResource(R.string.models_cancel)) }
             },
         )
     }
@@ -329,23 +361,25 @@ fun LoraPanel(
         LaunchedEffect(a.id) { haptics.perform(HapticEvent.Warn) }
         AlertDialog(
             onDismissRequest = { haptics.perform(HapticEvent.Reject); deleting = null },
-            title = { Text("Delete adapter?") },
+            title = { Text(stringResource(R.string.models_lora_delete_title)) },
             text = {
                 Text(
                     if (a.attached) {
-                        "\"${a.name}\" is attached - ${a.kind.label.lowercase()} goes back to the frozen model."
+                        stringResource(R.string.models_lora_delete_attached, a.name, a.kind.lowerLabel())
                     } else {
-                        "Delete \"${a.name}\"? A fit cannot be recovered without a backup."
+                        stringResource(R.string.models_lora_delete_body, a.name)
                     },
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Commit); onDelete(a.id); deleting = null },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.models_lora_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { haptics.perform(HapticEvent.Reject); deleting = null }) { Text("Cancel") }
+                TextButton(onClick = { haptics.perform(HapticEvent.Reject); deleting = null }) {
+                    Text(stringResource(R.string.models_cancel))
+                }
             },
         )
     }
@@ -373,58 +407,67 @@ private fun FitDialog(defaultName: String, onDismiss: () -> Unit, onFit: (LoraFi
     val noSite = !tHidden && !tL0 && !tL1 && !tL2
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Fit adapter") },
+        title = { Text(stringResource(R.string.models_lora_fit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.models_lora_name)) },
                 )
-                Text("Runs on", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.models_lora_runs_on), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (k in listOf(MaskGeometry.FORECAST, MaskGeometry.INFILL, MaskGeometry.BACKCAST)) {
-                        FilterChip(kind == k, { kind = k }, { Text(k.label) })
+                        FilterChip(kind == k, { kind = k }, { Text(k.label()) })
                     }
                 }
                 // RMSE and DTS read forecast horizons; a fill adapter fits on pinball alone.
                 if (kind == MaskGeometry.FORECAST) {
-                    Text("Objective", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.models_lora_objective), style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for ((o, label) in listOf(
                             LoraObjective.MEAN_RMSE to "RMSE",
                             LoraObjective.DTS_A to "DTS A",
-                            LoraObjective.DOSE_RESPONSE to "Dose response",
+                            LoraObjective.DOSE_RESPONSE to stringResource(R.string.models_lora_dose_response_chip),
                         )) {
                             FilterChip(objective == o, { objective = o }, { Text(label) })
                         }
                     }
                 }
-                Text("Rank ${rank.roundToInt()}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.models_lora_rank, rank.roundToInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Slider(
                     value = rank,
                     onValueChange = { rankDetent.at(it.roundToInt()); rank = it },
                     valueRange = 1f..16f,
                     steps = 14,
                 )
-                Text("Epochs ${epochs.roundToInt()}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.models_lora_epochs, epochs.roundToInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Slider(
                     value = epochs,
                     onValueChange = { epochDetent.at(it.roundToInt()); epochs = it },
                     valueRange = 5f..60f,
                     steps = 10,
                 )
-                Text("Windows ${windows.roundToInt()}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.models_lora_windows, windows.roundToInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Slider(
                     value = windows,
                     onValueChange = { windowDetent.at(it.roundToInt()); windows = it },
                     valueRange = 40f..400f,
                     steps = 8,
                 )
-                Text("Sites", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.models_lora_sites), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(tHidden, { tHidden = !tHidden }, { Text("hidden") })
+                    FilterChip(tHidden, { tHidden = !tHidden }, { Text(stringResource(R.string.models_lora_site_hidden)) })
                     FilterChip(tL0, { tL0 = !tL0 }, { Text("l0") })
                     FilterChip(tL1, { tL1 = !tL1 }, { Text("l1") })
                     FilterChip(tL2, { tL2 = !tL2 }, { Text("l2") })
@@ -451,8 +494,8 @@ private fun FitDialog(defaultName: String, onDismiss: () -> Unit, onFit: (LoraFi
                         ),
                     )
                 },
-            ) { Text("Fit") }
+            ) { Text(stringResource(R.string.models_lora_fit)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.models_cancel)) } },
     )
 }

@@ -2,6 +2,7 @@ package com.t1dm.inference
 
 import com.t1dm.core.model.DescriptorParse
 import com.t1dm.core.model.ModelDescriptor
+import com.t1dm.core.model.UiText
 import com.t1dm.core.nativecore.StubNativeCore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,7 +55,10 @@ class ModelImportTest {
         val dir = tmp.newFolder("models")
         val result = ModelStore(dir, DescriptorCore()).importZip(zip("alpha.descriptor.json" to descriptor).inputStream())
 
-        assertEquals(ModelImport.Refused("alpha.xnnpack.pte missing from zip"), result)
+        assertEquals(
+            ModelImport.Refused(UiText.res(R.string.inference_import_missing, "alpha.xnnpack.pte")),
+            result,
+        )
         assertTrue(dir.list()!!.isEmpty())
     }
 
@@ -85,7 +89,7 @@ class ModelImportTest {
             zip("other.descriptor.json" to descriptor, "alpha.xnnpack.pte" to "new").inputStream(),
         )
 
-        assertEquals(ModelImport.Refused("alpha already installed"), result)
+        assertEquals(ModelImport.Refused(UiText.res(R.string.inference_import_installed, "alpha")), result)
         assertEquals("old", File(dir, "alpha.xnnpack.pte").readText())
         assertFalse(File(dir, "other.descriptor.json").exists())
     }
@@ -103,7 +107,7 @@ class ModelImportTest {
             zip("alpha.descriptor.json" to descriptor, "alpha.xnnpack.pte" to "pte").inputStream(),
         )
 
-        assertEquals(ModelImport.Refused("n_input_features 5 != 4"), result)
+        assertEquals(ModelImport.Refused(UiText.raw("n_input_features 5 != 4")), result)
         assertTrue(dir.list()!!.isEmpty())
     }
 
@@ -114,6 +118,9 @@ class ModelImportTest {
             zip("a.descriptor.json" to descriptor, "b.descriptor.json" to descriptor).inputStream(),
         )
 
-        assertEquals(ModelImport.Refused("2 descriptors in zip (need 1)"), result)
+        assertEquals(
+            ModelImport.Refused(UiText.plural(R.plurals.inference_import_descriptor_count, 2)),
+            result,
+        )
     }
 }

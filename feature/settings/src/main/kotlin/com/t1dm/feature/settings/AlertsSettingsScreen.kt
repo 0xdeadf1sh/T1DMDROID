@@ -1,6 +1,7 @@
 package com.t1dm.feature.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 
 /** Vibration presets stay fixed while an alarm fires (§3.6-A); opaque, no :alerts dependency. */
 @Composable
@@ -25,9 +26,10 @@ fun AlertsSettingsScreen(
     onPreviewVibration: (String) -> Unit = {},
 ) {
     val opts = vibrationOptions.map { it to it.lowercase().replaceFirstChar(Char::uppercase) }
+    val min = stringResource(R.string.settings_unit_min)
 
     SettingsScaffold(SettingsScreenKey.ALERTS) {
-        SettingsSectionHeader("Warning tier (low / high / approaching)")
+        SettingsSectionHeader(WARNING_TIER)
         ToggleRow(alertsWarningSound, warningSoundOn) { onSetWarningSoundOn(it) }
         // The preset plays on select; no UI detent stacked under it.
         ChipPicker(alertsWarningVibration, opts, warningVibration, tickOnSelect = false) {
@@ -35,7 +37,7 @@ fun AlertsSettingsScreen(
             onSetWarningVibration(it)
         }
 
-        SettingsSectionHeader("Urgent tier (urgent-low / urgent-high / predicted)")
+        SettingsSectionHeader(URGENT_TIER)
         ToggleRow(alertsCriticalSound, criticalSoundOn) { onSetCriticalSoundOn(it) }
         ChipPicker(alertsCriticalVibration, opts, criticalVibration, tickOnSelect = false) {
             onPreviewVibration(it)
@@ -43,30 +45,30 @@ fun AlertsSettingsScreen(
         }
         ToggleRow(alertsBypassDnd, bypassDnd) { onSetBypassDnd(it) }
 
-        SettingsSectionHeader("Repeat")
-        IntStepper(alertsRepeatCadence, repeatCadenceMin, "min", step = 1, min = 1) { onSetRepeatCadence(it) }
+        SettingsSectionHeader(alertsRepeatCadence.section)
+        IntStepper(alertsRepeatCadence, repeatCadenceMin, min, step = 1, min = 1) { onSetRepeatCadence(it) }
 
-        SettingsSectionHeader("Rate limit")
-        SettingsNote("Least time between buzzes in a band; 0 = no limit")
-        IntStepper(alertsRateLimit, minActuationMin, "min", step = 1, min = 0) { onSetMinActuation(it) }
+        SettingsSectionHeader(alertsRateLimit.section)
+        SettingsNote(R.string.settings_alerts_note_rate_limit)
+        IntStepper(alertsRateLimit, minActuationMin, min, step = 1, min = 0) { onSetMinActuation(it) }
 
-        SettingsSectionHeader("Snooze")
-        SettingsNote("Snooze length; a worse reading pierces it")
-        IntStepper(alertsSnooze, snoozeMin, "min", step = 1, min = 1, max = 60) { onSetSnoozeMin(it) }
+        SettingsSectionHeader(alertsSnooze.section)
+        SettingsNote(R.string.settings_alerts_note_snooze)
+        IntStepper(alertsSnooze, snoozeMin, min, step = 1, min = 1, max = 60) { onSetSnoozeMin(it) }
 
-        SettingsNote("A changed sound or vibration migrates to a fresh notification channel.")
+        SettingsNote(R.string.settings_alerts_note_channel)
     }
 }
 
-private const val WARNING_TIER = "Warning tier (low / high / approaching)"
-private const val URGENT_TIER = "Urgent tier (urgent-low / urgent-high / predicted)"
+private val WARNING_TIER = R.string.settings_alerts_sec_warning
+private val URGENT_TIER = R.string.settings_alerts_sec_urgent
 
 private val alertsWarningSound = SettingsKnob(
     id = "alerts.warning_sound",
     screen = SettingsScreenKey.ALERTS,
     section = WARNING_TIER,
-    label = "Play a sound",
-    subtitle = "Off = vibrate only",
+    label = R.string.settings_alerts_sound_label,
+    subtitle = R.string.settings_alerts_warning_sound_sub,
     synonyms = listOf(
         "sound", "tone", "audio", "noise", "beep", "ring", "warning sound", "mute", "silent",
         "alert sound", "low", "high",
@@ -77,8 +79,8 @@ private val alertsWarningVibration = SettingsKnob(
     id = "alerts.warning_vibration",
     screen = SettingsScreenKey.ALERTS,
     section = WARNING_TIER,
-    label = "Vibration",
-    subtitle = "The vibration pattern for warning-tier alerts",
+    label = R.string.settings_alerts_vibration_label,
+    subtitle = R.string.settings_alerts_warning_vibration_sub,
     synonyms = listOf(
         "vibration", "vibrate", "buzz", "rumble", "pattern", "preset", "haptic", "warning buzz",
         "shake", "silent",
@@ -89,8 +91,8 @@ private val alertsCriticalSound = SettingsKnob(
     id = "alerts.critical_sound",
     screen = SettingsScreenKey.ALERTS,
     section = URGENT_TIER,
-    label = "Play a sound",
-    subtitle = "Alarm-usage tone, audible in silent mode",
+    label = R.string.settings_alerts_sound_label,
+    subtitle = R.string.settings_alerts_critical_sound_sub,
     synonyms = listOf(
         "sound", "tone", "audio", "alarm", "urgent sound", "critical", "siren", "loud",
         "silent mode", "ringer",
@@ -101,8 +103,8 @@ private val alertsCriticalVibration = SettingsKnob(
     id = "alerts.critical_vibration",
     screen = SettingsScreenKey.ALERTS,
     section = URGENT_TIER,
-    label = "Vibration",
-    subtitle = "The vibration pattern for urgent-tier alarms",
+    label = R.string.settings_alerts_vibration_label,
+    subtitle = R.string.settings_alerts_critical_vibration_sub,
     synonyms = listOf(
         "vibration", "vibrate", "buzz", "rumble", "pattern", "preset", "urgent buzz", "critical",
         "haptic", "shake",
@@ -113,8 +115,8 @@ private val alertsBypassDnd = SettingsKnob(
     id = "alerts.bypass_dnd",
     screen = SettingsScreenKey.ALERTS,
     section = URGENT_TIER,
-    label = "Bypass Do-Not-Disturb",
-    subtitle = "Urgent alerts sound even under DND",
+    label = R.string.settings_alerts_bypass_dnd_label,
+    subtitle = R.string.settings_alerts_bypass_dnd_sub,
     synonyms = listOf(
         "dnd", "do not disturb", "do-not-disturb", "bypass", "override", "silent mode", "night",
         "focus", "priority", "interruption", "pierce",
@@ -124,18 +126,18 @@ private val alertsBypassDnd = SettingsKnob(
 private val alertsRepeatCadence = SettingsKnob(
     id = "alerts.repeat_cadence",
     screen = SettingsScreenKey.ALERTS,
-    section = "Repeat",
-    label = "Repeat cadence",
-    subtitle = "How often a still-active urgent alarm re-announces itself",
+    section = R.string.settings_alerts_sec_repeat,
+    label = R.string.settings_alerts_repeat_label,
+    subtitle = R.string.settings_alerts_repeat_sub,
     synonyms = listOf("repeat", "again", "re-alert", "reannounce", "nag", "persist", "cadence", "interval", "every"),
 )
 
 private val alertsRateLimit = SettingsKnob(
     id = "alerts.rate_limit",
     screen = SettingsScreenKey.ALERTS,
-    section = "Rate limit",
-    label = "Minimum time between alerts",
-    subtitle = "Throttle for an alarm holding the same band; 0 = no limit",
+    section = R.string.settings_alerts_sec_rate_limit,
+    label = R.string.settings_alerts_rate_limit_label,
+    subtitle = R.string.settings_alerts_rate_limit_sub,
     synonyms = listOf(
         "rate limit", "throttle", "cooldown", "minimum", "spam", "too often", "quiet",
         "debounce", "between alerts", "frequency",
@@ -145,9 +147,9 @@ private val alertsRateLimit = SettingsKnob(
 private val alertsSnooze = SettingsKnob(
     id = "alerts.snooze",
     screen = SettingsScreenKey.ALERTS,
-    section = "Snooze",
-    label = "Snooze duration",
-    subtitle = "How long Snooze silences a firing alarm before it re-alerts (always time-bounded)",
+    section = R.string.settings_alerts_sec_snooze,
+    label = R.string.settings_alerts_snooze_label,
+    subtitle = R.string.settings_alerts_snooze_sub,
     synonyms = listOf("snooze", "silence", "postpone", "defer", "shush", "quiet", "dismiss", "duration", "minutes"),
 )
 

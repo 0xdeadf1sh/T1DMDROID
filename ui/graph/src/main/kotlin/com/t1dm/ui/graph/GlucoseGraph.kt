@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -81,7 +82,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -230,7 +230,8 @@ fun GlucoseGraph(
 
     /** Its OWN, not `fanPath`'s: both are drawn in the same pass and would reset each other. */
     val reconPath = remember { Path() }
-    val labelCache = remember { GraphLabelCache() }
+    val graphText = rememberGraphText()
+    val labelCache = remember(graphText) { GraphLabelCache() }
     // One style: exactly one legend is ever drawn, since "smoothed" is a swap, not an overlay.
     val fonts = LocalT1dmFonts.current
     val traceLegendStyle = remember(cs.primary, fonts) {
@@ -250,10 +251,10 @@ fun GlucoseGraph(
         TextStyle(color = cs.onPrimary, fontSize = 11.sp, fontFamily = fonts.mono)
     }
     // From constant templates, so a scrub does not re-measure seven strings per pointer sample.
-    val scrubMetrics = remember(measurer, scrubLabelStyle, scrubValueStyle) {
+    val scrubMetrics = remember(measurer, scrubLabelStyle, scrubValueStyle, graphText) {
         val template = measurer.measure(SCRUB_VALUE_TEMPLATE, scrubValueStyle)
         ScrubMetrics(
-            labelColW = SCRUB_LABELS.maxOf { measurer.measure(it, scrubLabelStyle).size.width }.toFloat(),
+            labelColW = graphText.scrubLabels.maxOf { measurer.measure(it, scrubLabelStyle).size.width }.toFloat(),
             valueColW = template.size.width.toFloat(),
             lineH = template.size.height.toFloat(),
         )
@@ -513,7 +514,7 @@ fun GlucoseGraph(
 
     if (frame.isEmpty) {
         Box(modifier.height(220.dp), contentAlignment = Alignment.Center) {
-            Text("No glucose data yet", color = cs.onSurface.copy(alpha = 0.6f), fontSize = 13.sp)
+            Text(stringResource(R.string.graph_no_data), color = cs.onSurface.copy(alpha = 0.6f), fontSize = 13.sp)
         }
         return
     }
@@ -851,6 +852,7 @@ fun GlucoseGraph(
                 measurer = measurer,
                 cs = cs,
                 labels = labelCache,
+                text = graphText,
                 font = fonts.text,
             )
 
@@ -1061,11 +1063,11 @@ fun GlucoseGraph(
                         if (i < sm.size - 1 && sm.breakAfter[i]) flush()
                     }
                     flush()
-                    val leg = measurer.measure("sensor - smoothed", traceLegendStyle)
+                    val leg = measurer.measure(graphText.legendSmoothed, traceLegendStyle)
                     drawText(leg, topLeft = Offset((plotRight - leg.size.width - 4f).coerceAtLeast(plotLeft), plotTop + 2f))
                 } else if (smoothable || (smoothed != null && !smoothed.isEmpty)) {
                     // Label the raw trace, so the toggle's state is legible.
-                    val leg = measurer.measure("sensor - raw", traceLegendStyle)
+                    val leg = measurer.measure(graphText.legendRaw, traceLegendStyle)
                     drawText(leg, topLeft = Offset((plotRight - leg.size.width - 4f).coerceAtLeast(plotLeft), plotTop + 2f))
                 }
 
@@ -1113,7 +1115,7 @@ fun GlucoseGraph(
                         drawLine(cs.onSurface.copy(alpha = 0.5f), Offset(cx, plotTop), Offset(cx, plotBottom), 1f)
                         sc.bgValue?.let { drawCircle(cs.onSurface, 4f, Offset(cx, yToPx(it)), style = scrubDotStroke) }
                         // Columns size from fixed templates; box size holds as the thumb moves.
-                        val rows = scrubRows(sc)
+                        val rows = scrubRows(sc, graphText)
                         val padH = 9f; val padV = 8f; val colGap = 14f; val rowGap = 5f
                         val labelColW = scrubMetrics.labelColW
                         val valueColW = scrubMetrics.valueColW
@@ -1214,27 +1216,24 @@ private fun predictedClockLabel(ms: Long, clock: PredictedClock): String {
     return "%02d:%02d".format(hh % 24, mm)
 }
 
-/** Label column sizes from the widest of these, so the box never resizes under the cursor. */
-private val SCRUB_LABELS = listOf("BG", "Carb", "Ins", "Exr", "Steps", "Local", "Model")
-
 /** Widest value the right column can hold: a carb/insulin rate beats any BG or clock value. */
 private const val SCRUB_VALUE_TEMPLATE = "199.9 g"
 
 /** (label, value) pairs; only the rows that exist are emitted. Values carry their unit. */
-internal fun scrubRows(sc: GraphScrub): List<Pair<String, String>> {
+internal fun scrubRows(sc: GraphScrub, t: GraphText): List<Pair<String, String>> {
     val out = ArrayList<Pair<String, String>>(5)
     // "*" marks prediction zone; a rolled step isn't distinguished, calc can't accept its type.
     val mark = if (sc.inPredZone) "*" else ""
     val bgStr = sc.bgValue?.let { formatValue(it, sc.unit) + mark } ?: "--"
     out.add("BG" to bgStr)
-    sc.carbRate?.let { out.add("Carb" to "%.1f g".format(it)) }
-    sc.insulinRate?.let { out.add("Ins" to "%.2f U".format(it)) }
-    sc.exerciseRate?.let { out.add("Exr" to "%.1f g".format(it)) }
-    sc.steps?.let { out.add("Steps" to it.toString()) }
-    out.add("Local" to formatClock(sc.tsMs, sc.tzOffsetMin))
+    sc.carbRate?.let { out.add(t.carb to "%.1f g".format(it)) }
+    sc.insulinRate?.let { out.add(t.ins to "%.2f U".format(it)) }
+    sc.exerciseRate?.let { out.add(t.exr to "%.1f g".format(it)) }
+    sc.steps?.let { out.add(t.steps to it.toString()) }
+    out.add(t.local to formatClock(sc.tsMs, sc.tzOffsetMin))
     sc.modelHour?.let {
         val hh = floor(it).toInt(); val mm = ((it - hh) * 60.0).roundToInt().coerceIn(0, 59)
-        out.add("Model" to "%02d:%02d".format(hh % 24, mm))
+        out.add(t.model to "%02d:%02d".format(hh % 24, mm))
     }
     return out
 }
@@ -1377,27 +1376,18 @@ internal fun formatValue(v: Float, unit: UnitSpace): String = when (unit) {
 private fun zoneOf(tzOffsetMin: Int) = ZoneOffset.ofTotalSeconds(tzOffsetMin * 60)
 private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val MMDD: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd")
-private val MONTH: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
-private val WEEKDAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
 
 private fun formatTime(ms: Long, tzOffsetMin: Int, stepMs: Long): String {
     val odt = Instant.ofEpochMilli(ms).atOffset(zoneOf(tzOffsetMin))
     return if (stepMs >= 720L * 60_000L) odt.format(MMDD) else odt.format(HHMM)
 }
 
-/** English rather than the device locale: the ordinal suffix has no analogue outside it. */
-internal fun formatAxisDate(ms: Long, tzOffsetMin: Int): String {
+/** Month and weekday names in [GraphText.locale]; the ordinal suffix comes from resources. */
+internal fun formatAxisDate(ms: Long, tzOffsetMin: Int, t: GraphText): String {
     val d = Instant.ofEpochMilli(ms).atOffset(zoneOf(tzOffsetMin))
-    return "${d.format(MONTH)} ${d.dayOfMonth}${ordinalSuffix(d.dayOfMonth)}, ${d.format(WEEKDAY)}"
-}
-
-/** The teens take `th` whatever their last digit claims. */
-private fun ordinalSuffix(day: Int): String = when {
-    day / 10 == 1 -> "th"
-    day % 10 == 1 -> "st"
-    day % 10 == 2 -> "nd"
-    day % 10 == 3 -> "rd"
-    else -> "th"
+    val month = d.format(DateTimeFormatter.ofPattern("MMMM", t.locale))
+    val weekday = d.format(DateTimeFormatter.ofPattern("EEEE", t.locale))
+    return String.format(t.locale, t.axisDate, month, d.dayOfMonth, t.ordinal(d.dayOfMonth), weekday)
 }
 
 internal fun formatClock(ms: Long, tzOffsetMin: Int): String =
@@ -1476,6 +1466,7 @@ fun DrawScope.drawGraphFurniture(
     measurer: TextMeasurer,
     cs: ColorScheme,
     labels: GraphLabelCache,
+    text: GraphText,
     font: FontFamily,
 ) {
     val plotHeight = (plotBottom - plotTop).coerceAtLeast(1f)
@@ -1545,7 +1536,7 @@ fun DrawScope.drawGraphFurniture(
                 val visTo = (dayStart + dayMs).coerceAtMost(endMs)
                 // Any instant inside the day names it; local noon is the one no offset pushes out.
                 val dms = (dayStart + dayMs / 2).toLong()
-                val lbl = measurer.measure(labels.date(dms, tzOffsetMin) { formatAxisDate(dms, tzOffsetMin) }, dateStyle)
+                val lbl = measurer.measure(labels.date(dms, tzOffsetMin) { formatAxisDate(dms, tzOffsetMin, text) }, dateStyle)
                 val spanPx = ((visTo - visFrom) * ppm).toFloat()
                 if (spanPx >= lbl.size.width) {
                     val cx = (plotLeft + ((visFrom + visTo) / 2.0 - viewStartMs) * ppm).toFloat()
@@ -1559,10 +1550,10 @@ fun DrawScope.drawGraphFurniture(
         val tzCap = measurer.measure(tzLabel(tzOffsetMin), TextStyle(color = axisColor, fontSize = 8.sp, fontFamily = font))
         drawText(tzCap, topLeft = Offset(2f, plotBottom + 3f))
         if (predictedClock != null) {
-            val tag = measurer.measure("model", TextStyle(color = modelLabelColor, fontSize = 8.sp, fontFamily = font))
+            val tag = measurer.measure(text.modelTag, TextStyle(color = modelLabelColor, fontSize = 8.sp, fontFamily = font))
             drawText(tag, topLeft = Offset(2f, (plotTop - tag.size.height - 2f).coerceAtLeast(0f)))
         } else {
-            val na = measurer.measure("model time n/a", TextStyle(color = axisColor, fontSize = 9.sp, fontFamily = font))
+            val na = measurer.measure(text.modelNa, TextStyle(color = axisColor, fontSize = 9.sp, fontFamily = font))
             drawText(na, topLeft = Offset(plotLeft + 4f, plotTop + 2f))
         }
 

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cgmscreen_scanning">Scanning</string>
+    <string name="cgmscreen_scan">Scan</string>
+    <plurals name="cgmscreen_unidentified_rssi">
+        <item quantity="one">%1$d heard at %2$d dBm, unidentified</item>
+        <item quantity="other">%1$d heard at %2$d dBm, unidentified</item>
+    </plurals>
+    <plurals name="cgmscreen_unidentified">
+        <item quantity="one">%1$d heard, unidentified</item>
+        <item quantity="other">%1$d heard, unidentified</item>
+    </plurals>
+    <string name="cgmscreen_no_sensors">no sensors yet</string>
+    <string name="cgmscreen_cancel">Cancel</string>
+
+    <string name="cgmscreen_activate_title">Activate sensor?</string>
+    <string name="cgmscreen_activate">Activate</string>
+    <string name="cgmscreen_bind_title">Bind %1$s?</string>
+    <string name="cgmscreen_bind_body">Can\'t be undone - the sensor is claimed for good</string>
+    <string name="cgmscreen_bind">Bind</string>
+    <string name="cgmscreen_repair_title">Repair %1$s?</string>
+    <string name="cgmscreen_repair_body">Deletes its readings and re-dates the wear from arrival times</string>
+    <string name="cgmscreen_repair">Repair</string>
+    <string name="cgmscreen_provision_title">Provision %1$s?</string>
+    <string name="cgmscreen_provision_body">Hold the phone to the sensor; this app becomes its reader</string>
+    <string name="cgmscreen_provision">Provision</string>
+    <string name="cgmscreen_recover_title">Recover key for %1$s?</string>
+    <string name="cgmscreen_recover_body">Deletes its readings and replaces the key</string>
+    <string name="cgmscreen_recover">Recover</string>
+    <string name="cgmscreen_remove_title">Remove %1$s?</string>
+    <string name="cgmscreen_remove_body">Readings are kept</string>
+    <string name="cgmscreen_remove">Remove</string>
+    <string name="cgmscreen_stop_title">Stop reading %1$s?</string>
+    <string name="cgmscreen_stop">Stop</string>
+
+    <string name="cgmscreen_role_main">main</string>
+    <string name="cgmscreen_role_use">use</string>
+    <string name="cgmscreen_role_idle">idle</string>
+    <string name="cgmscreen_cd_stop_reading">Stop reading %1$s</string>
+    <string name="cgmscreen_cd_remove">Remove %1$s</string>
+    <string name="cgmscreen_state">State</string>
+    <string name="cgmscreen_waiting_links">waiting - %1$d links in use</string>
+    <string name="cgmscreen_signal">Signal</string>
+    <string name="cgmscreen_no_signal">no signal</string>
+    <string name="cgmscreen_twin_glow_at">%1$s - twin glow = signal at phone</string>
+    <string name="cgmscreen_twin_glow">Twin glow = signal at phone</string>
+    <string name="cgmscreen_sensor_age">Sensor age</string>
+    <string name="cgmscreen_time_left">Time left</string>
+    <string name="cgmscreen_expired">expired</string>
+    <string name="cgmscreen_rated_cycle">Rated cycle</string>
+    <plurals name="cgmscreen_days">
+        <item quantity="one">%1$d days</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="cgmscreen_log">Log</string>
+    <string name="cgmscreen_put_on_body">Put on body</string>
+    <string name="cgmscreen_move_on_body">Move on body</string>
+    <string name="cgmscreen_use_as_main">Use as main</string>
+    <string name="cgmscreen_start_reading">Start reading</string>
+    <string name="cgmscreen_reconnect">Reconnect</string>
+    <string name="cgmscreen_recover_key">Recover key</string>
+    <string name="cgmscreen_repair_history">Repair history</string>
+    <string name="cgmscreen_storage_full">Sensor storage full - no history</string>
+    <string name="cgmscreen_fetch_history">Fetch history</string>
+    <string name="cgmscreen_temp">Temp</string>
+    <string name="cgmscreen_battery">Battery</string>
+    <string name="cgmscreen_electrodes">Electrodes</string>
+    <string name="cgmscreen_error">Error</string>
+    <string name="cgmscreen_duration_days">%1$d d</string>
+    <string name="cgmscreen_duration_hours">%1$d h</string>
+    <string name="cgmscreen_duration_minutes">%1$d m</string>
+
+
+    <string name="cgmscreen_log_all">%1$s all</string>
+    <string name="cgmscreen_log_warn">warn</string>
+    <string name="cgmscreen_log_error">error</string>
+    <string name="cgmscreen_log_fold">fold</string>
+    <string name="cgmscreen_log_run">[run]</string>
+    <string name="cgmscreen_log_pause">[pause]</string>
+    <string name="cgmscreen_log_save">[save]</string>
+    <string name="cgmscreen_log_loading">loading...</string>
+    <string name="cgmscreen_log_no_match">no match</string>
+    <string name="cgmscreen_log_no_lines">no lines yet</string>
+    <string name="cgmscreen_log_prev">[&lt; prev]</string>
+    <string name="cgmscreen_log_next">[next &gt;]</string>
+    <string name="cgmscreen_log_follow">-- FOLLOW --</string>
+    <string name="cgmscreen_log_held_newer">-- HELD +%1$d --</string>
+    <string name="cgmscreen_log_held">-- HELD --</string>
+    <string name="cgmscreen_log_lines_rows">%1$d lines | %2$d rows</string>
+    <plurals name="cgmscreen_log_fold_lines">
+        <item quantity="one">%1$d lines</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
+    <string name="cgmscreen_log_fold_action">Fold</string>
+    <string name="cgmscreen_log_unfold_action">Unfold</string>
+</resources>

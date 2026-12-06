@@ -4,6 +4,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberT1dmHaptics
 
@@ -15,15 +16,15 @@ fun WatchSettingsScreen(
     onOpenSecurity: () -> Unit = {},
 ) {
     SettingsScaffold(SettingsScreenKey.WATCH) {
-        Text("Glance every 5 min, encrypted", style = MaterialTheme.typography.bodyMedium)
-        if (devices.isEmpty()) Text("Nothing paired", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.settings_watch_glance), style = MaterialTheme.typography.bodyMedium)
+        if (devices.isEmpty()) Text(stringResource(R.string.settings_watch_nothing_paired), style = MaterialTheme.typography.bodyLarge)
         devices.forEach { (name, phase) -> Text("$name: $phase", style = MaterialTheme.typography.bodyLarge) }
 
         val haptics = rememberT1dmHaptics()
         SettingsAnchor(watchPairing) {
             Button(
                 onClick = { haptics.perform(HapticEvent.NavSwitch); onOpenSecurity() },
-            ) { Text("Pairing & keys (Security panel) ->") }
+            ) { Text(stringResource(R.string.settings_watch_open_security)) }
         }
     }
 }
@@ -31,9 +32,9 @@ fun WatchSettingsScreen(
 private val watchPairing = SettingsKnob(
     id = "watch.pairing",
     screen = SettingsScreenKey.WATCH,
-    section = "Watch",
-    label = "Pairing & keys",
-    subtitle = "Paired devices: pair, compare the SAS, rotate keys, unpair (Security panel)",
+    section = R.string.settings_watch_sec,
+    label = R.string.settings_watch_pairing_label,
+    subtitle = R.string.settings_watch_pairing_sub,
     synonyms = listOf(
         "watch", "wrist", "esp32", "esp32-c3", "accessory", "pair", "pairing", "unpair", "bond",
         "keys", "key rotation", "sas", "encryption", "x25519", "aes", "glance", "wearable",

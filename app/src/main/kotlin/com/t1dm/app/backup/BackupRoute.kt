@@ -15,8 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.t1dm.app.R
+import com.t1dm.app.detailText
 import com.t1dm.app.di.AppContainer
+import com.t1dm.app.refuse
 import com.t1dm.app.settings.SettingsStore
+import com.t1dm.core.design.text
+import com.t1dm.core.i18n.localized
+import com.t1dm.core.i18n.resolve
+import com.t1dm.core.model.UiText
 import com.t1dm.data.backup.ArchiveCounts
 import com.t1dm.feature.backup.BackupEntry
 import com.t1dm.feature.backup.BackupPanelState
@@ -24,6 +31,11 @@ import com.t1dm.feature.backup.BackupScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** A status line; [restored] raises it app-wide, since a restore lands rows behind every panel. */
+private class StatusLine(val text: UiText, val restored: Boolean = false)
+
+private fun line(id: Int, vararg args: Any) = StatusLine(UiText.res(id, *args))
 
 /** Runs on [AppContainer.appScope]: the route's scope dies on navigate-away, mid-archive. */
 @Composable
@@ -39,8 +51,8 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
     val lastOk by settings.backupLastOk.collectAsState(null)
     val lastError by settings.backupLastError.collectAsState(null)
 
-    var busy by remember { mutableStateOf<String?>(null) }
-    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf<UiText?>(null) }
+    var status by remember { mutableStateOf<StatusLine?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
 
     val backups by produceState(initialValue = emptyList<BackupEntry>(), folderUri, refresh) {
@@ -72,10 +84,11 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     )
-                    val label = SafFolderDestination.displayName(ctx, uri) ?: "the chosen folder"
+                    val label = SafFolderDestination.displayName(ctx, uri)
+                        ?: ctx.localized().getString(R.string.app_backup_chosen_folder)
                     settings.setBackupFolder(uri.toString(), label)
-                    "Folder set to $label"
-                }.getOrElse { "Could not use that folder - ${it.message ?: it::class.simpleName}" }
+                    line(R.string.app_backup_folder_set, label)
+                }.getOrElse { line(R.string.app_backup_folder_failed, it.detailText()) }
             }
             refresh++
         }
@@ -84,16 +97,16 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
     val exportPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(SafFolderDestination.MIME),
     ) { uri ->
-        if (uri == null) { status = "Export cancelled"; return@rememberLauncherForActivityResult }
-        busy = "Writing backup..."
+        if (uri == null) { status = line(R.string.app_export_cancelled); return@rememberLauncherForActivityResult }
+        busy = UiText.res(R.string.app_backup_writing)
         container.appScope.launch {
-            val line = runCatching {
+            val result = runCatching {
                 var counts = ArchiveCounts()
                 ctx.contentResolver.openOutputStream(uri)?.use { counts = container.backupManager.exportTo(it) }
-                    ?: error("could not open the file")
-                "Exported ${counts.total} rows"
-            }.getOrElse { "Export failed - ${it.message ?: it::class.simpleName}" }
-            status = line
+                    ?: refuse(R.string.app_backup_could_not_open)
+                StatusLine(UiText.plural(R.plurals.app_backup_exported_rows, counts.total))
+            }.getOrElse { line(R.string.app_export_failed, it.detailText()) }
+            status = result
             busy = null
         }
     }
@@ -101,10 +114,12 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
     val importPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri == null) { status = "Import cancelled"; return@rememberLauncherForActivityResult }
-        busy = "Restoring..."
+        if (uri == null) { status = line(R.string.app_backup_import_cancelled); return@rememberLauncherForActivityResult }
+        busy = UiText.res(R.string.app_backup_restoring)
         container.appScope.launch {
-            status = restore(container) { ctx.contentResolver.openInputStream(uri) ?: error("could not open the file") }
+            status = restore(container) {
+                ctx.contentResolver.openInputStream(uri) ?: refuse(R.string.app_backup_could_not_open)
+            }
             busy = null
         }
     }
@@ -122,8 +137,8 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
             lastErrorAtMs = lastError?.atMs,
             lastError = lastError?.message,
             backups = backups,
-            busy = busy,
-            status = status,
+            busy = busy?.text(),
+            status = status?.text?.text(),
             nowMs = nowMs,
         ),
         onPickFolder = { status = null; folderPicker.launch(null) },
@@ -136,15 +151,14 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
         },
         onSetKeep = { n -> ui.launch { settings.setBackupKeep(n) } },
         onBackupNow = {
-            busy = "Backing up..."
+            busy = UiText.res(R.string.app_backup_backing_up)
             container.appScope.launch {
                 status = runCatching {
                     val run = container.backupManager.runBackup()
-                    buildString {
-                        append("Backed up ${run.counts.total} rows")
-                        if (run.pruned > 0) append(" | ${run.pruned} older removed")
-                    }
-                }.getOrElse { "Backup failed - ${it.message ?: it::class.simpleName}" }
+                    val parts = mutableListOf(UiText.plural(R.plurals.app_backup_backed_up_rows, run.counts.total))
+                    if (run.pruned > 0) parts += UiText.res(R.string.app_backup_older_removed, run.pruned)
+                    StatusLine(UiText.Join(parts, " | "))
+                }.getOrElse { line(R.string.app_backup_failed, it.detailText()) }
                 busy = null
                 refresh++
             }
@@ -155,7 +169,7 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
         },
         onImport = { status = null; importPicker.launch(arrayOf("*/*")) },
         onRestore = { entry ->
-            busy = "Restoring ${entry.name}..."
+            busy = UiText.res(R.string.app_backup_restoring_named, entry.name)
             container.appScope.launch {
                 status = restore(container) { container.backupManager.open(entry.id) }
                 busy = null
@@ -165,29 +179,28 @@ fun BackupRoute(container: AppContainer, onNotice: (String) -> Unit) {
             container.appScope.launch {
                 status = runCatching {
                     container.backupManager.delete(entry.id)
-                    "Deleted ${entry.name}"
-                }.getOrElse { "Could not delete - ${it.message ?: it::class.simpleName}" }
+                    line(R.string.app_backup_deleted, entry.name)
+                }.getOrElse { line(R.string.app_backup_delete_failed, it.detailText()) }
                 refresh++
             }
         },
     )
 
-    // A restore lands rows behind every panel, so its receipt is raised app-wide.
     LaunchedEffect(status) {
-        val line = status
-        if (line != null && line.startsWith("Restored")) onNotice(line)
+        val s = status
+        if (s != null && s.restored) onNotice(s.text.resolve(ctx))
     }
 }
 
-private suspend fun restore(container: AppContainer, open: suspend () -> java.io.InputStream): String =
+private suspend fun restore(container: AppContainer, open: suspend () -> java.io.InputStream): StatusLine =
     runCatching {
         val r = container.restoreArchive(open)
-        buildString {
-            append("Restored ${r.archive.applied.total} rows")
-            if (r.archive.duplicates > 0) append(" | ${r.archive.duplicates} already held")
-            if (r.archive.skipped > 0) append(" | ${r.archive.skipped} unreadable")
-            if (r.settingsKeys > 0) append(" | ${r.settingsKeys} settings")
-            if (r.settingsError != null) append(" | settings not restored")
-            if (r.archive.truncated) append(" - file was incomplete")
-        }
-    }.getOrElse { "Restore failed - ${it.message ?: it::class.simpleName}" }
+        val parts = mutableListOf(UiText.plural(R.plurals.app_backup_restored_rows, r.archive.applied.total))
+        if (r.archive.duplicates > 0) parts += UiText.res(R.string.app_backup_already_held, r.archive.duplicates)
+        if (r.archive.skipped > 0) parts += UiText.res(R.string.app_backup_unreadable, r.archive.skipped)
+        if (r.settingsKeys > 0) parts += UiText.plural(R.plurals.app_backup_settings_count, r.settingsKeys)
+        if (r.settingsError != null) parts += UiText.res(R.string.app_backup_settings_skipped)
+        var text: UiText = UiText.Join(parts, " | ")
+        if (r.archive.truncated) text = UiText.Join(listOf(text, UiText.res(R.string.app_backup_truncated)), " - ")
+        StatusLine(text, restored = true)
+    }.getOrElse { line(R.string.app_backup_restore_failed, it.detailText()) }

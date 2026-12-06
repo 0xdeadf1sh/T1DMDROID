@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exercise_nothing_recorded">Nothing recorded yet</string>
+    <string name="exercise_delete_title">Delete this bout?</string>
+    <string name="exercise_delete_body">Track is lost</string>
+    <string name="exercise_delete">Delete</string>
+    <string name="exercise_keep">Keep</string>
+    <string name="exercise_stop">Stop</string>
+    <string name="exercise_start">Start</string>
+    <string name="exercise_body_mass">Body mass %1$s</string>
+    <string name="exercise_na">n/a</string>
+    <string name="exercise_replay">Replay</string>
+    <string name="exercise_disposal">Disposal - g per 5 min</string>
+    <string name="exercise_delete_bout">Delete %1$s bout</string>
+    <string name="exercise_kcal_needs_kind">kcal needs walk or run</string>
+    <string name="exercise_kcal_needs_mass">kcal needs body mass</string>
+    <string name="exercise_no_session">No session</string>
+    <string name="exercise_no_track">No track</string>
+    <string name="exercise_ended_at_limit">Ended at the %1$d h limit</string>
+    <string name="exercise_ended_early">Ended early - app stopped</string>
+</resources>

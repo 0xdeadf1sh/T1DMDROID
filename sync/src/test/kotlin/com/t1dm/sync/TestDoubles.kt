@@ -1,6 +1,7 @@
 package com.t1dm.sync
 
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.model.UiText
 import com.t1dm.data.db.OutboxDao
 import com.t1dm.data.db.OutboxEntity
 import com.t1dm.data.db.OutboxEvictRow
@@ -105,7 +106,7 @@ class RecordingBridge(
         return onExecute(request)
     }
 
-    override suspend fun probe() = "ok"
+    override suspend fun probe(): UiText = UiText.raw("ok")
 
     override suspend fun alreadyPosted(request: SyncRequest): Boolean {
         alreadyPostedCalls++

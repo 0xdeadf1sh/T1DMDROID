@@ -3,6 +3,7 @@ package com.t1dm.feature.stats
 import com.t1dm.core.model.StatsComposite
 import com.t1dm.core.model.StatsWindow
 import com.t1dm.core.model.TargetRange
+import com.t1dm.core.model.UiText
 import com.t1dm.core.model.UnitSpace
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,7 +25,7 @@ class StatsViewModel(
         val loading: Boolean = false,
         val recomputing: Boolean = false,
         val composite: StatsComposite? = null,
-        val emptyReason: String? = null,
+        val emptyReason: UiText? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -97,7 +98,7 @@ class StatsViewModel(
                     recomputing = false,
                     composite = composite,
                     emptyReason = if (local.isEmpty) {
-                        "Not enough history for ${window.wire} yet - still collecting readings"
+                        UiText.res(R.string.stats_not_enough_history, window.wire)
                     } else {
                         null
                     },

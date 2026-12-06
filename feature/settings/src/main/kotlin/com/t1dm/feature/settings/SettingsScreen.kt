@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /** Hub: rows only navigate; search field pinned outside scaffold, stays reachable scrolling. */
@@ -50,44 +51,44 @@ fun SettingsScreen(
         )
         Box(Modifier.weight(1f)) {
             SettingsScaffold(SettingsScreenKey.ROOT) {
-                SettingsSectionHeader("Display")
-                SettingsNavRow("Theme, font, units & targets", "Themes, custom JSON, fonts, animations", onClick = onOpenDisplay)
-                SettingsNavRow("BG graph range & window", "Floor, ceiling, default window", onClick = onOpenGraph)
-                SettingsNavRow("Games", "Drive & Golf scenery", onClick = onOpenGames)
+                SettingsSectionHeader(stringResource(R.string.settings_hub_display))
+                SettingsNavRow(stringResource(R.string.settings_hub_display_row), stringResource(R.string.settings_hub_display_row_sub), onClick = onOpenDisplay)
+                SettingsNavRow(stringResource(R.string.settings_hub_graph_row), stringResource(R.string.settings_hub_graph_row_sub), onClick = onOpenGraph)
+                SettingsNavRow(stringResource(R.string.settings_hub_games_row), stringResource(R.string.settings_hub_games_row_sub), onClick = onOpenGames)
 
-                SettingsSectionHeader("Alarms")
-                SettingsNavRow("Alarm thresholds", "Urgent-low / low / high / urgent-high - unbounded", onClick = onOpenAlarmThresholds)
-                SettingsNavRow("Signal & freshness", "Loss-of-signal windows, weak signal", onClick = onOpenSignalSafety)
-                SettingsNavRow("Alert sound & vibration", "Per-tier tone, K90 vibration, DND bypass, repeat", onClick = onOpenAlerts)
-                SettingsNavRow("Device temperature alert", "Warn when the phone runs hot - fires even in Death mode", onClick = onOpenDeviceTemp)
+                SettingsSectionHeader(stringResource(R.string.settings_hub_alarms))
+                SettingsNavRow(stringResource(R.string.settings_hub_thresholds_row), stringResource(R.string.settings_hub_thresholds_row_sub), onClick = onOpenAlarmThresholds)
+                SettingsNavRow(stringResource(R.string.settings_hub_signal_row), stringResource(R.string.settings_hub_signal_row_sub), onClick = onOpenSignalSafety)
+                SettingsNavRow(stringResource(R.string.settings_hub_alerts_row), stringResource(R.string.settings_hub_alerts_row_sub), onClick = onOpenAlerts)
+                SettingsNavRow(stringResource(R.string.settings_hub_device_temp_row), stringResource(R.string.settings_hub_device_temp_row_sub), onClick = onOpenDeviceTemp)
 
-                SettingsSectionHeader("Forecast")
-                SettingsNavRow("Forecast", "Warmup, cadence, models at once, thermal gate", onClick = onOpenForecast)
-                SettingsNavRow("Dose calculator", "Objective, asymmetry, rails, thresholds - unbounded", onClick = onOpenCalculator)
-                SettingsNavRow("Curve & PK parameters", "Carb & insulin presets, Bezier designers", onClick = onOpenCurveParams)
-                SettingsNavRow("Models & backend", "Running model; backend", onClick = onOpenModels)
+                SettingsSectionHeader(stringResource(R.string.settings_hub_forecast))
+                SettingsNavRow(stringResource(R.string.settings_hub_forecast_row), stringResource(R.string.settings_hub_forecast_row_sub), onClick = onOpenForecast)
+                SettingsNavRow(stringResource(R.string.settings_hub_calculator_row), stringResource(R.string.settings_hub_calculator_row_sub), onClick = onOpenCalculator)
+                SettingsNavRow(stringResource(R.string.settings_hub_curves_row), stringResource(R.string.settings_hub_curves_row_sub), onClick = onOpenCurveParams)
+                SettingsNavRow(stringResource(R.string.settings_hub_models_row), stringResource(R.string.settings_hub_models_row_sub), onClick = onOpenModels)
 
-                SettingsSectionHeader("Devices")
-                SettingsNavRow("CGM source", "Active sensor, recorded sources", onClick = onOpenCgm)
-                SettingsNavRow("Nightscout bridge", "Mirror BG, carbs & bolus to a Nightscout host", onClick = onOpenNightscout)
-                SettingsNavRow("Watch", "ESP32-C3 glance: pair, status", onClick = onOpenWatch)
-                SettingsNavRow("Low-power mode", "Battery-saver entry % and behaviour", onClick = onOpenPower)
-                SettingsNavRow("Background", "Battery, alarms, autostart", onClick = onOpenBackground)
+                SettingsSectionHeader(stringResource(R.string.settings_hub_devices))
+                SettingsNavRow(stringResource(R.string.settings_hub_cgm_row), stringResource(R.string.settings_hub_cgm_row_sub), onClick = onOpenCgm)
+                SettingsNavRow(stringResource(R.string.settings_hub_nightscout_row), stringResource(R.string.settings_hub_nightscout_row_sub), onClick = onOpenNightscout)
+                SettingsNavRow(stringResource(R.string.settings_hub_watch_row), stringResource(R.string.settings_hub_watch_row_sub), onClick = onOpenWatch)
+                SettingsNavRow(stringResource(R.string.settings_hub_power_row), stringResource(R.string.settings_hub_power_row_sub), onClick = onOpenPower)
+                SettingsNavRow(stringResource(R.string.settings_hub_background_row), stringResource(R.string.settings_hub_background_row_sub), onClick = onOpenBackground)
 
-                SettingsSectionHeader("Data")
-                SettingsNavRow("Backup & reset", "Export/import JSON, or erase everything", onClick = onOpenData)
-                SettingsNavRow("About", "Version, build, licence, model provenance", onClick = onOpenAbout)
+                SettingsSectionHeader(stringResource(R.string.settings_hub_data))
+                SettingsNavRow(stringResource(R.string.settings_hub_data_row), stringResource(R.string.settings_hub_data_row_sub), onClick = onOpenData)
+                SettingsNavRow(stringResource(R.string.settings_hub_about_row), stringResource(R.string.settings_hub_about_row_sub), onClick = onOpenAbout)
 
-                SettingsSectionHeader("The end")
+                SettingsSectionHeader(stringResource(R.string.settings_hub_the_end))
                 SettingsNavRow(
-                    "Death clock",
-                    "Hours from IOB-zero to DKA, coma, death",
+                    stringResource(R.string.settings_hub_death_clock_row),
+                    stringResource(R.string.settings_hub_death_clock_row_sub),
                     onClick = onOpenDeathClock,
                 )
                 if (deathModeSupported) {
                     SettingsNavRow(
-                        "Death mode",
-                        "Silence every alarm, drop every rail - irrevocable until rescinded",
+                        stringResource(R.string.settings_hub_death_mode_row),
+                        stringResource(R.string.settings_hub_death_mode_row_sub),
                         onClick = onOpenDeath,
                     )
                 }
@@ -101,9 +102,9 @@ internal val settingsModelsKnobs = listOf(
     SettingsKnob(
         id = "models.select",
         screen = SettingsScreenKey.MODELS,
-        section = "Forecast & models",
-        label = "Models & backend",
-        subtitle = "Running model; backend",
+        section = R.string.settings_models_section,
+        label = R.string.settings_models_label,
+        subtitle = R.string.settings_models_subtitle,
         synonyms = listOf(
             "model", "models", "checkpoint", "weights", "network", "executorch", "pte",
             "inference", "backend", "select model", "running model",

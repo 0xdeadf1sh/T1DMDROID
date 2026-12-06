@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Twin screen -->
+    <string name="twin_tag_no_scan">NO SCAN</string>
+    <string name="twin_tag_mock">MOCK</string>
+    <string name="twin_tag_edited">EDITED</string>
+    <plurals name="twin_scan_count">
+        <item quantity="one">%1$d scans</item>
+        <item quantity="other">%1$d scans</item>
+    </plurals>
+    <string name="twin_action_scan">Scan</string>
+    <string name="twin_action_trends">Trends</string>
+    <string name="twin_action_mock">Mock</string>
+    <string name="twin_action_help">Help</string>
+    <string name="twin_age_minutes">%1$d min ago</string>
+    <string name="twin_age_hours">%1$d h ago</string>
+    <string name="twin_age_days">%1$d d ago</string>
+    <string name="twin_trait_muscle">%1$s muscle</string>
+    <string name="twin_reset">Reset</string>
+    <string name="twin_cancel">Cancel</string>
+    <string name="twin_save">Save</string>
+    <string name="twin_tap_to_place">Tap to place %1$s</string>
+
+    <!-- Body spots -->
+    <string name="twin_spot_abdomen">Abdomen</string>
+    <string name="twin_spot_lower_back">Lower back</string>
+    <string name="twin_spot_chest">Chest</string>
+    <string name="twin_spot_upper_back">Upper back</string>
+    <string name="twin_spot_neck">Neck</string>
+    <string name="twin_spot_head">Head</string>
+    <string name="twin_spot_shoulder">Shoulder</string>
+    <string name="twin_spot_upper_arm">Upper arm</string>
+    <string name="twin_spot_forearm">Forearm</string>
+    <string name="twin_spot_hand">Hand</string>
+    <string name="twin_spot_thigh">Thigh</string>
+    <string name="twin_spot_lower_leg">Lower leg</string>
+    <string name="twin_spot_foot">Foot</string>
+    <string name="twin_spot_left">%1$s L</string>
+    <string name="twin_spot_right">%1$s R</string>
+
+    <!-- Face scan -->
+    <string name="twin_camera_off">Camera off</string>
+    <string name="twin_allow_camera">Allow camera</string>
+    <string name="twin_capture">Capture</string>
+    <string name="twin_check_face">Face found</string>
+    <string name="twin_check_distance">Distance</string>
+    <string name="twin_check_frame">In frame</string>
+    <string name="twin_check_angle">Facing camera</string>
+    <string name="twin_check_light">Light</string>
+    <string name="twin_check_view">Nothing covering</string>
+    <string name="twin_check_focus">Sharp</string>
+    <string name="twin_check_eyes">Eyes open</string>
+    <string name="twin_hold_still">Hold still</string>
+    <string name="twin_hold_still_pct">Hold still | %1$d%%</string>
+    <string name="twin_model_failed">Face model failed to load</string>
+    <string name="twin_no_face">No face | look at the screen</string>
+    <string name="twin_eyes_closed">Eyes closed | open them</string>
+    <string name="twin_face_scan">FACE SCAN</string>
+    <string name="twin_meter_need">%1$s | need %2$s %3$s</string>
+    <string name="twin_mock_pipeline">Mock pipeline | nothing leaves the phone</string>
+    <string name="twin_stage_mesh">Mesh 478 pts</string>
+    <string name="twin_stage_features">Features | mock</string>
+    <string name="twin_stage_encrypt">Encrypt | mock</string>
+    <string name="twin_stage_server">Server | mock</string>
+    <string name="twin_stage_decrypt">Decrypt | mock</string>
+    <string name="twin_issue_far">Too far | move closer</string>
+    <string name="twin_issue_near">Too close | move back</string>
+    <string name="twin_issue_off_frame">Off frame | center your face</string>
+    <string name="twin_issue_turned">Head turned | face the camera</string>
+    <string name="twin_issue_dark">Too dark | find more light</string>
+    <string name="twin_issue_backlit">Light behind you | turn to face it</string>
+    <string name="twin_issue_bright">Too bright | step out of direct light</string>
+    <string name="twin_issue_uneven">Light on one side | face the light</string>
+    <string name="twin_issue_glasses">Glasses | take them off</string>
+    <string name="twin_issue_covered">Mouth covered | remove mask</string>
+    <string name="twin_issue_forehead">Forehead covered | push back hat or hair</string>
+    <string name="twin_issue_blur">Blurry | hold still</string>
+
+    <!-- Tutorial -->
+    <string name="twin_step_orbit">Drag the twin to turn it</string>
+    <string name="twin_step_zoom">Pinch to zoom on the face</string>
+    <string name="twin_step_sample">Tap %1$s for a sample twin</string>
+    <string name="twin_step_open_edit">Tap a trait</string>
+    <string name="twin_step_slide">Drag the slider | the twin reshapes</string>
+    <string name="twin_step_finish">%1$s reads a new twin | %2$s charts each scan</string>
+    <string name="twin_tutorial_done_tag">DONE</string>
+    <string name="twin_done">Done</string>
+    <string name="twin_skip">Skip</string>
+
+    <!-- Trends -->
+    <string name="twin_range_days">%1$dd</string>
+    <string name="twin_range_all">All</string>
+    <string name="twin_trend_age">Age</string>
+    <string name="twin_trend_height">Height</string>
+    <string name="twin_trend_weight">Weight</string>
+    <string name="twin_trend_bmi">BMI</string>
+    <string name="twin_trend_body_fat">Body fat</string>
+    <string name="twin_trend_muscle">Muscle</string>
+    <string name="twin_trend_survival">Survival 10 y</string>
+    <string name="twin_unit_years">y</string>
+    <string name="twin_since_first">%1$s since first</string>
+    <string name="twin_needs_scans">Needs 2 scans in range</string>
+</resources>

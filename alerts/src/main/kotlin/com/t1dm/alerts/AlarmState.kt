@@ -1,13 +1,14 @@
 package com.t1dm.alerts
 
 import com.t1dm.core.model.AlertBand
+import com.t1dm.core.model.UiText
 
 /** Order is load-bearing: CRITICAL must sort above WARNING. */
 enum class AlarmSeverity { WARNING, CRITICAL }
 
 sealed interface ActiveAlarm {
     val severity: AlarmSeverity
-    val message: String
+    val message: UiText
 
     /** Warrants the louder, DND-bypassing presentation. */
     val escalated: Boolean
@@ -19,7 +20,7 @@ data class ThresholdBreach(
     val atMs: Long,
     override val severity: AlarmSeverity,
     override val escalated: Boolean,
-    override val message: String,
+    override val message: UiText,
 ) : ActiveAlarm
 
 data class SignalLoss(
@@ -29,7 +30,7 @@ data class SignalLoss(
     val lastBgMgdl: Int?,
     override val severity: AlarmSeverity,
     override val escalated: Boolean,
-    override val message: String,
+    override val message: UiText,
 ) : ActiveAlarm
 
 /** Link RSSI low while readings still arrive; distinct from [SignalLoss]. */
@@ -39,7 +40,7 @@ data class WeakSignal(
     val atMs: Long,
     override val severity: AlarmSeverity,
     override val escalated: Boolean,
-    override val message: String,
+    override val message: UiText,
 ) : ActiveAlarm
 
 /** Device health, not a glucose condition: exempt from DEATH suppression (D4). */
@@ -50,7 +51,7 @@ data class OverTemperature(
     val clearC: Double,
     override val severity: AlarmSeverity,
     override val escalated: Boolean,
-    override val message: String,
+    override val message: UiText,
 ) : ActiveAlarm
 
 data class AlarmState(

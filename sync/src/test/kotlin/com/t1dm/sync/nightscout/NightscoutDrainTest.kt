@@ -2,6 +2,8 @@ package com.t1dm.sync.nightscout
 
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
+import com.t1dm.core.model.UiText
+import com.t1dm.sync.R
 import com.t1dm.data.db.NS_ENTRY_DEDUP_PREFIX
 import com.t1dm.data.db.OutboxEntity
 import com.t1dm.data.db.OutboxKind
@@ -179,7 +181,7 @@ class NightscoutDrainTest {
 
         assertEquals(1, result.retried)
         assertEquals(1, dao.count())
-        assertTrue(result.nightscoutError!!.contains("401"))
+        assertEquals(UiText.res(R.string.sync_http_secret, 401), result.nightscoutError)
     }
 
     /** Batch is FIFO: one unreachable bridge costs one timeout, not one per row. */

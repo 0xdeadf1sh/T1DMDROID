@@ -1,6 +1,8 @@
 package com.t1dm.sync.nightscout
 
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.model.UiText
+import com.t1dm.sync.R
 import com.t1dm.sync.SyncRequest
 import com.t1dm.sync.SyncResponse
 import kotlinx.coroutines.withContext
@@ -26,7 +28,7 @@ interface NightscoutClient {
     suspend fun execute(request: SyncRequest): SyncResponse
 
     /** Never throws: the string IS the result. */
-    suspend fun probe(): String
+    suspend fun probe(): UiText
 
     /** Consulted ONLY before a retry: no idempotency key, so a lost ack would double-post. */
     suspend fun alreadyPosted(request: SyncRequest): Boolean
@@ -62,17 +64,23 @@ class OkHttpNightscoutClient(
         }
     }
 
-    override suspend fun probe(): String = runCatching {
+    override suspend fun probe(): UiText = runCatching {
         val r = execute(SyncRequest("GET", "/api/v1/status.json", null))
         when {
             r.ok -> {
                 val s = runCatching { NsJson.decodeFromString<NsStatusDto>(String(r.body, Charsets.UTF_8)) }.getOrNull()
-                if (s == null) "ok" else "ok - ${s.name} ${s.version}".trimEnd()
+                if (s == null) {
+                    UiText.res(R.string.sync_probe_ok)
+                } else {
+                    UiText.res(R.string.sync_probe_ok_named, "${s.name} ${s.version}".trimEnd())
+                }
             }
-            r.code == 401 || r.code == 403 -> "HTTP ${r.code} - secret rejected"
-            else -> "HTTP ${r.code}"
+            r.code == 401 || r.code == 403 -> UiText.res(R.string.sync_http_secret, r.code)
+            else -> UiText.res(R.string.sync_http, r.code)
         }
-    }.getOrElse { if (it is NightscoutDisabledException) "off - set a URL and secret" else "unreachable" }
+    }.getOrElse {
+        UiText.res(if (it is NightscoutDisabledException) R.string.sync_probe_off else R.string.sync_probe_unreachable)
+    }
 
     /** Two ways to recognise a treatment: client_id in notes, else (type, timestamp, amount). */
     override suspend fun alreadyPosted(request: SyncRequest): Boolean {

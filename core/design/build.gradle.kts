@@ -10,6 +10,7 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:native"))
+    api(project(":core:i18n"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.compose)

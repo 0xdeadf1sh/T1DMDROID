@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sensors_location_off">Location off - no track</string>
+    <string name="sensors_no_precise">Approximate location - no track</string>
+    <string name="sensors_no_fix">No fix for %1$d min</string>
+    <string name="sensors_low_power">Low power - %1$d s fixes</string>
+    <string name="sensors_location_denied">Location denied - no track</string>
+    <string name="sensors_start_failed">Didn\'t start - %1$s</string>
+</resources>

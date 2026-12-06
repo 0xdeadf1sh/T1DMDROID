@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -303,7 +305,7 @@ fun CgmLogScreen(
                 filters.isEmpty() -> "[ ]"
                 else -> "[-]"
             }
-            TermButton("$mark all", base, if (filters.isEmpty()) Term.fg.copy(alpha = OFF_ALPHA) else Term.fg) {
+            TermButton(stringResource(R.string.cgmscreen_log_all, mark), base, if (filters.isEmpty()) Term.fg.copy(alpha = OFF_ALPHA) else Term.fg) {
                 haptics.perform(HapticEvent.Tap)
                 filters = if (allOn) emptySet() else Filter.entries.toSet()
             }
@@ -328,14 +330,18 @@ fun CgmLogScreen(
             }
         }
         ToolRow {
-            Legend("warn", Term.warn, base)
-            Legend("error", Term.err, base)
-            Legend("fold", Term.fold, base)
-            TermButton(if (paused) "[run]" else "[pause]", base, Term.warn) {
+            Legend(stringResource(R.string.cgmscreen_log_warn), Term.warn, base)
+            Legend(stringResource(R.string.cgmscreen_log_error), Term.err, base)
+            Legend(stringResource(R.string.cgmscreen_log_fold), Term.fold, base)
+            TermButton(
+                stringResource(if (paused) R.string.cgmscreen_log_run else R.string.cgmscreen_log_pause),
+                base,
+                Term.warn,
+            ) {
                 haptics.perform(HapticEvent.Tap)
                 paused = !paused
             }
-            TermButton("[save]", base, Term.tx) {
+            TermButton(stringResource(R.string.cgmscreen_log_save), base, Term.tx) {
                 haptics.perform(HapticEvent.Tap)
                 onSave()
             }
@@ -346,10 +352,13 @@ fun CgmLogScreen(
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val bytesPerRow = hexRowWidth(maxWidth.value * LocalDensity.current.density, logStyle)
             when {
-                source == null || list == null -> Text("loading...", style = base.copy(color = Term.dim))
+                source == null || list == null ->
+                    Text(stringResource(R.string.cgmscreen_log_loading), style = base.copy(color = Term.dim))
                 rows.isEmpty() && replies.isEmpty() -> when {
-                    grep != null -> Text("no match", style = base.copy(color = Term.dim))
-                    clearedAtMs == Long.MIN_VALUE -> Text("no lines yet", style = base.copy(color = Term.dim))
+                    grep != null ->
+                        Text(stringResource(R.string.cgmscreen_log_no_match), style = base.copy(color = Term.dim))
+                    clearedAtMs == Long.MIN_VALUE ->
+                        Text(stringResource(R.string.cgmscreen_log_no_lines), style = base.copy(color = Term.dim))
                 }
                 else -> CompositionLocalProvider(
                     LocalClipboardManager provides lineClipboard,
@@ -424,6 +433,10 @@ private fun ToolRow(content: @Composable RowScope.() -> Unit) {
     )
 }
 
+@Composable
+private fun foldActionLabel(open: Boolean): String =
+    stringResource(if (open) R.string.cgmscreen_log_fold_action else R.string.cgmscreen_log_unfold_action)
+
 /** A colour key only: warnings, errors and folds span every kind, so they have no toggle. */
 @Composable
 private fun Legend(label: String, color: Color, base: TextStyle) {
@@ -469,9 +482,11 @@ private fun Pager(page: Int, pages: Int, base: TextStyle, indent: Int, onPage: (
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        TermButton("[< prev]", base, Term.fg, enabled = page > 0) { onPage(page - 1) }
+        TermButton(stringResource(R.string.cgmscreen_log_prev), base, Term.fg, enabled = page > 0) { onPage(page - 1) }
         Text("${page + 1}/$pages", style = base.copy(color = Term.dim, fontSize = 13.sp))
-        TermButton("[next >]", base, Term.fg, enabled = page < pages - 1) { onPage(page + 1) }
+        TermButton(stringResource(R.string.cgmscreen_log_next), base, Term.fg, enabled = page < pages - 1) {
+            onPage(page + 1)
+        }
     }
 }
 
@@ -486,9 +501,14 @@ private fun StatusLine(
     note: String?,
     base: TextStyle,
 ) {
-    val mode = if (following) "-- FOLLOW --" else if (newer > 0) "-- HELD +$newer --" else "-- HELD --"
+    val mode = when {
+        following -> stringResource(R.string.cgmscreen_log_follow)
+        newer > 0 -> stringResource(R.string.cgmscreen_log_held_newer, newer)
+        else -> stringResource(R.string.cgmscreen_log_held)
+    }
     Text(
-        listOfNotNull(mode, name, "$lines lines | $rows rows", note).joinToString("  "),
+        listOfNotNull(mode, name, stringResource(R.string.cgmscreen_log_lines_rows, lines, rows), note)
+            .joinToString("  "),
         style = base.copy(color = Term.bg, fontWeight = FontWeight.Bold),
         maxLines = 1,
         modifier = Modifier
@@ -656,12 +676,13 @@ private fun EntryLine(
 
 @Composable
 private fun FoldLine(fold: CgmLogRow.Fold, open: Boolean, zone: ZoneId, base: TextStyle, onToggle: () -> Unit) {
-    val text = remember(fold, open) {
+    val linesText = pluralStringResource(R.plurals.cgmscreen_log_fold_lines, fold.lines, fold.lines)
+    val text = remember(fold, open, linesText) {
         buildString {
             append(if (open) "--- " else "+-- ")
             append(clockOf(fold.firstMs, zone)).append('-').append(clockOf(fold.lastMs, zone))
             append(' ').append(topicName(fold.topic)).append(" x").append(fold.units.size)
-            append(" | ").append(fold.lines).append(" lines")
+            append(" | ").append(linesText)
             valueRange(fold.topic, fold.valueMin, fold.valueMax).takeIf { it.isNotEmpty() }?.let { append(" | ").append(it) }
         }
     }
@@ -671,7 +692,7 @@ private fun FoldLine(fold: CgmLogRow.Fold, open: Boolean, zone: ZoneId, base: Te
         modifier = Modifier
             .fillMaxWidth()
             .rowRule()
-            .clickable(role = Role.Button, onClickLabel = if (open) "Fold" else "Unfold", onClick = onToggle)
+            .clickable(role = Role.Button, onClickLabel = foldActionLabel(open), onClick = onToggle)
             .padding(vertical = 6.dp),
     )
 }
@@ -700,7 +721,7 @@ private fun UnitLine(
         modifier = Modifier
             .fillMaxWidth()
             .rowRule()
-            .clickable(role = Role.Button, onClickLabel = if (open) "Fold" else "Unfold", onClick = onToggle)
+            .clickable(role = Role.Button, onClickLabel = foldActionLabel(open), onClick = onToggle)
             .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
     )
 }

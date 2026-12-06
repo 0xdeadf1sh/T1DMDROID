@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -128,11 +129,11 @@ private const val SCRUB_MIN_MS = 28L
 private const val EDGE_MIN_MS = 120L
 
 /** [scale] multiplies step amplitude; [STRONG] exceeds 1 deliberately, clamped at render time. */
-enum class HapticStrength(val scale: Float, val displayName: String) {
-    OFF(0f, "Off"),
-    SUBTLE(0.55f, "Subtle"),
-    STANDARD(1.0f, "Standard"),
-    STRONG(1.4f, "Strong");
+enum class HapticStrength(val scale: Float, @StringRes val labelRes: Int) {
+    OFF(0f, R.string.design_haptic_off),
+    SUBTLE(0.55f, R.string.design_haptic_subtle),
+    STANDARD(1.0f, R.string.design_haptic_standard),
+    STRONG(1.4f, R.string.design_haptic_strong);
 
     companion object {
         val DEFAULT = STANDARD

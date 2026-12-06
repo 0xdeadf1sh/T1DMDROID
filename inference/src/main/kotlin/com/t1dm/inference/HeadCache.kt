@@ -2,6 +2,7 @@ package com.t1dm.inference
 
 import com.t1dm.core.common.NativeCore
 import com.t1dm.core.common.NativeHead
+import com.t1dm.core.model.UiText
 import timber.log.Timber
 import kotlin.math.abs
 
@@ -14,7 +15,7 @@ class HeadCache(private val native: NativeCore) {
         /** No side file, or none declared: the model runs, adapters do not. */
         data object Absent : State
 
-        data class Unusable(val why: String) : State
+        data class Unusable(val why: UiText) : State
     }
 
     private val states = HashMap<String, State>()
@@ -47,10 +48,10 @@ class HeadCache(private val native: NativeCore) {
         val spec = bundle.descriptor.head ?: return State.Absent
         val file = bundle.head ?: return State.Absent
         val bytes = runCatching { file.readBytes() }.getOrElse {
-            return State.Unusable("head file unreadable: ${it.message}")
+            return State.Unusable(UiText.res(R.string.inference_head_unreadable, it.message.toString()))
         }
         val head = native.headOpen(bytes, spec)
-            ?: return State.Unusable("head file does not match its descriptor")
+            ?: return State.Unusable(UiText.res(R.string.inference_head_mismatch))
         return State.Ready(head, maxDelta = Double.NaN)
     }
 
@@ -65,16 +66,16 @@ class HeadCache(private val native: NativeCore) {
         val state = stateOf(bundle) as? State.Ready ?: return
         if (!state.maxDelta.isNaN()) return // already verified
         val steps = stepStates ?: run {
-            set(bundle.id, State.Unusable("the graph emits no hidden state; nothing to adapt"))
+            set(bundle.id, State.Unusable(UiText.res(R.string.inference_head_no_hidden)))
             return
         }
         val ours = runCatching { state.head.forward(steps, mSlots) }.getOrElse {
-            set(bundle.id, State.Unusable("head forward failed: ${it.message}"))
+            set(bundle.id, State.Unusable(UiText.res(R.string.inference_head_forward_failed, it.message.toString())))
             return
         }
         var worst = 0.0
         if (ours.size != headRaw.size) {
-            set(bundle.id, State.Unusable("head emits ${ours.size} values, the graph ${headRaw.size}"))
+            set(bundle.id, State.Unusable(UiText.res(R.string.inference_head_size, ours.size, headRaw.size)))
             return
         }
         for (i in ours.indices) worst = maxOf(worst, abs(ours[i] - headRaw[i].toDouble()))
@@ -84,7 +85,7 @@ class HeadCache(private val native: NativeCore) {
                 Timber.tag(TAG).i("head parity for %s: max|d| = %.3e", bundle.id, worst)
                 State.Ready(state.head, worst)
             } else {
-                State.Unusable("head disagrees with the graph by %.3e".format(worst))
+                State.Unusable(UiText.res(R.string.inference_head_disagrees, "%.3e".format(worst)))
             },
         )
     }

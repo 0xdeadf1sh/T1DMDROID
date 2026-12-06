@@ -2,6 +2,7 @@ package com.t1dm.calc
 
 import com.t1dm.core.model.GraphInput
 import com.t1dm.core.model.ModelDescriptor
+import com.t1dm.core.model.UiText
 import com.t1dm.inference.backend.GraphTensors
 import com.t1dm.inference.backend.GraphOutput
 
@@ -21,4 +22,4 @@ fun interface SelectedModelProvider {
 }
 
 /** Why a blind model ([ModelDescriptor.blind]) weighs no dose: every candidate draws one fan. */
-const val BLIND_MODEL_REFUSAL = "Model blind to future doses"
+val BLIND_MODEL_REFUSAL: UiText = UiText.res(R.string.calc_blind_model)

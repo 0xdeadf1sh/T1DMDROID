@@ -348,14 +348,14 @@ class BgPanelTest {
     private val WED_JAN_7 = 1_767_744_000_000L
 
     @Test fun axisDate_readsAsMonthOrdinalWeekday() {
-        assertEquals("January 7th, Wednesday", formatAxisDate(WED_JAN_7, 0))
+        assertEquals("January 7th, Wednesday", formatAxisDate(WED_JAN_7, 0, EN_GRAPH_TEXT))
     }
 
     @Test fun axisDate_namesTheLocalDay_notTheUtcOne() {
         // 23:00 UTC on the 6th is already the 7th an hour east.
         val late = WED_JAN_7 - 3_600_000L
-        assertEquals("January 7th, Wednesday", formatAxisDate(late, 60))
-        assertEquals("January 6th, Tuesday", formatAxisDate(late, 0))
+        assertEquals("January 7th, Wednesday", formatAxisDate(late, 60, EN_GRAPH_TEXT))
+        assertEquals("January 6th, Tuesday", formatAxisDate(late, 0, EN_GRAPH_TEXT))
     }
 
     @Test fun axisDate_ordinalSuffixes() {
@@ -366,7 +366,7 @@ class BgPanelTest {
             21 to "21st", 22 to "22nd", 23 to "23rd", 31 to "31st",
         )
         for ((day, token) in expected) {
-            val s = formatAxisDate(jan1 + (day - 1) * 86_400_000L, 0)
+            val s = formatAxisDate(jan1 + (day - 1) * 86_400_000L, 0, EN_GRAPH_TEXT)
             assertTrue("day $day rendered as \"$s\"", s.startsWith("January $token, "))
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -48,17 +49,17 @@ fun AboutScreen(info: AboutInfo) {
     ) {
         Text(info.appName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
-            "${info.versionName} (build ${info.versionCode})",
+            stringResource(R.string.settings_about_version, info.versionName, info.versionCode),
             style = MaterialTheme.typography.bodyMedium,
             fontFamily = LocalT1dmFonts.current.mono,
         )
 
-        Section("Build")
-        Kv("Package", info.applicationId)
-        Kv("Flavor / type", "${info.flavor} | ${info.buildType}")
+        Section(stringResource(R.string.settings_about_build))
+        Kv(stringResource(R.string.settings_about_package), info.applicationId)
+        Kv(stringResource(R.string.settings_about_flavor), "${info.flavor} | ${info.buildType}")
         Kv("Git", info.gitSha)
 
-        Section("Source")
+        Section(stringResource(R.string.settings_about_source))
         val uriHandler = LocalUriHandler.current
         val repoUrl = "https://github.com/0xdeadf1sh/T1DMDROID"
         Text(
@@ -73,14 +74,15 @@ fun AboutScreen(info: AboutInfo) {
                 .padding(vertical = 4.dp),
         )
 
-        Section("Model")
-        Kv("Model id", info.modelId ?: "none loaded")
-        Kv("Descriptor arch", info.modelArchVersion ?: "n/a")
-        Kv("Parameters", info.modelParamCount?.let { "%,d".format(it) } ?: "n/a")
-        Kv("ExecuTorch", info.executorchVersion ?: "n/a")
-        Kv("Native core", info.nativeCoreStatus)
+        val na = stringResource(R.string.settings_about_na)
+        Section(stringResource(R.string.settings_about_model))
+        Kv(stringResource(R.string.settings_about_model_id), info.modelId ?: stringResource(R.string.settings_about_none_loaded))
+        Kv(stringResource(R.string.settings_about_descriptor_arch), info.modelArchVersion ?: na)
+        Kv(stringResource(R.string.settings_about_parameters), info.modelParamCount?.let { "%,d".format(it) } ?: na)
+        Kv("ExecuTorch", info.executorchVersion ?: na)
+        Kv(stringResource(R.string.settings_about_native_core), info.nativeCoreStatus)
 
-        Section("License")
+        Section(stringResource(R.string.settings_about_license))
         Text(
             info.license,
             style = MaterialTheme.typography.bodySmall,
@@ -103,9 +105,9 @@ private fun Kv(k: String, v: String) {
 private val aboutPage = SettingsKnob(
     id = "about.page",
     screen = SettingsScreenKey.ABOUT,
-    section = "Data",
-    label = "About",
-    subtitle = "Version, build, git SHA, licence, model provenance, native-core status",
+    section = R.string.settings_about_sec,
+    label = R.string.settings_about_label,
+    subtitle = R.string.settings_about_sub,
     synonyms = listOf(
         "about", "version", "build", "build number", "git", "sha", "commit", "licence", "license",
         "gpl", "open source", "source", "repo", "github", "credits", "model id", "executorch",

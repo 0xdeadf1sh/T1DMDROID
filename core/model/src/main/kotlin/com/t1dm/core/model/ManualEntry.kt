@@ -11,14 +11,12 @@ data class IobCobReadout(
 )
 
 /** Only GI-bearing logged meals qualify: multi-food builder meals carry a custom curve, null GI. */
-data class RecentMeal(val grams: Double, val gi: Double) {
-    val label: String get() = "${grams.toInt()} g | GI ${gi.toInt()}"
-}
+data class RecentMeal(val grams: Double, val gi: Double)
 
-enum class GiChip(val label: String, val gi: Double) {
-    JUICE("Juice / glucose", 100.0),
-    WHITE_BREAD("White bread", 75.0),
-    RICE("Rice / potato", 65.0),
-    MIXED("Mixed meal", 50.0),
-    PASTA("Pasta / legumes", 35.0),
+enum class GiChip(val gi: Double) {
+    JUICE(100.0),
+    WHITE_BREAD(75.0),
+    RICE(65.0),
+    MIXED(50.0),
+    PASTA(35.0),
 }

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_fill_forecast">Forecast</string>
+    <string name="dashboard_fill_backcast">Backcast</string>
+    <string name="dashboard_fill_infill">Fill</string>
+    <string name="dashboard_cut">Cut</string>
+    <string name="dashboard_cut_count">Cut %1$d</string>
+    <string name="dashboard_cancel">Cancel</string>
+    <string name="dashboard_cut_title">Cut %1$d from %2$s-%3$s</string>
+    <string name="dashboard_cut_undo_note">Undo holds until you leave the app</string>
+    <string name="dashboard_done">Done</string>
+    <string name="dashboard_demote">Demote</string>
+    <string name="dashboard_promote">Promote</string>
+    <string name="dashboard_discard">Discard</string>
+    <string name="dashboard_undo">Undo</string>
+    <string name="dashboard_redo">Redo</string>
+    <string name="dashboard_fills">Fills</string>
+
+    <string name="dashboard_roll_30_min">30 min</string>
+    <string name="dashboard_roll_h_30_min">%1$d h 30 min</string>
+    <string name="dashboard_roll_h">%1$d h</string>
+    <string name="dashboard_roll_confirm">Roll %1$s</string>
+    <string name="dashboard_roll_title">Roll the forecast</string>
+    <plurals name="dashboard_roll_refeeds">
+        <item quantity="one">Re-feeds the forecast %1$d time</item>
+        <item quantity="other">Re-feeds the forecast %1$d times</item>
+    </plurals>
+    <string name="dashboard_roll_horizon">Horizon: %1$s</string>
+    <plurals name="dashboard_roll_range">
+        <item quantity="one">30 min-12 h | %1$d forward</item>
+        <item quantity="other">30 min-12 h | %1$d forwards</item>
+    </plurals>
+    <string name="dashboard_no_rolled">No rolled forecast</string>
+    <string name="dashboard_clear">Clear</string>
+    <string name="dashboard_collecting_context">Collecting context - %1$s / %2$s h BG</string>
+    <string name="dashboard_no_iob_forecast">No insulin on board over the forecast</string>
+
+    <string name="dashboard_rolling">Rolling...</string>
+    <string name="dashboard_roll">Roll</string>
+    <string name="dashboard_clear_roll">Clear roll</string>
+    <string name="dashboard_carbs">Carbs</string>
+    <string name="dashboard_insulin">Insulin</string>
+    <string name="dashboard_exercise">Exercise</string>
+    <string name="dashboard_smoothed">Smoothed</string>
+    <string name="dashboard_hindsight">Hindsight</string>
+    <string name="dashboard_paint">Paint</string>
+    <string name="dashboard_edit">Edit</string>
+    <string name="dashboard_golf">Golf</string>
+    <string name="dashboard_drive">Drive</string>
+    <string name="dashboard_window_h">%1$dh</string>
+    <string name="dashboard_logged_ago">logged %1$dm ago</string>
+    <string name="dashboard_adaptive_forecast">Adaptive forecast</string>
+    <string name="dashboard_next_forecast_ms">Next forecast %1$dm %2$ds</string>
+    <string name="dashboard_next_forecast_s">Next forecast %1$ds</string>
+
+    <string name="dashboard_chip_watch">WCH</string>
+    <string name="dashboard_sensor_exp">EXP</string>
+    <string name="dashboard_sensor_warm">WARM</string>
+    <string name="dashboard_sensor_expired">Sensor expired</string>
+    <string name="dashboard_sensor_warming">Sensor warming up</string>
+    <string name="dashboard_sensor_warmup_ends">Warm-up ends in %1$s</string>
+    <string name="dashboard_sensor_left">Sensor %1$s left</string>
+    <string name="dashboard_remaining_d">%1$dd</string>
+    <string name="dashboard_remaining_h">%1$dh</string>
+    <string name="dashboard_remaining_m">%1$dm</string>
+    <string name="dashboard_remaining_s">%1$ds</string>
+    <string name="dashboard_device_temperature">Device temperature</string>
+    <string name="dashboard_steps_today">Steps today</string>
+    <string name="dashboard_tap_tee_off">Tap to tee off</string>
+    <string name="dashboard_tap_drop_car">Tap to drop the car</string>
+
+    <string name="dashboard_paint_fine">Fine</string>
+    <string name="dashboard_paint_marker">Marker</string>
+    <string name="dashboard_paint_chalk">Chalk</string>
+    <string name="dashboard_paint_highlighter">Highlighter</string>
+    <string name="dashboard_paint_broad">Broad</string>
+    <string name="dashboard_paint_eraser">Eraser</string>
+    <string name="dashboard_paint_colour">Colour...</string>
+    <string name="dashboard_paint_style_title">Colour &amp; width</string>
+    <string name="dashboard_paint_width">Width - %1$s dp</string>
+
+    <string name="dashboard_circadian_intro">The model\'s belief about which hour-of-day the current physiology resembles</string>
+    <string name="dashboard_circadian_model_hour">Model hour</string>
+    <string name="dashboard_circadian_confidence">Confidence (R)</string>
+    <string name="dashboard_circadian_local_time">Local time</string>
+    <string name="dashboard_circadian_offset">Model - local offset</string>
+    <string name="dashboard_circadian_bins">Bins</string>
+    <string name="dashboard_circadian_bins_value">%1$d x %2$s h</string>
+    <string name="dashboard_circadian_uniform">Nearly uniform (R ~ 0) - no strong circadian preference this cycle</string>
+    <string name="dashboard_exhaustion_title">Insulin-exhaustion projection</string>
+    <string name="dashboard_exhaustion_unknown">Exhaustion time unknown</string>
+    <string name="dashboard_no_iob">No insulin on board</string>
+    <string name="dashboard_countdown_dka">DKA</string>
+    <string name="dashboard_countdown_coma">Coma</string>
+    <string name="dashboard_countdown_death">Death</string>
+    <string name="dashboard_circadian_no_model">Model time unavailable - no model installed</string>
+    <string name="dashboard_circadian_stub">Model time unavailable - stub backend has no circadian probe</string>
+    <string name="dashboard_circadian_no_time_section">Model time unavailable - this model has no time section</string>
+    <string name="dashboard_circadian_warming_up">Model time unavailable - warming up; needs ~8 h BG</string>
+    <string name="dashboard_circadian_undecodable">Model time unavailable - probe output couldn\'t be decoded this cycle</string>
+    <string name="dashboard_circadian_low_confidence">Low-confidence - a circadian belief, not a forecast</string>
+</resources>

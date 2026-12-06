@@ -1,5 +1,6 @@
 package com.t1dm.feature.backup
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +81,11 @@ fun BackupScreen(
     val haptics = rememberT1dmHaptics()
     var pendingDelete by remember { mutableStateOf<BackupEntry?>(null) }
     val enabled = state.busy == null
+    val res = LocalContext.current.resources
+    val sectionAutomatic = stringResource(R.string.backup_section_automatic)
+    val sectionManual = stringResource(R.string.backup_section_manual)
+    val restoreNote = stringResource(R.string.backup_restore_note)
+    val inFolder = stringResource(R.string.backup_in_folder, state.folderLabel ?: stringResource(R.string.backup_folder))
 
     val listState = rememberLazyListState()
     LazyColumn(
@@ -86,7 +94,7 @@ fun BackupScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(vertical = 16.dp),
     ) {
-        item { SectionHeader("Automatic") }
+        item { SectionHeader(sectionAutomatic) }
 
         item {
             Card(colors = panelCardColors(), modifier = Modifier.fillMaxWidth()) {
@@ -97,7 +105,7 @@ fun BackupScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            state.folderLabel ?: "No folder chosen",
+                            state.folderLabel ?: stringResource(R.string.backup_no_folder),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -107,20 +115,26 @@ fun BackupScreen(
                         OutlinedButton(
                             onClick = { haptics.perform(HapticEvent.Tap); onPickFolder() },
                             enabled = enabled,
-                        ) { Text(if (state.folderLabel == null) "Choose..." else "Change...") }
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.folderLabel == null) R.string.backup_choose else R.string.backup_change,
+                                ),
+                            )
+                        }
                     }
-                    Note("Outside app storage, so it survives uninstall")
+                    Note(stringResource(R.string.backup_folder_note))
 
                     ChipRow(
-                        label = "Every",
+                        label = stringResource(R.string.backup_every),
                         options = state.cadenceStops,
                         selected = state.cadenceHours,
                         enabled = enabled && state.folderLabel != null,
-                        render = ::cadenceLabel,
+                        render = { cadenceLabel(res, it) },
                         onSelect = { haptics.perform(HapticEvent.Tap); onSetCadence(it) },
                     )
                     ChipRow(
-                        label = "Keep",
+                        label = stringResource(R.string.backup_keep),
                         options = state.keepStops,
                         selected = state.keep,
                         enabled = enabled && state.folderLabel != null,
@@ -131,18 +145,26 @@ fun BackupScreen(
                     Button(
                         onClick = { haptics.perform(HapticEvent.Commit); onBackupNow() },
                         enabled = enabled && state.folderLabel != null,
-                    ) { Text("Back up now") }
+                    ) { Text(stringResource(R.string.backup_now)) }
 
                     if (state.lastOkAtMs != null) {
                         Note(
-                            "Last ${relativeAge(state.nowMs, state.lastOkAtMs)} | " +
-                                "${formatBytes(state.lastOkBytes)} | ${formatRows(state.lastOkRows)} rows",
+                            stringResource(
+                                R.string.backup_last_ok,
+                                relativeAge(res, state.nowMs, state.lastOkAtMs),
+                                formatBytes(state.lastOkBytes),
+                                formatRows(state.lastOkRows),
+                            ),
                         )
                     }
                     // Alongside the last success, not instead of it.
                     if (state.lastError != null && state.lastErrorAtMs != null) {
                         Text(
-                            "Failed ${relativeAge(state.nowMs, state.lastErrorAtMs)} - ${state.lastError}",
+                            stringResource(
+                                R.string.backup_failed,
+                                relativeAge(res, state.nowMs, state.lastErrorAtMs),
+                                state.lastError,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -151,22 +173,22 @@ fun BackupScreen(
             }
         }
 
-        item { SectionHeader("Manual") }
+        item { SectionHeader(sectionManual) }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = { haptics.perform(HapticEvent.Tap); onExport() },
                     enabled = enabled,
-                ) { Text("Export...") }
+                ) { Text(stringResource(R.string.backup_export)) }
                 OutlinedButton(
                     onClick = { haptics.perform(HapticEvent.Tap); onImport() },
                     enabled = enabled,
-                ) { Text("Import...") }
+                ) { Text(stringResource(R.string.backup_import)) }
             }
         }
 
-        item { Note("Restore merges - it never overwrites what is already here") }
+        item { Note(restoreNote) }
 
         if (state.busy != null) {
             item {
@@ -192,7 +214,7 @@ fun BackupScreen(
         }
 
         if (state.backups.isNotEmpty()) {
-            item { SectionHeader("In ${state.folderLabel ?: "folder"}") }
+            item { SectionHeader(inFolder) }
             items(state.backups, key = { it.id }) { entry ->
                 BackupRow(
                     entry = entry,
@@ -208,20 +230,20 @@ fun BackupScreen(
     pendingDelete?.let { entry ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete backup?") },
+            title = { Text(stringResource(R.string.backup_delete_title)) },
             text = { Text(entry.name) },
             confirmButton = {
                 TextButton(onClick = {
                     haptics.perform(HapticEvent.Commit)
                     onDelete(entry)
                     pendingDelete = null
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.backup_delete)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     haptics.perform(HapticEvent.Reject)
                     pendingDelete = null
-                }) { Text("Cancel") }
+                }) { Text(stringResource(R.string.backup_cancel)) }
             },
         )
     }
@@ -245,19 +267,19 @@ private fun BackupRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${relativeAge(nowMs, entry.modifiedAtMs)} | ${formatBytes(entry.sizeBytes)}",
+                "${relativeAge(LocalContext.current.resources, nowMs, entry.modifiedAtMs)} | ${formatBytes(entry.sizeBytes)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onRestore, enabled = enabled) { Text("Restore") }
+                OutlinedButton(onClick = onRestore, enabled = enabled) { Text(stringResource(R.string.backup_restore)) }
                 OutlinedButton(
                     onClick = onDelete,
                     enabled = enabled,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.backup_delete)) }
             }
         }
     }
@@ -310,11 +332,11 @@ private fun Note(text: String) {
     )
 }
 
-internal fun cadenceLabel(hours: Int): String = when (hours) {
-    0 -> "Off"
-    24 -> "Day"
-    24 * 7 -> "Week"
-    else -> "${hours}h"
+internal fun cadenceLabel(res: Resources, hours: Int): String = when (hours) {
+    0 -> res.getString(R.string.backup_cadence_off)
+    24 -> res.getString(R.string.backup_cadence_day)
+    24 * 7 -> res.getString(R.string.backup_cadence_week)
+    else -> res.getString(R.string.backup_cadence_hours, hours)
 }
 
 internal fun formatBytes(bytes: Long): String = when {
@@ -327,14 +349,14 @@ internal fun formatRows(rows: Int): String =
     if (rows >= 10_000) "${rows / 1000}k" else rows.toString()
 
 /** A future timestamp — a skewed provider clock — reads as "just now", not a negative age. */
-internal fun relativeAge(nowMs: Long, thenMs: Long): String {
+internal fun relativeAge(res: Resources, nowMs: Long, thenMs: Long): String {
     val delta = (nowMs - thenMs).coerceAtLeast(0L)
     val minutes = delta / 60_000L
     return when {
-        minutes < 1 -> "just now"
-        minutes < 60 -> "${minutes}m ago"
-        minutes < 60 * 24 -> "${minutes / 60}h ago"
-        minutes < 60 * 24 * 14 -> "${minutes / (60 * 24)}d ago"
-        else -> "${minutes / (60 * 24 * 7)}w ago"
+        minutes < 1 -> res.getString(R.string.backup_age_just_now)
+        minutes < 60 -> res.getString(R.string.backup_age_minutes, minutes)
+        minutes < 60 * 24 -> res.getString(R.string.backup_age_hours, minutes / 60)
+        minutes < 60 * 24 * 14 -> res.getString(R.string.backup_age_days, minutes / (60 * 24))
+        else -> res.getString(R.string.backup_age_weeks, minutes / (60 * 24 * 7))
     }
 }

@@ -1,5 +1,6 @@
 package com.t1dm.cgm
 
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -149,7 +150,10 @@ class Libre3NfcProvisionTest {
         val outcome = Libre3NfcProvision(ScriptedLink(byteArrayOf(0x02), byteArrayOf()), native, { 0L })
             .provision("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", Libre3Region.Eu)
         assertTrue(outcome is Libre3NfcProvision.Outcome.Failed)
-        assertTrue((outcome as Libre3NfcProvision.Outcome.Failed).reason.contains("99"))
+        assertEquals(
+            UiText.res(R.string.cgm_nfc_no_command, 99),
+            (outcome as Libre3NfcProvision.Outcome.Failed).reason,
+        )
     }
 
     @Test

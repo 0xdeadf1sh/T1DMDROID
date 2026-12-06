@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calc_rail_no_forecast">No forecast available (no selected model / context) - refusing to recommend a dose.</string>
+    <string name="calc_rail_stale">Forecast is stale (anchor too old) - refusing to recommend a dose.</string>
+    <string name="calc_rail_degenerate">Forecast is degenerate (%1$s) - refusing to recommend a dose.</string>
+    <string name="calc_rail_unverified_low">Cannot verify the low risk of this dose (forecast %1$s) - vetoing to fail safe.</string>
+    <string name="calc_rail_no_validated_window">Cannot verify the low risk of this dose (no validated forecast window) - vetoing to fail safe.</string>
+    <string name="calc_rail_predicted_low">Predicted low: the median reaches %1$d mg/dL at +%2$d min (floor %3$d).</string>
+    <string name="calc_rail_iob_unknown">Active insulin (IOB) is unknown - dose log unavailable - blocking a nonzero dose to fail safe.</string>
+    <string name="calc_rail_iob_ceiling">Bolus IOB %1$s U + dose %2$s U = %3$s U exceeds the ceiling %4$s U.</string>
+    <string name="calc_rail_no_dose_logged">No dose has been logged - IOB is assumed 0. Confirm you have not taken recent insulin.</string>
+    <string name="calc_rail_log_gap">Last logged dose was %1$d min ago - IOB may under-count. Confirm no unlogged insulin is active.</string>
+    <string name="calc_no_selected_model">No selected model - refusing to recommend a dose.</string>
+    <string name="calc_blind_model">Model blind to future doses</string>
+    <string name="calc_backend_untrusted">Selected backend %1$s is not the fp32 CPU authority - withholding the dose to fail safe (the forecast may still show).</string>
+    <string name="calc_hypo_path">Hypo-treatment path: current/near-term BG is low - withholding insulin, recommend ~%1$d g fast carbs.</string>
+    <string name="calc_all_withheld">Every dose withheld - 0 U vetoed: %1$s</string>
+    <string name="calc_skipped_dose">Skipped %1$s U - %2$s</string>
+    <string name="calc_all_vetoed">Every nonzero dose was vetoed by a fail-closed rail - recommending 0 U.</string>
+    <string name="calc_error">Calculator error - %1$s</string>
+    <string name="calc_roll_degenerated">The rolled forecast degenerated after about %1$s h; only the valid portion is shown.</string>
+    <string name="calc_roll_unavailable">forecast unavailable</string>
+    <string name="calc_roll_no_model">no selected model</string>
+    <string name="calc_roll_zero_window">descriptor prediction window is 0</string>
+    <plurals name="calc_roll_collecting">
+        <item quantity="one">still collecting context (&lt; %1$d steps)</item>
+        <item quantity="other">still collecting context (&lt; %1$d steps)</item>
+    </plurals>
+    <string name="calc_roll_bad_context">context length %1$d not a valid multiple</string>
+    <string name="calc_roll_failed">Roll failed - %1$s</string>
+    <string name="calc_roll_forward_failed">forecast forward failed: %1$s</string>
+</resources>

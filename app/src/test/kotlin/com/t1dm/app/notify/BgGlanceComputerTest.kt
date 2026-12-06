@@ -1,5 +1,6 @@
 package com.t1dm.app.notify
 
+import com.t1dm.app.EnglishStrings
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.BackendId
@@ -174,7 +175,7 @@ class BgGlanceComputerTest {
         fun at(ageMin: Long) = BgGlanceComputer.compute(GlanceReadings.create(listOf(reading(123, ageMin * 60_000L))), InferenceState(), thresholds, edges, lossMin = 20, staleMin = 15, nowMs = now, trend = GlanceTrend.FALLING)
         assertEquals(GlanceTrend.FALLING, at(15).trend)
         assertNull(at(16).trend)
-        assertEquals("123", at(16).summary)
+        assertEquals("123", EnglishStrings.resolve(at(16).summary))
     }
 
     @Test fun `the summary draws the arrow it was given, and none for none`() {
@@ -184,7 +185,7 @@ class BgGlanceComputerTest {
         )
         for ((trend, summary) in expected) {
             val g = BgGlanceComputer.compute(GlanceReadings.create(listOf(reading(123))), InferenceState(), thresholds, edges, lossMin = 20, staleMin = 15, nowMs = now, trend = trend)
-            assertEquals("trend=$trend", summary, g.summary)
+            assertEquals("trend=$trend", summary, EnglishStrings.resolve(g.summary))
         }
     }
 
@@ -242,7 +243,7 @@ class BgGlanceComputerTest {
             val s = BgGlanceComputer.status(
                 state, thresholds, fanEdges, now, g.readingAgeMs.takeIf { g.hasReading }, staleMin = 15, readings.lastMeasured,
             )
-            assertEquals(case, token(s), statusToken(g))
+            assertEquals(case, token(s), EnglishStrings.resolve(statusToken(g)))
         }
         agree("warmup", clear, warmup = true)
         agree("no reading", clear, ageMs = null)
@@ -275,7 +276,7 @@ class BgGlanceComputerTest {
         val g = BgGlanceComputer.compute(GlanceReadings.create(listOf(reading(112))), state, thresholds, edges, lossMin = 20, staleMin = 15, nowMs = now, trend = null)
         assertFalse(g.forecastEligible)
         assertNull(g.approaching)
-        assertEquals("collecting context", g.summary)
+        assertEquals("collecting context", EnglishStrings.resolve(g.summary))
     }
 
     private fun status(p: ModelPrediction, readingAgeMs: Long? = 60_000L, measured: CgmReading? = null) =

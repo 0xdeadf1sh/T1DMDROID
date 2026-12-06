@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,12 +49,12 @@ fun GraphSettingsScreen(
     smoothMgdl: ((DoubleArray, Int) -> DoubleArray)? = null,
 ) {
     SettingsScaffold(SettingsScreenKey.GRAPH) {
-        SettingsSectionHeader("Glucose axis")
-        SettingsNote("Expands above the ceiling; highs never clip")
+        SettingsSectionHeader(graphFloor.section)
+        SettingsNote(R.string.settings_graph_note_axis)
 
         SettingsAnchor(graphFloor) {
             Stepper(
-                label = "Floor",
+                label = stringResource(graphFloor.label),
                 value = minMgdl,
                 onDown = { onChange((minMgdl - 5).coerceAtLeast(0), maxMgdl) },
                 onUp = { onChange((minMgdl + 5).coerceAtMost(maxMgdl - 5), maxMgdl) },
@@ -61,14 +62,14 @@ fun GraphSettingsScreen(
         }
         SettingsAnchor(graphCeiling) {
             Stepper(
-                label = "Ceiling",
+                label = stringResource(graphCeiling.label),
                 value = maxMgdl,
                 onDown = { onChange(minMgdl, (maxMgdl - 5).coerceAtLeast(minMgdl + 5)) },
                 onUp = { onChange(minMgdl, maxMgdl + 5) },
             )
         }
 
-        SettingsSectionHeader("Default time window")
+        SettingsSectionHeader(graphWindow.section)
         SettingsAnchor(graphWindow) {
             val haptics = rememberT1dmHaptics()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -76,13 +77,13 @@ fun GraphSettingsScreen(
                     FilterChip(
                         selected = h == windowHours,
                         onClick = { haptics.perform(HapticEvent.SegmentTick); onSetWindow(h) },
-                        label = { Text("${h}h") },
+                        label = { Text(stringResource(R.string.settings_graph_window_hours, h)) },
                     )
                 }
             }
         }
 
-        SettingsSectionHeader("BG input filter")
+        SettingsSectionHeader(graphSmoothing.section)
         SettingsAnchor(graphSmoothing) {
             SmoothingSection(
                 window = smoothingWindow,
@@ -105,7 +106,7 @@ private fun SmoothingSection(
 ) {
     val haptics = rememberT1dmHaptics()
     Text(
-        "Filters the model input, not just the drawing",
+        stringResource(R.string.settings_graph_smoothing_explain),
         style = MaterialTheme.typography.bodyMedium,
     )
     // Keyed on window: unkeyed remember seeds the thumb from placeholder, never persisted.
@@ -130,12 +131,12 @@ private fun SmoothingSection(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                "Off",
+                stringResource(R.string.settings_graph_smoothing_off),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
             Text(
-                "Heavy",
+                stringResource(R.string.settings_graph_smoothing_heavy),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
@@ -151,7 +152,7 @@ private fun SmoothingSection(
         }
         SmoothingPreview(previewMgdl, smoothed)
         Text(
-            "Last few hours - raw faint, filtered over it",
+            stringResource(R.string.settings_graph_smoothing_preview),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
@@ -211,9 +212,9 @@ private fun Stepper(label: String, value: Int, onDown: () -> Unit, onUp: () -> U
 private val graphFloor = SettingsKnob(
     id = "graph.floor",
     screen = SettingsScreenKey.GRAPH,
-    section = "Glucose axis",
-    label = "Floor",
-    subtitle = "Lowest value the Y-axis always covers, in mg/dL",
+    section = R.string.settings_graph_sec_axis,
+    label = R.string.settings_graph_floor_label,
+    subtitle = R.string.settings_graph_floor_sub,
     synonyms = listOf(
         "floor", "minimum", "min", "bottom", "lower bound", "y axis", "axis", "scale", "range",
         "graph range", "chart", "zoom",
@@ -223,9 +224,9 @@ private val graphFloor = SettingsKnob(
 private val graphCeiling = SettingsKnob(
     id = "graph.ceiling",
     screen = SettingsScreenKey.GRAPH,
-    section = "Glucose axis",
-    label = "Ceiling",
-    subtitle = "The axis top; it still expands above this so a high reading is never clipped",
+    section = R.string.settings_graph_sec_axis,
+    label = R.string.settings_graph_ceiling_label,
+    subtitle = R.string.settings_graph_ceiling_sub,
     synonyms = listOf(
         "ceiling", "maximum", "max", "top", "upper bound", "y axis", "axis", "scale", "range",
         "graph range", "chart", "clip", "zoom",
@@ -235,9 +236,9 @@ private val graphCeiling = SettingsKnob(
 private val graphWindow = SettingsKnob(
     id = "graph.window",
     screen = SettingsScreenKey.GRAPH,
-    section = "Default time window",
-    label = "Default time window",
-    subtitle = "Hours of history the graph opens on",
+    section = R.string.settings_graph_sec_window,
+    label = R.string.settings_graph_window_label,
+    subtitle = R.string.settings_graph_window_sub,
     synonyms = listOf(
         "window", "time window", "timespan", "span", "hours", "history", "3h", "6h", "12h", "24h",
         "default view", "x axis", "zoom", "period",
@@ -247,9 +248,9 @@ private val graphWindow = SettingsKnob(
 private val graphSmoothing = SettingsKnob(
     id = "graph.smoothing",
     screen = SettingsScreenKey.GRAPH,
-    section = "BG input filter",
-    label = "BG input filter",
-    subtitle = "Filter window fed to the model",
+    section = R.string.settings_graph_sec_smoothing,
+    label = R.string.settings_graph_smoothing_label,
+    subtitle = R.string.settings_graph_smoothing_sub,
     synonyms = listOf(
         "smoothing", "smooth", "filter", "savgol", "savitzky", "golay", "noise", "denoise",
         "jitter", "spiky", "input filter", "causal", "window", "moving average", "quadratic",

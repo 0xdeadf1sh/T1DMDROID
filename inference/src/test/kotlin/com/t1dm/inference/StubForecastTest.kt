@@ -1,6 +1,7 @@
 package com.t1dm.inference
 
 import com.t1dm.core.model.InferenceCause
+import com.t1dm.core.model.UiText
 import com.t1dm.inference.backend.StubBackend
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class StubForecastTest {
         assertTrue(s.predictions.isEmpty())
         assertTrue(store.persisted.isEmpty())
         assertFalse(s.realBackendAvailable)
-        assertEquals("no forecast - a.xnnpack.pte missing", s.note)
+        assertEquals(UiText.res(R.string.inference_note_pte_missing, "a.xnnpack.pte"), s.note)
     }
 
     @Test
@@ -40,7 +41,10 @@ class StubForecastTest {
         val controller = controller(dir, RecordingPredictions())
         controller.refreshModels()
 
-        assertEquals("no forecast - a.xnnpack.pte won't load", controller.state.value.note)
+        assertEquals(
+            UiText.res(R.string.inference_note_pte_wont_load, "a.xnnpack.pte"),
+            controller.state.value.note,
+        )
     }
 
     @Test

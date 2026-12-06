@@ -1,6 +1,8 @@
 package com.t1dm.app.settings
 
+import com.t1dm.app.EnglishStrings
 import com.t1dm.core.model.PaintStroke
+import com.t1dm.core.model.UiTextException
 import com.t1dm.data.db.PaintStrokeBlob
 import java.util.Base64
 import org.junit.Assert.assertEquals
@@ -87,8 +89,8 @@ class ConfigBackupTest {
 
     @Test fun `a file that is not JSON is refused in plain language`() {
         val e = runCatching { ConfigBackup.parse("not json at all") }.exceptionOrNull()
-        assertTrue(e is IllegalArgumentException)
-        assertTrue(e!!.message!!.contains("could not parse JSON"))
+        assertTrue(e is UiTextException)
+        assertTrue(EnglishStrings.resolve((e as UiTextException).uiText).contains("could not parse JSON"))
     }
 
     @Test fun `a stroke round-trips through the envelope`() {
@@ -182,7 +184,7 @@ class ConfigBackupTest {
         val many = (1..ConfigBackup.MAX_PAINTINGS + 3).map { stroke(createdAtMs = T0 + it, n = 2) }
         val doc = ConfigBackup.wrap(LEGACY_FLAT, many)
         assertNotNull(doc.note)
-        assertTrue(doc.note!!.contains("3 older drawings"))
+        assertTrue(EnglishStrings.resolve(doc.note!!).contains("3 older drawings"))
     }
 
     @Test fun `a within-budget export is silent`() {

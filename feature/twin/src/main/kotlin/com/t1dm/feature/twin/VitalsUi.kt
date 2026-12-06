@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.iconStyleForTheme
+import com.t1dm.core.design.labelRes
 import com.t1dm.core.design.vitalIcon
 import com.t1dm.core.model.TwinVital
 
@@ -86,7 +87,7 @@ internal fun VitalsStrip(readings: () -> Map<TwinVital, Reading>, tick: LongStat
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 ConfidenceIcon(
                     icons.getValue(v),
-                    v.label,
+                    androidx.compose.ui.res.stringResource(v.labelRes()),
                     reading.confidence,
                     if (reading.withheld) cs.error else cs.primary,
                     40.dp,

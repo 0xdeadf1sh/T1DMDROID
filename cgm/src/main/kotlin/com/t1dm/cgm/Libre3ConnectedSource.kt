@@ -4,6 +4,7 @@ import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.CgmSourceDescriptor
 import com.t1dm.core.model.CgmSourceStatus
 import com.t1dm.core.model.CgmSourceTelemetry
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -77,8 +78,8 @@ class Libre3ConnectedSource(
      * failure, cleared when a session establishes again; an ordinary SignalLost is the status,
      * not a fault, and sets nothing.
      */
-    private val _failure = MutableStateFlow<String?>(null)
-    override val failure: StateFlow<String?> = _failure.asStateFlow()
+    private val _failure = MutableStateFlow<UiText?>(null)
+    override val failure: StateFlow<UiText?> = _failure.asStateFlow()
 
     private var job: Job? = null
 
@@ -164,7 +165,7 @@ class Libre3ConnectedSource(
 
             is Libre3DataStream.Outcome.Failed -> {
                 log.w(TAG, "data plane for ${sensor.serial} failed: ${outcome.reason}")
-                _failure.value = outcome.reason
+                _failure.value = UiText.raw(outcome.reason)
                 _status.value = CgmSourceStatus.SignalLost
             }
         }
@@ -174,16 +175,16 @@ class Libre3ConnectedSource(
      * §15 at the [Libre3Native] boundary: the failure class names the panel's line, the reason
      * keeps the detail (the Rust spellings ride through unchanged — fail-closed, never coerced).
      */
-    private fun classifyFailure(f: Libre3Session.Outcome.Failed): String = when {
-        f.reason.contains("account mismatch") -> "account/region mismatch"
+    private fun classifyFailure(f: Libre3Session.Outcome.Failed): UiText = when {
+        f.reason.contains("account mismatch") -> UiText.res(R.string.cgm_failure_account)
 
-        f.step == "tables" -> "tables: ${f.reason}"
+        f.step == "tables" -> UiText.res(R.string.cgm_failure_tables, f.reason)
 
-        f.step == "connect" -> "link: ${f.reason}"
+        f.step == "connect" -> UiText.res(R.string.cgm_failure_link, f.reason)
 
-        f.step == null -> f.reason
+        f.step == null -> UiText.raw(f.reason)
 
-        else -> "pairing failed at ${f.step}: ${f.reason}"
+        else -> UiText.res(R.string.cgm_failure_step, f.step.orEmpty(), f.reason)
     }
 
     override fun close() {

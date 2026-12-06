@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.ConfirmLogDialog
@@ -103,13 +105,13 @@ private fun BuilderSummary(
     if (isEmpty) {
         justLoggedCarbs?.let {
             Text(
-                "Logged ${"%.0f".format(it)} g carbs",
+                stringResource(R.string.meals_logged_carbs, "%.0f".format(it)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
         Text(
-            "Search a food below",
+            stringResource(R.string.meals_search_below),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
@@ -131,11 +133,11 @@ private fun BuilderSummary(
             },
             enabled = resolved.totalCarbs > 0.0,
         ) {
-            Text("Log meal")
+            Text(stringResource(R.string.meals_log_meal))
         }
         OutlinedButton(
             onClick = { haptics.perform(HapticEvent.Reject); draft.clear() },
-        ) { Text("Clear") }
+        ) { Text(stringResource(R.string.meals_clear)) }
     }
     pending?.let { p ->
         ConfirmLogDialog(
@@ -153,17 +155,18 @@ private fun BuilderSummary(
         OutlinedTextField(
             value = mealName,
             onValueChange = { mealName = it },
-            label = { Text("Save as...") },
+            label = { Text(stringResource(R.string.meals_save_as)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
+        val defaultName = stringResource(R.string.meals_default_name)
         TextButton(
             onClick = {
                 haptics.perform(HapticEvent.Confirm)
-                onSaveMeal(mealName.ifBlank { "Meal" }, draft.snapshot())
+                onSaveMeal(mealName.ifBlank { defaultName }, draft.snapshot())
                 mealName = ""
             },
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.meals_save)) }
     }
 }
 
@@ -174,17 +177,17 @@ private fun SavedMeals(
     onEdit: (Long) -> Unit,
     onDelete: (Long) -> Unit,
 ) {
-    Text("Saved meals", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.meals_saved_meals), style = MaterialTheme.typography.titleMedium)
     if (savedMeals.isEmpty()) {
         Text(
-            "None yet",
+            stringResource(R.string.meals_none_yet),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
         return
     }
     Text(
-        "Tap loads a copy",
+        stringResource(R.string.meals_tap_loads_copy),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
     )
@@ -197,7 +200,12 @@ private fun SavedMeals(
             Column(Modifier.weight(1f).hapticClickable(HapticEvent.Confirm) { onLoad(meal) }) {
                 Text(meal.name, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "${meal.components.size} items | ${"%.0f".format(meal.totalCarbs)} g",
+                    pluralStringResource(
+                        R.plurals.meals_items_summary,
+                        meal.components.size,
+                        meal.components.size,
+                        "%.0f".format(meal.totalCarbs),
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 )
@@ -224,23 +232,23 @@ private fun FoodBuilder(
     }
     val haptics = rememberT1dmHaptics()
 
-    Text("Add a custom food", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.meals_add_custom_food), style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
-        value = name, onValueChange = { name = it }, label = { Text("Name") },
+        value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.meals_name)) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = carbsText,
             onValueChange = { carbsText = decimalFieldText(it) },
-            label = { Text("Carbs / 100 g") },
+            label = { Text(stringResource(R.string.meals_carbs_per_100g)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true, modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
             value = giText,
             onValueChange = { giText = it.filter { c -> c.isDigit() } },
-            label = { Text("GI (opt.)") },
+            label = { Text(stringResource(R.string.meals_gi_optional)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true, modifier = Modifier.weight(1f),
         )
@@ -248,7 +256,7 @@ private fun FoodBuilder(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = useCustomCurve, onCheckedChange = { on -> haptics.toggled(on); useCustomCurve = on })
         Text(
-            "Draw a custom appearance curve (overrides GI)",
+            stringResource(R.string.meals_draw_custom_curve),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 8.dp),
         )
@@ -259,7 +267,7 @@ private fun FoodBuilder(
         CurveEditor(curve = curve, onChange = { curve = it })
         if (curveDegenerate) {
             Text(
-                "Flat curve encodes no carbs - draw a hump or turn it off",
+                stringResource(R.string.meals_flat_curve),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -282,10 +290,10 @@ private fun FoodBuilder(
             }
         },
         enabled = name.isNotBlank() && carbsText.toDoubleOrNull() != null && !curveDegenerate,
-    ) { Text("Save food") }
+    ) { Text(stringResource(R.string.meals_save_food)) }
 
     if (customFoods.isNotEmpty()) {
-        Text("Your foods", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.meals_your_foods), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
         customFoods.forEach { f ->
             Row(
                 Modifier.fillMaxWidth(),

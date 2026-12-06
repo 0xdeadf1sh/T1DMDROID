@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.t1dm.calc.AdviceGate
@@ -41,6 +43,7 @@ import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.panelCardColors
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.design.text
 import com.t1dm.core.design.verticalScrollbar
 import com.t1dm.core.model.InsulinKind
 import kotlin.math.roundToInt
@@ -88,10 +91,11 @@ fun BolusCalculatorScreen(
             targetInForce ?: initialTargetMgdl.coerceIn(lo, hi),
             lo,
             hi,
-            if (targetInForce == null) "Settings objective: $objectiveLabel" else "Aims the forecast median here",
+            if (targetInForce == null) stringResource(R.string.insulin_settings_objective, objectiveLabel)
+            else stringResource(R.string.insulin_aims_median),
         ) { movedTarget = it }
         when (result) {
-            null -> Text("No recommendation yet", style = MaterialTheme.typography.bodyMedium)
+            null -> Text(stringResource(R.string.insulin_no_recommendation), style = MaterialTheme.typography.bodyMedium)
             is AdviceResult.Refused -> RefusedCard(result)
             is AdviceResult.Recommended -> RecommendedBody(
                 result,
@@ -113,9 +117,9 @@ fun BolusCalculatorScreen(
                     color = LocalContentColor.current,
                 )
                 Spacer(Modifier.width(8.dp))
-                Text("Recomputing...")
+                Text(stringResource(R.string.insulin_recomputing))
             } else {
-                Text("Recompute")
+                Text(stringResource(R.string.insulin_recompute))
             }
         }
     }
@@ -129,7 +133,7 @@ private fun TargetBgSlider(target: Double, low: Double, high: Double, caption: S
     Card(Modifier.fillMaxWidth(), colors = panelCardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Target BG", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.insulin_target_bg), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text("${target.roundToInt()} mg/dL", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Slider(
@@ -157,8 +161,8 @@ private fun RefusedCard(refused: AdviceResult.Refused) {
     LaunchedEffect(refused.reasons) { haptics.perform(HapticEvent.Warn) }
     Card(Modifier.fillMaxWidth(), colors = panelCardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("No dose recommended", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            refused.reasons.forEach { Text("* $it", style = MaterialTheme.typography.bodyMedium) }
+            Text(stringResource(R.string.insulin_no_dose), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            refused.reasons.forEach { Text("* ${it.text()}",style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }
@@ -183,9 +187,10 @@ private fun RecommendedBody(
             if (stale != null) {
                 Text(
                     when (stale) {
-                        AdviceGate.Stale.AGED -> "Expired: over ${AdviceGate.TTL_MS / 60_000L} min old"
-                        AdviceGate.Stale.LOG_CHANGED -> "Expired: log changed since"
-                        AdviceGate.Stale.CLOCK_BACK -> "Expired: clock moved back"
+                        AdviceGate.Stale.AGED ->
+                            stringResource(R.string.insulin_expired_aged, AdviceGate.TTL_MS / 60_000L)
+                        AdviceGate.Stale.LOG_CHANGED -> stringResource(R.string.insulin_expired_log_changed)
+                        AdviceGate.Stale.CLOCK_BACK -> stringResource(R.string.insulin_expired_clock_back)
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
@@ -193,13 +198,24 @@ private fun RecommendedBody(
                 )
             }
             if (rec.rescueCarbsG != null) {
-                Text("Treat the low first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("~${rec.rescueCarbsG!!.toInt()} g fast carbs - insulin withheld", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    stringResource(R.string.insulin_treat_low_first),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.insulin_rescue_carbs, rec.rescueCarbsG!!.toInt()),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
             } else {
-                Text("Recommended", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.insulin_recommended), style = MaterialTheme.typography.titleMedium)
                 Text("${fmt(rec.best.doseU)} U", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                 rec.best.splits?.let { parts ->
-                    Text("split: " + parts.joinToString(" -> ") { "${fmt(it.units)}U @ +${it.offsetMin}m" }, style = MaterialTheme.typography.bodySmall)
+                    val pieces = parts.map { stringResource(R.string.insulin_split_part, fmt(it.units), "${it.offsetMin}") }
+                    Text(
+                        stringResource(R.string.insulin_split, pieces.joinToString(" -> ")),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }
@@ -207,7 +223,7 @@ private fun RecommendedBody(
 
     if (rec.railNotes.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            rec.railNotes.forEach { Text("* $it", style = MaterialTheme.typography.labelMedium, color = LocalContentColor.current.copy(alpha = 0.7f)) }
+            rec.railNotes.forEach { Text("* ${it.text()}",style = MaterialTheme.typography.labelMedium, color = LocalContentColor.current.copy(alpha = 0.7f)) }
         }
     }
 
@@ -222,7 +238,7 @@ private fun RecommendedBody(
             checked = acknowledged,
             onCheckedChange = { on -> haptics.toggled(on); acknowledged = on },
         )
-        Text("I have read the decision card.", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.insulin_read_card), style = MaterialTheme.typography.bodyMedium)
     }
     if (rec.requiresConfirmation) {
         Column {
@@ -231,17 +247,17 @@ private fun RecommendedBody(
                     checked = confirmed,
                     onCheckedChange = { on -> haptics.toggled(on); confirmed = on },
                 )
-                Text("Mandatory confirmation", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.insulin_mandatory_confirmation), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             }
             rec.card.confirmationReasons.forEach {
-                Text("* $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                Text("* ${it.text()}",style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
             }
         }
     }
     // Only a dose-writing accept needs [insulinLabel], which is why it is a precondition below.
     val writesDose = rec.rescueCarbsG == null && rec.best.doseU > 0.0
     if (!targetMatches) {
-        Text("Target changed since compute", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.insulin_target_changed), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
     }
     // Only press recording a dosing decision; carb-rescue/0U writes+commits, real dose proposes.
     Button(
@@ -259,8 +275,8 @@ private fun RecommendedBody(
     ) {
         Text(
             when {
-                rec.rescueCarbsG != null -> "Accept - treat low"
-                else -> "Accept ${fmt(rec.best.doseU)} U"
+                rec.rescueCarbsG != null -> stringResource(R.string.insulin_accept_treat_low)
+                else -> stringResource(R.string.insulin_accept_dose, fmt(rec.best.doseU))
             },
         )
     }
@@ -280,19 +296,43 @@ private fun RecommendedBody(
 private fun DecisionCardView(card: DecisionCard) {
     Card(Modifier.fillMaxWidth(), colors = panelCardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Decision card", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            fieldRow("Last real reading", card.ageOfLastRealReadingMin?.let { "$it min ago" } ?: "none")
-            fieldRow("Interpolated/warm-up", "${(card.interpolatedFraction * 100).toInt()}%" + if (card.warmup) " | WARM-UP" else "")
-            fieldRow("Backend", "${card.backend}")
-            fieldRow("Assumed IOB", card.assumedIobU?.let { "${fmt(it)} U (logged only)" } ?: "unknown")
-            fieldRow("Last logged dose", card.minSinceLastLoggedDose?.let { "$it min ago" } ?: "never")
-            fieldRow("Forecast band width", card.bandWidthMgdl?.let { "+/-${(it / 2).toInt()} mg/dL" } ?: "-")
+            Text(stringResource(R.string.insulin_decision_card), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            fieldRow(
+                stringResource(R.string.insulin_card_last_reading),
+                card.ageOfLastRealReadingMin?.let { stringResource(R.string.insulin_min_ago, "$it") }
+                    ?: stringResource(R.string.insulin_none),
+            )
+            fieldRow(
+                stringResource(R.string.insulin_card_interpolated),
+                "${(card.interpolatedFraction * 100).toInt()}%" +
+                    if (card.warmup) stringResource(R.string.insulin_warmup_suffix) else "",
+            )
+            fieldRow(stringResource(R.string.insulin_card_backend), "${card.backend}")
+            fieldRow(
+                stringResource(R.string.insulin_card_assumed_iob),
+                card.assumedIobU?.let { stringResource(R.string.insulin_iob_logged_only, fmt(it)) }
+                    ?: stringResource(R.string.insulin_unknown),
+            )
+            fieldRow(
+                stringResource(R.string.insulin_card_last_dose),
+                card.minSinceLastLoggedDose?.let { stringResource(R.string.insulin_min_ago, "$it") }
+                    ?: stringResource(R.string.insulin_never),
+            )
+            fieldRow(
+                stringResource(R.string.insulin_card_band_width),
+                card.bandWidthMgdl?.let { "+/-${(it / 2).toInt()} mg/dL" } ?: "-",
+            )
             // Disclosed only when not default: shifts the last_bg anchor the other rows qualify.
             if (card.smoothingWindow != DecisionCard.DEFAULT_SMOOTHING_WINDOW) {
                 fieldRow(
-                    "BG input filter",
-                    if (card.smoothingWindow <= 1) "off (raw)"
-                    else "${card.smoothingWindow} samples | ${card.smoothingWindow * 5} min",
+                    stringResource(R.string.insulin_card_bg_filter),
+                    if (card.smoothingWindow <= 1) stringResource(R.string.insulin_filter_off)
+                    else pluralStringResource(
+                        R.plurals.insulin_filter_samples,
+                        card.smoothingWindow,
+                        card.smoothingWindow,
+                        card.smoothingWindow * 5,
+                    ),
                 )
             }
         }
@@ -304,11 +344,15 @@ private fun RankedList(ranked: List<Candidate>) {
     val top = ranked.filter { it.score.isFinite() }.take(6)
     if (top.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Alternatives", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.insulin_alternatives), style = MaterialTheme.typography.titleSmall)
         top.forEach { c ->
             // Median minimum, what the veto reads; band's minimum would explain a different block.
             val low = c.fan.minMedianBg()?.toInt()
-            fieldRow("${fmt(c.doseU)} U", "score ${"%.2f".format(c.score)}" + (low?.let { " | min $it" } ?: ""))
+            fieldRow(
+                "${fmt(c.doseU)} U",
+                stringResource(R.string.insulin_score, "%.2f".format(c.score)) +
+                    (low?.let { stringResource(R.string.insulin_min_suffix, it) } ?: ""),
+            )
         }
     }
 }

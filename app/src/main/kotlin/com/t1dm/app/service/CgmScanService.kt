@@ -20,8 +20,10 @@ import com.t1dm.alerts.AlertActuatorConfig
 import com.t1dm.alerts.AndroidAlarmNotifier
 import com.t1dm.alerts.isDismissable
 import com.t1dm.alerts.kind
+import com.t1dm.app.R
 import com.t1dm.app.bgIntent
 import com.t1dm.app.T1dmApplication
+import com.t1dm.core.i18n.localized
 import com.t1dm.app.di.AppContainer
 import com.t1dm.app.notify.AlarmActionReceiver
 import com.t1dm.app.notify.AlertRepeatScheduler
@@ -736,8 +738,8 @@ class CgmScanService : LifecycleService() {
         val notif: Notification = Notification.Builder(this, CH_SERVICE)
             .setSmallIcon(NotificationIcons.res())
             .setColor(container.notificationAccentArgb)
-            .setContentTitle("Monitoring active")
-            .setContentText("Watching CGM, steps, and alarms")
+            .setContentTitle(localized().getString(R.string.app_scan_notif_title))
+            .setContentText(localized().getString(R.string.app_scan_notif_text))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .build()
@@ -748,8 +750,12 @@ class CgmScanService : LifecycleService() {
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CH_SERVICE, "CGM monitoring", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Ongoing CGM session, steps, and alarm"
+            NotificationChannel(
+                CH_SERVICE,
+                localized().getString(R.string.app_scan_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = localized().getString(R.string.app_scan_channel_desc)
                 setShowBadge(false)
             },
         )

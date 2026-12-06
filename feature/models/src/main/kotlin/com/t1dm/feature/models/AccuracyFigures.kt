@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -76,12 +77,13 @@ internal fun ErrorByHorizonFigure(hs: List<HorizonMetrics>) {
     val rmseInk = cs.primary
     val maeInk = cs.secondary
     val persistInk = cs.onSurface
+    val hLabels = hs.map { stringResource(R.string.models_horizon_short, it.horizonMin) }
 
     Legend(
         listOf(
             LegendItem(rmseInk, "RMSE"),
             LegendItem(maeInk, "MAE"),
-            LegendItem(persistInk, "persist", line = true),
+            LegendItem(persistInk, stringResource(R.string.models_legend_persist), line = true),
         ),
         trailing = "mg/dL",
     )
@@ -118,7 +120,7 @@ internal fun ErrorByHorizonFigure(hs: List<HorizonMetrics>) {
                     strokeWidth = 2.dp.toPx(),
                 )
             }
-            label(measurer, "${h.horizonMin}m", axisStyle, cx, plot.bottom + 3.dp.toPx(), centreX = true)
+            label(measurer, hLabels[i], axisStyle, cx, plot.bottom + 3.dp.toPx(), centreX = true)
         }
     }
 }
@@ -133,12 +135,13 @@ internal fun CalibrationFigure(hs: List<HorizonMetrics>) {
     val targetStyle = TextStyle(color = cs.onSurface, fontSize = LabelSp, fontFamily = font)
     val inner = cs.primary
     val outer = cs.secondary
+    val hLabels = hs.map { stringResource(R.string.models_horizon_short, it.horizonMin) }
 
     Legend(
         listOf(
             LegendItem(inner, "cov50"),
             LegendItem(outer, "cov90"),
-            LegendItem(cs.onSurface, "target", line = true, dashed = true),
+            LegendItem(cs.onSurface, stringResource(R.string.models_legend_target), line = true, dashed = true),
         ),
     )
     Canvas(Modifier.fillMaxWidth().height(FigureHeight)) {
@@ -154,7 +157,7 @@ internal fun CalibrationFigure(hs: List<HorizonMetrics>) {
             val gap = 3.dp.toPx()
             h.bandCov50.finite()?.let { bar(cx - bw - gap / 2f, bw, y(it), plot.bottom, inner) }
             h.bandCov90.finite()?.let { bar(cx + gap / 2f, bw, y(it), plot.bottom, outer) }
-            label(measurer, "${h.horizonMin}m", axisStyle, cx, plot.bottom + 3.dp.toPx(), centreX = true)
+            label(measurer, hLabels[i], axisStyle, cx, plot.bottom + 3.dp.toPx(), centreX = true)
         }
 
         // Over the bars: a bar must never hide the target.
@@ -173,9 +176,9 @@ internal fun CgEgaFigure(cg: CgEga) {
     val p = LocalT1dmSemantics.current
     StackedFigure(
         rows = listOf(
-            cgEgaRow("hypo", cg.hypo),
-            cgEgaRow("eu", cg.eu),
-            cgEgaRow("hyper", cg.hyper),
+            cgEgaRow(stringResource(R.string.models_region_hypo), cg.hypo),
+            cgEgaRow(stringResource(R.string.models_region_eu), cg.eu),
+            cgEgaRow(stringResource(R.string.models_region_hyper), cg.hyper),
         ),
         colors = listOf(p.inRange, p.low, p.urgentLow),
         legend = listOf("AP", "BE", "EP"),
@@ -194,7 +197,9 @@ internal fun cgEgaRow(name: String, r: CgEgaRegion): StackRow = StackRow(
 @Composable
 internal fun ClarkeFigure(hs: List<HorizonMetrics>) {
     StackedFigure(
-        rows = hs.map { StackRow("${it.horizonMin}m", "n=${it.n}", clarkeShares(it.band)) },
+        rows = hs.map {
+            StackRow(stringResource(R.string.models_horizon_short, it.horizonMin), "n=${it.n}", clarkeShares(it.band))
+        },
         colors = zoneRamp(),
         legend = ZONE_LETTERS,
     )
@@ -204,7 +209,9 @@ internal fun ClarkeFigure(hs: List<HorizonMetrics>) {
 @Composable
 internal fun DtsFigure(hs: List<HorizonMetrics>) {
     StackedFigure(
-        rows = hs.map { StackRow("${it.horizonMin}m", "n=${it.n}", dtsShares(it.band)) },
+        rows = hs.map {
+            StackRow(stringResource(R.string.models_horizon_short, it.horizonMin), "n=${it.n}", dtsShares(it.band))
+        },
         colors = zoneRamp(),
         legend = ZONE_LETTERS,
     )
@@ -270,6 +277,8 @@ internal fun ErrorGridFigure(
     val ticks = listOf(0f, 100f, 200f, 300f, 400f).filter { it <= axisMax }
     val laid = ticks.map { measurer.measure(fmtAxis(it), axisStyle) }
     val offScale = remember(points, axisMax) { points.count { !onScale(it, axisMax) } }
+    val captionHead = stringResource(R.string.models_grid_caption, horizonMin, points.size)
+    val captionOff = stringResource(R.string.models_off_scale, offScale)
 
     // Outside the Canvas, so shares still name every zone when the canvas draws nothing.
     Legend(
@@ -332,8 +341,8 @@ internal fun ErrorGridFigure(
             }
 
             val caption = buildString {
-                append("x truth | y pred | mg/dL | $horizonMin min | n=${points.size}")
-                if (offScale > 0) append(" | $offScale off-scale")
+                append(captionHead)
+                if (offScale > 0) append(" | ").append(captionOff)
             }
             label(measurer, caption, axisStyle, left + side / 2f, bottom + tickRow + 2.dp.toPx(), centreX = true)
         }
@@ -559,7 +568,10 @@ internal fun TrendMatrixFigure(m: TrendMatrix, binLabels: List<String>) {
     val font = LocalT1dmFonts.current.text
     val ink = p.inRange
 
-    Legend(listOf(LegendItem(ink.copy(alpha = CELL_ALPHA_MAX), "pairs")), trailing = "x truth | y forecast | mg/dL/min")
+    Legend(
+        listOf(LegendItem(ink.copy(alpha = CELL_ALPHA_MAX), stringResource(R.string.models_legend_pairs))),
+        trailing = stringResource(R.string.models_axis_trend),
+    )
     Canvas(Modifier.fillMaxWidth().height(MatrixHeight)) {
         if (m.isEmpty) return@Canvas
         val axisStyle = TextStyle(color = cs.onSurfaceVariant, fontSize = LabelSp, fontFamily = font)
@@ -604,7 +616,13 @@ internal fun TrendMatrixFigure(m: TrendMatrix, binLabels: List<String>) {
 internal fun TrendCategoryFigure(hs: List<HorizonMetrics>) {
     val p = LocalT1dmSemantics.current
     StackedFigure(
-        rows = hs.map { StackRow("${it.horizonMin}m", "n=${it.trend.n}", trendCategoryShares(it.trend)) },
+        rows = hs.map {
+            StackRow(
+                stringResource(R.string.models_horizon_short, it.horizonMin),
+                "n=${it.trend.n}",
+                trendCategoryShares(it.trend),
+            )
+        },
         colors = listOf(p.inRange, p.low, p.high, p.urgentLow, p.urgentLow.copy(alpha = 0.7f))
             .take(TREND_CATEGORIES),
         legend = List(TREND_CATEGORIES) { "${it + 1}" },

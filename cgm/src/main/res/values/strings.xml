@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cgm_failure_account">account/region mismatch</string>
+    <string name="cgm_failure_tables">tables: %1$s</string>
+    <string name="cgm_failure_link">link: %1$s</string>
+    <string name="cgm_failure_step">pairing failed at %1$s: %2$s</string>
+    <string name="cgm_nfc_busy">a tap is already running</string>
+    <string name="cgm_nfc_no_fold">receiver fold unavailable</string>
+    <string name="cgm_nfc_no_command">sensor state %1$d has no command</string>
+    <string name="cgm_nfc_tap_failed">NFC tap failed</string>
+</resources>

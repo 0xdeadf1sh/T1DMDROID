@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inference_lora_history_edited">Fitted on a dose or meal history that has since been edited - re-fit it</string>
+    <string name="inference_lora_unchecked">Never checked against the model\'s dose response - fit it on this phone, or override</string>
+    <string name="inference_lora_blocked">Changed the model\'s dose response</string>
+    <string name="inference_lora_inconclusive">The dose-response check could not reach a verdict</string>
+    <string name="inference_lora_gone">Adapter is gone</string>
+    <string name="inference_lora_no_head">This model ships no head file - nothing to attach an adapter to</string>
+    <string name="inference_lora_wont_load">This adapter will not load</string>
+    <string name="inference_lora_other_head">This adapter belongs to another head</string>
+    <string name="inference_lora_sites_mismatch">Stored sites do not match the weights</string>
+
+    <plurals name="inference_note_restored">
+        <item quantity="one">restored %1$d prediction(s) from last run</item>
+        <item quantity="other">restored %1$d prediction(s) from last run</item>
+    </plurals>
+    <plurals name="inference_note_wrong_backend">
+        <item quantity="one">%1$d model(s) on device are built for another compute backend (%2$s) and this build runs none of them</item>
+        <item quantity="other">%1$d model(s) on device are built for another compute backend (%2$s) and this build runs none of them</item>
+    </plurals>
+    <string name="inference_note_refused">refused %1$s: %2$s</string>
+    <string name="inference_note_refused_more">refused %1$s: %2$s (+%3$d more)</string>
+    <string name="inference_note_no_model">no model - import a model zip</string>
+    <string name="inference_note_pte_wont_load">no forecast - %1$s won\'t load</string>
+    <string name="inference_note_pte_missing">no forecast - %1$s missing</string>
+    <string name="inference_note_debug_degenerate">DEGENERATE forecast forced (debug) - ineligible for rails/alerts</string>
+    <string name="inference_note_debug_synthetic">SYNTHETIC eligible forecast (debug) %1$d-&gt;%2$d mg/dL</string>
+    <string name="inference_note_thermal">inference paused - device at %1$sC &gt;= %2$sC threshold</string>
+    <string name="inference_note_warmup">collecting context - %1$s / %2$s h of measured data</string>
+    <string name="inference_note_context">collecting context - needs &gt;=%1$d h of BG</string>
+    <string name="inference_note_stale">forecast STALE - last real BG is %1$d min old</string>
+
+    <string name="inference_descriptor_unreadable">unreadable</string>
+    <string name="inference_descriptor_not_json">not valid JSON</string>
+    <string name="inference_descriptor_refused">refused by the pre/post parse</string>
+    <plurals name="inference_import_descriptor_count">
+        <item quantity="one">%1$d descriptors in zip (need 1)</item>
+        <item quantity="other">%1$d descriptors in zip (need 1)</item>
+    </plurals>
+    <string name="inference_import_descriptor_not_json">descriptor not valid JSON</string>
+    <string name="inference_import_zoo_refused">zoo descriptor refused</string>
+    <string name="inference_import_engine">engine %1$s not supported</string>
+    <string name="inference_import_missing">%1$s missing from zip</string>
+    <string name="inference_import_installed">%1$s already installed</string>
+    <string name="inference_import_present">%1$s already present</string>
+    <string name="inference_import_move_failed">could not move %1$s</string>
+    <string name="inference_import_unreadable">unreadable zip</string>
+    <plurals name="inference_import_too_many">
+        <item quantity="one">over %1$d files in zip</item>
+        <item quantity="other">over %1$d files in zip</item>
+    </plurals>
+    <string name="inference_import_twice">%1$s twice in zip</string>
+    <string name="inference_import_too_big">zip over %1$d MB unpacked</string>
+    <string name="inference_import_empty">empty zip</string>
+    <string name="inference_import_open_failed">could not open file</string>
+    <string name="inference_import_failed">import failed</string>
+
+    <string name="inference_head_unreadable">head file unreadable: %1$s</string>
+    <string name="inference_head_mismatch">head file does not match its descriptor</string>
+    <string name="inference_head_no_hidden">the graph emits no hidden state; nothing to adapt</string>
+    <string name="inference_head_forward_failed">head forward failed: %1$s</string>
+    <string name="inference_head_size">head emits %1$d values, the graph %2$d</string>
+    <string name="inference_head_disagrees">head disagrees with the graph by %1$s</string>
+    <string name="inference_head_none">no head file</string>
+    <string name="inference_takes_no_adapter">model %1$s takes no adapter: %2$s</string>
+</resources>

@@ -1,6 +1,10 @@
 package com.t1dm.app.stats
 
+import android.content.Context
+import android.content.res.Resources
 import android.graphics.Color
+import com.t1dm.app.R
+import com.t1dm.core.i18n.localized
 import android.graphics.Paint
 import android.graphics.Path
 import com.t1dm.core.design.PdfPager
@@ -17,7 +21,7 @@ import com.t1dm.core.model.SubBands
 import com.t1dm.core.model.TargetRange
 import com.t1dm.core.model.UnitSpace
 import androidx.compose.ui.graphics.toArgb
-import com.t1dm.feature.stats.DAY_LABELS
+import com.t1dm.feature.stats.dayLabels
 import com.t1dm.feature.stats.HEATMAP_HOURS
 import com.t1dm.feature.stats.HEAT_CEIL_MGDL
 import com.t1dm.feature.stats.HEAT_FLOOR_MGDL
@@ -35,89 +39,102 @@ import kotlin.math.ceil
 /** Every BG level is drawn in mg/dL, whatever the active unit space. */
 object StatsPdf {
     /** [ClinicalCuts.UNAVAILABLE] marks a missing native core; the heatmap is withheld with it. */
-    fun write(out: OutputStream, c: StatsComposite, cuts: ClinicalCuts) {
-        val p = PdfPager()
+    fun write(context: Context, out: OutputStream, c: StatsComposite, cuts: ClinicalCuts) {
+        val r = context.localized().resources
+        val p = PdfPager(r)
         val s = c.local
 
-        p.title("T1DM - Glucose statistics report")
+        p.title(r.getString(R.string.app_pdf_title))
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
         p.body(
-            "Window ${c.window.wire}   |   Target ${c.targetRange.lowMgdl}-${c.targetRange.highMgdl} mg/dL   |   " +
-                "Units ${unitName(c.unitSpace)}   |   Generated $stamp",
+            r.getString(
+                R.string.app_pdf_header,
+                c.window.wire,
+                "${c.targetRange.lowMgdl}",
+                "${c.targetRange.highMgdl}",
+                unitName(r, c.unitSpace),
+                stamp,
+            ),
         )
-        p.body("n = ${s.nSamples} readings over ${d(s.spanMs / 86_400_000.0, 1)} days.  Levels below are in mg/dL.")
+        p.body(r.getQuantityString(R.plurals.app_pdf_summary, s.nSamples, "${s.nSamples}", d(s.spanMs / 86_400_000.0, 1)))
         p.gap(4f)
 
-        p.section("Time in range")
+        p.section(r.getString(R.string.app_pdf_sec_tir))
         p.tirStrip(s.subBands)
-        p.kv("Below / In range / Above", "${pct(s.tbr)}  /  ${pct(s.tir)}  /  ${pct(s.tar)}")
-        p.kv("Very low${cut("<", s.subBands.veryLowBelow)} / low", "${pct(s.subBands.veryLow)}  /  ${pct(s.subBands.low)}")
-        p.kv("High / very high${cut(">", s.subBands.veryHighAbove)}", "${pct(s.subBands.high)}  /  ${pct(s.subBands.veryHigh)}")
+        p.kv(r.getString(R.string.app_pdf_kv_bands), "${pct(s.tbr)}  /  ${pct(s.tir)}  /  ${pct(s.tar)}")
+        p.kv(
+            r.getString(R.string.app_pdf_kv_very_low, cut("<", s.subBands.veryLowBelow)),
+            "${pct(s.subBands.veryLow)}  /  ${pct(s.subBands.low)}",
+        )
+        p.kv(
+            r.getString(R.string.app_pdf_kv_high, cut(">", s.subBands.veryHighAbove)),
+            "${pct(s.subBands.high)}  /  ${pct(s.subBands.veryHigh)}",
+        )
 
         if (s.agp.isNotEmpty()) {
-            p.section("Ambulatory glucose profile")
-            p.caption("Median (line) with the 25-75 % and 5-95 % percentile bands across the day.")
-            p.agpChart(s.agp, c.targetRange)
+            p.section(r.getString(R.string.app_pdf_sec_agp))
+            p.caption(r.getString(R.string.app_pdf_cap_agp))
+            p.agpChart(r, s.agp, c.targetRange)
         }
 
-        p.section("Glycemic metrics")
-        p.kv("Mean BG", "${d(s.meanBg, 0)} mg/dL")
-        p.kv("GMI (est. HbA1c)", "${d(s.gmi, 1)} %")
+        p.section(r.getString(R.string.app_pdf_sec_metrics))
+        p.kv(r.getString(R.string.app_pdf_kv_mean_bg), "${d(s.meanBg, 0)} mg/dL")
+        p.kv(r.getString(R.string.app_pdf_kv_gmi), "${d(s.gmi, 1)} %")
         p.kv("CV / SD", "${d(s.cv, 1)} %  /  ${d(s.sd, 0)} mg/dL")
         p.kv("LBGI / HBGI", "${d(s.lbgi, 1)}  /  ${d(s.hbgi, 1)}")
         p.kv("MAGE", "${d(s.mage, 0)} mg/dL")
-        p.kv("GRI (glycemia risk index)", d(s.gri, 0))
+        p.kv(r.getString(R.string.app_pdf_kv_gri), d(s.gri, 0))
 
-        p.section("Variability & risk")
+        p.section(r.getString(R.string.app_pdf_sec_variability))
         p.kv("MODD", "${d(s.modd, 0)} mg/dL")
         p.kv("CONGA 1h / 2h / 4h", "${d(s.conga1, 0)} / ${d(s.conga2, 0)} / ${d(s.conga4, 0)} mg/dL")
-        p.kv("Day-to-day SD", "${d(s.dtdSd, 0)} mg/dL")
+        p.kv(r.getString(R.string.app_pdf_kv_dtd_sd), "${d(s.dtdSd, 0)} mg/dL")
         p.kv("J-index / M-value", "${d(s.jIndex, 1)}  /  ${d(s.mValue, 1)}")
         p.kv("ADRR", d(s.adrr, 1))
-        p.kv("GRADE", "${d(s.grade.grade, 1)}   (hypo ${pct(s.grade.hypo)} | eu ${pct(s.grade.eu)} | hyper ${pct(s.grade.hyper)})")
+        p.kv(
+            "GRADE",
+            r.getString(R.string.app_pdf_grade, d(s.grade.grade, 1), pct(s.grade.hypo), pct(s.grade.eu), pct(s.grade.hyper)),
+        )
 
         if (s.tod.any { it.n > 0 }) {
-            p.section("Time in range by time of day")
+            p.section(r.getString(R.string.app_pdf_sec_tod))
             s.tod.forEach { b ->
                 if (b.n > 0) {
-                    p.kv(todLabel(b.startMin), "in ${pct(b.tir)} | below ${pct(b.tbr)} | above ${pct(b.tar)}  (n=${b.n})")
+                    p.kv(todLabel(r, b.startMin), r.getString(R.string.app_pdf_tod, pct(b.tir), pct(b.tbr), pct(b.tar), "${b.n}"))
                 }
             }
         }
 
         if (s.heatmap.isNotEmpty() && cuts.isUsable) {
-            p.section("Glucose by day and hour")
-            p.caption(
-                "Local time. Blue ${d(HEAT_FLOOR_MGDL, 0)} -> green ${d(HEAT_MID_MGDL, 0)} -> " +
-                    "red ${d(HEAT_CEIL_MGDL, 0)} mg/dL, clamped; an outlined cell has no reading.",
-            )
+            p.section(r.getString(R.string.app_pdf_sec_heat))
+            p.caption(r.getString(R.string.app_pdf_cap_heat, d(HEAT_FLOOR_MGDL, 0), d(HEAT_MID_MGDL, 0), d(HEAT_CEIL_MGDL, 0)))
             p.heatLegend()
             HeatStat.entries.forEach { stat ->
-                p.heatGrid(s.heatmap, stat)
+                p.heatGrid(r, s.heatmap, stat)
             }
         }
 
         if (s.histogram.any { it.count > 0 }) {
-            p.section("Glucose distribution")
-            p.caption("Share of readings per 20 mg/dL band (40-400).")
+            p.section(r.getString(R.string.app_pdf_sec_hist))
+            p.caption(r.getString(R.string.app_pdf_cap_hist))
             p.histogram(s, c.targetRange)
         }
 
-        p.section("Excursion episodes")
-        p.episode("Hypoglycemia (< ${c.targetRange.lowMgdl})", s.hypoEpisodes, isHypo = true)
-        p.episode("Hyperglycemia (> ${c.targetRange.highMgdl})", s.hyperEpisodes, isHypo = false)
+        p.section(r.getString(R.string.app_pdf_sec_episodes))
+        p.episode(r, r.getString(R.string.app_pdf_ep_hypo, "${c.targetRange.lowMgdl}"), s.hypoEpisodes, isHypo = true)
+        p.episode(r, r.getString(R.string.app_pdf_ep_hyper, "${c.targetRange.highMgdl}"), s.hyperEpisodes, isHypo = false)
         if (s.hypoEpisodes.count == 0 && s.hyperEpisodes.count == 0) {
-            p.caption("No sustained excursions (>=2 consecutive readings) outside the target range in this window.")
+            p.caption(r.getString(R.string.app_pdf_cap_no_episodes))
         }
 
         val hasTx = s.totalCarbs > 0 || s.totalBolus > 0 || s.totalBasal > 0 || s.meanSteps != null
         if (hasTx) {
-            p.section("Treatments & activity")
-            if (s.totalCarbs > 0) p.kv("Carbs / day", "${d(s.meanDailyCarbs, 0)} g")
-            if (s.totalBolus > 0 || s.totalBasal > 0) p.kv("TDD", "${d(s.tdd, 1)} U/day")
-            if (s.totalBasal > 0) p.kv("Bolus : basal", d(s.bolusBasalRatio, 2))
-            s.meanSteps?.let { p.kv("Steps", "${d(it, 0)} /5min") }
-            s.mood?.let { p.kv("Mood", "${d(it.mean, 1)} (n=${it.n})") }
+            p.section(r.getString(R.string.app_pdf_sec_tx))
+            if (s.totalCarbs > 0) p.kv(r.getString(R.string.app_pdf_kv_carbs), "${d(s.meanDailyCarbs, 0)} g")
+            if (s.totalBolus > 0 || s.totalBasal > 0) p.kv("TDD", r.getString(R.string.app_pdf_u_per_day, d(s.tdd, 1)))
+            if (s.totalBasal > 0) p.kv(r.getString(R.string.app_pdf_kv_bolus_basal), d(s.bolusBasalRatio, 2))
+            s.meanSteps?.let { p.kv(r.getString(R.string.app_pdf_kv_steps), r.getString(R.string.app_pdf_steps, d(it, 0))) }
+            s.mood?.let { p.kv(r.getString(R.string.app_pdf_kv_mood), r.getString(R.string.app_pdf_mood, d(it.mean, 1), "${it.n}")) }
         }
 
         p.finish(out)
@@ -145,31 +162,32 @@ object StatsPdf {
     }
 
     /** An unmeasured cell is outlined, never filled, so a gap cannot read as a value. */
-    private fun PdfPager.heatGrid(cells: List<HeatCell>, stat: HeatStat) {
+    private fun PdfPager.heatGrid(r: Resources, cells: List<HeatCell>, stat: HeatStat) {
         val labelW = 26f
         val gridW = W - 2 * M - labelW
         val cw = gridW / HEATMAP_HOURS
         val rh = 13f
-        val gh = rh * DAY_LABELS.size
+        val days = dayLabels(r)
+        val gh = rh * days.size
         // One need() for caption and grid, so a break cannot land between them.
         need(gh + 40f)
         canvas.drawText(
-            if (stat == HeatStat.Median) "Median per weekday and hour" else "Mean per weekday and hour",
+            r.getString(if (stat == HeatStat.Median) R.string.app_pdf_heat_median else R.string.app_pdf_heat_mean),
             M, y + 10f, capP,
         )
         y += 17f
         val top = y
-        val grid = FloatArray(DAY_LABELS.size * HEATMAP_HOURS) { Float.NaN }
+        val grid = FloatArray(days.size * HEATMAP_HOURS) { Float.NaN }
         for (cell in cells) {
-            if (cell.dow in DAY_LABELS.indices && cell.hour in 0 until HEATMAP_HOURS) {
+            if (cell.dow in days.indices &&cell.hour in 0 until HEATMAP_HOURS) {
                 grid[cell.dow * HEATMAP_HOURS + cell.hour] = cell.value(stat).toFloat()
             }
         }
         val fill = Paint().apply { isAntiAlias = true }
         val outline = Paint().apply { style = Paint.Style.STROKE; color = Color.LTGRAY; isAntiAlias = true }
-        for (dRow in DAY_LABELS.indices) {
+        for (dRow in days.indices) {
             val ry = top + dRow * rh
-            canvas.drawText(DAY_LABELS[dRow], M, ry + rh - 3f, axisP)
+            canvas.drawText(days[dRow], M, ry + rh - 3f, axisP)
             for (h in 0 until HEATMAP_HOURS) {
                 val cx = M + labelW + h * cw
                 val v = grid[dRow * HEATMAP_HOURS + h]
@@ -208,7 +226,7 @@ object StatsPdf {
         y += bh + 14f
     }
 
-    private fun PdfPager.agpChart(agp: List<AgpBin>, target: TargetRange) {
+    private fun PdfPager.agpChart(r: Resources, agp: List<AgpBin>, target: TargetRange) {
         val ch = 170f
         need(ch + 16f)
         y += 6f
@@ -235,7 +253,7 @@ object StatsPdf {
             canvas.drawText(d(it, 0), x0 - 20f, yAt(it) + 3f, axisP)
         }
         listOf(0, 360, 720, 1080, 1440).forEach {
-            canvas.drawText("${it / 60}h", xAt(it) - 6f, bot + 11f, axisP)
+            canvas.drawText(r.getString(R.string.app_pdf_hour_tick, it / 60), xAt(it) - 6f, bot + 11f, axisP)
         }
         y = bot + 16f
     }
@@ -277,33 +295,47 @@ object StatsPdf {
         y = bot + 16f
     }
 
-    private fun PdfPager.episode(label: String, e: EpisodeSummary, isHypo: Boolean) {
+    private fun PdfPager.episode(r: Resources, label: String, e: EpisodeSummary, isHypo: Boolean) {
         need(16f)
         y += 15f
         canvas.drawText(label, M, y, keyP)
-        val v = if (e.count == 0) "none" else {
-            "${e.count} | avg ${durMin(e.meanDurationMs)} | ${if (isHypo) "nadir" else "peak"} " +
-                "${d(e.meanExtreme, 0)} (worst ${d(e.worstExtreme, 0)}) mg/dL"
+        val v = if (e.count == 0) {
+            r.getString(R.string.app_pdf_ep_none)
+        } else {
+            r.getString(
+                R.string.app_pdf_ep_value,
+                "${e.count}",
+                durMin(r, e.meanDurationMs),
+                r.getString(if (isHypo) R.string.app_pdf_nadir else R.string.app_pdf_peak),
+                d(e.meanExtreme, 0),
+                d(e.worstExtreme, 0),
+            )
         }
         canvas.drawText(v, W / 2f - 60f, y, valP)
     }
 
-    private fun todLabel(startMin: Int): String = when (startMin) {
-        0 -> "Night 00-06"
-        360 -> "Morning 06-12"
-        720 -> "Afternoon 12-18"
-        else -> "Evening 18-24"
-    }
+    private fun todLabel(r: Resources, startMin: Int): String = r.getString(
+        when (startMin) {
+            0 -> R.string.app_pdf_tod_night
+            360 -> R.string.app_pdf_tod_morning
+            720 -> R.string.app_pdf_tod_afternoon
+            else -> R.string.app_pdf_tod_evening
+        },
+    )
 
-    private fun durMin(ms: Double): String {
+    private fun durMin(r: Resources, ms: Double): String {
         val min = (ms / 60_000.0).toInt()
-        return if (min >= 60) "${min / 60}h${(min % 60).toString().padStart(2, '0')}" else "${min}m"
+        return if (min >= 60) {
+            r.getString(R.string.app_pdf_dur_hm, min / 60, (min % 60).toString().padStart(2, '0'))
+        } else {
+            r.getString(R.string.app_pdf_dur_m, min)
+        }
     }
 
-    private fun unitName(u: UnitSpace): String = when (u) {
+    private fun unitName(r: Resources, u: UnitSpace): String = when (u) {
         UnitSpace.MgDl -> "mg/dL"
         UnitSpace.MmolL -> "mmol/L"
-        UnitSpace.Kovatchev -> "Kovatchev risk"
+        UnitSpace.Kovatchev -> r.getString(R.string.app_pdf_unit_kovatchev)
     }
 
     private fun cut(sign: String, mgdl: Double): String = if (mgdl > 0) " $sign${d(mgdl, 0)}" else ""

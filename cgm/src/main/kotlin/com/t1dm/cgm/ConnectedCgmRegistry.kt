@@ -6,6 +6,7 @@ import com.t1dm.core.model.CgmSourceDescriptor
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.core.model.CgmSourceStatus
 import com.t1dm.core.model.CgmSourceTelemetry
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -182,7 +183,7 @@ class ConnectedCgmRegistry(
 
     /** The live session's classified last failure (§15); null while nothing is failing. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun failureOf(id: CgmSourceId): Flow<String?> =
+    fun failureOf(id: CgmSourceId): Flow<UiText?> =
         liveSources.flatMapLatest { it[id]?.failure ?: NOT_FAILED }
 
     /** A vendor no driver serves cannot be read at all, so it is offered nothing. */

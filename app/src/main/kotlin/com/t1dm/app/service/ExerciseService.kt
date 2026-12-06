@@ -13,12 +13,16 @@ import android.graphics.drawable.Icon
 import android.location.LocationManager
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
+import com.t1dm.app.R
 import com.t1dm.app.bgIntent
 import com.t1dm.app.T1dmApplication
+import com.t1dm.core.i18n.localized
+import com.t1dm.core.i18n.resolve
 import com.t1dm.app.di.AppContainer
 import com.t1dm.core.model.ActiveExercise
 import com.t1dm.core.model.EXERCISE_MAX_BOUT_MS
 import com.t1dm.core.model.ExerciseKind
+import com.t1dm.core.model.UiText
 import com.t1dm.feature.exercise.distanceLabel
 import com.t1dm.sensors.ControllerExerciseTrackWriter
 import com.t1dm.sensors.ExerciseRecorder
@@ -194,7 +198,7 @@ class ExerciseService : LifecycleService() {
         lifecycleScope.launch {
             container.activeExercise
                 .distinctUntilChangedBy { it?.let(::progressKey) }
-                .collect { active -> if (active != null) notify(progressText(active)) }
+                .collect { active -> if (active != null) notify(progressText(active).resolve(this@ExerciseService)) }
         }
     }
 
@@ -203,12 +207,15 @@ class ExerciseService : LifecycleService() {
         Notification.Builder(this, CH_EXERCISE)
             .setSmallIcon(com.t1dm.app.notify.NotificationIcons.res())
             .setColor(container.notificationAccentArgb)
-            .setContentTitle("Exercise")
+            .setContentTitle(localized().getString(R.string.app_exercise_notif_title))
             .apply { if (contentText != null) setContentText(contentText) }
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setContentIntent(openIntent())
-            .addAction(Notification.Action.Builder(null as Icon?, "Stop", stopIntent()).build())
+            .addAction(
+                Notification.Action.Builder(null as Icon?, localized().getString(R.string.app_exercise_stop), stopIntent())
+                    .build(),
+            )
             .build()
 
     /** Its own request code: shared with the monitor's filterEquals would update each other. */
@@ -238,8 +245,12 @@ class ExerciseService : LifecycleService() {
 
     private fun createChannel() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CH_EXERCISE, "Exercise", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Location tracking while a bout is recording"
+            NotificationChannel(
+                CH_EXERCISE,
+                localized().getString(R.string.app_exercise_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = localized().getString(R.string.app_exercise_channel_desc)
                 setShowBadge(false)
             },
         )
@@ -272,7 +283,7 @@ class ExerciseService : LifecycleService() {
         const val ACTION_STOP = "com.t1dm.app.STOP_EXERCISE"
         const val EXTRA_KIND = "kind"
 
-        const val NO_PERMISSION = "Location denied - no track"
+        val NO_PERMISSION: UiText = UiText.res(com.t1dm.sensors.R.string.sensors_location_denied)
 
         private fun locationGranted(context: Context): Boolean =
             hasLocationGrant { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
@@ -325,15 +336,15 @@ internal class BoutGate {
     fun isCurrent(generation: Int): Boolean = generation == this.generation
 }
 
-internal fun progressText(active: ActiveExercise): String {
-    val minutes = "${active.elapsedMs / 60_000L} min"
+internal fun progressText(active: ActiveExercise): UiText {
+    val minutes = UiText.res(R.string.app_exercise_minutes, (active.elapsedMs / 60_000L).toInt())
     val distance = distanceLabel(active.distanceM) ?: return minutes
-    return "$minutes | $distance"
+    return UiText.Join(listOf(minutes, UiText.raw(distance)), " | ")
 }
 
 /** Coarser than progressText: keying on metres would be ~75 notify calls per 5-min bucket. */
 internal fun progressKey(active: ActiveExercise): String =
     "${active.session.id}|${active.elapsedMs / 60_000L}|${distanceLabel(active.distanceM) != null}"
 
-internal fun startFailureText(cause: Throwable): String =
-    "Didn't start - ${cause.message ?: cause::class.simpleName}"
+internal fun startFailureText(cause: Throwable): UiText =
+    UiText.res(com.t1dm.sensors.R.string.sensors_start_failed, (cause.message ?: cause::class.simpleName).toString())

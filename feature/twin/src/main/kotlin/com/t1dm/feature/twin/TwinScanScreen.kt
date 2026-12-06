@@ -2,6 +2,9 @@ package com.t1dm.feature.twin
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -100,8 +103,10 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Camera off", style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+            Text(stringResource(R.string.twin_camera_off), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = { ask.launch(Manifest.permission.CAMERA) }) {
+                Text(stringResource(R.string.twin_allow_camera))
+            }
         }
         return
     }
@@ -172,6 +177,7 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
     }
 
     val measurer = rememberTextMeasurer(cacheSize = 48)
+    val res = context.resources
     val cs = MaterialTheme.colorScheme
     val hud = HudStyle(
         line = cs.primary,
@@ -194,9 +200,9 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
                 ScanPhase.SEARCH -> {
                     val f = latest.get()
                     val age = if (faceSince.longValue == 0L) 0f else (now - faceSince.longValue) / 1e9f
-                    drawSearch(hud, measurer, f, verdict(f, modelFailed.get()), lock.floatValue, t, age, ready)
+                    drawSearch(hud, measurer, res, f, verdict(f, modelFailed.get()), lock.floatValue, t, age, ready)
                 }
-                ScanPhase.CAPTURE -> frozen?.let { drawCapture(hud, measurer, it, (now - capturedNs) / 1e9f) }
+                ScanPhase.CAPTURE -> frozen?.let { drawCapture(hud, measurer, res, it, (now - capturedNs) / 1e9f) }
             }
         }
         if (ready && phase == ScanPhase.SEARCH) {
@@ -210,8 +216,14 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 36.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            if (ready && phase == ScanPhase.SEARCH) Button(onClick = { capture() }) { Text("Capture") } else Spacer(Modifier)
-            OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onCancel() }) { Text("Cancel") }
+            if (ready && phase == ScanPhase.SEARCH) {
+                Button(onClick = { capture() }) { Text(stringResource(R.string.twin_capture)) }
+            } else {
+                Spacer(Modifier)
+            }
+            OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onCancel() }) {
+                Text(stringResource(R.string.twin_cancel))
+            }
         }
     }
 }
@@ -355,15 +367,15 @@ private class FaceMap(f: FaceFrame, view: Size) {
 }
 
 /** In evaluation order: pose and framing first, as the image checks depend on them. */
-private enum class Check(val label: String, val group: FaceIssue.Group?) {
-    FACE("Face found", null),
-    DISTANCE("Distance", FaceIssue.Group.DISTANCE),
-    FRAME("In frame", FaceIssue.Group.FRAME),
-    ANGLE("Facing camera", FaceIssue.Group.ANGLE),
-    LIGHT("Light", FaceIssue.Group.LIGHT),
-    VIEW("Nothing covering", FaceIssue.Group.VIEW),
-    FOCUS("Sharp", FaceIssue.Group.FOCUS),
-    EYES("Eyes open", null),
+private enum class Check(@StringRes val label: Int, val group: FaceIssue.Group?) {
+    FACE(R.string.twin_check_face, null),
+    DISTANCE(R.string.twin_check_distance, FaceIssue.Group.DISTANCE),
+    FRAME(R.string.twin_check_frame, FaceIssue.Group.FRAME),
+    ANGLE(R.string.twin_check_angle, FaceIssue.Group.ANGLE),
+    LIGHT(R.string.twin_check_light, FaceIssue.Group.LIGHT),
+    VIEW(R.string.twin_check_view, FaceIssue.Group.VIEW),
+    FOCUS(R.string.twin_check_focus, FaceIssue.Group.FOCUS),
+    EYES(R.string.twin_check_eyes, null),
 }
 
 private enum class CheckState { OK, FAIL, WAIT }
@@ -372,7 +384,7 @@ private enum class CheckState { OK, FAIL, WAIT }
 private class Verdict(
     val states: Map<Check, CheckState>,
     val failed: Check?,
-    val prompt: String,
+    @StringRes val prompt: Int,
     val meter: Meter?,
     val issue: FaceIssue?,
 ) {
@@ -384,9 +396,9 @@ private fun verdict(f: FaceFrame?, modelFailed: Boolean, eyes: Boolean = true): 
     val issue = f?.issue
     val states = LinkedHashMap<Check, CheckState>()
     var failed: Check? = null
-    var prompt = "Hold still"
+    var prompt = R.string.twin_hold_still
     var meter: Meter? = null
-    fun check(c: Check, ok: Boolean?, why: String, m: Meter?) {
+    fun check(c: Check, ok: Boolean?, @StringRes why: Int, m: Meter?) {
         val state = when {
             failed != null || ok == null -> CheckState.WAIT
             ok -> CheckState.OK
@@ -402,13 +414,14 @@ private fun verdict(f: FaceFrame?, modelFailed: Boolean, eyes: Boolean = true): 
     for (c in Check.entries) {
         when (val g = c.group) {
             null -> if (c == Check.FACE) {
-                check(c, f != null, if (modelFailed) "Face model failed to load" else "No face | look at the screen", null)
+                check(c, f != null, if (modelFailed) R.string.twin_model_failed else R.string.twin_no_face, null)
             } else {
-                check(c, f?.let { !eyes || it.eyesShutS < MAX_SHUT_S }, "Eyes closed | open them", null)
+                check(c, f?.let { !eyes || it.eyesShutS < MAX_SHUT_S }, R.string.twin_eyes_closed, null)
             }
             else -> {
                 val bad = issue?.takeIf { it.group == g }
-                check(c, q?.let { bad == null }, bad?.prompt.orEmpty(), bad?.let { q?.meter(it) })
+                // A FAIL always has `bad`, so the hold-still fallback is never shown as a failure.
+                check(c, q?.let { bad == null }, bad?.prompt ?: R.string.twin_hold_still, bad?.let { q?.meter(it) })
             }
         }
     }
@@ -444,6 +457,7 @@ private fun edgeRank(pair: Int): Float = ((pair * -1640531535) ushr 8 and 0xFFFF
 private fun DrawScope.drawSearch(
     s: HudStyle,
     m: TextMeasurer,
+    res: Resources,
     f: FaceFrame?,
     v: Verdict,
     lock: Float,
@@ -515,7 +529,7 @@ private fun DrawScope.drawSearch(
 
     val pad = 16.dp.toPx()
     val top = pad + if (armed) VITALS_STRIP.dp.toPx() else 0f
-    drawText(m.measure("FACE SCAN", s.small), topLeft = Offset(pad, top))
+    drawText(m.measure(res.getString(R.string.twin_face_scan), s.small), topLeft = Offset(pad, top))
     val promptColor = when {
         v.ready -> s.ok
         f == null -> s.line
@@ -523,9 +537,9 @@ private fun DrawScope.drawSearch(
     }
     val prompt = m.measure(
         when {
-            armed && v.ready -> "Hold still"
-            v.ready -> "Hold still | %d%%".format(Locale.ROOT, (lock * 100).toInt())
-            else -> v.prompt
+            armed && v.ready -> res.getString(R.string.twin_hold_still)
+            v.ready -> res.getString(R.string.twin_hold_still_pct, (lock * 100).toInt())
+            else -> res.getString(v.prompt)
         },
         s.big.copy(color = promptColor),
         constraints = Constraints(maxWidth = (size.width - pad * 2).toInt()),
@@ -533,7 +547,7 @@ private fun DrawScope.drawSearch(
     var y = top + 16.dp.toPx()
     drawText(prompt, topLeft = Offset(pad, y))
     y += prompt.size.height + 8.dp.toPx()
-    v.meter?.let { drawMeter(s, m, it, pad, y, size.width * 0.42f) }
+    v.meter?.let { drawMeter(s, m, res, it, pad, y, size.width * 0.42f) }
 
     val barW = size.width - pad * 2
     val barY = size.height - pad - 4.dp.toPx()
@@ -544,7 +558,7 @@ private fun DrawScope.drawSearch(
             CheckState.FAIL -> "x" to s.bad
             CheckState.WAIT -> "-" to OVERLAY_TEXT.copy(alpha = 0.75f)
         }
-        m.measure("$mark  ${c.label}", s.mono.copy(color = color))
+        m.measure("$mark  ${res.getString(c.label)}", s.mono.copy(color = color))
     }
     val listBottom = size.height - BUTTONS_CLEAR.dp.toPx()
     var ry = listBottom - rows.sumOf { it.size.height }
@@ -557,7 +571,15 @@ private fun DrawScope.drawSearch(
 }
 
 /** Bar 0..max: fill at the value, a tick at the limit, then "value · need ≥ limit". */
-private fun DrawScope.drawMeter(s: HudStyle, m: TextMeasurer, meter: Meter, x: Float, y: Float, w: Float) {
+private fun DrawScope.drawMeter(
+    s: HudStyle,
+    m: TextMeasurer,
+    res: Resources,
+    meter: Meter,
+    x: Float,
+    y: Float,
+    w: Float,
+) {
     val color = if (meter.passes) s.ok else s.bad
     val cy = y + 6.dp.toPx()
     val fill = (meter.value / meter.max).coerceIn(0f, 1f)
@@ -567,13 +589,18 @@ private fun DrawScope.drawMeter(s: HudStyle, m: TextMeasurer, meter: Meter, x: F
     drawLine(s.big.color, Offset(tick, cy - 8.dp.toPx()), Offset(tick, cy + 8.dp.toPx()), 2.dp.toPx())
     fun fmt(v: Float) = if (meter.max <= 1f) "%.2f".format(Locale.ROOT, v) else "%.0f".format(Locale.ROOT, v)
     val label = m.measure(
-        "${fmt(meter.value)} | need ${if (meter.higherIsBetter) ">=" else "<="} ${fmt(meter.limit)}",
+        res.getString(
+            R.string.twin_meter_need,
+            fmt(meter.value),
+            if (meter.higherIsBetter) ">=" else "<=",
+            fmt(meter.limit),
+        ),
         s.mono.copy(color = color),
     )
     drawText(label, topLeft = Offset(x + w + 10.dp.toPx(), cy - label.size.height / 2))
 }
 
-private fun DrawScope.drawCapture(s: HudStyle, m: TextMeasurer, f: FaceFrame, t: Float) {
+private fun DrawScope.drawCapture(s: HudStyle, m: TextMeasurer, res: Resources, f: FaceFrame, t: Float) {
     drawRect(s.bg)
     drawScanlines(s)
     val map = FaceMap(f, size)
@@ -608,12 +635,14 @@ private fun DrawScope.drawCapture(s: HudStyle, m: TextMeasurer, f: FaceFrame, t:
         val start = i * STAGE_S
         if (t < start) break
         val ok = t > start + STAGE_S * 0.8f
-        val l = m.measure((if (ok) "+ " else "> ") + stage, if (ok) s.mono else s.big.copy(fontSize = s.mono.fontSize))
+        val text = (if (ok) "+ " else "> ") + res.getString(stage)
+        val l = m.measure(text, if (ok) s.mono else s.big.copy(fontSize = s.mono.fontSize))
         drawText(l, topLeft = Offset(pad, y))
         y += l.size.height + 4.dp.toPx()
     }
-    drawText(m.measure("FACE SCAN", s.small), topLeft = Offset(pad, pad))
-    drawText(m.measure("Mock pipeline | nothing leaves the phone", s.small), topLeft = Offset(pad, pad + 16.dp.toPx()))
+    drawText(m.measure(res.getString(R.string.twin_face_scan), s.small), topLeft = Offset(pad, pad))
+    val note = res.getString(R.string.twin_mock_pipeline)
+    drawText(m.measure(note, s.small), topLeft = Offset(pad, pad + 16.dp.toPx()))
 }
 
 private fun DrawScope.drawScanlines(s: HudStyle) {
@@ -640,11 +669,11 @@ private fun DrawScope.drawBrackets(c: Color, r: Rect, len: Float) {
 }
 
 private val STAGES = listOf(
-    "Mesh 478 pts",
-    "Features | mock",
-    "Encrypt | mock",
-    "Server | mock",
-    "Decrypt | mock",
+    R.string.twin_stage_mesh,
+    R.string.twin_stage_features,
+    R.string.twin_stage_encrypt,
+    R.string.twin_stage_server,
+    R.string.twin_stage_decrypt,
 )
 private const val TARGET_FPS = 30
 private const val BUTTONS_CLEAR = 96

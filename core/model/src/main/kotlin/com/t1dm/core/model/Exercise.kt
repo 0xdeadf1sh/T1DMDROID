@@ -36,5 +36,5 @@ data class ActiveExercise(
     val paceSecPerKm: Double?,
     val kcal: Int?,
     val lastFixAgeMs: Long?,
-    val degraded: String?,
+    val degraded: UiText?,
 )

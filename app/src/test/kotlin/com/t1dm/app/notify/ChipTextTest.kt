@@ -1,6 +1,8 @@
 package com.t1dm.app.notify
 
+import com.t1dm.app.EnglishStrings
 import com.t1dm.core.model.ForecastStatus
+import com.t1dm.core.model.UiText
 import com.t1dm.core.model.UnitSpace
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,6 +21,9 @@ class ChipTextTest {
     }
 
     @After fun restoreLocale() = Locale.setDefault(previousLocale)
+
+    private fun chipText(glance: BgGlance, unit: UnitSpace): String? =
+        com.t1dm.app.notify.chipText(glance, unit)?.let(EnglishStrings::resolve)
 
     @Test fun eligible_forecast_shows_bg_arrow_endpoint_and_horizon() {
         assertEquals("123 ↗ 140 30m", chipText(glance(), UnitSpace.MgDl))
@@ -51,6 +56,6 @@ class ChipTextTest {
         forecastStatus = ForecastStatus.OK, fcEndMgdl = fcEnd, horizonSteps = horizonMin / 5, horizonMin = horizonMin,
         warmup = false, signalLoss = false, stale = false, forecastUnavailable = !eligible,
         predictedLowCrossing = false, predictedHighCrossing = false, alarmActive = false,
-        unsure = false, approaching = null, urgent = null, summary = "",
+        unsure = false, approaching = null, urgent = null, summary = UiText.raw(""),
     )
 }

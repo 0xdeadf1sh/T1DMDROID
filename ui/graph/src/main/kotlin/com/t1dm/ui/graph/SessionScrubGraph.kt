@@ -54,7 +54,8 @@ fun SessionScrubGraph(
     val cs = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 32)
-    val labels = remember { GraphLabelCache() }
+    val graphText = rememberGraphText()
+    val labels = remember(graphText) { GraphLabelCache() }
     val font = LocalT1dmFonts.current.text
     // Draw-phase scratch: the cursor moves at pointer rate.
     val tracePath = remember { Path() }
@@ -160,6 +161,7 @@ fun SessionScrubGraph(
             measurer = measurer,
             cs = cs,
             labels = labels,
+            text = graphText,
             font = font,
         )
 
@@ -255,8 +257,9 @@ fun sessionScrubRows(
     gridMs: Long,
     unit: UnitSpace,
     tzOffsetMin: Int,
+    text: GraphText,
 ): List<Pair<String, String?>> = listOf(
-    "Local" to formatClock(cursorMs, tzOffsetMin),
+    text.local to formatClock(cursorMs, tzOffsetMin),
     "BG" to measuredAt(frame, cursorMs, gridMs)?.let { formatValue(it, unit) },
 )
 

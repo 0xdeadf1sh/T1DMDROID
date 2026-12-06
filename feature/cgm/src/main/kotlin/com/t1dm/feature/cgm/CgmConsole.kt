@@ -404,6 +404,11 @@ const val RECONNECT_GAP_MS = 30_000L
 
 private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm")
 
+/** The console speaks its command language, English, whatever the app's locale. */
+private val CONSOLE_UNITS = DurationUnits("%1\$d d", "%1\$d h", "%1\$d m")
+
+private fun fullDuration(ms: Long): String = fullDuration(ms, CONSOLE_UNITS)
+
 private fun stampOf(ms: Long, zone: ZoneId): String = STAMP.format(Instant.ofEpochMilli(ms).atZone(zone))
 
 private fun reply(vararg lines: CgmReplyLine) = CgmConsoleReply(lines.toList())

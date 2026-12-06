@@ -6,6 +6,7 @@ import com.t1dm.core.model.CgmSourceDescriptor
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.core.model.CgmSourceStatus
 import com.t1dm.core.model.CgmSourceTelemetry
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,7 @@ internal val NOT_BINDABLE: StateFlow<Boolean> = MutableStateFlow(false)
 internal val NOT_BACKFILLING: StateFlow<Boolean> = MutableStateFlow(false)
 
 /** Shared, for the reason [NOT_BACKFILLING] is: nothing failing, nothing to show. */
-internal val NOT_FAILED: StateFlow<String?> = MutableStateFlow(null)
+internal val NOT_FAILED: StateFlow<UiText?> = MutableStateFlow(null)
 
 /** Nothing declared, so nothing offered. */
 internal val NO_FAMILY_FACTS = CgmFamilyFacts()
@@ -75,7 +76,7 @@ interface ConnectedCgmSession : CgmSource {
     val backfillInFlight: StateFlow<Boolean> get() = NOT_BACKFILLING
 
     /** §15: this session's classified last failure; null while nothing is failing. */
-    val failure: StateFlow<String?> get() = NOT_FAILED
+    val failure: StateFlow<UiText?> get() = NOT_FAILED
 
     /** The sensor's counter stopped while it measures: its store holds nothing newer. */
     val historyExhausted: StateFlow<Boolean> get() = NOT_BACKFILLING

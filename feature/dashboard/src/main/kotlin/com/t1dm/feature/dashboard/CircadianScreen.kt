@@ -20,6 +20,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -70,7 +71,7 @@ fun CircadianScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "The model's belief about which hour-of-day the current physiology resembles",
+            stringResource(R.string.dashboard_circadian_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -96,14 +97,24 @@ fun CircadianScreen(
                 )
             }
 
-            ReadoutRow("Model hour", formatHour(predictedTime.predictedHour))
-            ReadoutRow("Confidence (R)", "%.2f".format(predictedTime.resultantR))
-            ReadoutRow("Local time", formatHour(localHour))
-            ReadoutRow("Model - local offset", formatOffset(predictedTime.predictedHour - localHour))
-            ReadoutRow("Bins", "${predictedTime.nBins} x ${"%.0f".format(predictedTime.binHours)} h")
+            ReadoutRow(stringResource(R.string.dashboard_circadian_model_hour), formatHour(predictedTime.predictedHour))
+            ReadoutRow(stringResource(R.string.dashboard_circadian_confidence), "%.2f".format(predictedTime.resultantR))
+            ReadoutRow(stringResource(R.string.dashboard_circadian_local_time), formatHour(localHour))
+            ReadoutRow(
+                stringResource(R.string.dashboard_circadian_offset),
+                formatOffset(predictedTime.predictedHour - localHour),
+            )
+            ReadoutRow(
+                stringResource(R.string.dashboard_circadian_bins),
+                stringResource(
+                    R.string.dashboard_circadian_bins_value,
+                    predictedTime.nBins,
+                    "%.0f".format(predictedTime.binHours),
+                ),
+            )
             if (predictedTime.resultantR < 0.05) {
                 Text(
-                    "Nearly uniform (R ~ 0) - no strong circadian preference this cycle",
+                    stringResource(R.string.dashboard_circadian_uniform),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -131,7 +142,7 @@ private fun DeathCountdownSection(iobU: Double?, iobZeroMs: Long?, tl: DkaTimeli
     val marks = JourneyMarks.EVEN
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Insulin-exhaustion projection", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.dashboard_exhaustion_title), style = MaterialTheme.typography.labelLarge)
             if (iobU != null) {
                 Text(
                     "%.1f U".format(iobU),
@@ -143,7 +154,10 @@ private fun DeathCountdownSection(iobU: Double?, iobZeroMs: Long?, tl: DkaTimeli
         }
         if (anchor == null) {
             Text(
-                if (iobU != null && iobU > 0.0) "Exhaustion time unknown" else "No insulin on board",
+                stringResource(
+                    if (iobU != null && iobU > 0.0) R.string.dashboard_exhaustion_unknown
+                    else R.string.dashboard_no_iob,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -151,9 +165,9 @@ private fun DeathCountdownSection(iobU: Double?, iobZeroMs: Long?, tl: DkaTimeli
             val tDka = anchor + h(tl.iobZeroToDkaHours)
             val tComa = tDka + h(tl.dkaToComaHours)
             val tDeath = tComa + h(tl.comaToDeathHours)
-            CountdownRow("DKA") { tDka - nowMs.value }
-            CountdownRow("Coma") { tComa - nowMs.value }
-            CountdownRow("Death") { tDeath - nowMs.value }
+            CountdownRow(stringResource(R.string.dashboard_countdown_dka)) { tDka - nowMs.value }
+            CountdownRow(stringResource(R.string.dashboard_countdown_coma)) { tComa - nowMs.value }
+            CountdownRow(stringResource(R.string.dashboard_countdown_death)) { tDeath - nowMs.value }
             JourneyPath(
                 progress = { journeyProgress(nowMs.value, anchor, tl) },
                 marks = marks,
@@ -185,24 +199,19 @@ private fun EmptyCircadian(
 ) {
     val msg = when {
         // First: with nothing installed the other three flags still hold the last model's values.
-        noModel ->
-            "Model time unavailable - no model installed"
-        !realBackendAvailable ->
-            "Model time unavailable - stub backend has no circadian probe"
-        !hasTimeSection ->
-            "Model time unavailable - this model has no time section"
-        warmingUp ->
-            "Model time unavailable - warming up; needs ~8 h BG"
-        else ->
-            "Model time unavailable - probe output couldn't be decoded this cycle"
+        noModel -> R.string.dashboard_circadian_no_model
+        !realBackendAvailable -> R.string.dashboard_circadian_stub
+        !hasTimeSection -> R.string.dashboard_circadian_no_time_section
+        warmingUp -> R.string.dashboard_circadian_warming_up
+        else -> R.string.dashboard_circadian_undecodable
     }
-    Text(msg, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(msg), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 private fun LowContextCaveat() {
     Text(
-        "Low-confidence - a circadian belief, not a forecast",
+        stringResource(R.string.dashboard_circadian_low_confidence),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.secondary,
     )

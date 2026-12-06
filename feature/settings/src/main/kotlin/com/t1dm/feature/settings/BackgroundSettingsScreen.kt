@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberT1dmHaptics
@@ -31,33 +32,49 @@ fun BackgroundSettingsScreen(access: BackgroundAccess, onFix: (BackgroundFix) ->
     SettingsScaffold(SettingsScreenKey.BACKGROUND) {
         SettingsAnchor(bgBattery) {
             val ok = access.batteryUnrestricted
-            AccessRow(bgBattery.label, if (ok) "Unrestricted" else "Restricted - may stop CGM", ok) {
+            AccessRow(
+                stringResource(bgBattery.label),
+                stringResource(if (ok) R.string.settings_bg_unrestricted else R.string.settings_bg_restricted),
+                ok,
+            ) {
                 onFix(BackgroundFix.BATTERY)
             }
         }
         access.exactAlarms?.let { ok ->
             SettingsAnchor(bgExactAlarms) {
-                AccessRow(bgExactAlarms.label, if (ok) "Allowed" else "Denied - alert repeats run late", ok) {
+                AccessRow(
+                    stringResource(bgExactAlarms.label),
+                    stringResource(if (ok) R.string.settings_bg_allowed else R.string.settings_bg_exact_denied),
+                    ok,
+                ) {
                     onFix(BackgroundFix.EXACT_ALARMS)
                 }
             }
         }
         SettingsAnchor(bgNotifications) {
             val ok = access.notifications
-            AccessRow(bgNotifications.label, if (ok) "Allowed" else "Blocked - no alarms show", ok) {
+            AccessRow(
+                stringResource(bgNotifications.label),
+                stringResource(if (ok) R.string.settings_bg_allowed else R.string.settings_bg_notif_blocked),
+                ok,
+            ) {
                 onFix(BackgroundFix.NOTIFICATIONS)
             }
         }
         access.fullScreenAlerts?.let { ok ->
             SettingsAnchor(bgFullScreen) {
-                AccessRow(bgFullScreen.label, if (ok) "Allowed" else "Denied - urgent alarms stay in the shade", ok) {
+                AccessRow(
+                    stringResource(bgFullScreen.label),
+                    stringResource(if (ok) R.string.settings_bg_allowed else R.string.settings_bg_full_screen_denied),
+                    ok,
+                ) {
                     onFix(BackgroundFix.FULL_SCREEN_ALERTS)
                 }
             }
         }
         access.vendorPage?.let { page ->
             SettingsAnchor(bgVendor) {
-                AccessRow(page, "Allow - state not readable", ok = true) { onFix(BackgroundFix.VENDOR) }
+                AccessRow(page, stringResource(R.string.settings_bg_vendor_status), ok = true) { onFix(BackgroundFix.VENDOR) }
             }
         }
     }
@@ -85,14 +102,14 @@ private fun AccessRow(label: String, status: String, ok: Boolean, onClick: () ->
     }
 }
 
-private const val BACKGROUND_SECTION = "Background"
+private val BACKGROUND_SECTION = R.string.settings_bg_sec
 
 private val bgBattery = SettingsKnob(
     id = "background.battery",
     screen = SettingsScreenKey.BACKGROUND,
     section = BACKGROUND_SECTION,
-    label = "Battery optimization",
-    subtitle = "Restricted can stop the CGM service",
+    label = R.string.settings_bg_battery_label,
+    subtitle = R.string.settings_bg_battery_sub,
     synonyms = listOf(
         "battery", "optimisation", "doze", "unrestricted", "restricted", "exempt", "whitelist", "killed",
         "background",
@@ -103,8 +120,8 @@ private val bgExactAlarms = SettingsKnob(
     id = "background.exact_alarms",
     screen = SettingsScreenKey.BACKGROUND,
     section = BACKGROUND_SECTION,
-    label = "Exact alarms",
-    subtitle = "Alert repeat timing",
+    label = R.string.settings_bg_exact_label,
+    subtitle = R.string.settings_bg_exact_sub,
     synonyms = listOf("alarm", "exact", "schedule", "repeat", "timing", "late"),
 )
 
@@ -112,8 +129,8 @@ private val bgNotifications = SettingsKnob(
     id = "background.notifications",
     screen = SettingsScreenKey.BACKGROUND,
     section = BACKGROUND_SECTION,
-    label = "Notifications",
-    subtitle = "Alarms and the CGM service notice",
+    label = R.string.settings_bg_notif_label,
+    subtitle = R.string.settings_bg_notif_sub,
     synonyms = listOf("notification", "blocked", "permission", "alerts", "shade"),
 )
 
@@ -121,8 +138,8 @@ private val bgFullScreen = SettingsKnob(
     id = "background.full_screen",
     screen = SettingsScreenKey.BACKGROUND,
     section = BACKGROUND_SECTION,
-    label = "Full-screen alerts",
-    subtitle = "Urgent alarms over the lock screen",
+    label = R.string.settings_bg_full_screen_label,
+    subtitle = R.string.settings_bg_full_screen_sub,
     synonyms = listOf("full screen", "fullscreen", "lock screen", "urgent", "intent", "wake"),
 )
 
@@ -130,8 +147,8 @@ private val bgVendor = SettingsKnob(
     id = "background.vendor",
     screen = SettingsScreenKey.BACKGROUND,
     section = BACKGROUND_SECTION,
-    label = "Autostart",
-    subtitle = "The phone maker's own background kill switch",
+    label = R.string.settings_bg_vendor_label,
+    subtitle = R.string.settings_bg_vendor_sub,
     synonyms = listOf(
         "autostart", "auto start", "auto launch", "app launch", "sleeping apps", "background startup",
         "xiaomi", "miui", "hyperos", "samsung", "oneplus", "oppo", "realme", "vivo", "huawei", "honor",

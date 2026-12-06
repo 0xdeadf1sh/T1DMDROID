@@ -1,5 +1,7 @@
 package com.t1dm.app.di
 
+import com.t1dm.app.R
+import com.t1dm.core.model.UiText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -12,8 +14,8 @@ data class LogHandle(
     val rowId: Long,
     val clientId: String,
     val tsMs: Long,
-    val label: String,
-    val caveats: List<String> = emptyList(),
+    val label: UiText,
+    val caveats: List<UiText> = emptyList(),
 )
 
 private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -21,8 +23,8 @@ private val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 internal fun hhmm(ms: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     HHMM.format(Instant.ofEpochMilli(ms).atZone(zone))
 
-fun logReceipt(handle: LogHandle, zone: ZoneId = ZoneId.systemDefault()): String =
-    "Logged ${handle.label} at ${hhmm(handle.tsMs, zone)}"
+fun logReceipt(handle: LogHandle, zone: ZoneId = ZoneId.systemDefault()): UiText =
+    UiText.res(R.string.app_log_receipt, handle.label, hhmm(handle.tsMs, zone))
 
-fun undoReceipt(handle: LogHandle): String =
-    (listOf("Removed ${handle.label}.") + handle.caveats).joinToString(" ")
+fun undoReceipt(handle: LogHandle): UiText =
+    UiText.Join(listOf(UiText.res(R.string.app_log_removed, handle.label)) + handle.caveats, " ")

@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -74,13 +76,21 @@ internal class TutorialState {
 internal fun Modifier.tutorialTarget(state: TutorialState, target: TutorialTarget): Modifier =
     onGloballyPositioned { state.targets[target] = it.boundsInRoot() }
 
-private enum class Step(val text: String, val target: TutorialTarget?, val hint: Hint) {
-    ORBIT("Drag the twin to turn it", TutorialTarget.BODY, Hint.SWIPE),
-    ZOOM("Pinch to zoom on the face", TutorialTarget.BODY, Hint.PINCH),
-    SAMPLE("Tap Mock for a sample twin", TutorialTarget.MOCK, Hint.TAP),
-    OPEN_EDIT("Tap a trait", TutorialTarget.EDIT, Hint.TAP),
-    SLIDE("Drag the slider | the twin reshapes", TutorialTarget.PANEL, Hint.SWIPE),
-    FINISH("Scan reads a new twin | Trends charts each scan", null, Hint.NONE),
+private enum class Step(@StringRes val text: Int, val target: TutorialTarget?, val hint: Hint) {
+    ORBIT(R.string.twin_step_orbit, TutorialTarget.BODY, Hint.SWIPE),
+    ZOOM(R.string.twin_step_zoom, TutorialTarget.BODY, Hint.PINCH),
+    SAMPLE(R.string.twin_step_sample, TutorialTarget.MOCK, Hint.TAP),
+    OPEN_EDIT(R.string.twin_step_open_edit, TutorialTarget.EDIT, Hint.TAP),
+    SLIDE(R.string.twin_step_slide, TutorialTarget.PANEL, Hint.SWIPE),
+    FINISH(R.string.twin_step_finish, null, Hint.NONE),
+}
+
+/** SAMPLE and FINISH name the panel buttons, so they take those buttons' own labels. */
+@Composable
+private fun Step.label(): String = when (this) {
+    Step.SAMPLE -> stringResource(text, stringResource(R.string.twin_action_mock))
+    Step.FINISH -> stringResource(text, stringResource(R.string.twin_action_scan), stringResource(R.string.twin_action_trends))
+    else -> stringResource(text)
 }
 
 private enum class Hint { SWIPE, PINCH, TAP, NONE }
@@ -180,12 +190,12 @@ private fun TutorialCard(
         AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "step") { s ->
             Column {
                 Text(
-                    "$number/$count" + if (complete) " | DONE" else "",
+                    "$number/$count" + if (complete) " | " + stringResource(R.string.twin_tutorial_done_tag) else "",
                     style = MaterialTheme.typography.labelMedium,
                     color = cs.secondary,
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(s.text, style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                Text(s.label(), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
             }
         }
         if (step == Step.ORBIT || step == Step.ZOOM) {
@@ -200,9 +210,9 @@ private fun TutorialCard(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (step == Step.FINISH) {
-                TextButton(onClick = onDone) { Text("Done") }
+                TextButton(onClick = onDone) { Text(stringResource(R.string.twin_done)) }
             } else {
-                TextButton(onClick = onSkip) { Text("Skip") }
+                TextButton(onClick = onSkip) { Text(stringResource(R.string.twin_skip)) }
             }
         }
     }

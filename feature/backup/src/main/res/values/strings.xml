@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section_automatic">Automatic</string>
+    <string name="backup_no_folder">No folder chosen</string>
+    <string name="backup_choose">Choose...</string>
+    <string name="backup_change">Change...</string>
+    <string name="backup_folder_note">Outside app storage, so it survives uninstall</string>
+    <string name="backup_every">Every</string>
+    <string name="backup_keep">Keep</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_last_ok">Last %1$s | %2$s | %3$s rows</string>
+    <string name="backup_failed">Failed %1$s - %2$s</string>
+    <string name="backup_section_manual">Manual</string>
+    <string name="backup_export">Export...</string>
+    <string name="backup_import">Import...</string>
+    <string name="backup_restore_note">Restore merges - it never overwrites what is already here</string>
+    <string name="backup_in_folder">In %1$s</string>
+    <string name="backup_folder">folder</string>
+    <string name="backup_delete_title">Delete backup?</string>
+    <string name="backup_delete">Delete</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_restore">Restore</string>
+    <string name="backup_cadence_off">Off</string>
+    <string name="backup_cadence_day">Day</string>
+    <string name="backup_cadence_week">Week</string>
+    <string name="backup_cadence_hours">%1$dh</string>
+    <string name="backup_age_just_now">just now</string>
+    <string name="backup_age_minutes">%1$dm ago</string>
+    <string name="backup_age_hours">%1$dh ago</string>
+    <string name="backup_age_days">%1$dd ago</string>
+    <string name="backup_age_weeks">%1$dw ago</string>
+</resources>

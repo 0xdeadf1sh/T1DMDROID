@@ -3,6 +3,7 @@ package com.t1dm.alerts
 import com.t1dm.core.model.AlertBand
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -108,7 +109,7 @@ class ThresholdAlarmTest {
         a.onReading(reading(50))
         val stepped = a.onReading(reading(72))!!
         assertEquals(AlertBand.LOW, stepped.band)
-        assertEquals("72 mg/dL", stepped.message)
+        assertEquals(UiText.res(R.string.alerts_msg_bg, 72), stepped.message)
     }
 
     @Test

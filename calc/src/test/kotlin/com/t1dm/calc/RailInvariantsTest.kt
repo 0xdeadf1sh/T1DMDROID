@@ -1,6 +1,7 @@
 package com.t1dm.calc
 
 import com.t1dm.core.model.ForecastStatus
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +34,7 @@ class RailInvariantsTest {
         )
         val r = advisor.recommendBolus(now, emptyList(), CalcConfig())
         assertTrue("a degenerate forecast must refuse", r is AdviceResult.Refused)
-        assertTrue((r as AdviceResult.Refused).reasons.first().contains("degenerate", ignoreCase = true))
+        assertTrue((r as AdviceResult.Refused).reasons.first().mentions(R.string.calc_rail_degenerate))
     }
 
     @Test
@@ -154,7 +155,7 @@ class RailInvariantsTest {
         val r = advisor.recommendBolus(now, emptyList(), config) as AdviceResult.Recommended
         assertNull("a baseline above the hypo threshold is not a rescue", r.rescueCarbsG)
         assertEquals("a vetoed 0 U baseline must withhold every dose", 0.0, r.best.doseU, 0.0)
-        assertTrue(r.railNotes.any { it.contains("0 U vetoed") })
+        assertTrue(r.railNotes.any { it.mentions(R.string.calc_all_withheld) })
     }
 
     @Test
@@ -234,7 +235,7 @@ class RailInvariantsTest {
         val advisor = advisorOf(port, anchor = fakeAnchor(now), iob = IobSnapshot(null, 0.0, null))
         val r = advisor.recommendBolus(now, emptyList(), CalcConfig()) as AdviceResult.Recommended
         assertEquals("unknown IOB must fall back to 0 U", 0.0, r.best.doseU, 0.0)
-        assertTrue(r.railNotes.any { it.contains("IOB", ignoreCase = true) })
+        assertTrue(r.railNotes.any { it.mentions(R.string.calc_rail_iob_unknown) })
     }
 
     @Test
@@ -282,4 +283,12 @@ class RailInvariantsTest {
         assertEquals(20L, c.minSinceLastLoggedDose)
         assertNotNull("band width surfaced", c.bandWidthMgdl)
     }
+}
+
+/** True when this text, or any text nested in its args, is the resource [id]. */
+private fun UiText.mentions(id: Int): Boolean = when (this) {
+    is UiText.Res -> this.id == id || args.any { it is UiText && it.mentions(id) }
+    is UiText.Plural -> this.id == id || args.any { it is UiText && it.mentions(id) }
+    is UiText.Join -> parts.any { it.mentions(id) }
+    is UiText.Raw -> false
 }

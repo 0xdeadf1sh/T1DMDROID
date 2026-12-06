@@ -10,7 +10,9 @@ import com.t1dm.app.notify.BgGlanceComputer
 import com.t1dm.app.notify.GlanceReadings
 import com.t1dm.app.notify.GlyStatus
 import com.t1dm.app.notify.PredictiveCrossing
+import com.t1dm.app.notify.SUMMARY_MAX
 import com.t1dm.app.notify.TREND_FIT_POINTS
+import com.t1dm.core.model.UiText
 import com.t1dm.app.notify.directionOf
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -63,6 +65,8 @@ class AppWatchGlanceSource(
     private val lossMinProvider: () -> Int,
     /** The sensor's own arrow, live; null where its family sends none. */
     private val sensorTelemetry: suspend (CgmSourceId) -> CgmSourceTelemetry?,
+    /** Resolved per push, so the watch follows a language switch. */
+    private val resolveText: (UiText) -> String,
     private val staleMin: Int = STALE_MIN,
 ) : WatchGlanceSource {
 
@@ -116,7 +120,7 @@ class AppWatchGlanceSource(
             fcEndMgdl = g.fcEndMgdl,
             fcHorizonSteps = g.horizonSteps,
             fcTrend = g.fcTrend.toWatchTrend(),
-            summary = g.summary,
+            summary = resolveText(g.summary).take(SUMMARY_MAX),
             status = WatchStatus(
                 stale = g.stale,
                 signalLoss = g.signalLoss,

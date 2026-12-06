@@ -1,5 +1,6 @@
 package com.t1dm.app
 
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -18,12 +19,15 @@ class ExerciseRouteTest {
 
     @Test
     fun `the panel and its session review both have a trail`() {
-        assertEquals(listOf(Crumb("Exercise", null)), crumbsFor("exercise", null))
+        assertEquals(
+            listOf("Exercise" to null),
+            crumbsFor("exercise", null).map { EnglishStrings.resolve(it.label) to it.route },
+        )
 
         val review = crumbsFor("exercise/{sessionId}", null)
         assertNotEquals(
             "the session review has no breadcrumb entry",
-            listOf(Crumb("exercise/{sessionId}", null)),
+            listOf(Crumb(UiText.raw("exercise/{sessionId}"), null)),
             review,
         )
         assertEquals(2, review.size)

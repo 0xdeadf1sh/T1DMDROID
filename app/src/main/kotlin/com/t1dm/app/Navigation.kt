@@ -48,6 +48,8 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import com.t1dm.core.model.LoggedEntry
+import com.t1dm.core.i18n.AppLanguage
+import com.t1dm.core.i18n.AppLocale
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
@@ -215,8 +217,16 @@ import com.t1dm.feature.stats.StatsScreen
 import com.t1dm.feature.dashboard.CircadianScreen
 import com.t1dm.core.design.BundledPalettes
 import com.t1dm.core.design.T1dmFontId
+import com.t1dm.core.design.label
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import com.t1dm.app.notify.PredictiveCrossing
+import com.t1dm.core.design.text
+import com.t1dm.core.i18n.resolve
+import com.t1dm.core.model.UiText
 
-private fun WatchSecurityState.toPanelDevice() = WatchPanelDevice(
+private fun WatchSecurityState.toPanelDevice(res: Resources) = WatchPanelDevice(
     id = deviceId.orEmpty(),
     name = deviceName,
     phase = phase.name.lowercase().replace('_', ' '),
@@ -228,33 +238,35 @@ private fun WatchSecurityState.toPanelDevice() = WatchPanelDevice(
     recvSeq = recvSeq,
     sas = sas?.digits,
     sasWords = sas?.words,
-    lastPush = lastPushMs?.let { "${(System.currentTimeMillis() - it) / 1000}s ago" },
+    lastPush = lastPushMs?.let {
+        res.getString(R.string.app_watch_last_push_ago, (System.currentTimeMillis() - it) / 1000)
+    },
     lastAckSeq = lastAckSeq,
     lowPowerSuspended = lowPowerSuspended,
     rssiDbm = rssiDbm,
-    lastError = lastError,
+    lastError = lastError?.resolve(res),
     canConfirmSas = canConfirmSas,
     canRotate = canRotate,
     canReset = canReset,
 )
 
-internal data class Destination(val route: String, val label: String)
+internal data class Destination(val route: String, @StringRes val label: Int)
 
 // The ring the nav wheel turns through, in wheel order.
 internal val destinations = listOf(
-    Destination("twin", "Twin"),
-    Destination("dashboard", "BG"),
-    Destination("circadian", "Clock"),
-    Destination("stats", "Stats"),
-    Destination("models", "Models"),
-    Destination("meals", "Meals"),
-    Destination("insulin", "Insulin"),
-    Destination("exercise", "Exercise"),
-    Destination("cgm", "CGM"),
-    Destination("security", "Watch"),
-    Destination("backup", "Backup"),
-    Destination("logs", "Logs"),
-    Destination("settings", "Settings"),
+    Destination("twin", R.string.app_nav_twin),
+    Destination("dashboard", R.string.app_nav_bg),
+    Destination("circadian", R.string.app_nav_clock),
+    Destination("stats", R.string.app_nav_stats),
+    Destination("models", R.string.app_nav_models),
+    Destination("meals", R.string.app_nav_meals),
+    Destination("insulin", R.string.app_nav_insulin),
+    Destination("exercise", R.string.app_nav_exercise),
+    Destination("cgm", R.string.app_nav_cgm),
+    Destination("security", R.string.app_nav_watch),
+    Destination("backup", R.string.app_nav_backup),
+    Destination("logs", R.string.app_nav_logs),
+    Destination("settings", R.string.app_nav_settings),
 )
 
 @Composable
@@ -277,6 +289,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
     // Not per-route: route scope dies on exit, killing the undo. Writes go on container.appScope.
     val snackbars = remember { SnackbarHostState() }
     val receiptScope = rememberCoroutineScope()
+    val appCtx = LocalContext.current
     val haptics = LocalT1dmHaptics.current
     // Hoisted: the hub is in the `bottomBar` slot, the arc draws over the content. See NavWheel.kt.
     val wheel = rememberNavWheelState(destinations.size)
@@ -339,7 +352,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
                         }
                     },
                 ) { handle ->
-                    receiptScope.launch { snackbars.postLogReceipt(container, handle, haptics) }
+                    receiptScope.launch { snackbars.postLogReceipt(container, handle, haptics, appCtx) }
                 }
             }
         }
@@ -384,82 +397,97 @@ private suspend fun SnackbarHostState.postLogReceipt(
     container: AppContainer,
     handle: LogHandle,
     haptics: T1dmHaptics,
+    context: Context,
 ) {
     haptics.perform(HapticEvent.Commit)
     // showSnackbar suspends until the current one dismisses; undo belongs to the newest.
     currentSnackbarData?.dismiss()
     val result = showSnackbar(
-        message = logReceipt(handle),
-        actionLabel = "UNDO",
+        message = logReceipt(handle).resolve(context),
+        actionLabel = context.getString(R.string.app_log_undo),
         withDismissAction = true,
         duration = SnackbarDuration.Long,
     )
     if (result == SnackbarResult.ActionPerformed) {
         container.undoLog(handle)
-        showSnackbar(undoReceipt(handle), duration = SnackbarDuration.Long)
+        showSnackbar(undoReceipt(handle).resolve(context), duration = SnackbarDuration.Long)
     }
 }
 
 /** [route] non-null ⇒ tappable to ascend to it. */
-internal data class Crumb(val label: String, val route: String?)
+internal data class Crumb(val label: UiText, val route: String?) {
+    constructor(@StringRes label: Int, route: String?) : this(UiText.res(label), route)
+}
 
 /** Most-recent last; final crumb never tappable. [editLabel] names the row an editor is open on. */
 internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = null): List<Crumb> {
-    fun settings(vararg tail: Crumb) = listOf(Crumb("Settings", "settings"), *tail)
+    fun settings(vararg tail: Crumb) = listOf(Crumb(R.string.app_nav_settings, "settings"), *tail)
+    val twin = R.string.app_nav_twin
+    val cgm = R.string.app_nav_cgm
+    val models = R.string.app_nav_models
+    val meals = R.string.app_nav_meals
+    val builder = R.string.app_crumb_meal_builder
+    val insulin = R.string.app_nav_insulin
+    val exercise = R.string.app_nav_exercise
+    val alarms = R.string.app_crumb_alarms
+    fun edit(fallback: Int) = editLabel?.let { UiText.res(R.string.app_crumb_edit_named, it) } ?: UiText.res(fallback)
     return when (route) {
-        null, "twin" -> listOf(Crumb("Twin", null))
-        "twin/scan" -> listOf(Crumb("Twin", "twin"), Crumb("Scan", null))
-        "twin/trends" -> listOf(Crumb("Twin", "twin"), Crumb("Trends", null))
-        "twin/place/{sensorId}" -> listOf(Crumb("CGM", "cgm"), Crumb("Place", null))
-        "dashboard" -> listOf(Crumb("BG", null))
-        "circadian" -> listOf(Crumb("Circadian clock", null))
-        "stats" -> listOf(Crumb("Stats", null))
-        "models" -> listOf(Crumb("Models", null))
-        "models/{modelId}/lora" -> listOf(Crumb("Models", "models"), Crumb("Adapters", null))
-        "models/{modelId}" -> listOf(Crumb("Models", "models"), Crumb(modelId ?: "model", null))
-        "meals" -> listOf(Crumb("Meals", null))
-        "meals/builder" -> listOf(Crumb("Meals", "meals"), Crumb("Meal builder", null))
+        null, "twin" -> listOf(Crumb(twin, null))
+        "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
+        "twin/trends" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_trends, null))
+        "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
+        "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
+        "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
+        "stats" -> listOf(Crumb(R.string.app_nav_stats, null))
+        "models" -> listOf(Crumb(models, null))
+        "models/{modelId}/lora" -> listOf(Crumb(models, "models"), Crumb(R.string.app_crumb_adapters, null))
+        "models/{modelId}" -> listOf(
+            Crumb(models, "models"),
+            Crumb(modelId?.let(UiText::raw) ?: UiText.res(R.string.app_crumb_model), null),
+        )
+        "meals" -> listOf(Crumb(meals, null))
+        "meals/builder" -> listOf(Crumb(meals, "meals"), Crumb(builder, null))
         "meals/builder/meal/{mealId}" -> listOf(
-            Crumb("Meals", "meals"),
-            Crumb("Meal builder", "meals/builder"),
-            Crumb(editLabel?.let { "Edit \"$it\"" } ?: "Edit meal", null),
+            Crumb(meals, "meals"),
+            Crumb(builder, "meals/builder"),
+            Crumb(edit(R.string.app_crumb_edit_meal), null),
         )
         "meals/builder/food/{foodId}" -> listOf(
-            Crumb("Meals", "meals"),
-            Crumb("Meal builder", "meals/builder"),
-            Crumb(editLabel?.let { "Edit \"$it\"" } ?: "Edit food", null),
+            Crumb(meals, "meals"),
+            Crumb(builder, "meals/builder"),
+            Crumb(edit(R.string.app_crumb_edit_food), null),
         )
-        "insulin" -> listOf(Crumb("Insulin", null))
-        "insulin/types" -> listOf(Crumb("Insulin", "insulin"), Crumb("Types & curves", null))
-        "insulin/bolusCalc" -> listOf(Crumb("Insulin", "insulin"), Crumb("Bolus advisor", null))
-        "exercise" -> listOf(Crumb("Exercise", null))
-        "exercise/{sessionId}" -> listOf(Crumb("Exercise", "exercise"), Crumb("Session", null))
-        "cgm" -> listOf(Crumb("CGM", null))
-        "cgm/log/{sensorId}" -> listOf(Crumb("CGM", "cgm"), Crumb("Log", null))
-        "security" -> listOf(Crumb("Watch", null))
-        "backup" -> listOf(Crumb("Backup", null))
-        "logs" -> listOf(Crumb("Logs", null))
-        "settings" -> listOf(Crumb("Settings", null))
-        "about" -> settings(Crumb("About", null))
-        "settings/display" -> settings(Crumb("Display", null))
-        "settings/graph" -> settings(Crumb("Graph", null))
-        "settings/games" -> settings(Crumb("Games", null))
-        "settings/alarms" -> settings(Crumb("Alarms", "settings"), Crumb("Thresholds", null))
-        "settings/signal" -> settings(Crumb("Alarms", "settings"), Crumb("Signal", null))
-        "settings/alerts" -> settings(Crumb("Sound", null))
-        "settings/forecast" -> settings(Crumb("Forecast", null))
-        "settings/temperature" -> settings(Crumb("Alarms", "settings"), Crumb("Device heat", null))
-        "settings/deathclock" -> settings(Crumb("Death clock", null))
-        "settings/calculator" -> settings(Crumb("Bolus calculator", null))
-        "settings/curves" -> settings(Crumb("Curve & PK", null))
-        "settings/cgm" -> settings(Crumb("CGM source", null))
-        "settings/nightscout" -> settings(Crumb("Nightscout", null))
-        "settings/watch" -> settings(Crumb("Watch", null))
-        "settings/power" -> settings(Crumb("Low power", null))
-        "settings/background" -> settings(Crumb("Background", null))
-        "settings/data" -> settings(Crumb("Reset", null))
-        "settings/death" -> settings(Crumb("Death mode", null))
-        else -> listOf(Crumb(route, null))
+        "insulin" -> listOf(Crumb(insulin, null))
+        "insulin/types" -> listOf(Crumb(insulin, "insulin"), Crumb(R.string.app_crumb_insulin_types, null))
+        "insulin/bolusCalc" -> listOf(Crumb(insulin, "insulin"), Crumb(R.string.app_crumb_bolus_advisor, null))
+        "exercise" -> listOf(Crumb(exercise, null))
+        "exercise/{sessionId}" -> listOf(Crumb(exercise, "exercise"), Crumb(R.string.app_crumb_session, null))
+        "cgm" -> listOf(Crumb(cgm, null))
+        "cgm/log/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_log, null))
+        "security" -> listOf(Crumb(R.string.app_nav_watch, null))
+        "backup" -> listOf(Crumb(R.string.app_nav_backup, null))
+        "logs" -> listOf(Crumb(R.string.app_nav_logs, null))
+        "settings" -> listOf(Crumb(R.string.app_nav_settings, null))
+        "about" -> settings(Crumb(R.string.app_crumb_about, null))
+        "settings/display" -> settings(Crumb(R.string.app_crumb_display, null))
+        "settings/graph" -> settings(Crumb(R.string.app_crumb_graph, null))
+        "settings/games" -> settings(Crumb(R.string.app_crumb_games, null))
+        "settings/alarms" -> settings(Crumb(alarms, "settings"), Crumb(R.string.app_crumb_thresholds, null))
+        "settings/signal" -> settings(Crumb(alarms, "settings"), Crumb(R.string.app_crumb_signal, null))
+        "settings/alerts" -> settings(Crumb(R.string.app_crumb_sound, null))
+        "settings/forecast" -> settings(Crumb(R.string.app_crumb_forecast, null))
+        "settings/temperature" -> settings(Crumb(alarms, "settings"), Crumb(R.string.app_crumb_device_heat, null))
+        "settings/deathclock" -> settings(Crumb(R.string.app_crumb_death_clock, null))
+        "settings/calculator" -> settings(Crumb(R.string.app_crumb_bolus_calculator, null))
+        "settings/curves" -> settings(Crumb(R.string.app_crumb_curves, null))
+        "settings/cgm" -> settings(Crumb(R.string.app_crumb_cgm_source, null))
+        "settings/nightscout" -> settings(Crumb(UiText.raw("Nightscout"), null))
+        "settings/watch" -> settings(Crumb(R.string.app_nav_watch, null))
+        "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
+        "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
+        "settings/data" -> settings(Crumb(R.string.app_crumb_reset, null))
+        "settings/death" -> settings(Crumb(R.string.app_crumb_death_mode, null))
+        else -> listOf(Crumb(UiText.raw(route), null))
     }
 }
 
@@ -534,6 +562,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
         foodId = backStackEntry?.arguments?.getString("foodId")?.toLongOrNull(),
     )
     val crumbs = remember(route, modelId, editLabel) { crumbsFor(route, modelId, editLabel) }
+    val crumbLabels = crumbs.map { it.label.text() }
     val cs = MaterialTheme.colorScheme
     val glance by container.glanceReadings.collectAsState(GlanceReadings.EMPTY to null)
     val readings = glance.first
@@ -557,7 +586,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
     }
     val animationsOn = LocalAnimationsEnabled.current
     val trailScroll = rememberScrollState()
-    val trailWidth = crumbTrailWidth(crumbs)
+    val trailWidth = crumbTrailWidth(crumbLabels)
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
@@ -580,7 +609,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
                     }
                     val isLast = i == crumbs.lastIndex
                     Text(
-                        crumb.label,
+                        crumbLabels[i],
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
                         color = when {
@@ -608,7 +637,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
             if (death) {
                 Icon(
                     painter = painterResource(R.drawable.ic_widget_skull),
-                    contentDescription = "Death mode",
+                    contentDescription = stringResource(R.string.app_crumb_death_mode),
                     tint = Color.Unspecified,
                     modifier = Modifier.padding(start = 8.dp).size(20.dp),
                 )
@@ -630,7 +659,7 @@ private val TREND_COL_W = 28.dp
 
 /** Laid-out width of the whole trail, so the centred clock can yield before the two meet. */
 @Composable
-private fun crumbTrailWidth(crumbs: List<Crumb>): Dp {
+private fun crumbTrailWidth(crumbs: List<String>): Dp {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleMedium
     val density = LocalDensity.current
@@ -640,7 +669,7 @@ private fun crumbTrailWidth(crumbs: List<Crumb>): Dp {
         crumbs.forEachIndexed { i, crumb ->
             if (i > 0) px += measurer.measure(">", style).size.width
             val weight = if (i == crumbs.lastIndex) FontWeight.Bold else FontWeight.Normal
-            px += measurer.measure(crumb.label, style.copy(fontWeight = weight)).size.width
+            px += measurer.measure(crumb, style.copy(fontWeight = weight)).size.width
         }
         val gaps = 2 * crumbs.size - 2
         with(density) { px.toDp() } + CRUMB_H_PAD * 2 * crumbs.size + CRUMB_GAP * gaps
@@ -661,17 +690,23 @@ private val EMPTY_LOG_PAGE = LogPage(0, emptyList(), false)
 
 /** First entry doubles as the label for an unknown key, which the store reads as Kovatchev. */
 private val CALC_OBJECTIVES = listOf(
-    SettingsStore.OBJ_KOVATCHEV to "Min Kovatchev risk",
-    SettingsStore.OBJ_MIN_TOR to "Min time out of range",
-    SettingsStore.OBJ_HIT_TARGET to "Hit target (1 h)",
+    SettingsStore.OBJ_KOVATCHEV to R.string.app_calc_objective_kovatchev,
+    SettingsStore.OBJ_MIN_TOR to R.string.app_calc_objective_min_tor,
+    SettingsStore.OBJ_HIT_TARGET to R.string.app_calc_objective_hit_target,
 )
 
+@Composable
 private fun GlyStatus.text(nowMs: Long): String = when (this) {
-    GlyStatus.Stable -> "STABLE"
-    GlyStatus.Unsure -> "UNSURE"
-    is GlyStatus.Excursion -> "${kind.name} in ${((atMs - nowMs) / 60_000L).coerceAtLeast(0L)}M"
-    is GlyStatus.Now -> "${kind.name} NOW"
-    is GlyStatus.Void -> "VOID"
+    GlyStatus.Stable -> stringResource(R.string.app_gly_stable)
+    GlyStatus.Unsure -> stringResource(R.string.app_gly_unsure)
+    is GlyStatus.Excursion -> stringResource(
+        if (kind == PredictiveCrossing.Kind.HYPO) R.string.app_gly_hypo_in else R.string.app_gly_hyper_in,
+        ((atMs - nowMs) / 60_000L).coerceAtLeast(0L),
+    )
+    is GlyStatus.Now -> stringResource(
+        if (kind == PredictiveCrossing.Kind.HYPO) R.string.app_gly_hypo_now else R.string.app_gly_hyper_now,
+    )
+    is GlyStatus.Void -> stringResource(R.string.app_gly_void)
 }
 
 @Composable
@@ -706,7 +741,7 @@ private fun GlycemicStatusBadge(status: GlyStatus, text: String) {
             .clip(RoundedCornerShape(6.dp))
             // Warn, not tap: the answer is always a refusal.
             .hapticClickable(HapticEvent.Warn) {
-                android.widget.Toast.makeText(ctx, status.reason, android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(ctx, status.reason.resolve(ctx), android.widget.Toast.LENGTH_LONG).show()
             }
             .padding(horizontal = 8.dp, vertical = 4.dp)
     } else {
@@ -813,7 +848,7 @@ private fun T1dmBottomBar(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = BgFormat.unitLabel(unit) + (shown?.let { readingSuffix(it) } ?: ""),
+                            text = BgFormat.unitLabel(unit).text() + (shown?.let { readingSuffix(it) } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = when {
                                 stale -> cs.error
@@ -828,7 +863,9 @@ private fun T1dmBottomBar(
                                 .padding(start = leadGlyphWidth(bgText, bgStyle)),
                         )
                         Text(
-                            text = shownDirection?.let { if (it.reported) "R" else "S" } ?: "",
+                            text = shownDirection?.let {
+                                stringResource(if (it.reported) R.string.app_trend_reported else R.string.app_trend_fitted)
+                            } ?: "",
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant,
                             maxLines = 1,
@@ -879,10 +916,11 @@ private fun leadGlyphWidth(text: String, style: TextStyle): Dp {
 }
 
 /** A promoted reconstruction is a cgm_reading row like any other; unlabelled reads as measured. */
+@Composable
 private fun readingSuffix(r: CgmReading): String = when {
-    r.flag == ReadingFlag.WARMUP -> "  * warmup"
-    r.provenance == ReadingProvenance.INTERPOLATED -> "  * interpolated"
-    r.provenance == ReadingProvenance.RECONSTRUCTED -> "  * reconstructed"
+    r.flag == ReadingFlag.WARMUP -> stringResource(R.string.app_reading_suffix_warmup)
+    r.provenance == ReadingProvenance.INTERPOLATED -> stringResource(R.string.app_reading_suffix_interpolated)
+    r.provenance == ReadingProvenance.RECONSTRUCTED -> stringResource(R.string.app_reading_suffix_reconstructed)
     else -> ""
 }
 
@@ -908,7 +946,7 @@ private fun SensorPanel(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = sourceLabel ?: "no source",
+            text = sourceLabel ?: stringResource(R.string.app_no_source),
             style = MaterialTheme.typography.titleMedium,
             color = tint,
             maxLines = 1,
@@ -958,13 +996,14 @@ private fun LastReadingChip(ageMs: Long, stale: Boolean) {
 }
 
 /** Space-padded to a constant 7 monospace columns; coarse past the hour so the row cannot grow. */
+@Composable
 private fun formatReadingAge(ms: Long): String {
     val s = ms / 1000
     return when {
-        s < 60 -> "%2ds ago".format(s)
-        s < 3600 -> "%2dm ago".format(s / 60)
-        s < 86_400 -> "%2dh ago".format(s / 3600)
-        else -> "%2dd ago".format(s / 86_400)
+        s < 60 -> stringResource(R.string.app_reading_age_s, s)
+        s < 3600 -> stringResource(R.string.app_reading_age_m, s / 60)
+        s < 86_400 -> stringResource(R.string.app_reading_age_h, s / 3600)
+        else -> stringResource(R.string.app_reading_age_d, s / 86_400)
     }
 }
 
@@ -1180,7 +1219,7 @@ private fun T1dmNavHost(
                 reconstructed = if (viewingOther) emptyList() else reconstructed,
                 maskControls = if (viewingOther) null else maskControls,
                 onFillSpan = { sel, geometry -> container.runPanelMask(sel, geometry) },
-                maskNote = maskNote,
+                maskNote = maskNote?.text(),
                 onCutBg = container::cutBgRange,
                 onUndoBgEdit = container::undoBgEdit,
                 canUndoBgEdit = bgEditDepth > 0,
@@ -1317,15 +1356,15 @@ private fun T1dmNavHost(
             val pdfLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/pdf"),
             ) { uri ->
-                if (uri == null) { exportStatus = "Export cancelled" }
+                if (uri == null) { exportStatus = ctx.getString(R.string.app_export_cancelled) }
                 else scope.launch {
                     val composite = container.statsViewModel.fresh()
-                    exportStatus = if (composite == null) "No stats to export" else runCatching {
+                    exportStatus = if (composite == null) ctx.getString(R.string.app_export_no_stats) else runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
-                            com.t1dm.app.stats.StatsPdf.write(it, composite, container.nativeCore.clinicalCuts())
-                        } ?: error("could not open file")
-                        "Report exported"
-                    }.getOrElse { "Export failed - ${it.message ?: it::class.simpleName}" }
+                            com.t1dm.app.stats.StatsPdf.write(ctx, it, composite, container.nativeCore.clinicalCuts())
+                        } ?: refuse(R.string.app_could_not_open_file)
+                        ctx.getString(R.string.app_export_report_done)
+                    }.getOrElse { ctx.getString(R.string.app_export_failed, it.detail(ctx)) }
                 }
             }
             LaunchedEffect(Unit) { container.statsViewModel.refresh() }
@@ -1435,14 +1474,14 @@ private fun T1dmNavHost(
             val backtestPdf = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/pdf"),
             ) { uri ->
-                if (uri == null) { backtestExport = "Export cancelled" }
+                if (uri == null) { backtestExport = ctx.getString(R.string.app_export_cancelled) }
                 else scope.launch {
                     backtestExport = runCatching {
                         val wrote = ctx.contentResolver.openOutputStream(uri)?.use {
                             container.writeBacktestPdf(modelId, it)
-                        } ?: error("could not open file")
-                        if (wrote) "Report exported" else "No backtest to export"
-                    }.getOrElse { "Export failed - ${it.message ?: it::class.simpleName}" }
+                        } ?: refuse(R.string.app_could_not_open_file)
+                        ctx.getString(if (wrote) R.string.app_export_report_done else R.string.app_export_no_backtest)
+                    }.getOrElse { ctx.getString(R.string.app_export_failed, it.detail(ctx)) }
                 }
             }
             val bandCalibrations by container.bandCalibrations.collectAsState()
@@ -1505,7 +1544,7 @@ private fun T1dmNavHost(
             ) {
                 // Inside the screen's own scroll column; wrapped around it, measures zero height.
                 TextButton(onClick = { navHaptics.perform(HapticEvent.NavSwitch); navController.navigate("meals/builder") }) {
-                    Text("Meal builder ->")
+                    Text(stringResource(R.string.app_link_meal_builder))
                 }
             }
         }
@@ -1600,10 +1639,10 @@ private fun T1dmNavHost(
                 onLogBasal = { units, label -> container.appScope.launch { onLogged(container.logBasal(units, label)) } },
             ) {
                 TextButton(onClick = { navHaptics.perform(HapticEvent.NavSwitch); navController.navigate("insulin/types") }) {
-                    Text("Insulin types & curves ->")
+                    Text(stringResource(R.string.app_link_insulin_types))
                 }
                 TextButton(onClick = { navHaptics.perform(HapticEvent.NavSwitch); navController.navigate("insulin/bolusCalc") }) {
-                    Text("Bolus advisor ->")
+                    Text(stringResource(R.string.app_link_bolus_advisor))
                 }
             }
         }
@@ -1634,7 +1673,9 @@ private fun T1dmNavHost(
                 targetHighMgdl = targetHigh,
                 initialTargetMgdl = targetMid,
                 resultTargetMgdl = ready?.targetMgdl,
-                objectiveLabel = (CALC_OBJECTIVES.firstOrNull { it.first == objective } ?: CALC_OBJECTIVES.first()).second,
+                objectiveLabel = stringResource(
+                    (CALC_OBJECTIVES.firstOrNull { it.first == objective } ?: CALC_OBJECTIVES.first()).second,
+                ),
                 stale = ready?.let { AdviceGate.staleness(it.computedAtMs, lastCurveWrite, nowMs) },
                 isComputing = ui is BolusAdviceUi.Running,
                 insulinLabel = insulinLabel,
@@ -1652,7 +1693,7 @@ private fun T1dmNavHost(
                                 onLogged(
                                     h.copy(
                                         caveats = h.caveats +
-                                            "Recommendation cleared - recompute to see it again",
+                                            UiText.res(R.string.app_log_caveat_recommendation_cleared),
                                     ),
                                 )
                             }
@@ -1825,13 +1866,17 @@ private fun T1dmNavHost(
                 }
             }
             val scope = rememberCoroutineScope()
+            val ctx = LocalContext.current
             val fontSp by container.settingsStore.cgmLogFontSp.collectAsState(com.t1dm.feature.cgm.CGM_LOG_FONT_SP_DEFAULT)
             var saveNote by remember { mutableStateOf<String?>(null) }
             val savePicker = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("text/plain"),
             ) { uri ->
                 if (uri == null) return@rememberLauncherForActivityResult
-                scope.launch { saveNote = if (container.exportCgmLog(id, name, uri)) "saved" else "save failed" }
+                scope.launch {
+                    val ok = container.exportCgmLog(id, name, uri)
+                    saveNote = ctx.getString(if (ok) R.string.app_cgm_log_saved else R.string.app_cgm_log_save_failed)
+                }
             }
             val save = {
                 savePicker.launch(cgmLogFileName(id, System.currentTimeMillis(), java.time.ZoneId.systemDefault()))
@@ -1861,10 +1906,11 @@ private fun T1dmNavHost(
         composable("security") {
             val devices by container.watchDevices.collectAsState()
             val pairing by container.watchPairing.collectAsState()
+            val res = LocalContext.current.resources
             SecurityScreen(
                 state = SecurityPanelState(
-                    devices = devices.map { it.toPanelDevice() },
-                    pairing = pairing?.toPanelDevice(),
+                    devices = devices.map { it.toPanelDevice(res) },
+                    pairing = pairing?.toPanelDevice(res),
                 ),
                 onPair = container::pairWatch,
                 onCancelPairing = container::cancelWatchPairing,
@@ -1958,9 +2004,15 @@ private fun T1dmNavHost(
             // preview takes strength explicitly so the tap is felt before the kv round-trips.
             val haptics = LocalT1dmHaptics.current
             val themeOptions = remember { BundledPalettes.distinctBy { it.id }.map { it.id to it.displayName } }
-            val fontOptions = remember { T1dmFontId.entries.map { it.storageKey to it.displayName } }
-            val hapticOptions = remember { HapticStrength.entries.map { it.name to it.displayName } }
+            val fontOptions = T1dmFontId.entries.map { it.storageKey to it.label() }
+            val hapticOptions = HapticStrength.entries.map { it.name to stringResource(it.labelRes) }
+            val languageOptions = remember { AppLanguage.entries.map { it.tag to it.nativeName } }
+            // Read per composition: a switch recreates the activity, so nothing here outlives it.
+            val language = AppLocale.current().tag
             DisplaySettingsScreen(
+                languageOptions = languageOptions,
+                selectedLanguage = language,
+                onSelectLanguage = { tag -> AppLanguage.of(tag)?.let(AppLocale::set) },
                 unitSpace = statsState.unitSpace,
                 targetLow = statsState.targetRange.lowMgdl,
                 targetHigh = statsState.targetRange.highMgdl,
@@ -2065,7 +2117,7 @@ private fun T1dmNavHost(
             val rConfirm by ss.railConfirm.collectAsState(true)
             val rHypo by ss.railHypoTreatment.collectAsState(true)
             CalculatorSettingsScreen(
-                objectiveOptions = CALC_OBJECTIVES,
+                objectiveOptions = CALC_OBJECTIVES.map { (key, label) -> key to stringResource(label) },
                 objective = objective,
                 targetLow = tLow, targetHigh = tHigh, targetMid = tMid,
                 hypoWeight = hypoW, hyperWeight = hyperW,
@@ -2252,7 +2304,7 @@ private fun T1dmNavHost(
                     initialEnabled = loaded.third,
                     busy = busy,
                     status = status,
-                    lastError = lastError,
+                    lastError = lastError?.text(),
                     holdMin = holdMin,
                     holdMaxMin = SettingsStore.MAX_PUSH_HOLD_MIN,
                     onSave = { url, secret, enabled ->
@@ -2282,7 +2334,7 @@ private fun T1dmNavHost(
             val cgm by container.cgmPanel.collectAsState()
             CgmSettingsScreen(
                 activeSourceName = activeLabel,
-                activeStatus = activeLabel?.let { "active" },
+                activeStatus = activeLabel?.let { stringResource(R.string.app_cgm_active) },
                 activeRssi = latest?.rssi,
                 // Absent, not defaulted, while there is no authoritative sensor on record.
                 warmupMin = cgm.sensors.firstOrNull { it.authoritative }?.warmupWindowMin,

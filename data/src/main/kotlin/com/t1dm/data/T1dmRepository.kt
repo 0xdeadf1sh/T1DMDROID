@@ -1304,24 +1304,24 @@ class T1dmRepository(
     suspend fun promoteInfillSpan(spanStartMs: Long, nowMs: Long): PromoteResult = withContext(io) {
         inWriteTx {
             val rows = infills.span(spanStartMs)
-            if (rows.isEmpty()) return@inWriteTx PromoteResult.Refused("Span is gone")
+            if (rows.isEmpty()) return@inWriteTx PromoteResult.Refused(R.string.data_span_gone)
             if (rows.any { it.promotedAtMs != null }) {
-                return@inWriteTx PromoteResult.Refused("Already promoted")
+                return@inWriteTx PromoteResult.Refused(R.string.data_span_already_promoted)
             }
             val src = sources.authoritativeSourceId()
-                ?: return@inWriteTx PromoteResult.Refused("No authoritative sensor")
+                ?: return@inWriteTx PromoteResult.Refused(R.string.data_span_no_authoritative)
 
             // Fails closed: no measurement behind it, a glance surface would show a model's number.
             val newestMeasured = readings.newestMeasuredTs(src)
-                ?: return@inWriteTx PromoteResult.Refused("No measured reading to promote behind")
+                ?: return@inWriteTx PromoteResult.Refused(R.string.data_span_no_measured)
             if (rows.any { it.ts >= newestMeasured }) {
                 // Forbids promoting a forecast span; it would read as the current BG.
-                return@inWriteTx PromoteResult.Refused("Not in the past")
+                return@inWriteTx PromoteResult.Refused(R.string.data_span_not_past)
             }
 
             // Forbids a backcast: a one-sided reconstruction extends history on a single anchor.
             if (readings.newestMeasuredBefore(src, rows.first().ts) == null) {
-                return@inWriteTx PromoteResult.Refused("Nothing measured before the span")
+                return@inWriteTx PromoteResult.Refused(R.string.data_span_nothing_before)
             }
 
             for (row in rows) {
@@ -1329,12 +1329,12 @@ class T1dmRepository(
                 if ((stored != null && stored.provenance == ReadingProvenance.MEASURED) ||
                     sampleHoldsMeasurement(samples.byTs(row.ts))
                 ) {
-                    return@inWriteTx PromoteResult.Refused("Slot measured")
+                    return@inWriteTx PromoteResult.Refused(R.string.data_span_slot_measured)
                 }
                 if (!row.mgdl.isFinite() || !row.lo90.isFinite() || !row.hi90.isFinite() ||
                     row.lo90 > row.mgdl || row.mgdl > row.hi90 || row.mgdl <= 0.0
                 ) {
-                    return@inWriteTx PromoteResult.Refused("Band is degenerate")
+                    return@inWriteTx PromoteResult.Refused(R.string.data_span_band_degenerate)
                 }
             }
 
@@ -1378,7 +1378,7 @@ class T1dmRepository(
                     ),
                 )
             }
-            if (written == 0) return@inWriteTx PromoteResult.Refused("Every slot already holds a value")
+            if (written == 0) return@inWriteTx PromoteResult.Refused(R.string.data_span_all_filled)
             infills.markPromoted(spanStartMs, nowMs)
             PromoteResult.Promoted(written)
         }.also { if (it is PromoteResult.Promoted) _logEvents.update { t -> t + 1 } }
@@ -1388,9 +1388,9 @@ class T1dmRepository(
     suspend fun demoteInfillSpan(spanStartMs: Long, nowMs: Long): PromoteResult = withContext(io) {
         inWriteTx {
             val rows = infills.span(spanStartMs)
-            if (rows.isEmpty()) return@inWriteTx PromoteResult.Refused("Span is gone")
+            if (rows.isEmpty()) return@inWriteTx PromoteResult.Refused(R.string.data_span_gone)
             if (rows.all { it.promotedAtMs == null }) {
-                return@inWriteTx PromoteResult.Refused("Not promoted")
+                return@inWriteTx PromoteResult.Refused(R.string.data_span_not_promoted)
             }
             var removed = 0
             for (row in rows) {

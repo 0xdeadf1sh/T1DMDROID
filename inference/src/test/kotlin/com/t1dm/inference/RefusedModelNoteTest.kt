@@ -4,6 +4,7 @@ import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.DescriptorParse
 import com.t1dm.core.model.ModelDescriptor
 import com.t1dm.core.model.ModelPrediction
+import com.t1dm.core.model.UiText
 import com.t1dm.core.nativecore.StubNativeCore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -32,9 +33,11 @@ class RefusedModelNoteTest {
 
         val note = controller.state.value.note
         assertNotNull(note)
-        assertTrue(note!!, note.contains("wide.descriptor.json"))
-        assertTrue(note, note.contains("n_input_features 5 != 4"))
-        assertFalse(note, note.contains("no model"))
+        assertEquals(
+            UiText.res(R.string.inference_note_refused, "wide.descriptor.json", UiText.raw("n_input_features 5 != 4")),
+            note,
+        )
+        assertFalse(note == UiText.res(R.string.inference_note_no_model))
     }
 
     @Test
@@ -42,10 +45,7 @@ class RefusedModelNoteTest {
         val controller = controller(tmp.newFolder("models"), RefusingCore(CRATE_REASON))
         controller.refreshModels()
 
-        assertEquals(
-            "no model - import a model zip",
-            controller.state.value.note,
-        )
+        assertEquals(UiText.res(R.string.inference_note_no_model), controller.state.value.note)
     }
 
     private fun controller(dir: File, native: StubNativeCore) = InferenceController(

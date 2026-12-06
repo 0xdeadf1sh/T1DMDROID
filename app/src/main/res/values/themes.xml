@@ -1,3 +1,4 @@
 <resources>
-    <style name="Theme.T1dm" parent="android:Theme.Material.NoActionBar" />
+    <!-- AppCompat for the per-app locale; Platform.AppCompat sits on Theme.Material.NoActionBar. -->
+    <style name="Theme.T1dm" parent="Theme.AppCompat.NoActionBar" />
 </resources>

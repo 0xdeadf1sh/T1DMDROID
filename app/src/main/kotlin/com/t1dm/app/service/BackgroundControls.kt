@@ -10,7 +10,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationManagerCompat
+import com.t1dm.app.R
+import com.t1dm.core.i18n.localized
 import com.t1dm.feature.settings.BackgroundAccess
 import com.t1dm.feature.settings.BackgroundFix
 
@@ -31,7 +34,7 @@ object BackgroundControls {
         } else {
             null
         },
-        vendorPage = vendorPage()?.label,
+        vendorPage = vendorPage()?.label?.let { context.localized().getString(it) },
     )
 
     fun batteryUnrestricted(context: Context): Boolean =
@@ -67,22 +70,22 @@ object BackgroundControls {
         }
     }
 
-    private class VendorPage(val label: String, val components: List<ComponentName>)
+    private class VendorPage(@StringRes val label: Int, val components: List<ComponentName>)
 
     private fun vendorPage(): VendorPage? = when (Build.MANUFACTURER.lowercase()) {
         "xiaomi", "redmi", "poco" -> VendorPage(
-            "Autostart",
+            R.string.app_vendor_autostart,
             listOf(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
         )
         "samsung" -> VendorPage(
-            "Background usage limits",
+            R.string.app_vendor_background_usage,
             listOf(
                 ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
                 ComponentName("com.samsung.android.sm", "com.samsung.android.sm.battery.ui.BatteryActivity"),
             ),
         )
         "oneplus", "oppo", "realme" -> VendorPage(
-            "Auto launch",
+            R.string.app_vendor_auto_launch,
             listOf(
                 ComponentName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
                 ComponentName(
@@ -97,7 +100,7 @@ object BackgroundControls {
             ),
         )
         "vivo" -> VendorPage(
-            "Background startup",
+            R.string.app_vendor_background_startup,
             listOf(
                 ComponentName(
                     "com.vivo.permissionmanager",
@@ -107,7 +110,7 @@ object BackgroundControls {
             ),
         )
         "huawei", "honor" -> VendorPage(
-            "App launch",
+            R.string.app_vendor_app_launch,
             listOf(
                 ComponentName(
                     "com.hihonor.systemmanager",

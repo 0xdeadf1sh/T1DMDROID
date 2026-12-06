@@ -1,7 +1,9 @@
 package com.t1dm.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,13 +26,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -98,6 +106,12 @@ fun SettingsScaffold(
 }
 
 @Composable
+fun SettingsSectionHeader(@StringRes text: Int) = SettingsSectionHeader(stringResource(text))
+
+@Composable
+fun SettingsNote(@StringRes text: Int) = SettingsNote(stringResource(text))
+
+@Composable
 fun SettingsSectionHeader(text: String) {
     HorizontalDivider(Modifier.padding(top = 8.dp))
     Text(
@@ -133,7 +147,7 @@ fun SettingsNavRow(label: String, subtitle: String? = null, enabled: Boolean = t
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text(if (enabled) ">" else "soon", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (enabled) ">" else stringResource(R.string.settings_nav_soon), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -178,7 +192,7 @@ fun IntStepper(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(knob.label, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(knob.label), style = MaterialTheme.typography.bodyMedium)
             Text("$value $unit".trim(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, fontFamily = LocalT1dmFonts.current.mono)
         }
         OutlinedButton(
@@ -217,7 +231,7 @@ fun DoubleStepper(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(knob.label, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(knob.label), style = MaterialTheme.typography.bodyMedium)
             Text("${fmt(value)} $unit".trim(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, fontFamily = LocalT1dmFonts.current.mono)
         }
         OutlinedButton(
@@ -246,13 +260,50 @@ fun ToggleRow(knob: SettingsKnob, checked: Boolean, onCheckedChange: (Boolean) -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(knob.label, style = MaterialTheme.typography.bodyLarge)
-            if (knob.subtitle.isNotEmpty()) {
-                Text(knob.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(knob.label), style = MaterialTheme.typography.bodyLarge)
+            if (knob.subtitle != 0) {
+                Text(stringResource(knob.subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // `on` is the value being adopted; `checked` still holds the old one.
         Switch(checked = checked, onCheckedChange = { on -> haptics.toggled(on); onCheckedChange(on) })
+    }
+}
+
+@Composable
+fun <T> DropdownPicker(
+    knob: SettingsKnob,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    val haptics = rememberT1dmHaptics()
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        Modifier.settingsAnchor(knob.id).fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(knob.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        Box {
+            OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); expanded = true }) {
+                Text(options.firstOrNull { it.first == selected }?.second.orEmpty())
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { (value, text) ->
+                    DropdownMenuItem(
+                        text = { Text(text) },
+                        onClick = {
+                            expanded = false
+                            if (value != selected) {
+                                haptics.perform(HapticEvent.SegmentTick)
+                                onSelect(value)
+                            }
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -268,7 +319,7 @@ fun <T> ChipPicker(
 ) {
     val haptics = rememberT1dmHaptics()
     Column(Modifier.settingsAnchor(knob.id).fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(knob.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 4.dp))
+        Text(stringResource(knob.label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 4.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (value, text) ->
                 FilterChip(

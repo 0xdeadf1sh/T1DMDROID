@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.ConfirmLogDialog
@@ -93,7 +94,7 @@ fun InsulinScreen(
                     selected = tab == t,
                     onClick = { haptics.perform(HapticEvent.SegmentTick); tab = t },
                     shape = SegmentedButtonDefaults.itemShape(i, Tab.entries.size),
-                ) { Text(if (t == Tab.BOLUS) "Bolus" else "Basal") }
+                ) { Text(stringResource(if (t == Tab.BOLUS) R.string.insulin_bolus else R.string.insulin_basal)) }
             }
         }
 
@@ -151,11 +152,9 @@ private fun DoseEntry(
 
         if (previewCurve != null && dose != null && preset != null) {
             Text(
-                if (kind == InsulinKind.BOLUS) {
-                    "PK action - units per 5 min"
-                } else {
-                    "PK action - units per 5 min (broad + near-flat by design)"
-                },
+                stringResource(
+                    if (kind == InsulinKind.BOLUS) R.string.insulin_pk_action else R.string.insulin_pk_action_basal,
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -175,7 +174,13 @@ private fun DoseEntry(
             },
             enabled = dose != null && preset != null,
             modifier = Modifier.padding(top = 16.dp),
-        ) { Text(if (kind == InsulinKind.BOLUS) "Log bolus" else "Log basal") }
+        ) {
+            Text(
+                stringResource(
+                    if (kind == InsulinKind.BOLUS) R.string.insulin_log_bolus else R.string.insulin_log_basal,
+                ),
+            )
+        }
     }
 
     pending?.let { p ->
@@ -194,7 +199,7 @@ private fun UnitsField(value: String, onChange: (String) -> Unit) {
         OutlinedTextField(
             value = value,
             onValueChange = { onChange(decimalFieldText(it).take(MAX_UNITS_CHARS)) },
-            label = { Text("Units (U)") },
+            label = { Text(stringResource(R.string.insulin_units_u)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -212,7 +217,8 @@ private fun UnitsField(value: String, onChange: (String) -> Unit) {
 }
 
 /** §3.6-F. */
+@Composable
 private fun iobProvenance(r: IobCobReadout): String =
     r.minsSinceLastLoggedInsulin
-        ?.let { "logged doses only | last logged $it min ago" }
-        ?: "no insulin logged yet"
+        ?.let { stringResource(R.string.insulin_provenance_logged, "$it") }
+        ?: stringResource(R.string.insulin_provenance_none)

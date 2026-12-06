@@ -4,6 +4,7 @@ import com.t1dm.core.model.ActiveExercise
 import com.t1dm.core.model.EXERCISE_MAX_BOUT_MS
 import com.t1dm.core.model.ExerciseKind
 import com.t1dm.core.model.ExerciseSession
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -86,9 +87,9 @@ class ExerciseLabelsTest {
             interrupted = false,
         )
         assertNull(interruptedNote(bout))
-        assertEquals("Ended early - app stopped", interruptedNote(bout.copy(interrupted = true)))
+        assertEquals(UiText.res(R.string.exercise_ended_early), interruptedNote(bout.copy(interrupted = true)))
         val capped = bout.copy(endMs = bout.startMs + EXERCISE_MAX_BOUT_MS, interrupted = true)
-        assertEquals("Ended at the 12 h limit", interruptedNote(capped))
+        assertEquals(UiText.res(R.string.exercise_ended_at_limit, 12L), interruptedNote(capped))
     }
 
     @Test
@@ -99,10 +100,10 @@ class ExerciseLabelsTest {
             interrupted = false,
         )
         val walk = ActiveExercise(bout, 600_000L, 800.0, null, null, null, null)
-        assertEquals("kcal needs body mass", kcalNote(walk, null))
+        assertEquals(UiText.res(R.string.exercise_kcal_needs_mass), kcalNote(walk, null))
         val other = walk.copy(session = bout.copy(kind = ExerciseKind.OTHER))
-        assertEquals("kcal needs walk or run", kcalNote(other, 70.0))
-        assertEquals("kcal needs walk or run", kcalNote(other, null))
+        assertEquals(UiText.res(R.string.exercise_kcal_needs_kind), kcalNote(other, 70.0))
+        assertEquals(UiText.res(R.string.exercise_kcal_needs_kind), kcalNote(other, null))
         assertNull(kcalNote(walk.copy(kcal = 212), null))
         assertNull(kcalNote(walk.copy(distanceM = 0.0), 70.0))
     }

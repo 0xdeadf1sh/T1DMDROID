@@ -1,7 +1,9 @@
 package com.t1dm.feature.twin
 
 import android.content.Context
+import com.t1dm.core.i18n.resolve
 import com.t1dm.core.model.SensorPlacement
+import com.t1dm.core.model.UiText
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -83,7 +85,7 @@ internal object TwinPick {
             p.u >= -BARY_SLACK && p.v >= -BARY_SLACK && p.u + p.v <= 1f + BARY_SLACK
 
     /** Region of [p] from its heaviest bone at rest; front and back split only the torso. */
-    fun region(body: TwinBody, p: SensorPlacement): String? {
+    fun region(body: TwinBody, p: SensorPlacement): UiText? {
         if (!valid(p, body)) return null
         val idx = body.indices
         val corners = intArrayOf(
@@ -102,27 +104,30 @@ internal object TwinPick {
         normal(body.neutral, corners[0] * 3, corners[1] * 3, corners[2] * 3, n, 0)
         val front = n[2] > 0f
         val name = body.boneNames[bone]
-        val base = when (name.substringBefore('.')) {
-            "root", "spine05" -> if (front) "Abdomen" else "Lower back"
-            "spine03", "spine01" -> if (front) "Chest" else "Upper back"
-            "neck01" -> "Neck"
-            "head" -> "Head"
-            "clavicle" -> "Shoulder"
-            "upperarm01" -> "Upper arm"
-            "lowerarm01" -> "Forearm"
-            "wrist" -> "Hand"
-            "upperleg01" -> "Thigh"
-            "lowerleg01" -> "Lower leg"
-            "foot" -> "Foot"
-            else -> return null
-        }
+        val base = UiText.res(
+            when (name.substringBefore('.')) {
+                "root", "spine05" -> if (front) R.string.twin_spot_abdomen else R.string.twin_spot_lower_back
+                "spine03", "spine01" -> if (front) R.string.twin_spot_chest else R.string.twin_spot_upper_back
+                "neck01" -> R.string.twin_spot_neck
+                "head" -> R.string.twin_spot_head
+                "clavicle" -> R.string.twin_spot_shoulder
+                "upperarm01" -> R.string.twin_spot_upper_arm
+                "lowerarm01" -> R.string.twin_spot_forearm
+                "wrist" -> R.string.twin_spot_hand
+                "upperleg01" -> R.string.twin_spot_thigh
+                "lowerleg01" -> R.string.twin_spot_lower_leg
+                "foot" -> R.string.twin_spot_foot
+                else -> return null
+            },
+        )
         return when {
-            name.endsWith(".L") -> "$base L"
-            name.endsWith(".R") -> "$base R"
+            name.endsWith(".L") -> UiText.res(R.string.twin_spot_left, base)
+            name.endsWith(".R") -> UiText.res(R.string.twin_spot_right, base)
             else -> base
         }
     }
 }
 
 /** Where [p] sits, e.g. `Upper arm L`; null when it was made on another mesh. */
-fun bodySpot(context: Context, p: SensorPlacement): String? = TwinPick.region(loadBody(context), p)
+fun bodySpot(context: Context, p: SensorPlacement): String? =
+    TwinPick.region(loadBody(context), p)?.resolve(context)

@@ -23,6 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
@@ -45,14 +49,16 @@ fun SettingsSearchBar(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val results = remember(query, index) { searchSettings(query, index) }
+    val resources = LocalContext.current.resources
+    val locales = LocalConfiguration.current.locales
+    val results = remember(query, index, locales) { searchSettings(query, index) { resources.getString(it) } }
     val haptics = rememberT1dmHaptics()
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Search settings") },
+            label = { Text(stringResource(R.string.settings_search_label)) },
             singleLine = true,
             trailingIcon = {
                 if (query.isNotEmpty()) {
@@ -78,13 +84,13 @@ fun SettingsSearchBar(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Recent searches",
+                        stringResource(R.string.settings_search_recent),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = { haptics.perform(HapticEvent.Reject); onClearRecentSearches() }) {
-                        Text("Clear recents")
+                        Text(stringResource(R.string.settings_search_clear_recents))
                     }
                 }
             }
@@ -93,7 +99,7 @@ fun SettingsSearchBar(
 
         if (results.isEmpty()) {
             Text(
-                "No match for \"${query.trim()}\"",
+                stringResource(R.string.settings_search_no_match, query.trim()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
@@ -101,7 +107,7 @@ fun SettingsSearchBar(
         }
 
         Text(
-            "${results.size} setting${if (results.size == 1) "" else "s"}",
+            pluralStringResource(R.plurals.settings_search_count, results.size, results.size),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
@@ -117,7 +123,7 @@ fun SettingsSearchBar(
             groupByScreen(results).forEach { (screen, knobs) ->
                 item(key = "hdr-${screen.name}") {
                     Text(
-                        "Settings > ${screen.breadcrumb}",
+                        stringResource(R.string.settings_search_group, stringResource(screen.breadcrumb)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
@@ -149,8 +155,10 @@ private fun ResultRow(knob: SettingsKnob, onClick: () -> Unit) {
             .hapticClickable(HapticEvent.Tap, onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 2.dp),
     ) {
-        Text(knob.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        val detail = listOf(knob.section, knob.subtitle).filter { it.isNotBlank() }.joinToString(" | ")
+        Text(stringResource(knob.label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        val section = stringResource(knob.section)
+        val subtitle = if (knob.subtitle == 0) "" else stringResource(knob.subtitle)
+        val detail = listOf(section, subtitle).filter { it.isNotBlank() }.joinToString(" | ")
         if (detail.isNotEmpty()) {
             Text(
                 detail,

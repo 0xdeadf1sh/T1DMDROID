@@ -1,5 +1,6 @@
 package com.t1dm.watch
 
+import com.t1dm.core.model.UiText
 import com.t1dm.watch.crypto.LoopbackWatchSessionFactory
 import com.t1dm.watch.proto.WatchOutlook
 import java.util.Collections
@@ -171,7 +172,8 @@ class WatchHubTest {
         air.peripherals.add(1, impostor)
         hub.beginPairing()
         val failed = awaitValue { hub.pairing.value?.takeIf { it.phase == WatchLinkPhase.ERROR } }
-        assertTrue(failed.lastError!!, failed.lastError!!.contains("reports T1DM-Watch-0a010101"))
+        val e = failed.lastError!!
+        assertTrue("$e", e.holds(R.string.watch_reports) && e.mentions("T1DM-Watch-0a010101"))
         assertEquals(WatchLinkPhase.LIVE, hub.devices.value.single().phase)
         assertTrue(stores.pairing(deskId).load()!!.bonded)
     }
@@ -181,7 +183,8 @@ class WatchHubTest {
         desk.answersHello = false
         hub.beginPairing()
         val failed = awaitValue { hub.pairing.value?.takeIf { it.phase == WatchLinkPhase.ERROR } }
-        assertTrue(failed.lastError!!, failed.lastError!!.contains("no answer"))
+        val e = failed.lastError!!
+        assertTrue("$e", e.holds(R.string.watch_no_answer_open) || e.holds(R.string.watch_no_answer))
         assertTrue(synchronized(centrals) { centrals.none { it.isReady } })
     }
 
@@ -211,7 +214,7 @@ class WatchHubTest {
         val before = pairNext()
         desk.answersHello = false
         hub.rotate(deskId)
-        val after = awaitValue { device(deskId).takeIf { it.lastError?.startsWith("Rotation failed") == true } }
+        val after = awaitValue { device(deskId).takeIf { it.lastError?.isRes(R.string.watch_rotation_failed) == true } }
         assertEquals(WatchLinkPhase.LIVE, after.phase)
         assertEquals(before.keyFingerprint, after.keyFingerprint)
 
@@ -244,7 +247,7 @@ class WatchHubTest {
         hub.start(scope)
         val before = pairNext()
         hub.rotate(deskId)
-        val after = awaitValue { device(deskId).takeIf { it.lastError == "Rotation failed: code not confirmed" } }
+        val after = awaitValue { device(deskId).takeIf { it.lastError == ROTATION_UNCONFIRMED } }
         assertEquals(WatchLinkPhase.LIVE, after.phase)
         assertNull(after.sas)
         assertEquals(before.keyFingerprint, after.keyFingerprint)
@@ -268,7 +271,7 @@ class WatchHubTest {
         stores.failCeiling = true
         hub.resumeAfterReset()
         val failed = awaitValue { hub.devices.value.singleOrNull()?.takeIf { it.phase == WatchLinkPhase.ERROR } }
-        assertTrue(failed.lastError!!, failed.lastError!!.startsWith("Resume failed"))
+        assertTrue("${failed.lastError}", failed.lastError!!.isRes(R.string.watch_resume_failed))
         assertEquals(emptyList<Throwable>(), crashes.toList())
     }
 
@@ -296,3 +299,20 @@ class WatchHubTest {
         }
     }
 }
+
+private val ROTATION_UNCONFIRMED =
+    UiText.res(R.string.watch_rotation_failed, UiText.res(R.string.watch_code_not_confirmed))
+
+private fun UiText.isRes(id: Int) = this is UiText.Res && this.id == id
+
+private fun UiText.children(): List<Any> = when (this) {
+    is UiText.Res -> args
+    is UiText.Plural -> args
+    is UiText.Join -> parts
+    is UiText.Raw -> emptyList()
+}
+
+private fun UiText.holds(id: Int): Boolean = isRes(id) || children().any { it is UiText && it.holds(id) }
+
+private fun UiText.mentions(s: String): Boolean = (this is UiText.Raw && text.contains(s)) ||
+    children().any { (it is UiText && it.mentions(s)) || (it !is UiText && it.toString().contains(s)) }

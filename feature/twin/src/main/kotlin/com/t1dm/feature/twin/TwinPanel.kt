@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.iconStyleForTheme
+import com.t1dm.core.design.labelRes
 import com.t1dm.core.design.vitalIcon
 import com.t1dm.core.model.TwinTrait
 import com.t1dm.core.model.TwinVital
@@ -77,7 +79,7 @@ internal fun TwinVitalBar(scan: TwinScan, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val conf = (scan.confidence(v) ?: 0.0).toFloat()
-                ConfidenceIcon(remember(v, style) { vitalIcon(v, style) }, v.label, conf, cs.primary, 24.dp)
+                ConfidenceIcon(remember(v, style) { vitalIcon(v, style) }, androidx.compose.ui.res.stringResource(v.labelRes()), conf, cs.primary, 24.dp)
                 Text(formatVital(v, value), style = MaterialTheme.typography.labelMedium, color = cs.onSurface)
             }
         }
@@ -85,12 +87,13 @@ internal fun TwinVitalBar(scan: TwinScan, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 private fun ageLabel(atMs: Long): String {
-    val min = ((System.currentTimeMillis() - atMs) / 60_000).coerceAtLeast(0)
+    val min = ((System.currentTimeMillis() - atMs) / 60_000).coerceAtLeast(0).toInt()
     return when {
-        min < 60 -> "$min min ago"
-        min < 48 * 60 -> "${min / 60} h ago"
-        else -> "${min / (24 * 60)} d ago"
+        min < 60 -> stringResource(R.string.twin_age_minutes, min)
+        min < 48 * 60 -> stringResource(R.string.twin_age_hours, min / 60)
+        else -> stringResource(R.string.twin_age_days, min / (24 * 60))
     }
 }
 
@@ -150,9 +153,10 @@ private fun Chip(
     }
 }
 
+@Composable
 private fun formatTrait(t: TwinTrait, v: Double?): String = when {
     v == null -> "-"
     t == TwinTrait.SEX -> "%.2f P(male)".format(Locale.ROOT, v)
-    t == TwinTrait.MUSCLE -> "%.2f muscle".format(Locale.ROOT, v)
+    t == TwinTrait.MUSCLE -> stringResource(R.string.twin_trait_muscle, "%.2f".format(Locale.ROOT, v))
     else -> "%.1f %s".format(Locale.ROOT, v, t.unit)
 }

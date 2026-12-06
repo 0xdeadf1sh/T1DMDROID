@@ -1,5 +1,7 @@
 package com.t1dm.sync.nightscout
 
+import com.t1dm.core.model.UiText
+import com.t1dm.sync.R
 import com.t1dm.sync.SyncRequest
 import com.t1dm.sync.TestDispatchers
 import kotlinx.coroutines.test.runTest
@@ -45,12 +47,12 @@ class NightscoutClientTest {
     @Test
     fun `probe reports a rejected secret distinctly from an unreachable host`() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
-        assertTrue(client().probe().contains("secret rejected"))
+        assertEquals(UiText.res(R.string.sync_http_secret, 401), client().probe())
 
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"status":"ok","name":"ns","version":"1.2"}"""))
-        assertTrue(client().probe().startsWith("ok"))
+        assertEquals(UiText.res(R.string.sync_probe_ok_named, "ns 1.2"), client().probe())
 
-        assertEquals("off - set a URL and secret", client(enabled = false).probe())
+        assertEquals(UiText.res(R.string.sync_probe_off), client(enabled = false).probe())
     }
 
     private val treatment = NsTreatmentDto(

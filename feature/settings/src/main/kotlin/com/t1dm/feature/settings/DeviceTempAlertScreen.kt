@@ -15,7 +15,7 @@ fun DeviceTempAlertScreen(
     onSetCritical: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.DEVICE_TEMP) {
-        SettingsNote("Battery sensor, not glucose; keep clear-below under alert")
+        SettingsNote(R.string.settings_device_temp_note)
         ToggleRow(deviceTempEnabled, enabled) { onSetEnabled(it) }
         DoubleStepper(deviceTempAlertAbove, alertC, "C", step = 0.5, min = 0.0) { onSetAlertC(it) }
         DoubleStepper(deviceTempClearBelow, clearC, "C", step = 0.5, min = 0.0) { onSetClearC(it) }
@@ -23,14 +23,14 @@ fun DeviceTempAlertScreen(
     }
 }
 
-private const val TEMP_SECTION = "Device temperature alert"
+private val TEMP_SECTION = R.string.settings_device_temp_sec
 
 private val deviceTempEnabled = SettingsKnob(
     id = "device_temp.enabled",
     screen = SettingsScreenKey.DEVICE_TEMP,
     section = TEMP_SECTION,
-    label = "Enable device-temperature alarm",
-    subtitle = "Warn when the phone runs hot - exempt from Death mode",
+    label = R.string.settings_device_temp_enabled_label,
+    subtitle = R.string.settings_device_temp_enabled_sub,
     synonyms = listOf(
         "overheat", "overheating", "hot", "heat", "temperature", "phone temperature", "battery temperature",
         "thermal alarm", "device temp", "warm", "burning",
@@ -41,8 +41,8 @@ private val deviceTempAlertAbove = SettingsKnob(
     id = "device_temp.alert_above",
     screen = SettingsScreenKey.DEVICE_TEMP,
     section = TEMP_SECTION,
-    label = "Alert above",
-    subtitle = "The battery-sensor temperature at which the alarm fires, in C",
+    label = R.string.settings_device_temp_alert_label,
+    subtitle = R.string.settings_device_temp_alert_sub,
     synonyms = listOf("alert above", "trip", "fire at", "threshold", "hot", "overheat", "celsius", "degrees", "temperature"),
 )
 
@@ -50,8 +50,8 @@ private val deviceTempClearBelow = SettingsKnob(
     id = "device_temp.clear_below",
     screen = SettingsScreenKey.DEVICE_TEMP,
     section = TEMP_SECTION,
-    label = "Clear below",
-    subtitle = "The cooled-down temperature at which the alarm clears (hysteresis)",
+    label = R.string.settings_device_temp_clear_label,
+    subtitle = R.string.settings_device_temp_clear_sub,
     synonyms = listOf("clear below", "reset", "cool", "cooled", "hysteresis", "chatter", "recover", "celsius", "degrees"),
 )
 
@@ -59,8 +59,8 @@ private val deviceTempCritical = SettingsKnob(
     id = "device_temp.critical",
     screen = SettingsScreenKey.DEVICE_TEMP,
     section = TEMP_SECTION,
-    label = "Raise as critical",
-    subtitle = "Use the high-priority alarm channel, not a warning",
+    label = R.string.settings_device_temp_critical_label,
+    subtitle = R.string.settings_device_temp_critical_sub,
     synonyms = listOf("critical", "urgent", "priority", "channel", "severity", "loud", "escalate"),
 )
 

@@ -1,6 +1,8 @@
 package com.t1dm.feature.stats
 
+import android.content.res.Resources
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +27,7 @@ const val HEATMAP_DAYS = 7
 const val HEATMAP_HOURS = 24
 
 /** Index 0 = Monday, the ISO order `HeatCell.dow` is emitted in. */
-val DAY_LABELS = arrayOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+fun dayLabels(resources: Resources): Array<String> = resources.getStringArray(R.array.stats_day_labels)
 
 /** 7x24 summarised by stat, from one core pass so stat is a repaint; empty cell is outline only. */
 @Composable
@@ -52,6 +54,7 @@ fun BgHeatmap(
         Array(grid.size) { i -> grid[i].takeIf { !it.isNaN() }?.let { heatColor(it.toDouble()) } }
     }
     // Hoisted out of the draw: a Paint is a real allocation, and this repaints every scroll frame.
+    val days = dayLabels(LocalContext.current.resources)
     val face = rememberThemeTypeface()
     val textPaint = remember(axisTextColor, face) {
         android.graphics.Paint().apply {
@@ -100,7 +103,7 @@ fun BgHeatmap(
                     }
                 }
                 drawContext.canvas.nativeCanvas.drawText(
-                    DAY_LABELS[d], 4f, top + cellH / 2f + 8f, textPaint,
+                    days[d], 4f, top + cellH / 2f + 8f, textPaint,
                 )
             }
             // Every hour would collide on a phone width.

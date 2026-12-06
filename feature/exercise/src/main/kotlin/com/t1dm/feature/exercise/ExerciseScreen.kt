@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LocalContentColor
@@ -31,13 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.CurveSparkline
 import com.t1dm.core.design.HapticEvent
-import com.t1dm.core.design.exerciseKindLabel as kindLabel
+import com.t1dm.core.design.exerciseKindRes
 import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.logTimeLabel
 import com.t1dm.core.design.panelCardColors
@@ -46,6 +47,8 @@ import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.ActiveExercise
 import com.t1dm.core.model.ExerciseKind
 import com.t1dm.core.model.ExerciseSession
+import com.t1dm.core.model.UiText
+import com.t1dm.core.design.text
 import kotlin.math.roundToInt
 
 /** [degraded] must be rendered wherever set: it can leave a bout looking like it went nowhere. */
@@ -53,7 +56,7 @@ import kotlin.math.roundToInt
 fun ExerciseScreen(
     sessions: List<ExerciseSession> = emptyList(),
     active: ActiveExercise? = null,
-    degraded: String? = null,
+    degraded: UiText? = null,
     bodyMassKg: Double? = null,
     onSetBodyMassKg: (Double) -> Unit = {},
     onStart: (ExerciseKind) -> Unit = {},
@@ -84,7 +87,7 @@ fun ExerciseScreen(
         if (sessions.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "Nothing recorded yet",
+                    stringResource(R.string.exercise_nothing_recorded),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 )
@@ -115,17 +118,17 @@ fun ExerciseScreen(
         val haptics = rememberT1dmHaptics()
         AlertDialog(
             onDismissRequest = { confirming = null },
-            title = { Text("Delete this bout?") },
-            text = { Text("Track is lost") },
+            title = { Text(stringResource(R.string.exercise_delete_title)) },
+            text = { Text(stringResource(R.string.exercise_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     haptics.perform(HapticEvent.Warn)
                     confirming = null
                     onDelete(session.id)
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.exercise_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = null }) { Text("Keep") }
+                TextButton(onClick = { confirming = null }) { Text(stringResource(R.string.exercise_keep)) }
             },
         )
     }
@@ -134,7 +137,7 @@ fun ExerciseScreen(
 @Composable
 private fun LiveCard(
     active: ActiveExercise,
-    degraded: String?,
+    degraded: UiText?,
     bodyMassKg: Double?,
     onStop: () -> Unit,
 ) {
@@ -148,21 +151,23 @@ private fun LiveCard(
             Text(liveLine(active), style = MaterialTheme.typography.bodyMedium)
             kcalNote(active, bodyMassKg)?.let {
                 Text(
-                    it,
+                    it.text(),
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalContentColor.current.copy(alpha = 0.7f),
                 )
             }
             degraded?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            Button(onClick = { haptics.perform(HapticEvent.Tap); onStop() }) { Text("Stop") }
+            Button(onClick = { haptics.perform(HapticEvent.Tap); onStop() }) {
+                Text(stringResource(R.string.exercise_stop))
+            }
         }
     }
 }
 
 @Composable
-private fun StartCard(degraded: String?, onStart: (ExerciseKind) -> Unit) {
+private fun StartCard(degraded: UiText?, onStart: (ExerciseKind) -> Unit) {
     val haptics = rememberT1dmHaptics()
     var kind by remember { mutableStateOf(ExerciseKind.WALK) }
     Card(colors = panelCardColors(), modifier = Modifier.fillMaxWidth()) {
@@ -180,9 +185,11 @@ private fun StartCard(degraded: String?, onStart: (ExerciseKind) -> Unit) {
                 }
             }
             degraded?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            Button(onClick = { haptics.perform(HapticEvent.Tap); onStart(kind) }) { Text("Start") }
+            Button(onClick = { haptics.perform(HapticEvent.Tap); onStart(kind) }) {
+                Text(stringResource(R.string.exercise_start))
+            }
         }
     }
 }
@@ -195,7 +202,10 @@ private fun BodyMassRow(bodyMassKg: Double?, onSet: (Double) -> Unit) {
     val detent = rememberHapticDetent()
     Column(Modifier.fillMaxWidth()) {
         Text(
-            "Body mass " + if (touched) "${draft.roundToInt()} kg" else "n/a",
+            stringResource(
+                R.string.exercise_body_mass,
+                if (touched) "${draft.roundToInt()} kg" else stringResource(R.string.exercise_na),
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
         Slider(
@@ -223,7 +233,7 @@ private fun ReplayDialog(
 
     AlertDialog(
         onDismissRequest = { haptics.perform(HapticEvent.Reject); onDismiss() },
-        title = { Text("Replay") },
+        title = { Text(stringResource(R.string.exercise_replay)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -233,7 +243,7 @@ private fun ReplayDialog(
                 OutlinedTextField(
                     value = shiftText,
                     onValueChange = { shiftText = it },
-                    label = { Text("shift min") },
+                    label = { Text(stringResource(com.t1dm.core.design.R.string.design_shift_min)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
@@ -241,7 +251,7 @@ private fun ReplayDialog(
                     val curve by produceState(DoubleArray(0), previewExerciseCurve, minutes) {
                         value = runCatching { previewExerciseCurve(minutes) }.getOrDefault(DoubleArray(0))
                     }
-                    Text("Disposal - g per 5 min", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.exercise_disposal), style = MaterialTheme.typography.labelMedium)
                     CurveSparkline(curve, MaterialTheme.colorScheme.primary)
                 }
             }
@@ -253,10 +263,12 @@ private fun ReplayDialog(
                     haptics.perform(HapticEvent.Commit)
                     onConfirm(System.currentTimeMillis() + shiftMin!! * 60_000L)
                 },
-            ) { Text("Log") }
+            ) { Text(stringResource(com.t1dm.core.design.R.string.design_log)) }
         },
         dismissButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) {
+                Text(stringResource(com.t1dm.core.design.R.string.design_cancel))
+            }
         },
     )
 }
@@ -293,15 +305,14 @@ private fun SessionRow(
                 // Not for the bout being recorded: observeAll has no endMs filter on the open row.
                 if (session.endMs != null) {
                     TextButton(onClick = { haptics.perform(HapticEvent.Tap); onReplayRequest() }) {
-                        Text("Replay")
+                        Text(stringResource(R.string.exercise_replay))
                     }
-                    IconButton(
-                        onClick = { haptics.perform(HapticEvent.Tap); onDeleteRequest() },
-                        // No TTS voice speaks U+2715.
-                        modifier = Modifier.semantics {
-                            contentDescription = "Delete ${kindLabel(session.kind)} bout"
-                        },
-                    ) { Text("\u2715", style = MaterialTheme.typography.bodyMedium) }
+                    IconButton(onClick = { haptics.perform(HapticEvent.Tap); onDeleteRequest() }) {
+                        Icon(
+                            painterResource(R.drawable.exercise_ic_close),
+                            contentDescription = stringResource(R.string.exercise_delete_bout, kindLabel(session.kind)),
+                        )
+                    }
                 }
             }
         }
@@ -339,12 +350,15 @@ internal fun liveLine(active: ActiveExercise): String = buildList {
 }.joinToString(" | ")
 
 /** The ACSM walk/run equations in `:sensors` do not describe an [ExerciseKind.OTHER] bout. */
-internal fun kcalNote(active: ActiveExercise, bodyMassKg: Double?): String? = when {
+internal fun kcalNote(active: ActiveExercise, bodyMassKg: Double?): UiText? = when {
     active.kcal != null -> null
-    active.session.kind == ExerciseKind.OTHER -> "kcal needs walk or run"
-    bodyMassKg == null -> "kcal needs body mass"
+    active.session.kind == ExerciseKind.OTHER -> UiText.res(R.string.exercise_kcal_needs_kind)
+    bodyMassKg == null -> UiText.res(R.string.exercise_kcal_needs_mass)
     else -> null
 }
+
+@Composable
+internal fun kindLabel(kind: ExerciseKind): String = stringResource(exerciseKindRes(kind))
 
 internal fun summaryLine(session: ExerciseSession): String = buildList {
     add(durationLabel(session.activeSec))

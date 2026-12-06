@@ -1,6 +1,7 @@
 package com.t1dm.calc
 
 import com.t1dm.core.model.CurveEvent
+import com.t1dm.core.model.UiText
 import com.t1dm.inference.InferenceControllerDefaults
 import kotlin.math.ceil
 import kotlin.math.max
@@ -33,17 +34,14 @@ class DoseAdvisor(
 
         // §3.6-E: a missing or disagreeing backend fails closed.
         if (backend == null) {
-            return AdviceResult.Refused(listOf("No selected model - refusing to recommend a dose."))
+            return AdviceResult.Refused(listOf(UiText.res(R.string.calc_no_selected_model)))
         }
         if (backend.blind) {
             return AdviceResult.Refused(listOf(BLIND_MODEL_REFUSAL))
         }
         if (!backend.trustworthy) {
             return AdviceResult.Refused(
-                listOf(
-                    "Selected backend ${backend.backend} is not the fp32 CPU authority - " +
-                        "withholding the dose to fail safe (the forecast may still show).",
-                ),
+                listOf(UiText.res(R.string.calc_backend_untrusted, backend.backend.toString())),
             )
         }
 
@@ -56,11 +54,11 @@ class DoseAdvisor(
         val degen = Rails.baselineDegeneracy(result.baseline)
         if (!bypassDegeneracyGate && degen is RailVerdict.Block) return AdviceResult.Refused(listOf(degen.reason))
 
-        val notes = ArrayList<String>()
+        val notes = ArrayList<UiText>()
 
         if (config.rails.hypoTreatment && inHypoTerritory(anchor, result.baseline, config)) {
             val grams = rescueCarbs(anchor, config)
-            notes.add("Hypo-treatment path: current/near-term BG is low - withholding insulin, recommend ~${grams.toInt()} g fast carbs.")
+            notes.add(UiText.res(R.string.calc_hypo_path, grams.toInt()))
             val zero = result.ranked.firstOrNull { it.doseU == 0.0 } ?: Candidate(0.0, 0.0, result.baseline)
             return AdviceResult.Recommended(
                 best = zero,
@@ -77,7 +75,7 @@ class DoseAdvisor(
         // Ineligible baseline (bypassed gate) is unverified, not low; candidates keep their veto.
         val baselineVeto = if (zeroCandidate.fan.eligible) Rails.predictedLowVeto(zeroCandidate.fan, config) else RailVerdict.Pass
         if (baselineVeto is RailVerdict.Block) {
-            notes.add("Every dose withheld - 0 U vetoed: ${baselineVeto.reason}")
+            notes.add(UiText.res(R.string.calc_all_withheld, baselineVeto.reason))
             chosen = zeroCandidate
         }
         for (c in result.ranked) {
@@ -85,18 +83,24 @@ class DoseAdvisor(
             if (c.score == Double.POSITIVE_INFINITY) continue
             val veto = Rails.predictedLowVeto(c.fan, config)
             val ceiling = Rails.iobCeiling(iob, c.doseU, config)
-            if (veto is RailVerdict.Block) { if (c.doseU > 0.0) notes.add("Skipped ${fmt(c.doseU)} U - ${veto.reason}"); continue }
-            if (ceiling is RailVerdict.Block) { notes.add("Skipped ${fmt(c.doseU)} U - ${ceiling.reason}"); continue }
+            if (veto is RailVerdict.Block) {
+                if (c.doseU > 0.0) notes.add(UiText.res(R.string.calc_skipped_dose, fmt(c.doseU), veto.reason))
+                continue
+            }
+            if (ceiling is RailVerdict.Block) {
+                notes.add(UiText.res(R.string.calc_skipped_dose, fmt(c.doseU), ceiling.reason))
+                continue
+            }
             chosen = c
             break
         }
         if (chosen == null) {
-            notes.add("Every nonzero dose was vetoed by a fail-closed rail - recommending 0 U.")
+            notes.add(UiText.res(R.string.calc_all_vetoed))
             chosen = zeroCandidate
         }
 
         val confirm = Rails.mandatoryConfirmation(iob, chosen.doseU, nowMs, config)
-        val confirmReasons = ArrayList<String>()
+        val confirmReasons = ArrayList<UiText>()
         if (confirm is RailVerdict.RequireConfirm) { confirmReasons.add(confirm.reason); notes.add(confirm.reason) }
         val requiresConfirmation = confirmReasons.isNotEmpty()
 
@@ -132,7 +136,7 @@ class DoseAdvisor(
         chosen: Candidate,
         nowMs: Long,
         requiresConfirmation: Boolean,
-        confirmReasons: List<String>,
+        confirmReasons: List<UiText>,
         smoothing: Int,
     ): DecisionCard {
         val bandWidth = chosen.fan.steps.getOrNull(chosen.fan.validatedSteps - 1)?.bandWidth

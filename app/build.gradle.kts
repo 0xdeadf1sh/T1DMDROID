@@ -93,6 +93,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:native"))
     implementation(project(":core:design"))
+    implementation(project(":core:i18n"))
 
     implementation(project(":data"))
     // :data exposes Room via `implementation`; the composition root names AppDatabase itself.

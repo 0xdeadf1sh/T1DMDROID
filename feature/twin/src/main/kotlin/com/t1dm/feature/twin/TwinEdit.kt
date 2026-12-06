@@ -10,6 +10,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
@@ -56,7 +57,7 @@ internal fun TwinEditBar(
             valueRange = selected.min.toFloat()..selected.max.toFloat(),
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onReset, enabled = edited.isNotEmpty()) { Text("Reset") }
+        TextButton(onClick = onReset, enabled = edited.isNotEmpty()) { Text(stringResource(R.string.twin_reset)) }
     }
 }
 

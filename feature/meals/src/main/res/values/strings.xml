@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meals_carbs_g">Carbs (g)</string>
+    <string name="meals_recent">Recent meals</string>
+    <string name="meals_gi_juice">Juice / glucose</string>
+    <string name="meals_gi_white_bread">White bread</string>
+    <string name="meals_gi_rice">Rice / potato</string>
+    <string name="meals_gi_mixed">Mixed meal</string>
+    <string name="meals_gi_pasta">Pasta / legumes</string>
+    <string name="meals_appearance">Appearance (Ra) - grams per 5 min</string>
+    <string name="meals_log_meal">Log meal</string>
+
+    <string name="meals_saved_keep_copy">Saved meals keep their own copy</string>
+    <string name="meals_name">Name</string>
+    <string name="meals_carbs_per_100g">Carbs / 100 g</string>
+    <string name="meals_gi_optional">GI (opt.)</string>
+    <string name="meals_custom_curve">Custom appearance curve (overrides GI)</string>
+    <string name="meals_draw_custom_curve">Draw a custom appearance curve (overrides GI)</string>
+    <string name="meals_redraw">Redraw</string>
+    <string name="meals_flat_curve">Flat curve encodes no carbs - draw a hump or turn it off</string>
+    <string name="meals_save">Save</string>
+    <string name="meals_save_as_new">Save as new</string>
+    <string name="meals_cancel">Cancel</string>
+    <string name="meals_delete">Delete</string>
+    <string name="meals_edit">Edit</string>
+
+    <string name="meals_logged_carbs">Logged %1$s g carbs</string>
+    <string name="meals_search_below">Search a food below</string>
+    <string name="meals_clear">Clear</string>
+    <string name="meals_save_as">Save as...</string>
+    <string name="meals_default_name">Meal</string>
+    <string name="meals_saved_meals">Saved meals</string>
+    <string name="meals_none_yet">None yet</string>
+    <string name="meals_tap_loads_copy">Tap loads a copy</string>
+    <plurals name="meals_items_summary">
+        <item quantity="one">%1$d items | %2$s g</item>
+        <item quantity="other">%1$d items | %2$s g</item>
+    </plurals>
+    <string name="meals_add_custom_food">Add a custom food</string>
+    <string name="meals_save_food">Save food</string>
+    <string name="meals_your_foods">Your foods</string>
+    <string name="meals_add_one_food">Add at least one food</string>
+
+    <string name="meals_g_carb">%1$s g carb</string>
+    <string name="meals_grams">grams</string>
+    <string name="meals_remove">remove</string>
+    <string name="meals_portion_g">Portion (g)</string>
+    <string name="meals_set">Set</string>
+    <string name="meals_total_summary">Total %1$s g carbs | peak ~%2$d min</string>
+    <string name="meals_combined_appearance">Combined appearance (Ra) - grams per 5 min</string>
+    <string name="meals_add_food">Add food</string>
+    <string name="meals_search_foods">Search foods</string>
+    <plurals name="meals_matches">
+        <item quantity="one">%1$d match(es)</item>
+        <item quantity="other">%1$d match(es)</item>
+    </plurals>
+    <string name="meals_selected">selected</string>
+    <string name="meals_add">Add</string>
+</resources>

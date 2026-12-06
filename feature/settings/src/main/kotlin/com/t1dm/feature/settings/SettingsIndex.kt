@@ -1,46 +1,48 @@
 package com.t1dm.feature.settings
 
+import androidx.annotation.StringRes
+
 /** Every knob in Settings, for search; shared controls need a SettingsKnob or it won't compile. */
 data class SettingsKnob(
     /** Globally unique, hand-assigned: labels collide, so a derived id couldn't address a row. */
     val id: String,
     val screen: SettingsScreenKey,
-    /** The section header, or "" on a headerless page. */
-    val section: String,
-    val label: String,
-    val subtitle: String = "",
-    /** Lower-case; matched whole, by prefix and by substring. */
+    @StringRes val section: Int,
+    @StringRes val label: Int,
+    /** 0 = none. */
+    @StringRes val subtitle: Int = 0,
+    /** Lower-case English aliases, matched in every language; whole, by prefix and by substring. */
     val synonyms: List<String> = emptyList(),
     /** False for whole-screen entries with no in-page control to scroll to. */
     val anchored: Boolean = true,
 )
 
 /** [breadcrumb] is the trail BELOW the "Settings" root. */
-enum class SettingsScreenKey(val breadcrumb: String, internal val indexed: Boolean = true) {
-    ROOT("Settings", indexed = false),
-    DISPLAY("Display"),
-    GRAPH("Graph"),
-    GAMES("Games"),
-    ALARM_THRESHOLDS("Alarms > Thresholds"),
-    SIGNAL("Alarms > Signal"),
-    ALERTS("Sound"),
-    DEVICE_TEMP("Alarms > Device heat"),
-    FORECAST("Forecast"),
-    CALCULATOR("Bolus calculator"),
-    CURVES("Curve & PK"),
-    MODELS("Models"),
-    CGM("CGM source"),
-    NIGHTSCOUT("Nightscout"),
-    WATCH("Watch"),
-    POWER("Low power"),
-    BACKGROUND("Background"),
-    DATA("Reset"),
+enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexed: Boolean = true) {
+    ROOT(R.string.settings_crumb_root, indexed = false),
+    DISPLAY(R.string.settings_crumb_display),
+    GRAPH(R.string.settings_crumb_graph),
+    GAMES(R.string.settings_crumb_games),
+    ALARM_THRESHOLDS(R.string.settings_crumb_alarm_thresholds),
+    SIGNAL(R.string.settings_crumb_signal),
+    ALERTS(R.string.settings_crumb_alerts),
+    DEVICE_TEMP(R.string.settings_crumb_device_temp),
+    FORECAST(R.string.settings_crumb_forecast),
+    CALCULATOR(R.string.settings_crumb_calculator),
+    CURVES(R.string.settings_crumb_curves),
+    MODELS(R.string.settings_crumb_models),
+    CGM(R.string.settings_crumb_cgm),
+    NIGHTSCOUT(R.string.settings_crumb_nightscout),
+    WATCH(R.string.settings_crumb_watch),
+    POWER(R.string.settings_crumb_power),
+    BACKGROUND(R.string.settings_crumb_background),
+    DATA(R.string.settings_crumb_data),
 
     /** Rendered outside this module; indexed so a search for it still lands there. */
-    BACKUP("Backup"),
-    ABOUT("About"),
-    DEATH_CLOCK("Death clock"),
-    DEATH_MODE("Death mode"),
+    BACKUP(R.string.settings_crumb_backup),
+    ABOUT(R.string.settings_crumb_about),
+    DEATH_CLOCK(R.string.settings_crumb_death_clock),
+    DEATH_MODE(R.string.settings_crumb_death_mode),
 }
 
 object SettingsIndex {
@@ -78,12 +80,12 @@ object SettingsIndex {
         if (deathModeSupported) ALL else ALL.filterNot { it.screen == SettingsScreenKey.DEATH_MODE }
 }
 
-/** Case-insensitive; worth: label > synonym > section > subtitle. Blank query -> no results. */
-fun searchSettings(query: String, index: List<SettingsKnob> = SettingsIndex.ALL): List<SettingsKnob> {
+/** Case-insensitive; worth: label > synonym > section > subtitle. [text] resolves a string id. */
+fun searchSettings(query: String, index: List<SettingsKnob>, text: (Int) -> String): List<SettingsKnob> {
     val tokens = query.lowercase().split(' ', '\t', '\n', ',', '/').filter { it.isNotBlank() }
     if (tokens.isEmpty()) return emptyList()
     return index
-        .mapIndexed { position, knob -> Triple(knob, scoreKnob(knob, tokens), position) }
+        .mapIndexed { position, knob -> Triple(knob, scoreKnob(knob, tokens, text), position) }
         .filter { it.second > 0 }
         .sortedWith(compareByDescending<Triple<SettingsKnob, Int, Int>> { it.second }.thenBy { it.third })
         .map { it.first }
@@ -92,14 +94,17 @@ fun searchSettings(query: String, index: List<SettingsKnob> = SettingsIndex.ALL)
 
 private const val MAX_RESULTS = 40
 
-private fun scoreKnob(knob: SettingsKnob, tokens: List<String>): Int {
+private fun scoreKnob(knob: SettingsKnob, tokens: List<String>, text: (Int) -> String): Int {
+    val label = text(knob.label)
+    val section = text(knob.section)
+    val subtitle = if (knob.subtitle == 0) "" else text(knob.subtitle)
     var total = 0
     for (t in tokens) {
         val best = maxOf(
-            fieldScore(knob.label, t, whole = 100, prefix = 82, word = 70, contains = 56),
+            fieldScore(label, t, whole = 100, prefix = 82, word = 70, contains = 56),
             knob.synonyms.maxOfOrNull { fieldScore(it, t, whole = 66, prefix = 52, word = 48, contains = 40) } ?: 0,
-            fieldScore(knob.section, t, whole = 34, prefix = 30, word = 28, contains = 24),
-            fieldScore(knob.subtitle, t, whole = 20, prefix = 18, word = 17, contains = 14),
+            fieldScore(section, t, whole = 34, prefix = 30, word = 28, contains = 24),
+            fieldScore(subtitle, t, whole = 20, prefix = 18, word = 17, contains = 14),
         )
         // AND across tokens.
         if (best == 0) return 0

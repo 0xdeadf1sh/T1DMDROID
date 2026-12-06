@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.ConfirmLogDialog
@@ -45,6 +47,15 @@ import com.t1dm.core.model.RecentMeal
 import com.t1dm.core.model.SensitivityEstimate
 import com.t1dm.core.model.UnitSpace
 import kotlin.math.roundToInt
+
+@StringRes
+private fun giChipRes(chip: GiChip): Int = when (chip) {
+    GiChip.JUICE -> R.string.meals_gi_juice
+    GiChip.WHITE_BREAD -> R.string.meals_gi_white_bread
+    GiChip.RICE -> R.string.meals_gi_rice
+    GiChip.MIXED -> R.string.meals_gi_mixed
+    GiChip.PASTA -> R.string.meals_gi_pasta
+}
 
 // 5–120 g in 5 g steps ⇒ 24 stops ⇒ 22 interior Slider steps.
 private const val CARB_MIN = 5.0
@@ -84,7 +95,7 @@ fun MealsScreen(
         OutlinedTextField(
             value = gramsText,
             onValueChange = { gramsText = decimalFieldText(it) },
-            label = { Text("Carbs (g)") },
+            label = { Text(stringResource(R.string.meals_carbs_g)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -98,7 +109,7 @@ fun MealsScreen(
 
         if (recentMeals.isNotEmpty()) {
             Text(
-                "Recent meals",
+                stringResource(R.string.meals_recent),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -110,7 +121,7 @@ fun MealsScreen(
                             gramsText = m.grams.toInt().toString()
                             gi = m.gi.roundToInt().toFloat()
                         },
-                        label = { Text(m.label) },
+                        label = { Text("${m.grams.toInt()} g | GI ${m.gi.toInt()}") },
                         colors = AssistChipDefaults.assistChipColors(),
                     )
                 }
@@ -127,7 +138,7 @@ fun MealsScreen(
                 FilterChip(
                     selected = gi.toInt() == chip.gi.toInt(),
                     onClick = { haptics.perform(HapticEvent.SegmentTick); gi = chip.gi.toFloat() },
-                    label = { Text(chip.label) },
+                    label = { Text(stringResource(giChipRes(chip))) },
                 )
             }
         }
@@ -140,7 +151,7 @@ fun MealsScreen(
 
         if (previewCurve != null && grams != null && grams > 0.0) {
             Text(
-                "Appearance (Ra) - grams per 5 min",
+                stringResource(R.string.meals_appearance),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -153,7 +164,7 @@ fun MealsScreen(
         OutlinedTextField(
             value = noteText,
             onValueChange = { noteText = it },
-            label = { Text("Note") },
+            label = { Text(stringResource(com.t1dm.core.design.R.string.design_field_note)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
@@ -171,7 +182,7 @@ fun MealsScreen(
             },
             enabled = grams != null && grams > 0.0,
             modifier = Modifier.padding(top = 16.dp),
-        ) { Text("Log meal") }
+        ) { Text(stringResource(R.string.meals_log_meal)) }
 
         footer()
     }

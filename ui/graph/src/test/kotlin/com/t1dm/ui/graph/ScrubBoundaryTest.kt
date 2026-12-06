@@ -60,9 +60,9 @@ class ScrubBoundaryTest {
     private fun scrubAt(steps: Double, predictions: List<PredSeries> = listOf(validated)) =
         buildScrub(frame, predictions, null, null, null, roll, T0 + steps * STEP)
 
-    private fun bgRow(sc: GraphScrub) = scrubRows(sc).first()
+    private fun bgRow(sc: GraphScrub) = scrubRows(sc, EN_GRAPH_TEXT).first()
 
-    private fun stepsRow(sc: GraphScrub) = scrubRows(sc).firstOrNull { it.first == "Steps" }
+    private fun stepsRow(sc: GraphScrub) = scrubRows(sc, EN_GRAPH_TEXT).firstOrNull { it.first == "Steps" }
 
 
     @Test fun aWiredStepsFeedAlwaysYieldsARow() {

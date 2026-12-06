@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
@@ -54,40 +55,56 @@ fun CurveParamsScreen(
     onSetExerciseCarbEquivPerMin: (Double) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.CURVES) {
-        SettingsNote("How a dose becomes its curve")
+        SettingsNote(R.string.settings_curves_note_intro)
 
-        SettingsSectionHeader("Custom carb-appearance curve (Bezier)")
-        SettingsNote("Drag to shape; area = meal total")
+        SettingsSectionHeader(curveCarbBezier.section)
+        SettingsNote(R.string.settings_curves_note_carb)
         SettingsAnchor(curveCarbBezier) {
             BezierDesigner(carbCurve, defaultDurationMin = 180.0, onSave = onSaveCarbCurve)
         }
 
-        SettingsSectionHeader("Custom insulin-action curve (Bezier)")
-        SettingsNote("PK action shape (not delivery) - units-per-5-min, area = the dose.")
+        SettingsSectionHeader(curveInsulinBezier.section)
+        SettingsNote(R.string.settings_curves_note_insulin)
         SettingsAnchor(curveInsulinBezier) {
             BezierDesigner(insulinCurve, defaultDurationMin = 300.0, onSave = onSaveInsulinCurve)
         }
 
-        SettingsSectionHeader("Rapid insulin (gamma, at 5 U)")
+        SettingsSectionHeader(R.string.settings_curves_sec_rapid)
         params.insulinPresets.filter { it.family == InsulinFamily.RapidGamma }.forEach {
-            Kv(it.label, "k %.2f | theta %.0f min | %.1f h".format(it.gammaK, it.gammaTheta, it.diaBaseHours))
+            Kv(
+                it.label,
+                stringResource(
+                    R.string.settings_curves_rapid_params,
+                    "%.2f".format(it.gammaK),
+                    "%.0f".format(it.gammaTheta),
+                    "%.1f".format(it.diaBaseHours),
+                ),
+            )
         }
 
-        SettingsSectionHeader("Basal insulin (Bateman)")
+        SettingsSectionHeader(R.string.settings_curves_sec_basal)
         params.insulinPresets.filter { it.family == InsulinFamily.BasalBateman }.forEach {
-            Kv(it.label, "k_a %.3f | k_e %.4f /h | %.0f h".format(it.kaPerHour, it.kePerHour, it.actionMin / 60.0))
+            Kv(
+                it.label,
+                stringResource(
+                    R.string.settings_curves_basal_params,
+                    "%.3f".format(it.kaPerHour),
+                    "%.4f".format(it.kePerHour),
+                    "%.0f".format(it.actionMin / 60.0),
+                ),
+            )
         }
 
-        SettingsSectionHeader("Carb appearance preset (GI -> gamma)")
-        SettingsNote("High-GI carbs peak early and sharp; low-GI spread out.")
-        Kv("High GI k / theta", "%.1f / %.0f".format(params.carbHighGiK, params.carbHighGiTheta))
-        Kv("Low GI k / theta", "%.1f / %.0f".format(params.carbLowGiK, params.carbLowGiTheta))
+        SettingsSectionHeader(R.string.settings_curves_sec_carb_preset)
+        SettingsNote(R.string.settings_curves_note_gi)
+        Kv(stringResource(R.string.settings_curves_high_gi), "%.1f / %.0f".format(params.carbHighGiK, params.carbHighGiTheta))
+        Kv(stringResource(R.string.settings_curves_low_gi), "%.1f / %.0f".format(params.carbLowGiK, params.carbLowGiTheta))
 
-        SettingsSectionHeader("Exercise disposal (gamma)")
+        SettingsSectionHeader(curveExerciseCarbEquiv.section)
         SettingsAnchor(curveExerciseCarbEquiv) {
             CarbEquivSlider(exerciseCarbEquivPerMin, exerciseCarbEquivRange, onSetExerciseCarbEquivPerMin)
         }
-        Kv("Shape k / theta", "%.1f / %.0f".format(params.exerciseK, params.exerciseTheta))
+        Kv(stringResource(R.string.settings_curves_shape), "%.1f / %.0f".format(params.exerciseK, params.exerciseTheta))
     }
 }
 
@@ -104,7 +121,7 @@ private fun CarbEquivSlider(
     val detent = rememberHapticDetent()
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Carb equivalent", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(curveExerciseCarbEquiv.label), style = MaterialTheme.typography.bodyMedium)
             Text(
                 "%.1f g/min".format(draft),
                 style = MaterialTheme.typography.bodyMedium,
@@ -141,7 +158,7 @@ private fun BezierDesigner(initial: BezierCurve, defaultDurationMin: Double, onS
     CurvePreview(values = sampled, height = 100.dp, modifier = Modifier.padding(top = 4.dp))
     val peak = sampled.indices.maxByOrNull { sampled[it] } ?: 0
     Text(
-        "Peak ~ ${(peak + 1) * 5} min | duration ${"%.0f".format(draft.durationMin)} min",
+        stringResource(R.string.settings_curves_peak, (peak + 1) * 5, "%.0f".format(draft.durationMin)),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontFamily = LocalT1dmFonts.current.mono,
@@ -151,7 +168,7 @@ private fun BezierDesigner(initial: BezierCurve, defaultDurationMin: Double, onS
     }
     if (degenerate) {
         Text(
-            "No positive area - raise a point above baseline",
+            stringResource(R.string.settings_curves_degenerate),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
@@ -160,14 +177,14 @@ private fun BezierDesigner(initial: BezierCurve, defaultDurationMin: Double, onS
         Button(
             onClick = { haptics.perform(HapticEvent.Confirm); onSave(draft) },
             enabled = !degenerate,
-        ) { Text("Save custom curve") }
+        ) { Text(stringResource(R.string.settings_curves_save)) }
         OutlinedButton(
             onClick = {
                 haptics.perform(HapticEvent.Reject)
                 draft = BezierCurve.default(defaultDurationMin)
                 resetKey++
             },
-        ) { Text("Reset to hump") }
+        ) { Text(stringResource(R.string.settings_curves_reset)) }
     }
 }
 
@@ -182,9 +199,9 @@ private fun Kv(k: String, v: String) {
 private val curveCarbBezier = SettingsKnob(
     id = "curves.carb_bezier",
     screen = SettingsScreenKey.CURVES,
-    section = "Custom carb-appearance curve (Bezier)",
-    label = "Custom carb-appearance curve (Bezier)",
-    subtitle = "Draw the grams-per-5-min appearance shape; its area is the meal total",
+    section = R.string.settings_curves_sec_carb_bezier,
+    label = R.string.settings_curves_carb_bezier_label,
+    subtitle = R.string.settings_curves_carb_bezier_sub,
     synonyms = listOf(
         "carb", "carbs", "carbohydrate", "meal", "appearance", "ra", "absorption", "bezier",
         "curve", "designer", "custom curve", "gi", "glycemic index", "gamma", "draw", "shape",
@@ -194,9 +211,9 @@ private val curveCarbBezier = SettingsKnob(
 private val curveInsulinBezier = SettingsKnob(
     id = "curves.insulin_bezier",
     screen = SettingsScreenKey.CURVES,
-    section = "Custom insulin-action curve (Bezier)",
-    label = "Custom insulin-action curve (Bezier)",
-    subtitle = "Draw the units-per-5-min PK action shape (not delivery); its area is the dose",
+    section = R.string.settings_curves_sec_insulin_bezier,
+    label = R.string.settings_curves_insulin_bezier_label,
+    subtitle = R.string.settings_curves_insulin_bezier_sub,
     synonyms = listOf(
         "insulin", "action", "pk", "bezier", "curve", "designer", "custom curve", "iob",
         "pharmacokinetics", "draw", "shape", "duration", "peak",
@@ -206,9 +223,9 @@ private val curveInsulinBezier = SettingsKnob(
 private val curveExerciseCarbEquiv = SettingsKnob(
     id = "curves.exercise_carb_equiv",
     screen = SettingsScreenKey.CURVES,
-    section = "Exercise disposal (gamma)",
-    label = "Carb equivalent",
-    subtitle = "Grams a minute of exercise disposes of; the bout's duration is what scales it",
+    section = R.string.settings_curves_sec_exercise,
+    label = R.string.settings_curves_carb_equiv_label,
+    subtitle = R.string.settings_curves_carb_equiv_sub,
     synonyms = listOf(
         "exercise", "workout", "walk", "run", "activity", "disposal", "glucose disposal",
         "carb equivalent", "carbohydrate equivalent", "g/min", "grams per minute", "gamma", "curve",

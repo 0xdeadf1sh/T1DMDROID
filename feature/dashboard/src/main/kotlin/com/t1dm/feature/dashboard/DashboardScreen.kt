@@ -52,6 +52,9 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
@@ -86,6 +89,7 @@ import com.t1dm.ui.graph.MaskControls
 import com.t1dm.ui.graph.MaskSelection
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.design.text
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.isRealMeasurement
@@ -483,9 +487,9 @@ fun DashboardScreen(
         // Named by the geometry it would run: a forecast is not stored and an infill may be.
         fillLabel = sel?.takeIf { onFillSpan != null && maskControls?.fromDescriptor == true }?.let {
             when (geometryOf(it, maskControls!!)) {
-                MaskGeometry.FORECAST -> "Forecast"
-                MaskGeometry.BACKCAST -> "Backcast"
-                MaskGeometry.INFILL -> "Fill"
+                MaskGeometry.FORECAST -> stringResource(R.string.dashboard_fill_forecast)
+                MaskGeometry.BACKCAST -> stringResource(R.string.dashboard_fill_backcast)
+                MaskGeometry.INFILL -> stringResource(R.string.dashboard_fill_infill)
             }
         },
         spanStartMs = selSpan?.first,
@@ -742,20 +746,24 @@ fun DashboardScreen(
                     // The end is exclusive on the panel and inclusive on the grid the store keys.
                     onCutBg?.invoke(range.startMs, range.endMs - STEP_MS)
                     confirmCut = null
-                }) { Text("Cut") }
+                }) { Text(stringResource(R.string.dashboard_cut)) }
             },
             dismissButton = {
                 TextButton(onClick = { haptics.perform(HapticEvent.Reject); confirmCut = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.dashboard_cancel))
                 }
             },
             title = {
                 Text(
-                    "Cut $cutCount from " + cutClock(readings, range.startMs) + "-" +
+                    stringResource(
+                        R.string.dashboard_cut_title,
+                        cutCount,
+                        cutClock(readings, range.startMs),
                         cutClock(readings, range.endMs - STEP_MS),
+                    ),
                 )
             },
-            text = { Text("Undo holds until you leave the app") },
+            text = { Text(stringResource(R.string.dashboard_cut_undo_note)) },
         )
     }
 
@@ -787,14 +795,15 @@ private fun hhmm(tsMs: Long, tzOffsetMin: Int): String {
     return "%02d:%02d".format(mins / 60, mins % 60)
 }
 
+@Composable
 private fun rollHoursLabel(hours: Double): String {
     val totalHalf = Math.round(hours * 2).toInt() // in 30-min units
     val h = totalHalf / 2
     val half = totalHalf % 2 == 1
     return when {
-        h == 0 -> "30 min"
-        half -> "$h h 30 min"
-        else -> "$h h"
+        h == 0 -> stringResource(R.string.dashboard_roll_30_min)
+        half -> stringResource(R.string.dashboard_roll_h_30_min, h)
+        else -> stringResource(R.string.dashboard_roll_h, h)
     }
 }
 
@@ -814,20 +823,25 @@ private fun RollConfirmDialog(onDismiss: () -> Unit, onConfirm: (Double) -> Unit
         confirmButton = {
             TextButton(
                 onClick = { haptics.perform(HapticEvent.Confirm); onConfirm(hours) },
-            ) { Text("Roll ${rollHoursLabel(hours)}") }
+            ) { Text(stringResource(R.string.dashboard_roll_confirm, rollHoursLabel(hours))) }
         },
         dismissButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) {
+                Text(stringResource(R.string.dashboard_cancel))
+            }
         },
-        title = { Text("Roll the forecast") },
+        title = { Text(stringResource(R.string.dashboard_roll_title)) },
         text = {
             Column {
                 Text(
-                    "Re-feeds the forecast $rolls time${if (rolls == 1) "" else "s"}",
+                    pluralStringResource(R.plurals.dashboard_roll_refeeds, rolls, rolls),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Horizon: ${rollHoursLabel(hours)}", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(R.string.dashboard_roll_horizon, rollHoursLabel(hours)),
+                    style = MaterialTheme.typography.labelLarge,
+                )
                 Slider(
                     value = stepIdx,
                     onValueChange = { stepIdx = it; stopDetent.at(it.roundToInt()) },
@@ -835,7 +849,7 @@ private fun RollConfirmDialog(onDismiss: () -> Unit, onConfirm: (Double) -> Unit
                     steps = 22, // 24 discrete stops (endpoints + 22 interior)
                 )
                 Text(
-                    "30 min-12 h | $rolls forward${if (rolls == 1) "" else "s"}",
+                    pluralStringResource(R.plurals.dashboard_roll_range, rolls, rolls),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 )
@@ -848,8 +862,8 @@ private fun RollConfirmDialog(onDismiss: () -> Unit, onConfirm: (Double) -> Unit
 private fun RolledStatusBanner(rf: RolledForecast, onClear: (() -> Unit)?) {
     // Only a failure speaks; a whole roll draws on the panel in the forecast's own hand.
     val msg = when {
-        rf.reason != null -> rf.reason!!
-        rf.isEmpty -> "No rolled forecast"
+        rf.reason != null -> rf.reason!!.text()
+        rf.isEmpty -> stringResource(R.string.dashboard_no_rolled)
         else -> null
     }
     val haptics = rememberT1dmHaptics()
@@ -868,7 +882,9 @@ private fun RolledStatusBanner(rf: RolledForecast, onClear: (() -> Unit)?) {
             modifier = Modifier.weight(1f),
         )
         onClear?.let {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); it() }) { Text("Clear") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); it() }) {
+                Text(stringResource(R.string.dashboard_clear))
+            }
         }
     }
 }
@@ -895,7 +911,11 @@ private const val MIN_CLOCK_R: Double = 0.05
 private fun WarmupBanner(warmup: WarmupProgress) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(
-            "Collecting context - %.1f / %.0f h BG".format(warmup.measuredHours, warmup.requiredHours),
+            stringResource(
+                R.string.dashboard_collecting_context,
+                "%.1f".format(warmup.measuredHours),
+                "%.0f".format(warmup.requiredHours),
+            ),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -911,7 +931,7 @@ private fun WarmupBanner(warmup: WarmupProgress) {
 private fun NoFutureInsulinBanner() {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(
-            "No insulin on board over the forecast",
+            stringResource(R.string.dashboard_no_iob_forecast),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.secondary,
         )
@@ -963,7 +983,9 @@ private fun OverlayControls(
                 AssistChip(
                     onClick = { if (!rollComputing) { haptics.perform(HapticEvent.Tap); onRollClick() } },
                     enabled = !rollComputing,
-                    label = { Text(if (rollComputing) "Rolling..." else "Roll") },
+                    label = {
+                        Text(stringResource(if (rollComputing) R.string.dashboard_rolling else R.string.dashboard_roll))
+                    },
                     leadingIcon = if (rollComputing) {
                         { CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp) }
                     } else null,
@@ -972,7 +994,7 @@ private fun OverlayControls(
             if (rollClearable) {
                 AssistChip(
                     onClick = { haptics.perform(HapticEvent.Reject); onClearRoll() },
-                    label = { Text("Clear roll") },
+                    label = { Text(stringResource(R.string.dashboard_clear_roll)) },
                 )
             }
             // Latches, not single-choice; each speaks ToggleOn/ToggleOff, not a detent.
@@ -982,7 +1004,7 @@ private fun OverlayControls(
                     haptics.toggled(!toggles.carbs)
                     onToggle(toggles.copy(carbs = !toggles.carbs))
                 },
-                label = { Text("Carbs") },
+                label = { Text(stringResource(R.string.dashboard_carbs)) },
             )
             FilterChip(
                 selected = toggles.insulin,
@@ -990,7 +1012,7 @@ private fun OverlayControls(
                     haptics.toggled(!toggles.insulin)
                     onToggle(toggles.copy(insulin = !toggles.insulin))
                 },
-                label = { Text("Insulin") },
+                label = { Text(stringResource(R.string.dashboard_insulin)) },
             )
             FilterChip(
                 selected = toggles.exercise,
@@ -998,13 +1020,13 @@ private fun OverlayControls(
                     haptics.toggled(!toggles.exercise)
                     onToggle(toggles.copy(exercise = !toggles.exercise))
                 },
-                label = { Text("Exercise") },
+                label = { Text(stringResource(R.string.dashboard_exercise)) },
             )
             if (smoothAvailable) {
                 FilterChip(
                     selected = showSmoothed,
                     onClick = { haptics.toggled(!showSmoothed); onToggleSmoothed(!showSmoothed) },
-                    label = { Text("Smoothed") },
+                    label = { Text(stringResource(R.string.dashboard_smoothed)) },
                 )
             }
             // Arms the sweep; it draws nothing until a long-press scrub is under way.
@@ -1012,7 +1034,7 @@ private fun OverlayControls(
                 FilterChip(
                     selected = showHindsight,
                     onClick = { haptics.toggled(!showHindsight); onToggleHindsight(!showHindsight) },
-                    label = { Text("Hindsight") },
+                    label = { Text(stringResource(R.string.dashboard_hindsight)) },
                 )
             }
             // While on: one finger draws, two+ pan/zoom; the long-press scrub is suspended.
@@ -1020,7 +1042,7 @@ private fun OverlayControls(
                 FilterChip(
                     selected = paintOn,
                     onClick = { haptics.toggled(!paintOn); onTogglePaint(!paintOn) },
-                    label = { Text("Paint") },
+                    label = { Text(stringResource(R.string.dashboard_paint)) },
                 )
             }
             // Mutually exclusive with Paint at the caller: both claim the same horizontal drag.
@@ -1028,7 +1050,7 @@ private fun OverlayControls(
                 FilterChip(
                     selected = editOn,
                     onClick = { haptics.toggled(!editOn); onToggleEdit(!editOn) },
-                    label = { Text("Edit") },
+                    label = { Text(stringResource(R.string.dashboard_edit)) },
                 )
             }
             // Mutually exclusive: one panel, one world, and the slot disposes the other's.
@@ -1038,7 +1060,9 @@ private fun OverlayControls(
                     FilterChip(
                         selected = on,
                         onClick = { haptics.toggled(!on); onSelectGame(if (on) null else k) },
-                        label = { Text(if (k == GameKind.Golf) "Golf" else "Drive") },
+                        label = {
+                            Text(stringResource(if (k == GameKind.Golf) R.string.dashboard_golf else R.string.dashboard_drive))
+                        },
                     )
                 }
             }
@@ -1047,7 +1071,7 @@ private fun OverlayControls(
                 FilterChip(
                     selected = windowHours == h,
                     onClick = { haptics.perform(HapticEvent.SegmentTick); onWindow(h) },
-                    label = { Text("${h}h") },
+                    label = { Text(stringResource(R.string.dashboard_window_h, h)) },
                 )
             }
         }
@@ -1056,21 +1080,25 @@ private fun OverlayControls(
         val suspectInk = MaterialTheme.colorScheme.error
         // Wording/order from :core:design OnBoardReadout, shared with Meals/Insulin.
         val sep = OnBoardReadout.separator(compact = true)
-        val readout = remember(iobCob, sensitivity, unit, ink, suspectInk) {
+        val na = stringResource(com.t1dm.core.design.R.string.design_sensitivity_na)
+        val res = LocalContext.current.resources
+        val readout = remember(iobCob, sensitivity, unit, ink, suspectInk, na) {
             buildAnnotatedString {
                 val parts = ArrayList<AnnotatedString.Builder.() -> Unit>()
                 iobCob?.let {
                     parts += { append(OnBoardReadout.iob(it.iobU, compact = true)) }
                     parts += { append(OnBoardReadout.cob(it.cobG, compact = true)) }
                 }
-                val sensParts = OnBoardReadout.sensitivityParts(sensitivity, unit, compact = true)
+                val sensParts = OnBoardReadout.sensitivityParts(sensitivity, unit, compact = true, notAvailable = na)
                 val marked = sensitivity != null && OnBoardReadout.suspect(sensitivity)
                 parts += {
                     withStyle(SpanStyle(color = if (marked) suspectInk else ink)) {
                         sensParts.forEachIndexed { i, p -> if (i > 0) append(sep); append(p) }
                     }
                 }
-                iobCob?.minsSinceLastLoggedInsulin?.let { m -> parts += { append("logged ${m}m ago") } }
+                iobCob?.minsSinceLastLoggedInsulin?.let { m ->
+                    parts += { append(res.getString(R.string.dashboard_logged_ago, m)) }
+                }
 
                 withStyle(SpanStyle(color = ink)) {
                     parts.forEachIndexed { i, part ->
@@ -1111,7 +1139,7 @@ private fun OverlayControls(
 private fun NextForecastCountdown(adaptive: Boolean, periodMin: Int) {
     if (adaptive) {
         Text(
-            "Adaptive forecast",
+            stringResource(R.string.dashboard_adaptive_forecast),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
         )
@@ -1127,7 +1155,11 @@ private fun NextForecastCountdown(adaptive: Boolean, periodMin: Int) {
     val totalSec = (remainingMs / 1000).coerceAtLeast(0)
     val mins = totalSec / 60
     val secs = totalSec % 60
-    val text = if (mins >= 1) "Next forecast ${mins}m ${secs}s" else "Next forecast ${secs}s"
+    val text = if (mins >= 1) {
+        stringResource(R.string.dashboard_next_forecast_ms, mins, secs)
+    } else {
+        stringResource(R.string.dashboard_next_forecast_s, secs)
+    }
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
@@ -1169,7 +1201,7 @@ private fun ReachabilityBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ReachChip("CGM", r.cgm, pulses?.cgm ?: 0L)
-        ReachChip("WCH", r.watch, pulses?.watch ?: 0L)
+        ReachChip(stringResource(R.string.dashboard_chip_watch), r.watch, pulses?.watch ?: 0L)
         deviceTempC?.let { TempChip(it, tempUnit, thermalThresholdC, thermalWarnMarginC) }
         stepsToday?.let { StepsChip(it) }
         // Either instant is enough; gating on expiry would suppress warm-up when expiry is unknown.
@@ -1197,15 +1229,15 @@ private fun SensorLifeChip(expiryMs: Long?, warmupEndMs: Long?) {
     // Warming with the deadline behind us: state known, duration not.
     val openEnded = warmingUp && remainingMs <= 0L
     val text = when {
-        expired -> "EXP"
-        openEnded -> "WARM"
+        expired -> stringResource(R.string.dashboard_sensor_exp)
+        openEnded -> stringResource(R.string.dashboard_sensor_warm)
         else -> formatRemaining(remainingMs)
     }
     val spoken = when {
-        expired -> "Sensor expired"
-        openEnded -> "Sensor warming up"
-        warmingUp -> "Warm-up ends in $text"
-        else -> "Sensor $text left"
+        expired -> stringResource(R.string.dashboard_sensor_expired)
+        openEnded -> stringResource(R.string.dashboard_sensor_warming)
+        warmingUp -> stringResource(R.string.dashboard_sensor_warmup_ends, text)
+        else -> stringResource(R.string.dashboard_sensor_left, text)
     }
     Text(
         text,
@@ -1221,16 +1253,17 @@ private fun SensorLifeChip(expiryMs: Long?, warmupEndMs: Long?) {
     )
 }
 
+@Composable
 private fun formatRemaining(ms: Long): String {
     val totalSec = ms / 1000
     val days = totalSec / 86_400
     val hours = totalSec / 3_600
     val minutes = totalSec / 60
     return when {
-        days >= 1 -> "${days}d"
-        hours >= 1 -> "${hours}h"
-        minutes >= 1 -> "${minutes}m"
-        else -> "${totalSec}s"
+        days >= 1 -> stringResource(R.string.dashboard_remaining_d, days)
+        hours >= 1 -> stringResource(R.string.dashboard_remaining_h, hours)
+        minutes >= 1 -> stringResource(R.string.dashboard_remaining_m, minutes)
+        else -> stringResource(R.string.dashboard_remaining_s, totalSec)
     }
 }
 
@@ -1246,7 +1279,7 @@ private fun TempChip(celsius: Double, unit: TempUnit, thermalThresholdC: Double?
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Icon(
             painter = painterResource(com.t1dm.feature.dashboard.R.drawable.ic_temp),
-            contentDescription = "Device temperature",
+            contentDescription = stringResource(R.string.dashboard_device_temperature),
             tint = color,
             modifier = Modifier.size(14.dp),
         )
@@ -1260,7 +1293,7 @@ private fun StepsChip(steps: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Icon(
             painter = painterResource(com.t1dm.feature.dashboard.R.drawable.ic_steps),
-            contentDescription = "Steps today",
+            contentDescription = stringResource(R.string.dashboard_steps_today),
             tint = color,
             modifier = Modifier.size(14.dp),
         )
@@ -1374,7 +1407,7 @@ private fun BoxScope.TapToPlace(
             },
     ) {
         Text(
-            if (kind == GameKind.Golf) "Tap to tee off" else "Tap to drop the car",
+            stringResource(if (kind == GameKind.Golf) R.string.dashboard_tap_tee_off else R.string.dashboard_tap_drop_car),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = topInset + 2.dp),

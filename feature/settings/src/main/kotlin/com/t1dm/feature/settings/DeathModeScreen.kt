@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -184,15 +185,15 @@ private fun WarningStanza(onBegin: () -> Unit) {
     }
     Verse(
         listOf(
-            "Beyond this threshold every safeguard falls silent.",
-            "No alarm will wake you; no rail will hold you back.",
-            "The watch that stood between you and the dark is drawn.",
-            "Cross only if you would surrender it, entire.",
+            stringResource(R.string.settings_death_warning_1),
+            stringResource(R.string.settings_death_warning_2),
+            stringResource(R.string.settings_death_warning_3),
+            stringResource(R.string.settings_death_warning_4),
         ),
         accent = cs.error,
     )
     Spacer(Modifier.height(4.dp))
-    GraveButton("Begin", onClick = { haptics.perform(HapticEvent.Warn); onBegin() })
+    GraveButton(stringResource(R.string.settings_death_begin), onClick = { haptics.perform(HapticEvent.Warn); onBegin() })
 }
 
 private const val MIN_TOLL_INTERVAL_MS = 1200L
@@ -216,8 +217,8 @@ private fun TollingRite(toll: FuneralToll, onComplete: () -> Unit) {
 
     Verse(
         listOf(
-            "Ring the bell thrice, and slowly -",
-            "each toll a vow you cannot unsay.",
+            stringResource(R.string.settings_death_toll_1),
+            stringResource(R.string.settings_death_toll_2),
         ),
         accent = cs.error,
     )
@@ -257,7 +258,7 @@ private fun TollingRite(toll: FuneralToll, onComplete: () -> Unit) {
         color = cs.error,
     )
     Text(
-        "$count of three",
+        stringResource(R.string.settings_death_toll_count, count),
         style = MaterialTheme.typography.bodySmall,
         color = cs.onSurface.copy(alpha = 0.6f),
     )
@@ -275,7 +276,7 @@ private fun CovenantRite(onSign: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val haptics = rememberT1dmHaptics()
     Text(
-        "Release of Liability",
+        stringResource(R.string.settings_death_release),
         style = MaterialTheme.typography.headlineSmall,
         fontFamily = LocalT1dmFonts.current.text,
         fontWeight = FontWeight.Bold,
@@ -291,17 +292,17 @@ private fun CovenantRite(onSign: () -> Unit) {
     )
     Verse(
         listOf(
-            "I, the Living, of failing flesh and open eyes,",
-            "unbind the angel Malak al-Mawt from every stay.",
-            "Let him come at the hour he alone appoints,",
-            "heralded by no alarm, and take what was but lent.",
-            "The bells that stood their watch are stilled. I consent.",
+            stringResource(R.string.settings_death_covenant_1),
+            stringResource(R.string.settings_death_covenant_2),
+            stringResource(R.string.settings_death_covenant_3),
+            stringResource(R.string.settings_death_covenant_4),
+            stringResource(R.string.settings_death_covenant_5),
         ),
         accent = cs.onSurface,
     )
 
     Text(
-        "Sign below.",
+        stringResource(R.string.settings_death_sign_below),
         style = MaterialTheme.typography.bodyMedium,
         color = cs.onSurface.copy(alpha = 0.7f),
     )
@@ -363,10 +364,10 @@ private fun CovenantRite(onSign: () -> Unit) {
                 inkVersion = 0
             },
         ) {
-            Text("Clear", color = cs.onSurface.copy(alpha = 0.6f))
+            Text(stringResource(R.string.settings_death_clear), color = cs.onSurface.copy(alpha = 0.6f))
         }
         GraveButton(
-            "Sign the covenant",
+            stringResource(R.string.settings_death_sign),
             enabled = hasInk,
             onClick = { haptics.perform(HapticEvent.Commit); onSign() },
         )
@@ -389,7 +390,7 @@ private fun SealedRite(onRescind: () -> Unit) {
     }
 
     Text(
-        "The bell tolls for thee.",
+        stringResource(R.string.settings_death_sealed_title),
         style = MaterialTheme.typography.headlineSmall,
         fontFamily = LocalT1dmFonts.current.text,
         fontWeight = FontWeight.Bold,
@@ -398,9 +399,9 @@ private fun SealedRite(onRescind: () -> Unit) {
     )
     Verse(
         listOf(
-            "The covenant with Malak al-Mawt is in force.",
-            "The alarms that once stood watch are stilled;",
-            "no rail remains between you and the hour he wills.",
+            stringResource(R.string.settings_death_sealed_1),
+            stringResource(R.string.settings_death_sealed_2),
+            stringResource(R.string.settings_death_sealed_3),
         ),
         accent = cs.onSurface,
     )
@@ -409,10 +410,10 @@ private fun SealedRite(onRescind: () -> Unit) {
         onClick = { haptics.perform(HapticEvent.Reject); onRescind() },
         colors = ButtonDefaults.outlinedButtonColors(contentColor = cs.error),
     ) {
-        Text("Rescind the covenant")
+        Text(stringResource(R.string.settings_death_rescind))
     }
     Text(
-        "To rescind is to restore every alarm and every rail - the watch resumes.",
+        stringResource(R.string.settings_death_rescind_note),
         style = MaterialTheme.typography.bodySmall,
         color = cs.onSurface.copy(alpha = 0.55f),
         textAlign = TextAlign.Center,
@@ -487,7 +488,7 @@ private fun TearingRite(onTornAway: () -> Unit) {
     }
 
     Text(
-        "The covenant is torn.",
+        stringResource(R.string.settings_death_torn),
         style = MaterialTheme.typography.headlineSmall,
         fontFamily = LocalT1dmFonts.current.text,
         fontWeight = FontWeight.Bold,
@@ -555,9 +556,9 @@ private fun idlePhase(durationMs: Int, label: String): Float =
 private val deathModeRite = SettingsKnob(
     id = "death_mode.rite",
     screen = SettingsScreenKey.DEATH_MODE,
-    section = "The end",
-    label = "Death mode",
-    subtitle = "Silence every alarm, drop every safety rail, and still the warnings - until rescinded",
+    section = R.string.settings_death_sec,
+    label = R.string.settings_death_label,
+    subtitle = R.string.settings_death_sub,
     synonyms = listOf(
         "death", "death mode", "fail open", "silence", "mute all", "disable alarms",
         "disable safety", "rails off", "override", "covenant", "rite", "reaper", "danger",

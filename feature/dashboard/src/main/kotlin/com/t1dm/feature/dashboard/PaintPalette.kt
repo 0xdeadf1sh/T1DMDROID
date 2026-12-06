@@ -21,8 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -62,13 +64,13 @@ internal fun PaintPalette(
             FilterChip(
                 selected = !erasing && tool == t,
                 onClick = { haptics.perform(HapticEvent.Tap); onSelectTool(t) },
-                label = { Text(t.displayName) },
+                label = { Text(stringResource(paintToolRes(t))) },
             )
         }
         FilterChip(
             selected = erasing,
             onClick = { haptics.perform(HapticEvent.Tap); onSelectEraser() },
-            label = { Text("Eraser") },
+            label = { Text(stringResource(R.string.dashboard_paint_eraser)) },
         )
         // Full opacity deliberately: a highlighter's own alpha reads as the chip behind it.
         Box(
@@ -86,10 +88,21 @@ internal fun PaintPalette(
                     .background(Color(argbWithAlpha(colorArgb, 1f))),
             )
         }
-        TextButton(onClick = { haptics.perform(HapticEvent.Tap); onOpenStyle() }) { Text("Colour...") }
-        TextButton(onClick = onUndo, enabled = canUndo) { Text("Undo") }
-        TextButton(onClick = onRedo, enabled = canRedo) { Text("Redo") }
+        TextButton(onClick = { haptics.perform(HapticEvent.Tap); onOpenStyle() }) {
+            Text(stringResource(R.string.dashboard_paint_colour))
+        }
+        TextButton(onClick = onUndo, enabled = canUndo) { Text(stringResource(R.string.dashboard_undo)) }
+        TextButton(onClick = onRedo, enabled = canRedo) { Text(stringResource(R.string.dashboard_redo)) }
     }
+}
+
+@StringRes
+private fun paintToolRes(tool: PaintTool): Int = when (tool) {
+    PaintTool.FINE -> R.string.dashboard_paint_fine
+    PaintTool.MARKER -> R.string.dashboard_paint_marker
+    PaintTool.CHALK -> R.string.dashboard_paint_chalk
+    PaintTool.HIGHLIGHTER -> R.string.dashboard_paint_highlighter
+    PaintTool.BROAD -> R.string.dashboard_paint_broad
 }
 
 /** Width lives here not in the palette row: a slider inside a scrolling row is a gesture fight. */
@@ -106,14 +119,18 @@ internal fun PaintStyleDialog(
     val widthDetent = rememberHapticDetent(HapticEvent.ScrubTick)
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = { haptics.perform(HapticEvent.Tap); onDismiss() }) { Text("Done") } },
-        title = { Text("Colour & width") },
+        confirmButton = {
+            TextButton(onClick = { haptics.perform(HapticEvent.Tap); onDismiss() }) {
+                Text(stringResource(R.string.dashboard_done))
+            }
+        },
+        title = { Text(stringResource(R.string.dashboard_paint_style_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ColorPicker(colorArgb = colorArgb, onColorChange = onColorChange)
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Width - ${"%.0f".format(widthDp)} dp",
+                    stringResource(R.string.dashboard_paint_width, "%.0f".format(widthDp)),
                     style = MaterialTheme.typography.labelLarge,
                 )
                 Slider(

@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,7 +63,7 @@ fun SecurityScreen(
         }
 
         if (state.pairing == null) {
-            Button(onClick = { haptics.perform(HapticEvent.Tap); onPair() }) { Text("Pair device") }
+            Button(onClick = { haptics.perform(HapticEvent.Tap); onPair() }) { Text(stringResource(R.string.security_pair_device)) }
         }
     }
 }
@@ -80,21 +81,30 @@ private fun DeviceCard(
     LaunchedEffect(d.lastError) { if (d.lastError != null) haptics.perform(HapticEvent.Warn) }
     Card(Modifier.fillMaxWidth(), colors = panelCardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Kv("Device", d.name ?: "-")
-            Kv("Link", d.phase)
-            Kv("Records", if (d.extended) "all" else "glance")
-            Kv("Session", d.sessionState)
-            Kv("Epoch", d.epoch.toString())
-            Kv("Key fingerprint", d.keyFingerprint ?: "-")
-            Kv("Send nonce (seq)", d.sendSeq.toString())
-            Kv("Recv nonce (seq)", d.recvSeq.toString())
-            d.lastAckSeq?.let { Kv("Last PUSH_ACK", it.toString()) }
-            d.lastPush?.let { Kv("Last push", it) }
-            Kv("Signal (RSSI)", d.rssiDbm?.let { "$it dBm" } ?: "no signal")
-            if (d.lowPowerSuspended) Kv("Low-power", "pusher suspended")
+            Kv(stringResource(R.string.security_device), d.name ?: "-")
+            Kv(stringResource(R.string.security_link), d.phase)
+            Kv(
+                stringResource(R.string.security_records),
+                stringResource(if (d.extended) R.string.security_records_all else R.string.security_records_glance),
+            )
+            Kv(stringResource(R.string.security_session), d.sessionState)
+            Kv(stringResource(R.string.security_epoch), d.epoch.toString())
+            Kv(stringResource(R.string.security_key_fingerprint), d.keyFingerprint ?: "-")
+            Kv(stringResource(R.string.security_send_nonce), d.sendSeq.toString())
+            Kv(stringResource(R.string.security_recv_nonce), d.recvSeq.toString())
+            d.lastAckSeq?.let { Kv(stringResource(R.string.security_last_push_ack), it.toString()) }
+            d.lastPush?.let { Kv(stringResource(R.string.security_last_push), it) }
+            Kv(
+                stringResource(R.string.security_signal),
+                d.rssiDbm?.let { stringResource(R.string.security_rssi_dbm, it) }
+                    ?: stringResource(R.string.security_no_signal),
+            )
+            if (d.lowPowerSuspended) {
+                Kv(stringResource(R.string.security_low_power), stringResource(R.string.security_pusher_suspended))
+            }
 
             d.sas?.let { sas ->
-                Text("Compare on the device", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.security_compare_on_device), style = MaterialTheme.typography.labelLarge)
                 Text(
                     sas,
                     style = MaterialTheme.typography.displaySmall,
@@ -111,16 +121,24 @@ private fun DeviceCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Commit, not Confirm: cannot be walked back without a rotation.
                 if (d.canConfirmSas) {
-                    Button(onClick = { haptics.perform(HapticEvent.Commit); onConfirmSas() }) { Text("Codes match - confirm") }
+                    Button(onClick = { haptics.perform(HapticEvent.Commit); onConfirmSas() }) {
+                        Text(stringResource(R.string.security_codes_match))
+                    }
                 }
                 if (d.canRotate && onRotate != null) {
-                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Confirm); onRotate() }) { Text("Rotate keys") }
+                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Confirm); onRotate() }) {
+                        Text(stringResource(R.string.security_rotate_keys))
+                    }
                 }
                 if (d.canReset && onUnpair != null) {
-                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Reject); onUnpair() }) { Text("Unpair") }
+                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Reject); onUnpair() }) {
+                        Text(stringResource(R.string.security_unpair))
+                    }
                 }
                 onCancel?.let { cancel ->
-                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Reject); cancel() }) { Text("Cancel") }
+                    OutlinedButton(onClick = { haptics.perform(HapticEvent.Reject); cancel() }) {
+                        Text(stringResource(R.string.security_cancel))
+                    }
                 }
             }
         }

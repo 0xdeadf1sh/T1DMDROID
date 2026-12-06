@@ -1,5 +1,7 @@
 package com.t1dm.app.notify
 
+import com.t1dm.app.EnglishStrings
+import com.t1dm.core.model.UiText
 import com.t1dm.core.model.UnitSpace
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,18 +57,20 @@ class BgFormatTest {
     }
 
     @Test fun kovatchev_value_and_label_agree() {
-        assertEquals("risk", BgFormat.unitLabel(UnitSpace.Kovatchev))
-        assertEquals("mg/dL", BgFormat.unitLabel(UnitSpace.MgDl))
-        assertEquals("mmol/L", BgFormat.unitLabel(UnitSpace.MmolL))
+        assertEquals("risk", en(BgFormat.unitLabel(UnitSpace.Kovatchev)))
+        assertEquals("mg/dL", en(BgFormat.unitLabel(UnitSpace.MgDl)))
+        assertEquals("mmol/L", en(BgFormat.unitLabel(UnitSpace.MmolL)))
     }
 
     @Test fun ageShort_covers_boundaries() {
-        assertEquals("just now", BgFormat.ageShort(0L))
-        assertEquals("5s ago", BgFormat.ageShort(5_000L))
-        assertEquals("59s ago", BgFormat.ageShort(59_000L))
-        assertEquals("1m ago", BgFormat.ageShort(60_000L))
-        assertEquals("59m ago", BgFormat.ageShort(3_540_000L))
-        assertEquals("1h 0m ago", BgFormat.ageShort(3_600_000L))
-        assertEquals("1h 30m ago", BgFormat.ageShort(5_400_000L))
+        assertEquals("just now", en(BgFormat.ageShort(0L)))
+        assertEquals("5s ago", en(BgFormat.ageShort(5_000L)))
+        assertEquals("59s ago", en(BgFormat.ageShort(59_000L)))
+        assertEquals("1m ago", en(BgFormat.ageShort(60_000L)))
+        assertEquals("59m ago", en(BgFormat.ageShort(3_540_000L)))
+        assertEquals("1h 0m ago", en(BgFormat.ageShort(3_600_000L)))
+        assertEquals("1h 30m ago", en(BgFormat.ageShort(5_400_000L)))
     }
+
+    private fun en(t: UiText) = EnglishStrings.resolve(t)
 }

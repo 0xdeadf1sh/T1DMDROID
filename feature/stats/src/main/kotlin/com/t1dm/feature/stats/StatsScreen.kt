@@ -1,5 +1,6 @@
 package com.t1dm.feature.stats
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,12 +33,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.panelCardColors
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.design.text
 import com.t1dm.core.model.AdvancedStats
 import com.t1dm.core.model.ClinicalCuts
 import com.t1dm.core.model.EpisodeSummary
@@ -91,16 +94,16 @@ fun StatsScreen(
                             color = LocalContentColor.current,
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Recomputing...")
+                        Text(stringResource(R.string.stats_recomputing))
                     } else {
-                        Text("Recompute")
+                        Text(stringResource(R.string.stats_recompute))
                     }
                 }
                 OutlinedButton(
                     onClick = { haptics.perform(HapticEvent.Tap); onExportPdf() },
                     enabled = state.composite != null,
                 ) {
-                    Text("Export PDF")
+                    Text(stringResource(R.string.stats_export_pdf))
                 }
             }
             exportStatus?.let {
@@ -109,22 +112,24 @@ fun StatsScreen(
 
             val composite = state.composite
             if (composite == null) {
-                Text("Loading...", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.stats_loading), style = MaterialTheme.typography.bodyMedium)
                 return@Column
             }
 
             if (state.emptyReason != null) {
-                InfoCard(state.emptyReason)
+                InfoCard(state.emptyReason.text())
                 return@Column
             }
 
             val local = composite.local
             val unit = composite.unitSpace
+            val unitRisk = stringResource(R.string.stats_unit_risk)
+            val unitIndex = stringResource(R.string.stats_unit_index)
 
             if (local.agp.isNotEmpty()) {
-                SectionCard("Ambulatory glucose profile") {
+                SectionCard(stringResource(R.string.stats_agp_title)) {
                     Text(
-                        "Median line, 25-75 % and 5-95 % bands across the day",
+                        stringResource(R.string.stats_agp_caption),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = 0.7f),
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -138,16 +143,21 @@ fun StatsScreen(
                     )
                 }
             } else {
-                InfoCard("No local BG history in this window")
+                InfoCard(stringResource(R.string.stats_no_local_history))
             }
 
-            SectionCard("Time in range - target ${composite.targetRange.lowMgdl}-${composite.targetRange.highMgdl} mg/dL") {
+            val tirTitle = stringResource(
+                R.string.stats_tir_title,
+                composite.targetRange.lowMgdl,
+                composite.targetRange.highMgdl,
+            )
+            SectionCard(tirTitle) {
                 TirBar(local.subBands)
                 Box(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TirLegend("Below", local.tbr, BAND_LOW)
-                    TirLegend("In range", local.tir, BAND_IN)
-                    TirLegend("Above", local.tar, BAND_HIGH)
+                    TirLegend(stringResource(R.string.stats_below), local.tbr, BAND_LOW)
+                    TirLegend(stringResource(R.string.stats_in_range), local.tir, BAND_IN)
+                    TirLegend(stringResource(R.string.stats_above), local.tar, BAND_HIGH)
                 }
                 Box(Modifier.height(12.dp))
                 TargetRangeEditor(
@@ -157,43 +167,47 @@ fun StatsScreen(
                 )
             }
 
-            SectionCard("Glycemic metrics") {
+            SectionCard(stringResource(R.string.stats_glycemic_metrics)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Metric("Mean", fmtLevel(local.meanBg, unit, kovatchevF), unitLabel(unit))
+                    Metric(stringResource(R.string.stats_metric_mean), fmtLevel(local.meanBg, unit, kovatchevF), unitLabel(unit))
                     Metric("GMI", fmt(local.gmi, 1), "%")
                     Metric("CV", fmt(local.cv, 1), "%")
                     Metric("SD", fmtSpread(local.sd, unit), spreadUnit(unit))
-                    Metric("LBGI", fmt(local.lbgi, 1), "risk")
-                    Metric("HBGI", fmt(local.hbgi, 1), "risk")
+                    Metric("LBGI", fmt(local.lbgi, 1), unitRisk)
+                    Metric("HBGI", fmt(local.hbgi, 1), unitRisk)
                     Metric("MAGE", fmtSpread(local.mage, unit), spreadUnit(unit))
-                    Metric("GRI", fmt(local.gri, 0), "index")
-                    Metric("Samples", local.nSamples.toString(), "")
+                    Metric("GRI", fmt(local.gri, 0), unitIndex)
+                    Metric(stringResource(R.string.stats_metric_samples), local.nSamples.toString(), "")
                 }
             }
 
-            SectionCard("Variability & risk") {
+            SectionCard(stringResource(R.string.stats_variability)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Metric("MODD", fmtSpread(local.modd, unit), spreadUnit(unit))
                     Metric("CONGA-1h", fmtSpread(local.conga1, unit), spreadUnit(unit))
                     Metric("CONGA-2h", fmtSpread(local.conga2, unit), spreadUnit(unit))
                     Metric("CONGA-4h", fmtSpread(local.conga4, unit), spreadUnit(unit))
-                    Metric("Day-to-day", fmtSpread(local.dtdSd, unit), spreadUnit(unit))
-                    Metric("J-index", fmt(local.jIndex, 1), "index")
-                    Metric("M-value", fmt(local.mValue, 1), "index")
-                    Metric("ADRR", fmt(local.adrr, 1), "risk")
-                    Metric("GRADE", fmt(local.grade.grade, 1), "index")
+                    Metric(stringResource(R.string.stats_metric_day_to_day), fmtSpread(local.dtdSd, unit), spreadUnit(unit))
+                    Metric("J-index", fmt(local.jIndex, 1), unitIndex)
+                    Metric("M-value", fmt(local.mValue, 1), unitIndex)
+                    Metric("ADRR", fmt(local.adrr, 1), unitRisk)
+                    Metric("GRADE", fmt(local.grade.grade, 1), unitIndex)
                 }
                 Box(Modifier.height(6.dp))
                 Text(
-                    "GRADE - hypo ${fmtPct(local.grade.hypo)} | eu ${fmtPct(local.grade.eu)} | " +
-                        "hyper ${fmtPct(local.grade.hyper)}",
+                    stringResource(
+                        R.string.stats_grade_split,
+                        fmtPct(local.grade.hypo),
+                        fmtPct(local.grade.eu),
+                        fmtPct(local.grade.hyper),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalContentColor.current.copy(alpha = 0.7f),
                 )
             }
 
             if (local.tod.any { it.n > 0 }) {
-                SectionCard("Time in range by time of day") {
+                SectionCard(stringResource(R.string.stats_tod_title)) {
                     local.tod.forEach { b -> DiurnalRow(b) }
                 }
             }
@@ -202,9 +216,9 @@ fun StatsScreen(
             if (local.heatmap.isNotEmpty() && cuts.isUsable) {
                 // Not hoisted: the core computes both in one pass, so this is a repaint.
                 var heatStat by remember { mutableStateOf(HeatStat.Median) }
-                SectionCard("Glucose by day and hour") {
+                SectionCard(stringResource(R.string.stats_heatmap_title)) {
                     Text(
-                        "${statLabel(heatStat)} glucose per weekday and hour, local time",
+                        stringResource(R.string.stats_heatmap_caption, statLabel(heatStat)),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = 0.7f),
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -231,9 +245,9 @@ fun StatsScreen(
             }
 
             if (local.histogram.any { it.count > 0 }) {
-                SectionCard("Glucose distribution") {
+                SectionCard(stringResource(R.string.stats_distribution_title)) {
                     Text(
-                        "Share of readings per 20 mg/dL band",
+                        stringResource(R.string.stats_distribution_caption),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = 0.7f),
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -242,14 +256,20 @@ fun StatsScreen(
                 }
             }
 
-            SectionCard("Excursion episodes") {
-                EpisodeRow("Hypo (< ${composite.targetRange.lowMgdl})", local.hypoEpisodes, isHypo = true, unit = unit, kovatchevF = kovatchevF)
+            SectionCard(stringResource(R.string.stats_episodes_title)) {
+                EpisodeRow(
+                    stringResource(R.string.stats_hypo_label, composite.targetRange.lowMgdl),
+                    local.hypoEpisodes, isHypo = true, unit = unit, kovatchevF = kovatchevF,
+                )
                 Box(Modifier.height(8.dp))
-                EpisodeRow("Hyper (> ${composite.targetRange.highMgdl})", local.hyperEpisodes, isHypo = false, unit = unit, kovatchevF = kovatchevF)
+                EpisodeRow(
+                    stringResource(R.string.stats_hyper_label, composite.targetRange.highMgdl),
+                    local.hyperEpisodes, isHypo = false, unit = unit, kovatchevF = kovatchevF,
+                )
                 if (local.hypoEpisodes.count == 0 && local.hyperEpisodes.count == 0) {
                     Box(Modifier.height(4.dp))
                     Text(
-                        "No sustained excursions (>=2 readings) outside target",
+                        stringResource(R.string.stats_no_excursions),
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = 0.7f),
                     )
@@ -258,7 +278,7 @@ fun StatsScreen(
 
             val channels = perChannelMetrics(local)
             if (channels.isNotEmpty()) {
-                SectionCard("Treatments & activity") {
+                SectionCard(stringResource(R.string.stats_treatments)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         channels.forEach { (label, value, u) -> Metric(label, value, u) }
                     }
@@ -360,7 +380,7 @@ private fun TirBar(bands: SubBands) {
 @Composable
 private fun TargetRangeEditor(low: Int, high: Int, onChange: (Int, Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Target", style = MaterialTheme.typography.labelMedium, color = LocalContentColor.current.copy(alpha = 0.7f))
+        Text(stringResource(R.string.stats_target), style = MaterialTheme.typography.labelMedium, color = LocalContentColor.current.copy(alpha = 0.7f))
         Stepper(low) { onChange((low + it).coerceIn(40, high - 5), high) }
         Text("-", style = MaterialTheme.typography.bodyMedium)
         Stepper(high) { onChange(low, (high + it).coerceIn(low + 5, 400)) }
@@ -388,24 +408,26 @@ private fun Stepper(value: Int, onDelta: (Int) -> Unit) {
 private fun TirLegend(label: String, frac: Double, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.width(10.dp).height(10.dp).background(color))
-        Text("$label ${fmtPct(frac)}", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.stats_legend, label, fmtPct(frac)), style = MaterialTheme.typography.bodySmall)
     }
 }
 
-private fun todLabel(startMin: Int): String = when (startMin) {
-    0 -> "Night 00-06"
-    360 -> "Morning 06-12"
-    720 -> "Afternoon 12-18"
-    else -> "Evening 18-24"
+@StringRes
+private fun todLabel(startMin: Int): Int = when (startMin) {
+    0 -> R.string.stats_tod_night
+    360 -> R.string.stats_tod_morning
+    720 -> R.string.stats_tod_afternoon
+    else -> R.string.stats_tod_evening
 }
 
 @Composable
 private fun DiurnalRow(b: TodBucket) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(todLabel(b.startMin), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(todLabel(b.startMin)), style = MaterialTheme.typography.bodySmall)
             Text(
-                if (b.n > 0) "in range ${fmtPct(b.tir)} | n=${b.n}" else "no readings",
+                if (b.n > 0) stringResource(R.string.stats_tod_in_range, fmtPct(b.tir), b.n)
+                else stringResource(R.string.stats_no_readings),
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalContentColor.current.copy(alpha = 0.7f),
             )
@@ -464,14 +486,19 @@ private fun EpisodeRow(label: String, e: EpisodeSummary, isHypo: Boolean, unit: 
             Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             if (e.count > 0) {
                 Text(
-                    "${e.count} | avg ${fmtDurationMin(e.meanDurationMs)} | " +
-                        "${if (isHypo) "nadir" else "peak"} ${fmtLevel(e.meanExtreme, unit, kovatchevF)} " +
-                        "(worst ${fmtLevel(e.worstExtreme, unit, kovatchevF)}) ${unitLabel(unit)}",
+                    stringResource(
+                        if (isHypo) R.string.stats_episode_hypo else R.string.stats_episode_hyper,
+                        e.count,
+                        fmtDurationMin(e.meanDurationMs),
+                        fmtLevel(e.meanExtreme, unit, kovatchevF),
+                        fmtLevel(e.worstExtreme, unit, kovatchevF),
+                        unitLabel(unit),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalContentColor.current.copy(alpha = 0.7f),
                 )
             } else {
-                Text("none", style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.7f))
+                Text(stringResource(R.string.stats_none), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.7f))
             }
         }
         Text(
@@ -483,28 +510,45 @@ private fun EpisodeRow(label: String, e: EpisodeSummary, isHypo: Boolean, unit: 
     }
 }
 
+@Composable
 private fun fmtDurationMin(ms: Double): String {
     val min = (ms / 60_000.0).toInt()
-    return if (min >= 60) "${min / 60}h${(min % 60).toString().padStart(2, '0')}" else "${min}m"
+    return if (min >= 60) {
+        stringResource(R.string.stats_duration_h_m, min / 60, (min % 60).toString().padStart(2, '0'))
+    } else {
+        stringResource(R.string.stats_duration_m, min)
+    }
 }
 
-private fun perChannelMetrics(s: AdvancedStats): List<Triple<String, String, String>> = buildList {
-    if (s.totalCarbs > 0.0) add(Triple("Carbs/day", fmt(s.meanDailyCarbs, 0), "g"))
-    if (s.totalBolus > 0.0 || s.totalBasal > 0.0) add(Triple("TDD", fmt(s.tdd, 1), "U/day"))
-    if (s.totalBasal > 0.0) add(Triple("Bolus:basal", fmt(s.bolusBasalRatio, 2), ""))
-    s.meanSteps?.let { add(Triple("Steps", fmt(it, 0), "/5min")) }
-    s.mood?.let { add(Triple("Mood", fmt(it.mean, 1), "n=${it.n}")) }
+@Composable
+private fun perChannelMetrics(s: AdvancedStats): List<Triple<String, String, String>> {
+    val carbsDay = stringResource(R.string.stats_carbs_day)
+    val uPerDay = stringResource(R.string.stats_unit_u_per_day)
+    val bolusBasal = stringResource(R.string.stats_bolus_basal)
+    val steps = stringResource(R.string.stats_steps)
+    val per5 = stringResource(R.string.stats_unit_per_5min)
+    val mood = stringResource(R.string.stats_mood)
+    val moodN = s.mood?.let { stringResource(R.string.stats_n, it.n) }
+    return buildList {
+        if (s.totalCarbs > 0.0) add(Triple(carbsDay, fmt(s.meanDailyCarbs, 0), "g"))
+        if (s.totalBolus > 0.0 || s.totalBasal > 0.0) add(Triple("TDD", fmt(s.tdd, 1), uPerDay))
+        if (s.totalBasal > 0.0) add(Triple(bolusBasal, fmt(s.bolusBasalRatio, 2), ""))
+        s.meanSteps?.let { add(Triple(steps, fmt(it, 0), per5)) }
+        s.mood?.let { add(Triple(mood, fmt(it.mean, 1), moodN.orEmpty())) }
+    }
 }
 
+@Composable
 private fun statLabel(stat: HeatStat): String = when (stat) {
-    HeatStat.Median -> "Median"
-    HeatStat.Mean -> "Mean"
+    HeatStat.Median -> stringResource(R.string.stats_metric_median)
+    HeatStat.Mean -> stringResource(R.string.stats_metric_mean)
 }
 
+@Composable
 internal fun unitLabel(unit: UnitSpace): String = when (unit) {
     UnitSpace.MgDl -> "mg/dL"
     UnitSpace.MmolL -> "mmol/L"
-    UnitSpace.Kovatchev -> "risk f(g)"
+    UnitSpace.Kovatchev -> stringResource(R.string.stats_unit_kovatchev)
 }
 
 /** Dispersion is only meaningful in a linear space — never Kovatchev; show mg/dL then. */

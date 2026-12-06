@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.ConfirmLogDialog
@@ -75,21 +76,21 @@ fun InsulinTypeBuilderScreen(
 
         selected?.let { type ->
             Text(
-                "${kindLabel(type.kind)} | DIA ${(type.durationMin / 60).toInt()} h" +
-                    (type.customCurve?.let { " | custom curve" } ?: ""),
+                stringResource(R.string.insulin_type_summary, kindLabel(type.kind), (type.durationMin / 60).toInt()) +
+                    (type.customCurve?.let { stringResource(R.string.insulin_custom_curve_suffix) } ?: ""),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
             )
             OutlinedTextField(
                 value = unitsText,
                 onValueChange = { unitsText = decimalFieldText(it) },
-                label = { Text("Trial dose (U)") },
+                label = { Text(stringResource(R.string.insulin_trial_dose)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (units != null && units > 0.0) {
-                Text("PK action - units per 5 min", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.insulin_pk_action), style = MaterialTheme.typography.labelMedium)
                 val resolved by produceState<Pair<Pair<InsulinType, Double>, List<Double>>?>(null, type, units) {
                     value = (type to units) to runCatching { onResolve(type, units) }.getOrDefault(emptyList())
                 }
@@ -101,12 +102,12 @@ fun InsulinTypeBuilderScreen(
                         pending = type to PendingLog.Dose(units, type.kind, type.name)
                     },
                     enabled = resolved?.first == (type to units) && curve.isNotEmpty(),
-                ) { Text("Log dose") }
+                ) { Text(stringResource(R.string.insulin_log_dose)) }
             }
             if (!type.builtin) {
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Reject); onDeleteType(type.id) },
-                ) { Text("Delete type") }
+                ) { Text(stringResource(R.string.insulin_delete_type)) }
             }
         }
 
@@ -138,34 +139,34 @@ private fun CustomTypeBuilder(
     var curve by remember { mutableStateOf(BezierCurve.default(300.0)) }
     val haptics = rememberT1dmHaptics()
 
-    Text("Add a custom insulin type", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.insulin_add_custom_type), style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
-        value = name, onValueChange = { name = it }, label = { Text("Name") },
+        value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.insulin_name)) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = kind == InsulinKind.BOLUS,
             onClick = { haptics.perform(HapticEvent.SegmentTick); kind = InsulinKind.BOLUS },
-            label = { Text("Bolus (gamma)") },
+            label = { Text(stringResource(R.string.insulin_bolus_gamma)) },
         )
         FilterChip(
             selected = kind == InsulinKind.BASAL,
             onClick = { haptics.perform(HapticEvent.SegmentTick); kind = InsulinKind.BASAL },
-            label = { Text("Basal (Bateman)") },
+            label = { Text(stringResource(R.string.insulin_basal_bateman)) },
         )
     }
     OutlinedTextField(
         value = durText,
         onValueChange = { durText = it.filter { c -> c.isDigit() } },
-        label = { Text("Duration of action (min)") },
+        label = { Text(stringResource(R.string.insulin_duration_min)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = drawCurve, onCheckedChange = { on -> haptics.toggled(on); drawCurve = on })
         Text(
-            "Draw a custom action curve (overrides parameters)",
+            stringResource(R.string.insulin_draw_custom_curve),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 8.dp),
         )
@@ -178,7 +179,7 @@ private fun CustomTypeBuilder(
         CurveEditor(curve = curve, onChange = { curve = it }, resetKey = durText)
         if (curveDegenerate) {
             Text(
-                "Flat curve encodes no insulin - draw a hump or turn it off",
+                stringResource(R.string.insulin_flat_curve),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -188,14 +189,14 @@ private fun CustomTypeBuilder(
             OutlinedTextField(
                 value = p1Text,
                 onValueChange = { p1Text = decimalFieldText(it) },
-                label = { Text(if (kind == InsulinKind.BOLUS) "shape k" else "ka /h") },
+                label = { Text(if (kind == InsulinKind.BOLUS) stringResource(R.string.insulin_shape_k) else "ka /h") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true, modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
                 value = p2Text,
                 onValueChange = { p2Text = decimalFieldText(it) },
-                label = { Text(if (kind == InsulinKind.BOLUS) "scale theta" else "ke /h") },
+                label = { Text(if (kind == InsulinKind.BOLUS) stringResource(R.string.insulin_scale_theta) else "ke /h") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true, modifier = Modifier.weight(1f),
             )
@@ -226,13 +227,13 @@ private fun CustomTypeBuilder(
     val encodes = verdict?.takeIf { it.first == draft }?.second
     if (tooLong) {
         Text(
-            "Max action ${maxActionMin / 60} h",
+            stringResource(R.string.insulin_max_action, maxActionMin / 60),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
     } else if (!drawCurve && encodes == false) {
         Text(
-            "Encodes no insulin - check duration and shape",
+            stringResource(R.string.insulin_encodes_none),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
@@ -245,8 +246,10 @@ private fun CustomTypeBuilder(
             name = ""; p1Text = ""; p2Text = ""; drawCurve = false
         },
         enabled = name.isNotBlank() && !curveDegenerate && encodes == true,
-    ) { Text("Save type") }
+    ) { Text(stringResource(R.string.insulin_save_type)) }
 }
 
-private fun kindLabel(kind: InsulinKind): String =
-    if (kind == InsulinKind.BOLUS) "Rapid-acting bolus" else "Long-acting basal"
+@Composable
+private fun kindLabel(kind: InsulinKind): String = stringResource(
+    if (kind == InsulinKind.BOLUS) R.string.insulin_kind_rapid_bolus else R.string.insulin_kind_long_basal,
+)

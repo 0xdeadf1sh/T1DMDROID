@@ -4,6 +4,9 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.t1dm.app.CarriesUiText
+import com.t1dm.app.R
+import com.t1dm.core.model.UiText
 import com.t1dm.data.backup.Archive
 import java.io.InputStream
 import java.io.OutputStream
@@ -25,11 +28,11 @@ class SafFolderDestination(
 
     override suspend fun write(name: String, body: suspend (OutputStream) -> Unit): StoredBackup {
         val target = DocumentsContract.createDocument(resolver, parentDocUri, MIME, name)
-            ?: throw BackupDestinationException("could not create a file in $label")
+            ?: throw BackupDestinationException(R.string.app_backup_dest_create_failed, label)
         // A partial doc left here is counted by the retention sweep, pruning a good backup.
         try {
             resolver.openOutputStream(target)?.use { body(it) }
-                ?: throw BackupDestinationException("could not open $name for writing")
+                ?: throw BackupDestinationException(R.string.app_backup_dest_write_failed, name)
         } catch (t: Throwable) {
             runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw t
@@ -69,11 +72,11 @@ class SafFolderDestination(
 
     override suspend fun open(id: String): InputStream =
         resolver.openInputStream(Uri.parse(id))
-            ?: throw BackupDestinationException("could not open the backup for reading")
+            ?: throw BackupDestinationException(R.string.app_backup_dest_read_failed)
 
     override suspend fun delete(id: String) {
         if (!DocumentsContract.deleteDocument(resolver, Uri.parse(id))) {
-            throw BackupDestinationException("could not delete the backup")
+            throw BackupDestinationException(R.string.app_backup_dest_delete_failed)
         }
     }
 
@@ -123,5 +126,8 @@ class SafFolderDestination(
     }
 }
 
-/** Its message is shown to the user; distinct from a parse failure so the panel names the cause. */
-class BackupDestinationException(message: String) : java.io.IOException(message)
+/** [uiText] is shown to the user; distinct from a parse failure so the panel names the cause. */
+class BackupDestinationException(override val uiText: UiText) :
+    java.io.IOException(uiText.toString()), CarriesUiText {
+    constructor(id: Int, vararg args: Any) : this(UiText.res(id, *args))
+}

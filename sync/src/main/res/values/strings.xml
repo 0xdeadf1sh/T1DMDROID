@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_http">HTTP %1$d</string>
+    <string name="sync_http_secret">HTTP %1$d - secret rejected</string>
+    <string name="sync_probe_ok">ok</string>
+    <string name="sync_probe_ok_named">ok - %1$s</string>
+    <string name="sync_probe_off">off - set a URL and secret</string>
+    <string name="sync_probe_unreachable">unreachable</string>
+</resources>

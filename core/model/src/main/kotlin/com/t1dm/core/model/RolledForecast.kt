@@ -21,7 +21,7 @@ data class RolledForecast(
     /** [medianBg] then holds only the valid prefix. */
     val degenerate: Boolean,
     /** Null when fully eligible. */
-    val reason: String?,
+    val reason: UiText?,
     /** The valid portion is `completedRolls · validatedSteps`. */
     val completedRolls: Int,
     /** 0 when no model sized the window. */
@@ -65,7 +65,7 @@ data class RolledForecast(
         )
 
         /** A roll that could not be produced at all. */
-        fun missing(requestedHours: Double, requestedRolls: Int, reason: String): RolledForecast =
+        fun missing(requestedHours: Double, requestedRolls: Int, reason: UiText): RolledForecast =
             NONE.copy(requestedHours = requestedHours, requestedRolls = requestedRolls, reason = reason)
     }
 }

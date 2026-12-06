@@ -6,6 +6,7 @@ import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
+import com.t1dm.core.model.UiText
 
 /** §3.6-A: only MEASURED, warm-up-cleared readings raise or clear an alarm; gap-fill never does. */
 internal fun CgmReading.isEligibleMeasured(): Boolean =
@@ -27,25 +28,23 @@ internal fun isLowOrFalling(reading: CgmReading, config: AlarmConfig): Boolean {
     return low || falling
 }
 
-internal fun thresholdMessage(band: AlertBand, bgMgdl: Int, t: AlertThresholds): String = when (band) {
-    AlertBand.URGENT_LOW -> "$bgMgdl mg/dL, below ${t.urgentLowMgdl}"
-    AlertBand.LOW -> "$bgMgdl mg/dL, below ${t.lowMgdl}"
-    AlertBand.HIGH -> "$bgMgdl mg/dL, at/above ${t.highMgdl}"
-    AlertBand.URGENT_HIGH -> "$bgMgdl mg/dL, at/above ${t.urgentHighMgdl}"
-    AlertBand.IN_RANGE -> "$bgMgdl mg/dL"
+internal fun thresholdMessage(band: AlertBand, bgMgdl: Int, t: AlertThresholds): UiText = when (band) {
+    AlertBand.URGENT_LOW -> UiText.res(R.string.alerts_msg_below, bgMgdl, t.urgentLowMgdl)
+    AlertBand.LOW -> UiText.res(R.string.alerts_msg_below, bgMgdl, t.lowMgdl)
+    AlertBand.HIGH -> UiText.res(R.string.alerts_msg_at_above, bgMgdl, t.highMgdl)
+    AlertBand.URGENT_HIGH -> UiText.res(R.string.alerts_msg_at_above, bgMgdl, t.urgentHighMgdl)
+    AlertBand.IN_RANGE -> UiText.res(R.string.alerts_msg_bg, bgMgdl)
 }
 
-internal fun overTempMessage(tempC: Double, clearC: Double): String =
-    "%.1fC, paused until below %.0fC".format(tempC, clearC)
+internal fun overTempMessage(tempC: Double, clearC: Double): UiText =
+    UiText.res(R.string.alerts_msg_overtemp, "%.1f".format(tempC), "%.0f".format(clearC))
 
-internal fun weakSignalMessage(rssiDbm: Int, thresholdDbm: Int): String =
-    "$rssiDbm dBm (<= $thresholdDbm) - readings may drop"
+internal fun weakSignalMessage(rssiDbm: Int, thresholdDbm: Int): UiText =
+    UiText.res(R.string.alerts_msg_weak_signal, rssiDbm, thresholdDbm)
 
-internal fun signalLossMessage(windowMin: Int, escalated: Boolean, lastBgMgdl: Int?): String {
-    val last = lastBgMgdl?.let { " Last $it mg/dL." } ?: ""
-    return if (escalated) {
-        "No reading for over $windowMin min - last was low/falling.$last"
-    } else {
-        "No reading for over $windowMin min.$last"
-    }
+internal fun signalLossMessage(windowMin: Int, escalated: Boolean, lastBgMgdl: Int?): UiText = when {
+    escalated && lastBgMgdl != null -> UiText.res(R.string.alerts_msg_loss_escalated_last, windowMin, lastBgMgdl)
+    escalated -> UiText.res(R.string.alerts_msg_loss_escalated, windowMin)
+    lastBgMgdl != null -> UiText.res(R.string.alerts_msg_loss_last, windowMin, lastBgMgdl)
+    else -> UiText.res(R.string.alerts_msg_loss, windowMin)
 }

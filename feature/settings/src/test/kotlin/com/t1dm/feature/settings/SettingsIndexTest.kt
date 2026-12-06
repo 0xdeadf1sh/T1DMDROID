@@ -19,11 +19,17 @@ class SettingsIndexTest {
     fun `every entry is legible`() {
         SettingsIndex.ALL.forEach { knob ->
             assertTrue("blank id", knob.id.isNotBlank())
-            assertTrue("${knob.id}: blank label", knob.label.isNotBlank())
-            assertTrue("${knob.id}: blank section", knob.section.isNotBlank())
-            assertTrue("${knob.id}: no subtitle", knob.subtitle.isNotBlank())
+            assertTrue("${knob.id}: blank label", EnglishStrings[knob.label].isNotBlank())
+            assertTrue("${knob.id}: blank section", EnglishStrings[knob.section].isNotBlank())
+            assertTrue("${knob.id}: no subtitle", knob.subtitle != 0)
+            assertTrue("${knob.id}: blank subtitle", EnglishStrings[knob.subtitle].isNotBlank())
             assertTrue("${knob.id}: no synonyms", knob.synonyms.isNotEmpty())
         }
+    }
+
+    @Test
+    fun `every breadcrumb resolves`() {
+        SettingsScreenKey.entries.forEach { assertTrue("$it: blank breadcrumb", EnglishStrings[it.breadcrumb].isNotBlank()) }
     }
 
     @Test
@@ -106,13 +112,13 @@ class SettingsIndexTest {
 
     @Test
     fun `a blank query yields nothing`() {
-        assertTrue(searchSettings("").isEmpty())
-        assertTrue(searchSettings("   ").isEmpty())
+        assertTrue(search("").isEmpty())
+        assertTrue(search("   ").isEmpty())
     }
 
     @Test
     fun `a query that matches nothing yields nothing`() {
-        assertTrue(searchSettings("qwertyuiop").isEmpty())
+        assertTrue(search("qwertyuiop").isEmpty())
     }
 
     @Test
@@ -129,6 +135,7 @@ class SettingsIndexTest {
         assertTop("stacking", "calc.rail_iob_ceiling")
         assertTop("rssi", "signal.weak_enabled")
         assertTop("factory reset", "data.reset")
+        assertTop("language", "display.language")
     }
 
     @Test
@@ -136,38 +143,38 @@ class SettingsIndexTest {
         assertEquals(null, SettingsIndex.byId("curves.rapid_preset"))
         assertEquals(null, SettingsIndex.byId("curves.basal_preset"))
         for (brand in listOf("humalog", "novorapid", "fiasp", "lyumjev", "tresiba", "toujeo")) {
-            assertTrue("$brand -> ${searchSettings(brand).map { it.id }}", searchSettings(brand).isEmpty())
+            assertTrue("$brand -> ${search(brand).map { it.id }}", search(brand).isEmpty())
         }
     }
 
     @Test
     fun `a1c finds the stats target band`() {
-        val hits = searchSettings("a1c").map { it.id }
+        val hits = search("a1c").map { it.id }
         assertTrue("a1c -> $hits", "display.target_low" in hits && "display.target_high" in hits)
     }
 
     @Test
     fun `risk finds the calculator objective`() {
-        assertTrue("calc.objective" in searchSettings("risk").map { it.id })
-        assertTrue("calc.objective" in searchSettings("kovatchev").map { it.id })
+        assertTrue("calc.objective" in search("risk").map { it.id })
+        assertTrue("calc.objective" in search("kovatchev").map { it.id })
     }
 
     @Test
     fun `matching is case-insensitive`() {
-        assertEquals(searchSettings("dnd").map { it.id }, searchSettings("DND").map { it.id })
-        assertEquals(searchSettings("Savgol").map { it.id }, searchSettings("savgol").map { it.id })
+        assertEquals(search("dnd").map { it.id }, search("DND").map { it.id })
+        assertEquals(search("Savgol").map { it.id }, search("savgol").map { it.id })
     }
 
     @Test
     fun `a word prefix matches mid-label`() {
-        val hits = searchSettings("vib").map { it.id }
+        val hits = search("vib").map { it.id }
         assertTrue("vib -> $hits", "alerts.warning_vibration" in hits && "alerts.critical_vibration" in hits)
     }
 
     @Test
     fun `multiple tokens narrow rather than widen`() {
-        val low = searchSettings("low").map { it.id }
-        val urgentLow = searchSettings("urgent low").map { it.id }
+        val low = search("low").map { it.id }
+        val urgentLow = search("urgent low").map { it.id }
         assertEquals("alarm.urgent_low", urgentLow.first())
         assertTrue("a conjunction must not match more than its parts", urgentLow.size < low.size)
         assertTrue(urgentLow.all { it in low })
@@ -175,22 +182,28 @@ class SettingsIndexTest {
 
     @Test
     fun `colliding labels are both reachable and separated by their subtitle`() {
-        val hits = searchSettings("iob ceiling").map { it.id }
+        val hits = search("iob ceiling").map { it.id }
         assertTrue("iob ceiling -> $hits", "calc.rail_iob_ceiling" in hits && "calc.iob_ceiling_units" in hits)
         val rail = SettingsIndex.byId("calc.rail_iob_ceiling")!!
         val threshold = SettingsIndex.byId("calc.iob_ceiling_units")!!
-        assertEquals(rail.label, threshold.label)
-        assertTrue("the two must not read identically", rail.subtitle != threshold.subtitle)
+        assertEquals(EnglishStrings[rail.label], EnglishStrings[threshold.label])
+        assertTrue(
+            "the two must not read identically",
+            EnglishStrings[rail.subtitle] != EnglishStrings[threshold.subtitle],
+        )
     }
 
     @Test
     fun `a label beats a passing mention in someone else's prose`() {
-        assertEquals("alerts.snooze", searchSettings("snooze").first().id)
-        assertEquals("graph.ceiling", searchSettings("ceiling").first().id)
+        assertEquals("alerts.snooze", search("snooze").first().id)
+        assertEquals("graph.ceiling", search("ceiling").first().id)
     }
 
+    private fun search(query: String): List<SettingsKnob> =
+        searchSettings(query, SettingsIndex.ALL) { EnglishStrings[it] }
+
     private fun assertTop(query: String, expectedId: String) {
-        val hits = searchSettings(query)
+        val hits = search(query)
         assertTrue("\"$query\" found nothing", hits.isNotEmpty())
         assertEquals("\"$query\" ranked ${hits.map { it.id }}", expectedId, hits.first().id)
     }
@@ -206,7 +219,7 @@ private fun screensDir(): File {
 private val BLOCK_COMMENT = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
 private val LINE_COMMENT = Regex("""//[^\n]*""")
 
-private val ANCHORING_CALL = Regex("""\b(IntStepper|DoubleStepper|ToggleRow|ChipPicker|SettingsAnchor)\s*\(""")
+private val ANCHORING_CALL = Regex("""\b(IntStepper|DoubleStepper|ToggleRow|ChipPicker|DropdownPicker|SettingsAnchor)\s*\(""")
 
 private fun anchorCallSites(file: File): Int {
     assertTrue("missing source file ${file.name}", file.isFile)

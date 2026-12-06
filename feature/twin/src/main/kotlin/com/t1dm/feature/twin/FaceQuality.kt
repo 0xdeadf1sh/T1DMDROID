@@ -1,5 +1,6 @@
 package com.t1dm.feature.twin
 
+import androidx.annotation.StringRes
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -8,19 +9,19 @@ import kotlin.math.hypot
 import kotlin.math.sqrt
 
 /** What blocks a capture, in the order the scan asks for it. */
-internal enum class FaceIssue(val prompt: String, val group: Group) {
-    FAR("Too far | move closer", Group.DISTANCE),
-    NEAR("Too close | move back", Group.DISTANCE),
-    OFF_FRAME("Off frame | center your face", Group.FRAME),
-    TURNED("Head turned | face the camera", Group.ANGLE),
-    DARK("Too dark | find more light", Group.LIGHT),
-    BACKLIT("Light behind you | turn to face it", Group.LIGHT),
-    BRIGHT("Too bright | step out of direct light", Group.LIGHT),
-    UNEVEN("Light on one side | face the light", Group.LIGHT),
-    GLASSES("Glasses | take them off", Group.VIEW),
-    COVERED("Mouth covered | remove mask", Group.VIEW),
-    FOREHEAD("Forehead covered | push back hat or hair", Group.VIEW),
-    BLUR("Blurry | hold still", Group.FOCUS),
+internal enum class FaceIssue(@StringRes val prompt: Int, val group: Group) {
+    FAR(R.string.twin_issue_far, Group.DISTANCE),
+    NEAR(R.string.twin_issue_near, Group.DISTANCE),
+    OFF_FRAME(R.string.twin_issue_off_frame, Group.FRAME),
+    TURNED(R.string.twin_issue_turned, Group.ANGLE),
+    DARK(R.string.twin_issue_dark, Group.LIGHT),
+    BACKLIT(R.string.twin_issue_backlit, Group.LIGHT),
+    BRIGHT(R.string.twin_issue_bright, Group.LIGHT),
+    UNEVEN(R.string.twin_issue_uneven, Group.LIGHT),
+    GLASSES(R.string.twin_issue_glasses, Group.VIEW),
+    COVERED(R.string.twin_issue_covered, Group.VIEW),
+    FOREHEAD(R.string.twin_issue_forehead, Group.VIEW),
+    BLUR(R.string.twin_issue_blur, Group.FOCUS),
     ;
 
     enum class Group { DISTANCE, FRAME, ANGLE, LIGHT, VIEW, FOCUS }

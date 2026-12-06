@@ -13,21 +13,21 @@ fun PowerSettingsScreen(
     onSetUseOsSaver: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.POWER) {
-        SettingsNote("Pauses only the watch push")
+        SettingsNote(R.string.settings_power_note)
         ToggleRow(powerEnabled, enabled) { onSetEnabled(it) }
         IntStepper(powerPercent, percent, "%", step = 5, min = 0, max = 100) { onSetPercent(it) }
         ToggleRow(powerOsSaver, useOsSaver) { onSetUseOsSaver(it) }
     }
 }
 
-private const val POWER_SECTION = "Low-power mode"
+private val POWER_SECTION = R.string.settings_power_sec
 
 private val powerEnabled = SettingsKnob(
     id = "power.enabled",
     screen = SettingsScreenKey.POWER,
     section = POWER_SECTION,
-    label = "Enable low-power suspension",
-    subtitle = "Pause the watch push on low battery",
+    label = R.string.settings_power_enabled_label,
+    subtitle = R.string.settings_power_enabled_sub,
     synonyms = listOf(
         "low power", "battery", "battery saver", "power saving", "suspend", "conserve", "economy",
         "watch push", "energy", "drain",
@@ -38,8 +38,8 @@ private val powerPercent = SettingsKnob(
     id = "power.percent",
     screen = SettingsScreenKey.POWER,
     section = POWER_SECTION,
-    label = "Suspend at battery level",
-    subtitle = "The battery percentage at which the watch push pauses",
+    label = R.string.settings_power_percent_label,
+    subtitle = R.string.settings_power_percent_sub,
     synonyms = listOf("battery", "percent", "percentage", "level", "threshold", "charge", "20%", "low battery"),
 )
 
@@ -47,8 +47,8 @@ private val powerOsSaver = SettingsKnob(
     id = "power.os_saver",
     screen = SettingsScreenKey.POWER,
     section = POWER_SECTION,
-    label = "Also follow OS battery-saver",
-    subtitle = "Also suspend when the system battery-saver is on, regardless of level",
+    label = R.string.settings_power_os_saver_label,
+    subtitle = R.string.settings_power_os_saver_sub,
     synonyms = listOf(
         "os", "system", "android", "battery saver", "power saver", "follow", "doze", "adaptive battery",
     ),

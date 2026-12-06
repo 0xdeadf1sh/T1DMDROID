@@ -19,12 +19,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.t1dm.core.design.text
+import com.t1dm.core.model.UiText
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.KeyValueTable
 import com.t1dm.core.design.LogEdit
 import com.t1dm.core.design.LoggedEntryDialog
-import com.t1dm.core.design.exerciseKindLabel as kindLabel
 import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.logTimeLabel
 import com.t1dm.core.design.panelCardColors
@@ -40,6 +42,7 @@ import com.t1dm.core.model.UnitSpace
 import com.t1dm.ui.graph.GraphFrame
 import com.t1dm.ui.graph.SessionScrubGraph
 import com.t1dm.ui.graph.scrubCursorOf
+import com.t1dm.ui.graph.rememberGraphText
 import com.t1dm.ui.graph.sessionScrubRows
 
 /** session null = loading. */
@@ -65,7 +68,7 @@ fun ExerciseSessionScreen(
     if (session == null) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Text(
-                "No session",
+                stringResource(R.string.exercise_no_session),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
@@ -96,12 +99,12 @@ fun ExerciseSessionScreen(
         )
         Text(summaryLine(session), style = MaterialTheme.typography.bodyMedium)
         interruptedNote(session)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
 
         if (track.isEmpty()) {
             Text(
-                "No track",
+                stringResource(R.string.exercise_no_track),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             )
@@ -144,7 +147,7 @@ fun ExerciseSessionScreen(
         )
 
         KeyValueTable(
-            sessionScrubRows(frame, cursorMs, gridMs, unit, session.tzOffsetMin),
+            sessionScrubRows(frame, cursorMs, gridMs, unit, session.tzOffsetMin, rememberGraphText()),
             numeric = true,
         )
     }
@@ -167,11 +170,14 @@ fun reviewWindow(session: ExerciseSession, nowMs: Long): LongRange {
 }
 
 /** Flag means only 'not the user': hit EXERCISE_MAX_BOUT_MS, else cut short by process death. */
-internal fun interruptedNote(session: ExerciseSession): String? {
+internal fun interruptedNote(session: ExerciseSession): UiText? {
     if (!session.interrupted) return null
     val ranMs = (session.endMs ?: session.startMs) - session.startMs
-    return if (ranMs >= EXERCISE_MAX_BOUT_MS) "Ended at the ${EXERCISE_MAX_BOUT_MS / 3_600_000L} h limit"
-    else "Ended early - app stopped"
+    return if (ranMs >= EXERCISE_MAX_BOUT_MS) {
+        UiText.res(R.string.exercise_ended_at_limit, EXERCISE_MAX_BOUT_MS / 3_600_000L)
+    } else {
+        UiText.res(R.string.exercise_ended_early)
+    }
 }
 
 /** Six 5-min grid slots: fewer and a short bout's trace is one or two readings. */

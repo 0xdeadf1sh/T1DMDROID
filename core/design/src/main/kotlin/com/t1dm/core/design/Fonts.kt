@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -27,6 +28,11 @@ enum class T1dmFontId(val storageKey: String, val displayName: String) {
         fun forKey(key: String?): T1dmFontId = entries.firstOrNull { it.storageKey == key } ?: SYSTEM
     }
 }
+
+/** Face names are proper nouns; only the system entry is a word. */
+@Composable
+fun T1dmFontId.label(): String =
+    if (this == T1dmFontId.SYSTEM) stringResource(R.string.design_font_system) else displayName
 
 @OptIn(ExperimentalTextApi::class)
 private fun variableFont(res: Int, weight: FontWeight, vararg extra: FontVariation.Setting) =

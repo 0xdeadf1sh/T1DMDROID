@@ -5,7 +5,6 @@ import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.BackendId
 import com.t1dm.core.model.BacktestRefusal
 import com.t1dm.core.model.BacktestStop
-import com.t1dm.core.model.displayName
 import com.t1dm.core.model.LoraConfig
 import com.t1dm.core.model.LoraGuardReport
 import com.t1dm.core.model.LoraProgressSink
@@ -29,6 +28,8 @@ import com.t1dm.core.model.ModelTelemetry
 import com.t1dm.core.model.PredictedTime
 import com.t1dm.core.model.RunningModel
 import com.t1dm.core.model.ThermalStatus
+import com.t1dm.core.model.UiText
+import com.t1dm.core.model.UiTextException
 import com.t1dm.inference.backend.GraphIo
 import com.t1dm.inference.backend.GraphTensors
 import com.t1dm.inference.backend.GraphOutput
@@ -138,7 +139,7 @@ class InferenceController(
     private var thermalBlocked = false
 
     /** One immutable holder, one volatile write: stamp/note read together. See [overTempNote]. */
-    private class ThermalVerdict(val nowMs: Long, val note: String?)
+    private class ThermalVerdict(val nowMs: Long, val note: UiText?)
 
     @Volatile
     private var thermalVerdict: ThermalVerdict? = null
@@ -159,7 +160,7 @@ class InferenceController(
                     .sortedByDescending { it.selected },
                 circadianTime = sel?.predictedTime ?: _state.value.circadianTime,
                 circadianAnchorMs = sel?.predictedTime?.let { sel.anchorTsMs } ?: _state.value.circadianAnchorMs,
-                note = "restored ${last.size} prediction(s) from last run",
+                note = UiText.plural(R.plurals.inference_note_restored, last.size),
             )
         }
     }
@@ -192,16 +193,23 @@ class InferenceController(
         loadSelectedLocked()
 
         val note = when {
-            discovered.isEmpty() && store.refused.isNotEmpty() ->
-                "${store.refused.size} model(s) on device are built for another compute backend " +
-                    "(${store.refused.distinct().joinToString()}) and this build runs none of them"
+            discovered.isEmpty() && store.refused.isNotEmpty() -> UiText.plural(
+                R.plurals.inference_note_wrong_backend,
+                store.refused.size,
+                store.refused.size,
+                store.refused.distinct().joinToString(),
+            )
             discovered.isEmpty() && store.refusedDescriptors.isNotEmpty() -> {
                 val first = store.refusedDescriptors.first()
                 val rest = store.refusedDescriptors.size - 1
-                "refused ${first.file}: ${first.reason}" + if (rest > 0) " (+$rest more)" else ""
+                if (rest > 0) {
+                    UiText.res(R.string.inference_note_refused_more, first.file, first.reason, rest)
+                } else {
+                    UiText.res(R.string.inference_note_refused, first.file, first.reason)
+                }
             }
             discovered.isEmpty() ->
-                "no model - import a model zip"
+                UiText.res(R.string.inference_note_no_model)
             else -> noPteNote()
         }
         // runFromHistory returns at descAny == null before its own clear; nothing else drops these.
@@ -312,9 +320,16 @@ class InferenceController(
     }
 
     /** Null unless the selected model has no working .pte. */
-    private fun noPteNote(): String? {
+    private fun noPteNote(): UiText? {
         val pte = loaded[selectedId]?.takeIf { !it.real }?.bundle?.pte ?: return null
-        return "no forecast - ${pte.name} ${if (pte.exists()) "won't load" else "missing"}"
+        val id = if (pte.exists()) R.string.inference_note_pte_wont_load else R.string.inference_note_pte_missing
+        return UiText.res(id, pte.name)
+    }
+
+    private fun noAdapter(modelId: String, state: HeadCache.State): UiTextException {
+        val why = (state as? HeadCache.State.Unusable)?.why ?: UiText.res(R.string.inference_head_none)
+        val text = UiText.res(R.string.inference_takes_no_adapter, modelId, why)
+        return UiTextException(text, "model $modelId takes no adapter")
     }
 
     /** Debug-only, not wired in release. */
@@ -342,7 +357,7 @@ class InferenceController(
             predictions = listOf(pred),
             lastCycleTsMs = cycleTs,
             lastCause = InferenceCause.MANUAL,
-            note = "DEGENERATE forecast forced (debug) - ineligible for rails/alerts",
+            note = UiText.res(R.string.inference_note_debug_degenerate),
         )
         Timber.tag(TAG).w("debugPublishDegenerate: forced NON_FINITE forecast for %s", id)
     }
@@ -384,7 +399,7 @@ class InferenceController(
             lastCycleTsMs = cycleTs,
             lastCause = InferenceCause.MANUAL,
             warmup = null,
-            note = "SYNTHETIC eligible forecast (debug) ${startBg.toInt()}->${endBg.toInt()} mg/dL",
+            note = UiText.res(R.string.inference_note_debug_synthetic, startBg.toInt(), endBg.toInt()),
         )
         Timber.tag(TAG).w("debugPublishForecast: %s %.0f->%.0f", id, startBg, endBg)
     }
@@ -499,7 +514,7 @@ class InferenceController(
         if (lora == null) return out.headRaw.map { it.toDouble() }
         val state = heads.stateOf(entry.bundle)
         if (state !is HeadCache.State.Ready) {
-            error("model ${entry.bundle.id} takes no adapter: ${(state as? HeadCache.State.Unusable)?.why ?: "no head file"}")
+            throw noAdapter(entry.bundle.id, state)
         }
         val input = steps ?: error("the graph emitted no hidden state to adapt")
         state.head.setLora(lora)
@@ -526,10 +541,7 @@ class InferenceController(
         val refusal: BacktestRefusal? = null,
     )
 
-    /**
-     * Replays [origins] through [modelId] as it runs now — offset, adapter, smoothing — and stores
-     * nothing. Null from [inputAt] skips an origin. One forward per lock, so the live cycle interleaves.
-     */
+    /** Replays [origins] through [modelId] as it runs now; stores nothing; null [inputAt] skips. */
     suspend fun <O> backtest(
         modelId: String,
         origins: List<O>,
@@ -681,7 +693,7 @@ class InferenceController(
                 val s = w + shape.spanOff
                 val e = s + shape.spanLen
                 if (g.onsets(s, e) > 0 || g.measured(s, e) != e - s) return false
-                // ANCHOR must be a real measurement: pinball target and both guard reads key off it.
+                // ANCHOR must be measured: pinball target and both guard reads key off it.
                 val anchor = anchorStepOf(w, w + ctxSteps, shape.startPatch, shape.spanPatches, desc.patchSize)
                 if (anchor !in 0 until g.n || g.target[anchor].isNaN()) return false
                 // No reconstruction anywhere in context; a carried-forward slot stays admissible.
@@ -806,7 +818,7 @@ class InferenceController(
         val bundle = cycleMutex.withLock { installed[modelId] } ?: error("model $modelId is not installed")
         val state = heads.stateOf(bundle)
         if (state !is HeadCache.State.Ready) {
-            error("model $modelId takes no adapter: ${(state as? HeadCache.State.Unusable)?.why ?: "no head file"}")
+            throw noAdapter(modelId, state)
         }
         // Deliberately OUTSIDE cycleMutex: minutes of CPU, no backend handle touched.
         return withContext(dispatchers.default) {
@@ -823,7 +835,7 @@ class InferenceController(
         val bundle = cycleMutex.withLock { installed[modelId] } ?: error("model $modelId is not installed")
         val state = heads.stateOf(bundle)
         if (state !is HeadCache.State.Ready) {
-            error("model $modelId takes no adapter: ${(state as? HeadCache.State.Unusable)?.why ?: "no head file"}")
+            throw noAdapter(modelId, state)
         }
         // Outside the cycle mutex for the reason the fit is: head-only arithmetic, no handle.
         return withContext(dispatchers.default) {
@@ -921,7 +933,7 @@ class InferenceController(
     }
 
     /** Banner while BLOCKED, else null. Same [cycleNowMs] reuses verdict: one read, one latch. */
-    private suspend fun overTempNote(cycleNowMs: Long): String? {
+    private suspend fun overTempNote(cycleNowMs: Long): UiText? {
         thermalVerdict?.takeIf { it.nowMs == cycleNowMs }?.let { return it.note }
         val t = thermalProvider() ?: run {
             thermalBlocked = false
@@ -931,7 +943,11 @@ class InferenceController(
         val block = if (thermalBlocked) t.currentC > t.thresholdC - t.resumeMarginC
                     else t.currentC >= t.thresholdC
         thermalBlocked = block
-        val note = if (block) "inference paused - device at %.1fC >= %.1fC threshold".format(t.currentC, t.thresholdC) else null
+        val note = if (block) {
+            UiText.res(R.string.inference_note_thermal, "%.1f".format(t.currentC), "%.1f".format(t.thresholdC))
+        } else {
+            null
+        }
         thermalVerdict = ThermalVerdict(cycleNowMs, note)
         return note
     }
@@ -955,7 +971,7 @@ class InferenceController(
                 lastCause = InferenceCause.OVER_TEMPERATURE,
                 note = note,
             )
-            Timber.tag(TAG).i(note)
+            Timber.tag(TAG).i("over temperature: %s", note)
             return
         }
         val minSteps = descAny.minContextPatches * descAny.patchSize
@@ -1012,7 +1028,9 @@ class InferenceController(
                 circadianLowContext = warmupBelief != null,
                 realBackendAvailable = selReal,
                 selectedHasTimeSection = selHasTime,
-                note = "collecting context - %.1f / %.0f h of measured data".format(measuredHours, requiredHours),
+                note = UiText.res(
+                    R.string.inference_note_warmup, "%.1f".format(measuredHours), "%.0f".format(requiredHours),
+                ),
             )
             Timber.tag(TAG).i(
                 "warmup: %.1f/%.0f h measured - forecast suppressed; circadian=%s",
@@ -1032,7 +1050,7 @@ class InferenceController(
                 circadianLowContext = false,
                 realBackendAvailable = selReal,
                 selectedHasTimeSection = selHasTime,
-                note = "collecting context - needs >=${minSteps / 12} h of BG",
+                note = UiText.res(R.string.inference_note_context, minSteps / 12),
             )
             Timber.tag(TAG).i("cycle skipped: still collecting context")
             return
@@ -1089,7 +1107,7 @@ class InferenceController(
             _state.value = _state.value.copy(
                 predictions = emptyList(), lastCause = InferenceCause.OVER_TEMPERATURE, note = note,
             )
-            Timber.tag(TAG).i(note)
+            Timber.tag(TAG).i("over temperature: %s", note)
             return@withLock
         }
         val cycleTs = snapToGrid(nowMs)
@@ -1144,7 +1162,7 @@ class InferenceController(
             selectedHasTimeSection = selHasTime,
             warmup = null, // a published cycle clears the warmup banner
             note = if (stale) {
-                "forecast STALE - last real BG is ${(nowMs - series.anchorTsMs) / 60_000} min old"
+                UiText.res(R.string.inference_note_stale, (nowMs - series.anchorTsMs) / 60_000)
             } else {
                 noPteNote()
             },

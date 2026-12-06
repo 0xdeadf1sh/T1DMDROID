@@ -1,6 +1,7 @@
 package com.t1dm.cgm
 
 import android.util.Log
+import com.t1dm.core.model.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -33,17 +34,19 @@ class Libre3NfcProvision(
         /** Sensor answered 0xB1: its stored receiver fold is another account's. */
         data object AccountMismatch : Outcome
 
-        data class Failed(val reason: String) : Outcome
+        data class Failed(val reason: UiText) : Outcome {
+            constructor(raw: String) : this(UiText.raw(raw))
+        }
     }
 
     private val busy = AtomicBoolean(false)
 
     suspend fun provision(accountId: String, region: Libre3Region): Outcome {
-        if (!busy.compareAndSet(false, true)) return Outcome.Failed("a tap is already running")
+        if (!busy.compareAndSet(false, true)) return Outcome.Failed(UiText.res(R.string.cgm_nfc_busy))
         try {
             link.connect()
             val receiverId = native.receiverId(accountId.trim().lowercase(), region)
-                ?: return Outcome.Failed("receiver fold unavailable")
+                ?: return Outcome.Failed(UiText.res(R.string.cgm_nfc_no_fold))
             val patch = when (val call = patchInfo()) {
                 is Libre3Call.Ok -> call.value
                 Libre3Call.AccountMismatch -> return Outcome.AccountMismatch
@@ -57,7 +60,7 @@ class Libre3NfcProvision(
                 Libre3ProvisionAction.Activate -> native.nfcActivateCmd(timeS, receiverId)
                 Libre3ProvisionAction.SwitchReceiver -> native.nfcSwitchCmd(timeS, receiverId)
                 null -> null
-            } ?: return Outcome.Failed("sensor state ${patch.sensorState} has no command")
+            } ?: return Outcome.Failed(UiText.res(R.string.cgm_nfc_no_command, patch.sensorState))
             val reply = when (val call = native.nfcParseSwitchResponse(link.transceive(command))) {
                 is Libre3Call.Ok -> call.value
                 Libre3Call.AccountMismatch -> return Outcome.AccountMismatch
@@ -70,7 +73,7 @@ class Libre3NfcProvision(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "tap failed: ${e.message}")
-            return Outcome.Failed(e.message ?: "NFC tap failed")
+            return Outcome.Failed(e.message?.let(UiText::raw) ?: UiText.res(R.string.cgm_nfc_tap_failed))
         } finally {
             link.close()
             busy.set(false)

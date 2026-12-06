@@ -91,7 +91,7 @@ class SessionScrubTest {
     @Test fun theReadOutKeepsItsShapeWhereverTheCursorIs() {
         val frame = buildGraphFrame((0 until 6).map { reading(T0 + it * STEP, 140) })
         for (offset in listOf(-4L * STEP, 0L, 3 * STEP, 40 * STEP)) {
-            val rows = sessionScrubRows(frame, T0 + offset, STEP, UnitSpace.MgDl, 0)
+            val rows = sessionScrubRows(frame, T0 + offset, STEP, UnitSpace.MgDl, 0, EN_GRAPH_TEXT)
             assertEquals(listOf("Local", "BG"), rows.map { it.first })
             // The clock is the one row that cannot be absent.
             assertNotNull(rows[0].second)
@@ -102,15 +102,16 @@ class SessionScrubTest {
         // nearestIndex clamps to the ends, so past the newest reading it answers with that reading.
         val frame = buildGraphFrame((0 until 6).map { reading(T0 + it * STEP, 140) })
         val last = T0 + 5 * STEP
-        assertEquals("140", sessionScrubRows(frame, last, STEP, UnitSpace.MgDl, 0)[1].second)
-        assertEquals("140", sessionScrubRows(frame, last + STEP / 2, STEP, UnitSpace.MgDl, 0)[1].second)
-        assertNull(sessionScrubRows(frame, last + STEP, STEP, UnitSpace.MgDl, 0)[1].second)
-        assertNull(sessionScrubRows(frame, last + 24 * STEP, STEP, UnitSpace.MgDl, 0)[1].second)
-        assertNull(sessionScrubRows(frame, T0 - STEP, STEP, UnitSpace.MgDl, 0)[1].second)
+        fun bgAt(ms: Long) = sessionScrubRows(frame, ms, STEP, UnitSpace.MgDl, 0, EN_GRAPH_TEXT)[1].second
+        assertEquals("140", bgAt(last))
+        assertEquals("140", bgAt(last + STEP / 2))
+        assertNull(bgAt(last + STEP))
+        assertNull(bgAt(last + 24 * STEP))
+        assertNull(bgAt(T0 - STEP))
     }
 
     @Test fun anEmptyRecordAnswersTheClockAndNothingElse() {
-        val rows = sessionScrubRows(GraphFrame.EMPTY, T0, STEP, UnitSpace.MgDl, 0)
+        val rows = sessionScrubRows(GraphFrame.EMPTY, T0, STEP, UnitSpace.MgDl, 0, EN_GRAPH_TEXT)
         assertNotNull(rows[0].second)
         assertNull(rows[1].second)
     }

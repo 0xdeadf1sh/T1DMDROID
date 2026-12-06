@@ -3,6 +3,7 @@ package com.t1dm.watch
 import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.AlertBand
 import com.t1dm.core.model.ForecastStatus
+import com.t1dm.core.model.UiText
 import com.t1dm.watch.ble.WatchCentral
 import com.t1dm.watch.ble.WatchCentralEvent
 import com.t1dm.watch.ble.WatchConnection
@@ -179,7 +180,7 @@ internal class FakeCentral(private val air: FakeAir) : WatchCentral {
 
     suspend fun drop() {
         isReady = false
-        bus.emit(WatchCentralEvent.Disconnected("test drop"))
+        bus.emit(WatchCentralEvent.Disconnected(UiText.raw("test drop")))
     }
 }
 

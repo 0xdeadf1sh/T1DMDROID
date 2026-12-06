@@ -1,5 +1,6 @@
 package com.t1dm.inference
 
+import com.t1dm.core.model.UiText
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,7 +76,7 @@ class ZooTest {
         val again = store.importZip(
             zip("zoo-ridge.descriptor.json" to descriptor(), "zoo-ridge.xnnpack.pte" to "pte").inputStream(),
         )
-        assertEquals(ModelImport.Refused("zoo-ridge already installed"), again)
+        assertEquals(ModelImport.Refused(UiText.res(R.string.inference_import_installed, "zoo-ridge")), again)
         assertTrue(store.delete("zoo-ridge"))
         assertFalse(File(dir, "zoo-ridge.xnnpack.pte").exists())
     }

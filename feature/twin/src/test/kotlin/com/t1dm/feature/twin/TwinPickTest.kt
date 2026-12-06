@@ -1,6 +1,7 @@
 package com.t1dm.feature.twin
 
 import com.t1dm.core.model.SensorPlacement
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -48,17 +49,18 @@ class TwinPickTest {
         return FloatArray(3) { (body.bonePivots[i + it] + body.bonePivots[j + it]) / 2f }
     }
 
-    private fun spotFrom(target: FloatArray, dz: Float): String? {
+    private fun spotFrom(target: FloatArray, dz: Float): UiText? {
         val o = floatArrayOf(target[0], target[1], target[2] + dz * 20f)
         val hit = TwinPick.ray(body.neutral, body.indices, o, floatArrayOf(0f, 0f, -dz))!!
         return TwinPick.region(body, SensorPlacement("s", body.topologyHash, hit.tri, hit.u, hit.v))
     }
 
     @Test fun `the rest body reads back the region a ray lands on`() {
-        assertEquals("Upper arm L", spotFrom(mid("upperarm01.L", "lowerarm01.L"), 1f))
-        assertEquals("Upper arm R", spotFrom(mid("upperarm01.R", "lowerarm01.R"), 1f))
-        assertEquals("Abdomen", spotFrom(mid("root", "spine05"), 1f))
-        assertEquals("Lower back", spotFrom(mid("root", "spine05"), -1f))
+        val upperArm = UiText.res(R.string.twin_spot_upper_arm)
+        assertEquals(UiText.res(R.string.twin_spot_left, upperArm), spotFrom(mid("upperarm01.L", "lowerarm01.L"), 1f))
+        assertEquals(UiText.res(R.string.twin_spot_right, upperArm), spotFrom(mid("upperarm01.R", "lowerarm01.R"), 1f))
+        assertEquals(UiText.res(R.string.twin_spot_abdomen), spotFrom(mid("root", "spine05"), 1f))
+        assertEquals(UiText.res(R.string.twin_spot_lower_back), spotFrom(mid("root", "spine05"), -1f))
     }
 
     @Test fun `a placement from another mesh or out of range is refused`() {

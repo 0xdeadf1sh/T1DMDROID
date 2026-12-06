@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_resume_failed">Resume failed: %1$s</string>
+    <string name="watch_pairing_failed">Pairing failed: %1$s</string>
+    <string name="watch_code_failed">Code not confirmed: %1$s</string>
+    <string name="watch_rotation_failed">Rotation failed: %1$s</string>
+    <string name="watch_status_unreadable">STATUS unreadable</string>
+    <string name="watch_no_device">No device</string>
+    <string name="watch_resume_keys">Session could not be resumed from persisted keys - re-pair required</string>
+    <string name="watch_epoch_refused">Epoch %1$d refused - pair again</string>
+    <string name="watch_keys_refused">Keys refused - pair again</string>
+    <string name="watch_not_connected">not connected</string>
+    <string name="watch_no_answer">no answer from the device</string>
+    <string name="watch_refused_on_device">refused on the device</string>
+    <string name="watch_code_not_confirmed">code not confirmed</string>
+    <string name="watch_no_answer_open">no answer - open pairing on the device</string>
+    <string name="watch_no_status">%1$s sent no readable STATUS</string>
+    <string name="watch_reports">%1$s reports %2$s</string>
+    <string name="watch_is_not">%1$s is not %2$s</string>
+    <string name="watch_epoch_mismatch">%1$s at epoch %2$d, not %3$d - pair again</string>
+    <string name="watch_gatt_disconnected">GATT disconnected (status=%1$d)</string>
+    <string name="watch_gatt_service_changed">GATT service changed</string>
+</resources>

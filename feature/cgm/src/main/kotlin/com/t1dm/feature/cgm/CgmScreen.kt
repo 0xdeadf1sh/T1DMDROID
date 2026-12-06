@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +44,7 @@ import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.CgmSourceStatus
 import com.t1dm.core.model.CgmSourceTelemetry
 import com.t1dm.core.model.statusWord
+import java.util.Locale
 import kotlin.math.abs
 
 /** Per sensor, one card. Unreportable channel = absent, not zero/dash. No privacy toggle here. */
@@ -92,21 +95,22 @@ fun CgmScreen(
         OutlinedButton(
             onClick = { haptics.perform(HapticEvent.Tap); onScan() },
             enabled = !state.scanning,
-        ) { Text(if (state.scanning) "Scanning" else "Scan") }
+        ) { Text(stringResource(if (state.scanning) R.string.cgmscreen_scanning else R.string.cgmscreen_scan)) }
 
         // Bind flag rides a scan response absent at this range; else the panel stays silent.
         if (state.unidentified > 0) {
+            val n = state.unidentified
             Text(
                 state.unidentifiedRssiDbm
-                    ?.let { "${state.unidentified} heard at $it dBm, unidentified" }
-                    ?: "${state.unidentified} heard, unidentified",
+                    ?.let { pluralStringResource(R.plurals.cgmscreen_unidentified_rssi, n, n, it) }
+                    ?: pluralStringResource(R.plurals.cgmscreen_unidentified, n, n),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
         }
 
         if (state.sensors.isEmpty()) {
-            Text("no sensors yet", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.cgmscreen_no_sensors), style = MaterialTheme.typography.bodyMedium)
         } else {
             state.sensors.forEach { row ->
                 SensorCard(
@@ -173,36 +177,45 @@ private sealed interface CgmConfirm {
 private fun CgmConfirmDialog(pending: CgmConfirm, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val haptics = rememberT1dmHaptics()
     LaunchedEffect(pending) { haptics.perform(HapticEvent.Warn) }
+    val name = pending.row.name
     val title: String
     val body: String?
     val accept: String
     when (pending) {
-        is CgmConfirm.Activate -> { title = "Activate sensor?"; body = null; accept = "Activate" }
+        is CgmConfirm.Activate -> {
+            title = stringResource(R.string.cgmscreen_activate_title)
+            body = null
+            accept = stringResource(R.string.cgmscreen_activate)
+        }
         is CgmConfirm.Bind -> {
-            title = "Bind ${pending.row.name}?"
-            body = "Can't be undone - the sensor is claimed for good"
-            accept = "Bind"
+            title = stringResource(R.string.cgmscreen_bind_title, name)
+            body = stringResource(R.string.cgmscreen_bind_body)
+            accept = stringResource(R.string.cgmscreen_bind)
         }
         is CgmConfirm.RepairHistory -> {
-            title = "Repair ${pending.row.name}?"
-            body = "Deletes its readings and re-dates the wear from arrival times"
-            accept = "Repair"
+            title = stringResource(R.string.cgmscreen_repair_title, name)
+            body = stringResource(R.string.cgmscreen_repair_body)
+            accept = stringResource(R.string.cgmscreen_repair)
         }
         is CgmConfirm.Provision -> {
-            title = "Provision ${pending.row.name}?"
-            body = "Hold the phone to the sensor; this app becomes its reader"
-            accept = "Provision"
+            title = stringResource(R.string.cgmscreen_provision_title, name)
+            body = stringResource(R.string.cgmscreen_provision_body)
+            accept = stringResource(R.string.cgmscreen_provision)
         }
         is CgmConfirm.RecoverKey -> {
-            title = "Recover key for ${pending.row.name}?"
-            body = "Deletes its readings and replaces the key"
-            accept = "Recover"
+            title = stringResource(R.string.cgmscreen_recover_title, name)
+            body = stringResource(R.string.cgmscreen_recover_body)
+            accept = stringResource(R.string.cgmscreen_recover)
         }
         is CgmConfirm.Remove -> {
-            title = "Remove ${pending.row.name}?"; body = "Readings are kept"; accept = "Remove"
+            title = stringResource(R.string.cgmscreen_remove_title, name)
+            body = stringResource(R.string.cgmscreen_remove_body)
+            accept = stringResource(R.string.cgmscreen_remove)
         }
         is CgmConfirm.StopReading -> {
-            title = "Stop reading ${pending.row.name}?"; body = null; accept = "Stop"
+            title = stringResource(R.string.cgmscreen_stop_title, name)
+            body = null
+            accept = stringResource(R.string.cgmscreen_stop)
         }
     }
     AlertDialog(
@@ -213,7 +226,9 @@ private fun CgmConfirmDialog(pending: CgmConfirm, onConfirm: () -> Unit, onDismi
             TextButton(onClick = { haptics.perform(HapticEvent.Commit); onConfirm() }) { Text(accept) }
         },
         dismissButton = {
-            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) { Text("Cancel") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Reject); onDismiss() }) {
+                Text(stringResource(R.string.cgmscreen_cancel))
+            }
         },
     )
 }
@@ -254,11 +269,13 @@ private fun SensorCard(
                     Text(row.ordinalLabel, style = MaterialTheme.typography.labelSmall, color = dim)
                 }
                 Text(
-                    when {
-                        row.authoritative -> "main"
-                        row.active -> "use"
-                        else -> "idle"
-                    },
+                    stringResource(
+                        when {
+                            row.authoritative -> R.string.cgmscreen_role_main
+                            row.active -> R.string.cgmscreen_role_use
+                            else -> R.string.cgmscreen_role_idle
+                        },
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = if (row.authoritative) cs.primary else dim,
                 )
@@ -267,6 +284,10 @@ private fun SensorCard(
                     Spacer(Modifier.size(REMOVE_SLOT))
                 } else {
                     val stops = row.active
+                    val removeLabel = stringResource(
+                        if (stops) R.string.cgmscreen_cd_stop_reading else R.string.cgmscreen_cd_remove,
+                        row.name,
+                    )
                     IconButton(
                         onClick = {
                             haptics.perform(HapticEvent.Tap)
@@ -276,8 +297,7 @@ private fun SensorCard(
                         },
                         // No TTS voice speaks U+2715; the button would announce as unlabelled.
                         modifier = Modifier.size(REMOVE_SLOT).semantics {
-                            contentDescription =
-                                if (stops) "Stop reading ${row.name}" else "Remove ${row.name}"
+                            contentDescription = removeLabel
                         },
                     ) {
                         Text(
@@ -289,7 +309,7 @@ private fun SensorCard(
                 }
             }
 
-            KvWord("State", statusWord(row.status))
+            KvWord(stringResource(R.string.cgmscreen_state), statusWord(row.status))
             // §15 taxonomy: the row names what failed, not just that it failed.
             row.failureNote?.let { note ->
                 Text(note, style = MaterialTheme.typography.bodySmall, color = cs.error)
@@ -297,7 +317,7 @@ private fun SensorCard(
             // The budget drops the excess silently; nothing else on screen would say why.
             if (!row.admitted) {
                 Text(
-                    "waiting - $maxSessions links in use",
+                    stringResource(R.string.cgmscreen_waiting_links, maxSessions),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.error,
                 )
@@ -306,24 +326,37 @@ private fun SensorCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Signal", style = MaterialTheme.typography.bodySmall, color = dim)
+                Text(stringResource(R.string.cgmscreen_signal), style = MaterialTheme.typography.bodySmall, color = dim)
                 if (row.rssiDbm != null) {
                     SignalBars(row.rssiDbm)
                 } else {
-                    Text("no signal", style = MaterialTheme.typography.bodySmall, color = dim)
+                    Text(
+                        stringResource(R.string.cgmscreen_no_signal),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = dim,
+                    )
                 }
             }
             Text(
-                bodySpot?.let { "$it - twin glow = signal at phone" } ?: "Twin glow = signal at phone",
+                bodySpot?.let { stringResource(R.string.cgmscreen_twin_glow_at, it) }
+                    ?: stringResource(R.string.cgmscreen_twin_glow),
                 style = MaterialTheme.typography.labelSmall,
                 color = dim,
             )
-            row.sensorAgeMin?.let { Kv("Sensor age", fullDuration(it.toLong() * 60_000L)) }
+            val units = durationUnits()
+            row.sensorAgeMin?.let {
+                Kv(stringResource(R.string.cgmscreen_sensor_age), fullDuration(it.toLong() * 60_000L, units))
+            }
             row.expiryMs?.let {
                 val remainingMs = it - nowMs
-                Kv("Time left", if (remainingMs <= 0L) "expired" else fullDuration(remainingMs))
+                Kv(
+                    stringResource(R.string.cgmscreen_time_left),
+                    if (remainingMs <= 0L) stringResource(R.string.cgmscreen_expired) else fullDuration(remainingMs, units),
+                )
             }
-            row.ratedCycleDays?.let { Kv("Rated cycle", "$it days") }
+            row.ratedCycleDays?.let {
+                Kv(stringResource(R.string.cgmscreen_rated_cycle), pluralStringResource(R.plurals.cgmscreen_days, it, it))
+            }
             TelemetryRows(row.telemetry)
 
             Row(
@@ -335,29 +368,41 @@ private fun SensorCard(
                 // Every sensor has a log, so it leads the row: in view without scrolling.
                 OutlinedButton(
                     onClick = { haptics.perform(HapticEvent.Tap); onOpenLog(row.id) },
-                ) { Text("Log") }
+                ) { Text(stringResource(R.string.cgmscreen_log)) }
                 OutlinedButton(
                     onClick = { haptics.perform(HapticEvent.Tap); onPlaceOnBody(row.id) },
-                ) { Text(if (bodySpot == null) "Put on body" else "Move on body") }
+                ) {
+                    Text(
+                        stringResource(
+                            if (bodySpot == null) R.string.cgmscreen_put_on_body else R.string.cgmscreen_move_on_body,
+                        ),
+                    )
+                }
                 if (!row.authoritative) {
                     Button(
                         onClick = {
                             haptics.perform(HapticEvent.Confirm)
                             if (row.active) onMakeAuthoritative(row.id) else onStartReading(row.id)
                         },
-                    ) { Text(if (row.active) "Use as main" else "Start reading") }
+                    ) {
+                        Text(
+                            stringResource(
+                                if (row.active) R.string.cgmscreen_use_as_main else R.string.cgmscreen_start_reading,
+                            ),
+                        )
+                    }
                 }
                 if (row.canBind) {
                     Button(
                         onClick = {
                             haptics.perform(HapticEvent.Tap); onRequest(CgmConfirm.Bind(row))
                         },
-                    ) { Text("Bind") }
+                    ) { Text(stringResource(R.string.cgmscreen_bind)) }
                 }
                 if (row.canReconnect) {
                     Button(
                         onClick = { haptics.perform(HapticEvent.Tap); onReconnect(row.id) },
-                    ) { Text("Reconnect") }
+                    ) { Text(stringResource(R.string.cgmscreen_reconnect)) }
                 }
                 if (row.hasRecoverKey) {
                     Button(
@@ -365,7 +410,7 @@ private fun SensorCard(
                             haptics.perform(HapticEvent.Tap); onRequest(CgmConfirm.RecoverKey(row))
                         },
                         enabled = row.canRecoverKey,
-                    ) { Text("Recover key") }
+                    ) { Text(stringResource(R.string.cgmscreen_recover_key)) }
                 }
                 if (row.hasRepairHistory) {
                     OutlinedButton(
@@ -373,7 +418,7 @@ private fun SensorCard(
                             haptics.perform(HapticEvent.Tap); onRequest(CgmConfirm.RepairHistory(row))
                         },
                         enabled = row.canRepairHistory,
-                    ) { Text("Repair history") }
+                    ) { Text(stringResource(R.string.cgmscreen_repair_history)) }
                 }
                 if (row.hasProvision) {
                     OutlinedButton(
@@ -381,7 +426,7 @@ private fun SensorCard(
                             haptics.perform(HapticEvent.Tap); onRequest(CgmConfirm.Provision(row))
                         },
                         enabled = row.canProvision,
-                    ) { Text("Provision") }
+                    ) { Text(stringResource(R.string.cgmscreen_provision)) }
                 }
                 if (row.hasHistory) {
                     OutlinedButton(
@@ -394,9 +439,9 @@ private fun SensorCard(
                                 strokeWidth = 2.dp,
                             )
                         } else if (row.historyExhausted) {
-                            Text("Sensor storage full - no history")
+                            Text(stringResource(R.string.cgmscreen_storage_full))
                         } else {
-                            Text("Fetch history")
+                            Text(stringResource(R.string.cgmscreen_fetch_history))
                         }
                     }
                 }
@@ -405,7 +450,7 @@ private fun SensorCard(
                         haptics.perform(HapticEvent.Tap); onRequest(CgmConfirm.Activate(row))
                     },
                     enabled = row.hasActivate && row.canActivate,
-                ) { Text("Activate") }
+                ) { Text(stringResource(R.string.cgmscreen_activate)) }
             }
         }
     }
@@ -415,15 +460,15 @@ private fun SensorCard(
 @Composable
 private fun TelemetryRows(t: CgmSourceTelemetry?) {
     if (t == null) return
-    t.tempCx100?.let { Kv("Temp", "${hundredths(it)} C") }
-    t.batteryRaw?.let { Kv("Battery", it.toString()) }
+    t.tempCx100?.let { Kv(stringResource(R.string.cgmscreen_temp), "${hundredths(it)} C") }
+    t.batteryRaw?.let { Kv(stringResource(R.string.cgmscreen_battery), it.toString()) }
     t.iwX100?.let { Kv("Iw", hundredths(it)) }
     t.ibX100?.let { Kv("Ib", hundredths(it)) }
     t.electrodesMv?.takeIf { it.isNotEmpty() }?.let { mv ->
-        Kv("Electrodes", remember(mv) { mv.joinToString("/") } + " mV")
+        Kv(stringResource(R.string.cgmscreen_electrodes), remember(mv) { mv.joinToString("/") } + " mV")
     }
     // Shown even at zero: a reported "no error" is a fact.
-    t.errorCode?.let { Kv("Error", it.toString()) }
+    t.errorCode?.let { Kv(stringResource(R.string.cgmscreen_error), it.toString()) }
 }
 
 /** Fixed two decimals: `3104` ⇒ `31.04`, negatives included. */
@@ -453,16 +498,26 @@ private fun KvRow(key: String, value: String, numeric: Boolean) {
     )
 }
 
+/** Each a one-arg format, e.g. `%1$d d`. */
+internal class DurationUnits(val days: String, val hours: String, val minutes: String)
+
+@Composable
+internal fun durationUnits() = DurationUnits(
+    stringResource(R.string.cgmscreen_duration_days),
+    stringResource(R.string.cgmscreen_duration_hours),
+    stringResource(R.string.cgmscreen_duration_minutes),
+)
+
 /** All non-zero units, e.g. "9 d 3 h 20 m"; minutes resolution. */
-internal fun fullDuration(ms: Long): String {
+internal fun fullDuration(ms: Long, units: DurationUnits): String {
     val totalMin = (ms / 60_000L).coerceAtLeast(0L)
     val d = totalMin / 1440
     val h = (totalMin % 1440) / 60
     val m = totalMin % 60
     return buildList {
-        if (d > 0) add("$d d")
-        if (h > 0) add("$h h")
-        if (m > 0 || isEmpty()) add("$m m")
+        if (d > 0) add(String.format(Locale.ROOT, units.days, d))
+        if (h > 0) add(String.format(Locale.ROOT, units.hours, h))
+        if (m > 0 || isEmpty()) add(String.format(Locale.ROOT, units.minutes, m))
     }.joinToString(" ")
 }
 

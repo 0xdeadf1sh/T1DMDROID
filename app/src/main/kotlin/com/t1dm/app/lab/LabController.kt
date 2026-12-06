@@ -1,6 +1,8 @@
 package com.t1dm.app.lab
 
+import com.t1dm.app.R
 import com.t1dm.core.common.NativeCore
+import com.t1dm.core.model.UiText
 import com.t1dm.core.model.LoraConfig
 import com.t1dm.core.model.targetBits
 import com.t1dm.core.model.LoraGuardVerdict
@@ -16,6 +18,7 @@ import com.t1dm.data.db.toBlob
 import com.t1dm.data.db.toDoubleList
 import com.t1dm.data.db.LoraEntity
 import com.t1dm.core.model.SpanLinePreview
+import com.t1dm.inference.R as InfR
 import com.t1dm.feature.models.LoraAdapter
 import com.t1dm.feature.models.LoraFitSpec
 import com.t1dm.feature.models.loraMetricLine
@@ -45,14 +48,14 @@ class LabController(
         spec: LoraFitSpec,
         onReplay: ((done: Int, total: Int) -> Unit)? = null,
         onEpoch: ((epoch: Int, epochs: Int) -> Unit)? = null,
-    ): String {
-        val desc = controller.descriptorOf(modelId) ?: return "Model not loaded"
-        val head = desc.head ?: return "This model ships no head file - no adapter can attach"
+    ): UiText {
+        val desc = controller.descriptorOf(modelId) ?: return UiText.res(R.string.app_lab_model_not_loaded)
+        val head = desc.head ?: return UiText.res(R.string.app_lab_no_head_fit)
         // RMSE and DTS read horizons only a forecast has; a fill fits on pinball alone.
         val objective = if (spec.kind == MaskGeometry.FORECAST) spec.objective else LoraObjective.DOSE_RESPONSE
         val windows = controller.loraSamples(modelId, spec.windows, spec.kind, onReplay)
         val samples = windows.samples
-        if (samples.size < 16) return "Only ${samples.size} usable windows - need more history"
+        if (samples.size < 16) return UiText.plural(R.plurals.app_lab_too_few_windows, samples.size)
         val config = LoraConfig(
             rank = spec.rank,
             alpha = spec.rank * 2.0,
@@ -113,21 +116,28 @@ class LabController(
             ),
         )
         val r = result.report
-        return "${r.nTrain}+${r.nHoldout} windows (${windows.nAtEvent} at a meal or dose) | " +
-            loraMetricLine(r.objective, r.metricBefore, r.metricAfter) +
-            (if (r.improved) " @ epoch ${r.bestEpoch}" else " | no gain") +
-            if (r.nEpochsGated > 0) " | ${r.nEpochsGated} epochs failed dose check" else ""
+        val parts = mutableListOf(
+            UiText.res(R.string.app_lab_fit_windows, r.nTrain, r.nHoldout, windows.nAtEvent),
+            UiText.raw(loraMetricLine(r.objective, r.metricBefore, r.metricAfter)),
+        )
+        if (r.improved) {
+            parts[1] = UiText.Join(listOf(parts[1], UiText.res(R.string.app_lab_fit_best_epoch, r.bestEpoch)), " ")
+        } else {
+            parts += UiText.res(R.string.app_lab_fit_no_gain)
+        }
+        if (r.nEpochsGated > 0) parts += UiText.plural(R.plurals.app_lab_fit_epochs_gated, r.nEpochsGated)
+        return UiText.Join(parts, " | ")
     }
 
-    suspend fun attach(modelId: String, id: Long): String? {
-        val row = repository.loraById(id) ?: return "Adapter is gone"
+    suspend fun attach(modelId: String, id: Long): UiText? {
+        val row = repository.loraById(id) ?: return UiText.res(InfR.string.inference_lora_gone)
         // Checked before the gate: an unloadable blob attaches clean, then runs as NOTHING.
         val head = controller.descriptorOf(modelId)?.head
-            ?: return "This model ships no head file - nothing to attach an adapter to"
-        val w = native.loraDeserialize(row.blob) ?: return "This adapter will not load"
-        if (w.headSha256 != head.sha256) return "This adapter belongs to another head"
+            ?: return UiText.res(InfR.string.inference_lora_no_head)
+        val w = native.loraDeserialize(row.blob) ?: return UiText.res(InfR.string.inference_lora_wont_load)
+        if (w.headSha256 != head.sha256) return UiText.res(InfR.string.inference_lora_other_head)
         // Sites are written with the weights; a mismatch means edited/restored without them.
-        if (w.config.targetBits() != row.targets) return "Stored sites do not match the weights"
+        if (w.config.targetBits() != row.targets) return UiText.res(InfR.string.inference_lora_sites_mismatch)
         // Structural, not a disabled button: a composable-only gate is one deeplink from bypass.
         val refusal = row.attachRefusal()
         if (refusal != null) return refusal
@@ -141,13 +151,13 @@ class LabController(
         id: Long,
         windows: Int = 200,
         onReplay: ((done: Int, total: Int) -> Unit)? = null,
-    ): String {
-        val row = repository.loraById(id) ?: return "Adapter is gone"
-        val desc = controller.descriptorOf(modelId) ?: return "Model not loaded"
-        val head = desc.head ?: return "This model ships no head file - no adapter can attach"
-        val w = native.loraDeserialize(row.blob) ?: return "This adapter will not load"
+    ): UiText {
+        val row = repository.loraById(id) ?: return UiText.res(InfR.string.inference_lora_gone)
+        val desc = controller.descriptorOf(modelId) ?: return UiText.res(R.string.app_lab_model_not_loaded)
+        val head = desc.head ?: return UiText.res(R.string.app_lab_no_head_fit)
+        val w = native.loraDeserialize(row.blob) ?: return UiText.res(InfR.string.inference_lora_wont_load)
         // A verdict measured against another head describes an adapter that can never run here.
-        if (w.headSha256 != head.sha256) return "This adapter belongs to another head"
+        if (w.headSha256 != head.sha256) return UiText.res(InfR.string.inference_lora_other_head)
         // The probe is a forecast whatever the adapter's kind: the guard reads a horizon.
         val samples = controller.loraSamples(modelId, windows, MaskGeometry.FORECAST, onReplay).samples
         val report = controller.guardAdapter(modelId, w, samples)
@@ -162,15 +172,14 @@ class LabController(
             why = report.why,
             nowMs = clock(),
         )
-        return report.why.ifBlank {
-            "${report.verdict.name.lowercase()} over ${report.nWindows} windows"
-        }
+        if (report.why.isNotBlank()) return UiText.raw(report.why)
+        return UiText.plural(R.plurals.app_lab_probe_verdict, report.nWindows, report.verdict.name.lowercase(), report.nWindows)
     }
 
     /** [typedName] checked here, not the dialog: composable-only confirm is one deeplink away. */
-    suspend fun overrideGuard(id: Long, typedName: String): String? {
-        val row = repository.loraById(id) ?: return "Adapter is gone"
-        if (typedName.trim() != row.name) return "Type the adapter's name exactly to override"
+    suspend fun overrideGuard(id: Long, typedName: String): UiText? {
+        val row = repository.loraById(id) ?: return UiText.res(InfR.string.inference_lora_gone)
+        if (typedName.trim() != row.name) return UiText.res(R.string.app_lab_type_name_to_override)
         repository.setLoraGuardOverride(id, clock())
         return null
     }
@@ -187,23 +196,23 @@ class LabController(
         repository.deleteLora(id)
     }
 
-    suspend fun export(id: Long): String {
-        val row = repository.loraById(id) ?: return "Adapter is gone"
+    suspend fun export(id: Long): UiText {
+        val row = repository.loraById(id) ?: return UiText.res(InfR.string.inference_lora_gone)
         val dir = adaptersDir().apply { mkdirs() }
         // A model id comes from a descriptor the app did not write; `../` in one would escape.
         fun safe(v: String) = v.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "adapter" }
         val file = File(dir, "${safe(row.modelId)}-${safe(row.name)}$EXT")
         return runCatching {
             file.writeBytes(row.blob)
-            file.absolutePath
-        }.getOrElse { "Export failed: ${it.message}" }
+            UiText.raw(file.absolutePath)
+        }.getOrElse { UiText.res(R.string.app_lab_export_failed, it.message.toString()) }
     }
 
-    suspend fun import(modelId: String): String {
+    suspend fun import(modelId: String): UiText {
         val head = controller.descriptorOf(modelId)?.head
-            ?: return "This model ships no head file - nothing to attach an adapter to"
+            ?: return UiText.res(InfR.string.inference_lora_no_head)
         val files = adaptersDir().listFiles { f -> f.isFile && f.name.endsWith(EXT) }.orEmpty()
-        if (files.isEmpty()) return "No $EXT files in ${adaptersDir().absolutePath}"
+        if (files.isEmpty()) return UiText.res(R.string.app_lab_no_files, EXT, adaptersDir().absolutePath)
         val have = repository.lorasFor(modelId).map { it.blob.toList() }.toSet()
         var added = 0
         var refused = 0
@@ -239,15 +248,19 @@ class LabController(
             )
             added++
         }
-        return "Imported $added" + if (refused > 0) ", refused $refused" else ""
+        return if (refused > 0) {
+            UiText.res(R.string.app_lab_imported_refused, added, refused)
+        } else {
+            UiText.res(R.string.app_lab_imported, added)
+        }
     }
 
     data class Gap(val startMs: Long, val endMs: Long, val steps: Int)
 
     /** Reconstructs one span, stores fill; [geometry] from caller (SPEC/inference.md §4). */
-    suspend fun runSpan(modelId: String, startMs: Long, endMs: Long, geometry: MaskGeometry): String {
+    suspend fun runSpan(modelId: String, startMs: Long, endMs: Long, geometry: MaskGeometry): UiText {
         val gap = Gap(startMs = startMs, endMs = endMs, steps = ((endMs - startMs) / STEP_MS).toInt())
-        val desc = controller.descriptorOf(modelId) ?: return "Model not loaded"
+        val desc = controller.descriptorOf(modelId) ?: return UiText.res(R.string.app_lab_model_not_loaded)
         // This shape's own adapter; refuse rather than fall back and store the wrong output.
         val attached = repository.attachedLora(modelId, geometry)
         val lora = if (attached == null) {
@@ -255,15 +268,15 @@ class LabController(
         } else {
             // loraDeserialize returns null, not throws; unhandled, runMasked uses FROZEN silently.
             runCatching { native.loraDeserialize(attached.blob) }.getOrNull()
-                ?: return "Attached adapter could not be read - detach it first"
+                ?: return UiText.res(R.string.app_lab_adapter_unreadable)
         }
         val s = desc.patchSize
         val nCtx = desc.minContextPatches
         val steps = nCtx * s
-        val dense = history.recentBgSeries(steps * 3, steps) ?: return "Not enough history"
+        val dense = history.recentBgSeries(steps * 3, steps) ?: return UiText.res(R.string.app_lab_not_enough_history)
         val gapStart = ((gap.startMs - dense.gridStartMs) / STEP_MS).toInt()
         val gapEnd = ((gap.endMs - dense.gridStartMs) / STEP_MS).toInt()
-        if (gapStart < 0 || gapEnd > dense.mgdl.size) return "Gap is outside the window"
+        if (gapStart < 0 || gapEnd > dense.mgdl.size) return UiText.res(R.string.app_lab_gap_outside)
         val trailing = min(dense.mgdl.size - gapEnd, steps / 3)
         // Align last, re-check after: clamping post-align undoes it when the window can't slide.
         val from = alignedWindowOrigin(
@@ -272,12 +285,12 @@ class LabController(
             size = dense.mgdl.size,
             steps = steps,
             patchSize = s,
-        ) ?: return "Not enough history"
+        ) ?: return UiText.res(R.string.app_lab_not_enough_history)
         val to = from + steps
-        if (gapStart < from || gapEnd > to) return "Gap does not fit one window"
+        if (gapStart < from || gapEnd > to) return UiText.res(R.string.app_lab_gap_no_fit)
         // A residue would mask a different stretch than the finger drew: refused, not rounded.
         if ((gapStart - from) % s != 0 || (gapEnd - from) % s != 0) {
-            return "Span does not land on a patch boundary"
+            return UiText.res(R.string.app_lab_span_off_patch)
         }
 
         // Forecast != masked span: future zone masked by construction, never written.
@@ -300,9 +313,9 @@ class LabController(
                 synthetic = false,
             )
             return if (out.status.name != "OK") {
-                "Refused: " + out.status.name.lowercase().replace('_', ' ')
+                UiText.res(R.string.app_lab_refused, out.status.name.lowercase().replace('_', ' '))
             } else {
-                "Forecast drawn"
+                UiText.res(R.string.app_lab_forecast_drawn)
             }
         }
 
@@ -310,14 +323,16 @@ class LabController(
         val lastPatch = (gapEnd - 1 - from) / s
         // LEFT edge is a BACKCAST (SPEC/inference.md §7.4): drawable, refused at promotion.
         if (firstPatch < 0 || (firstPatch == 0 && geometry != MaskGeometry.BACKCAST)) {
-            return "Gap sits at the window edge"
+            return UiText.res(R.string.app_lab_gap_at_edge)
         }
-        if (lastPatch >= nCtx - 1) return "Gap sits at the window edge"
+        if (lastPatch >= nCtx - 1) return UiText.res(R.string.app_lab_gap_at_edge)
         val span = MaskSpan(firstPatch, lastPatch - firstPatch + 1)
-        if (span.length > desc.maxMaskedPatches) return "Gap is longer than the head's ${desc.maxMaskedPatches} slots"
+        if (span.length > desc.maxMaskedPatches) {
+            return UiText.res(R.string.app_lab_gap_too_long, desc.maxMaskedPatches)
+        }
         // Past the sampler's longest span, model still answers; fan hides off-distribution.
         if (span.length > desc.maskSpanMax) {
-            return "Gap spans ${span.length} patches; the model was trained to ${desc.maskSpanMax}"
+            return UiText.plural(R.plurals.app_lab_gap_spans, span.length, span.length, desc.maskSpanMax)
         }
 
         val series = BgSeries(
@@ -337,7 +352,9 @@ class LabController(
             lora = lora,
             synthetic = false,
         )
-        if (out.status.name != "OK") return "Refused: ${out.status.name.lowercase().replace('_', ' ')}"
+        if (out.status.name != "OK") {
+            return UiText.res(R.string.app_lab_refused, out.status.name.lowercase().replace('_', ' '))
+        }
         val rows = ArrayList<BgInfillEntity>(gap.steps)
         val now = clock()
         val spanStartStep = span.startPatch * s
@@ -366,19 +383,19 @@ class LabController(
                 )
             }
         }
-        if (rows.isEmpty()) return "Nothing to fill"
-        if (!repository.saveInfill(rows)) return "Span already promoted"
-        return "Filled ${rows.size} steps"
+        if (rows.isEmpty()) return UiText.res(R.string.app_lab_nothing_to_fill)
+        if (!repository.saveInfill(rows)) return UiText.res(R.string.app_lab_span_already_promoted)
+        return UiText.plural(R.plurals.app_lab_filled_steps, rows.size)
     }
 
     /** Moves the line to the fan's τ-th quantile; no re-run, traces the already-emitted fan. */
-    suspend fun retau(spanStartMs: Long, tau: Double): String {
+    suspend fun retau(spanStartMs: Long, tau: Double): UiText {
         val rows = repository.infillSpan(spanStartMs)
-        if (rows.isEmpty()) return "Span is gone"
-        if (rows.any { it.promotedAtMs != null }) return "Span is promoted - demote it first"
-        val line = lineAt(rows, tau) ?: return "This fill was drawn before the fan was kept"
-        if (!repository.retauInfillSpan(spanStartMs, tau, line)) return "Span is gone"
-        return "tau ${"%.2f".format(tau)}"
+        if (rows.isEmpty()) return UiText.res(R.string.app_lab_span_gone)
+        if (rows.any { it.promotedAtMs != null }) return UiText.res(R.string.app_lab_span_promoted_demote)
+        val line = lineAt(rows, tau) ?: return UiText.res(R.string.app_lab_fill_predates_fan)
+        if (!repository.retauInfillSpan(spanStartMs, tau, line)) return UiText.res(R.string.app_lab_span_gone)
+        return UiText.res(R.string.app_lab_tau, "%.2f".format(tau))
     }
 
     /** [retau]'s line without storing it — what the slider draws while the thumb is down. */
@@ -406,18 +423,19 @@ class LabController(
         return line.takeIf { it.size == rows.size }
     }
 
-    suspend fun discard(spanStartMs: Long): String =
-        if (repository.discardInfillSpan(spanStartMs)) "Fill discarded" else "Span is promoted"
+    suspend fun discard(spanStartMs: Long): UiText = UiText.res(
+        if (repository.discardInfillSpan(spanStartMs)) R.string.app_lab_fill_discarded else R.string.app_lab_span_promoted,
+    )
 
-    suspend fun promote(spanStartMs: Long): String =
+    suspend fun promote(spanStartMs: Long): UiText =
         when (val r = repository.promoteInfillSpan(spanStartMs, clock())) {
-            is PromoteResult.Promoted -> "Promoted " + r.steps + " steps"
+            is PromoteResult.Promoted -> UiText.plural(R.plurals.app_lab_promoted_steps, r.steps)
             is PromoteResult.Refused -> r.why
         }
 
-    suspend fun demote(spanStartMs: Long): String =
+    suspend fun demote(spanStartMs: Long): UiText =
         when (val r = repository.demoteInfillSpan(spanStartMs, clock())) {
-            is PromoteResult.Promoted -> "Demoted " + r.steps + " steps"
+            is PromoteResult.Promoted -> UiText.plural(R.plurals.app_lab_demoted_steps, r.steps)
             is PromoteResult.Refused -> r.why
         }
 
@@ -456,7 +474,7 @@ class LabController(
     private fun LoraEntity.kindOf(): MaskGeometry =
         runCatching { MaskGeometry.valueOf(kind) }.getOrDefault(MaskGeometry.FORECAST)
 
-    private fun LoraEntity.attachRefusal(): String? = loraAttachRefusal(
+    private fun LoraEntity.attachRefusal(): UiText? = loraAttachRefusal(
         verdict = runCatching { LoraGuardVerdict.valueOf(guardVerdict) }.getOrDefault(LoraGuardVerdict.ABSENT),
         overrideAtMs = guardOverrideAtMs,
         historyMutatedAtMs = historyMutatedAtMs,

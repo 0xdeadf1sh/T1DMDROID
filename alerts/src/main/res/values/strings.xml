@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_msg_below">%1$d mg/dL, below %2$d</string>
+    <string name="alerts_msg_at_above">%1$d mg/dL, at/above %2$d</string>
+    <string name="alerts_msg_bg">%1$d mg/dL</string>
+    <string name="alerts_msg_overtemp">%1$sC, paused until below %2$sC</string>
+    <string name="alerts_msg_weak_signal">%1$d dBm (&lt;= %2$d) - readings may drop</string>
+    <string name="alerts_msg_loss">No reading for over %1$d min.</string>
+    <string name="alerts_msg_loss_last">No reading for over %1$d min. Last %2$d mg/dL.</string>
+    <string name="alerts_msg_loss_escalated">No reading for over %1$d min - last was low/falling.</string>
+    <string name="alerts_msg_loss_escalated_last">No reading for over %1$d min - last was low/falling. Last %2$d mg/dL.</string>
+
+    <string name="alerts_title_urgent_low">Urgent low glucose</string>
+    <string name="alerts_title_low">Low glucose</string>
+    <string name="alerts_title_high">High glucose</string>
+    <string name="alerts_title_urgent_high">Urgent high glucose</string>
+    <string name="alerts_title_in_range">Glucose in range</string>
+    <string name="alerts_title_signal_lost">Signal lost</string>
+    <string name="alerts_title_weak_signal">Weak signal</string>
+    <string name="alerts_title_too_hot">Device too hot</string>
+    <string name="alerts_action_snooze">Snooze %1$dm</string>
+    <string name="alerts_action_dismiss">Dismiss</string>
+
+    <string name="alerts_channel_glucose">Glucose alerts</string>
+    <string name="alerts_channel_glucose_desc">Low/high, weak-signal and lost-signal warnings</string>
+    <string name="alerts_channel_glucose_urgent">Urgent glucose alerts</string>
+    <string name="alerts_channel_glucose_urgent_desc">Urgent and predicted-urgent alarms</string>
+    <string name="alerts_channel_device">Device temperature</string>
+    <string name="alerts_channel_device_desc">Temperature high - forecasting paused</string>
+    <string name="alerts_channel_device_urgent">Urgent device temperature</string>
+    <string name="alerts_channel_device_urgent_desc">Temperature critically high</string>
+</resources>

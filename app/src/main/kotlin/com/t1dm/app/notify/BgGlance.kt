@@ -1,6 +1,8 @@
 package com.t1dm.app.notify
 
+import com.t1dm.app.R
 import com.t1dm.cgm.GridStamper
+import com.t1dm.core.model.UiText
 import com.t1dm.core.model.AlarmFanEdges
 import com.t1dm.core.model.AlertBand
 import com.t1dm.core.model.AlertThresholds
@@ -45,8 +47,8 @@ data class BgGlance(
     val approaching: PredictiveCrossing?,
     /** Earliest predicted crossing of an urgent band. */
     val urgent: PredictiveCrossing?,
-    /** At most 40 chars; reused verbatim by the watch push. */
-    val summary: String,
+    /** Reused by the watch push, which cuts it to [SUMMARY_MAX] once resolved. */
+    val summary: UiText,
 ) {
     val hasReading: Boolean get() = bgMgdl != null
 }
@@ -54,8 +56,11 @@ data class BgGlance(
 /** Minutes past which a reading is stale: the arrow drops and the forecast is ineligible. */
 internal const val STALE_MIN = 15
 
+internal const val SUMMARY_MAX = 40
+
 /** `2h` on a whole hour, else `90m`. */
-internal fun horizonLabel(mins: Int): String = if (mins % 60 == 0) "${mins / 60}h" else "${mins}m"
+internal fun horizonLabel(mins: Int): UiText =
+    if (mins % 60 == 0) UiText.res(R.string.app_horizon_h, mins / 60) else UiText.res(R.string.app_horizon_m, mins)
 
 enum class GlanceTrend { FLAT, RISING, FALLING, RISING_FAST, FALLING_FAST }
 
@@ -136,7 +141,7 @@ sealed interface GlyStatus {
     data class Excursion(val kind: PredictiveCrossing.Kind, val atMs: Long) : GlyStatus
     /** The last measurement itself is out of range; outranks the forecast and every VOID cause. */
     data class Now(val kind: PredictiveCrossing.Kind) : GlyStatus
-    data class Void(val reason: String) : GlyStatus
+    data class Void(val reason: UiText) : GlyStatus
 }
 
 sealed interface FanScan {
@@ -194,7 +199,8 @@ object BgGlanceComputer {
                 fcEndMgdl = null, horizonSteps = 0, horizonMin = 0, warmup = warmup, signalLoss = false,
                 stale = false, forecastUnavailable = true, predictedLowCrossing = false,
                 predictedHighCrossing = false, alarmActive = false, unsure = false, approaching = null,
-                urgent = null, summary = if (warmup) "collecting context" else "no reading",
+                urgent = null,
+                summary = UiText.res(if (warmup) R.string.app_glance_collecting_context else R.string.app_glance_no_reading),
             )
         }
 
@@ -272,18 +278,23 @@ object BgGlanceComputer {
     ): GlyStatus {
         val staleMs = staleMin * 60_000L
         thresholds?.let { t -> nowKind(lastMeasured, t, nowMs, staleMs)?.let { return GlyStatus.Now(it) } }
+        fun void(id: Int, vararg args: Any) = GlyStatus.Void(UiText.res(id, *args))
         state.warmup?.let {
-            return GlyStatus.Void("Collecting context - %.1f / %.0f h BG".format(it.measuredHours, it.requiredHours))
+            return void(
+                R.string.app_void_collecting_context,
+                "%.1f".format(it.measuredHours),
+                "%.0f".format(it.requiredHours),
+            )
         }
         if (readingAgeMs == null || readingAgeMs > staleMs) {
-            return GlyStatus.Void(if (readingAgeMs == null) "No reading" else "Reading stale")
+            return void(if (readingAgeMs == null) R.string.app_void_no_reading else R.string.app_void_reading_stale)
         }
-        val p = state.selectedPrediction ?: return GlyStatus.Void("No forecast yet")
-        if (!anchorFresh(p, nowMs, staleMs)) return GlyStatus.Void("Anchor reading stale")
-        if (p.status != ForecastStatus.OK) return GlyStatus.Void("Forecast degenerate (collapsed or rail-pinned)")
-        thresholds ?: return GlyStatus.Void("No thresholds set")
+        val p = state.selectedPrediction ?: return void(R.string.app_void_no_forecast)
+        if (!anchorFresh(p, nowMs, staleMs)) return void(R.string.app_void_anchor_stale)
+        if (p.status != ForecastStatus.OK) return void(R.string.app_void_degenerate)
+        thresholds ?: return void(R.string.app_void_no_thresholds)
         return when (val s = scanFan(p, edges, thresholds.lowMgdl, thresholds.highMgdl)) {
-            null -> GlyStatus.Void("Alarm band unavailable")
+            null -> void(R.string.app_void_band_unavailable)
             FanScan.Clear -> GlyStatus.Stable
             is FanScan.Unsure -> GlyStatus.Unsure
             is FanScan.Out -> GlyStatus.Excursion(s.kind, p.anchorTsMs + (s.step + 1L) * p.stepMs)
@@ -359,23 +370,22 @@ object BgGlanceComputer {
     private fun summarize(
         bg: Int?, trend: GlanceTrend?, eligible: Boolean, fcEnd: Int?, horizonMin: Int,
         status: ForecastStatus?, warmup: Boolean,
-    ): String = when {
-        warmup -> "collecting context"
+    ): UiText = when {
+        warmup -> UiText.res(R.string.app_glance_collecting_context)
         eligible && fcEnd != null -> {
-            val h = horizonLabel(horizonMin)
             val dir = when {
-                bg == null -> "to"
-                fcEnd - bg > 10 -> "rising to"
-                bg - fcEnd > 10 -> "falling to"
-                else -> "steady ~"
+                bg == null -> R.string.app_glance_to
+                fcEnd - bg > 10 -> R.string.app_glance_rising_to
+                bg - fcEnd > 10 -> R.string.app_glance_falling_to
+                else -> R.string.app_glance_steady
             }
-            "$dir $fcEnd in $h"
+            UiText.res(dir, fcEnd, horizonLabel(horizonMin))
         }
-        status != null && status != ForecastStatus.OK -> "forecast unavailable"
+        status != null && status != ForecastStatus.OK -> UiText.res(R.string.app_glance_forecast_unavailable)
         bg != null -> {
             val arrow = BgFormat.arrow(trend)
-            if (arrow.isEmpty()) "$bg" else "$bg $arrow"
+            UiText.raw(if (arrow.isEmpty()) "$bg" else "$bg $arrow")
         }
-        else -> "no reading"
-    }.let { if (it.length <= 40) it else it.take(40) }
+        else -> UiText.res(R.string.app_glance_no_reading)
+    }
 }

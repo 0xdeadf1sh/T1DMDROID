@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -43,6 +44,7 @@ import com.t1dm.ui.graph.GraphInsets
 import com.t1dm.ui.graph.GraphLabelCache
 import com.t1dm.ui.graph.PredictedClock
 import com.t1dm.ui.graph.drawGraphFurniture
+import com.t1dm.ui.graph.rememberGraphText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -176,7 +178,8 @@ internal fun <T : WorldFrame> GameShell(
     // Past the furniture's per-frame set (>20 strings); every miss is a text layout at 60 Hz.
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val font = LocalT1dmFonts.current.text
-    val labelCache = remember { GraphLabelCache() }
+    val graphText = rememberGraphText()
+    val labelCache = remember(graphText) { GraphLabelCache() }
     val progressThicknessPx = with(density) { PROGRESS_H.toPx() }
     val furnitureColors = MaterialTheme.colorScheme
     val projection = remember { WorldProjection() }
@@ -236,6 +239,7 @@ internal fun <T : WorldFrame> GameShell(
                 measurer = measurer,
                 cs = furnitureColors,
                 labels = labelCache,
+                text = graphText,
                 font = font,
             )
 
@@ -283,6 +287,6 @@ internal fun GameRefusal(title: String, onExit: () -> Unit) {
     AlertDialog(
         onDismissRequest = onExit,
         title = { Text(title) },
-        confirmButton = { TextButton(onClick = onExit) { Text("Back") } },
+        confirmButton = { TextButton(onClick = onExit) { Text(stringResource(R.string.game_back)) } },
     )
 }

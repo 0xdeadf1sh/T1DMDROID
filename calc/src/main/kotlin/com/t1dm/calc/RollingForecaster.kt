@@ -6,6 +6,7 @@ import com.t1dm.core.model.CurveEvent
 import com.t1dm.core.model.Forecast
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.RolledForecast
+import com.t1dm.core.model.UiText
 import com.t1dm.data.curve.ChannelBuilder
 import com.t1dm.inference.BgHistoryProvider
 import com.t1dm.inference.InferenceControllerDefaults
@@ -27,7 +28,7 @@ class RollingForecaster(
     override suspend fun roll(request: ForecastRequest): PredFan {
         val r = rollInternal(request)
         return when (r.eligibility) {
-            ForecastEligibility.MISSING -> missing(request, r.predSteps, r.reason ?: "forecast unavailable")
+            ForecastEligibility.MISSING -> missing(request, r.predSteps, r.reason ?: UNAVAILABLE)
             else -> PredFan(request.candidateU, r.steps, STEP_MS, r.predSteps, r.status, r.eligibility)
         }
     }
@@ -48,7 +49,7 @@ class RollingForecaster(
         val requestedRolls = if (validatedSteps > 0) (fullRollSteps + validatedSteps - 1) / validatedSteps else 0
         val anchor = r.anchorTsMs
         if (anchor == null || (r.eligibility == ForecastEligibility.MISSING)) {
-            return RolledForecast.missing(requestedHours, requestedRolls, r.reason ?: "forecast unavailable")
+            return RolledForecast.missing(requestedHours, requestedRolls, r.reason ?: UNAVAILABLE)
         }
         val n = r.steps.size
         val median = DoubleArray(n) { r.steps[it].medianBg }
@@ -65,7 +66,7 @@ class RollingForecaster(
         val eligible = r.eligibility == ForecastEligibility.ELIGIBLE
         val validHours = r.completedRolls * (validatedSteps / HorizonPolicy.STEPS_PER_HOUR.toDouble())
         val reason = when {
-            degenerate -> "The rolled forecast degenerated after about %.1f h; only the valid portion is shown.".format(validHours)
+            degenerate -> UiText.res(R.string.calc_roll_degenerated, "%.1f".format(validHours))
             else -> null
         }
         return RolledForecast(
@@ -91,7 +92,7 @@ class RollingForecaster(
         val steps: List<FanStep>,
         val status: ForecastStatus,
         val eligibility: ForecastEligibility,
-        val reason: String?,
+        val reason: UiText?,
         val completedRolls: Int,
         /** The descriptor's validated window, one roll; 0 without a usable model. */
         val predSteps: Int,
@@ -100,7 +101,7 @@ class RollingForecaster(
     /** Shared by dose and display paths; stops at first degeneracy, keeps the valid prefix. */
     private suspend fun rollInternal(request: ForecastRequest): Rolled {
         val model = selected.current()
-            ?: return Rolled(null, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, "no selected model", 0, 0)
+            ?: return Rolled(null, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, UiText.res(R.string.calc_roll_no_model), 0, 0)
         val desc = model.descriptor
         // Every dose would draw the same fan; refused rather than shown as a response.
         if (desc.blind && (request.candidate != null || request.announced.isNotEmpty())) {
@@ -109,16 +110,16 @@ class RollingForecaster(
         // PREDICTION_PATCHES isn't a descriptor field; derive it from the validated horizon.
         val predPatches = desc.predictionHorizonHours * HorizonPolicy.STEPS_PER_HOUR / desc.patchSize
         val predSteps = predPatches * desc.patchSize
-        if (predSteps <= 0) return Rolled(null, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, "descriptor prediction window is 0", 0, 0)
+        if (predSteps <= 0) return Rolled(null, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, UiText.res(R.string.calc_roll_zero_window), 0, 0)
 
         val minSteps = desc.minContextPatches * desc.patchSize
         val maxSteps = desc.maxContextPatches * desc.patchSize
         val series = history.dosingBgSeries(maxSteps, minSteps)
-            ?: return Rolled(null, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, "still collecting context (< $minSteps steps)", 0, predSteps)
+            ?: return Rolled(null, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, UiText.plural(R.plurals.calc_roll_collecting, minSteps), 0, predSteps)
 
         val nCtx = series.mgdl.size
         if (nCtx % desc.patchSize != 0 || nCtx < minSteps) {
-            return Rolled(series.anchorTsMs, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, "context length $nCtx not a valid multiple", 0, predSteps)
+            return Rolled(series.anchorTsMs, emptyList(), ForecastStatus.OK, ForecastEligibility.MISSING, UiText.res(R.string.calc_roll_bad_context, nCtx), 0, predSteps)
         }
 
         // Re-anchors on the pred-zone start, else bucketize rounds to idx<0 (curve.rs), fail-open.
@@ -164,7 +165,7 @@ class RollingForecaster(
                 }
             } catch (t: Throwable) {
                 Timber.tag(TAG).w(t, "roll %d failed for candidate %s U", r, request.candidateU)
-                return Rolled(series.anchorTsMs, outSteps.toList(), ForecastStatus.OK, ForecastEligibility.MISSING, "forecast forward failed: ${t.message}", r, predSteps)
+                return Rolled(series.anchorTsMs, outSteps.toList(), ForecastStatus.OK, ForecastEligibility.MISSING, UiText.res(R.string.calc_roll_forward_failed, t.message.toString()), r, predSteps)
             }
 
             val status = withContext(dispatchers.default) { native.forecastDegeneracyCheck(desc, forecast) }
@@ -226,7 +227,7 @@ class RollingForecaster(
     private fun sliceOrPad(src: DoubleArray, from: Int, len: Int): List<Double> =
         List(len) { src.getOrElse(from + it) { 0.0 } }
 
-    private fun missing(request: ForecastRequest, predSteps: Int, why: String): PredFan {
+    private fun missing(request: ForecastRequest, predSteps: Int, why: UiText): PredFan {
         Timber.tag(TAG).i("forecast MISSING for %s U: %s", request.candidateU, why)
         return PredFan(request.candidateU, emptyList(), STEP_MS, predSteps, ForecastStatus.OK, ForecastEligibility.MISSING)
     }
@@ -234,5 +235,6 @@ class RollingForecaster(
     private companion object {
         const val TAG = "DoseCalc"
         const val STEP_MS = 300_000L
+        val UNAVAILABLE: UiText = UiText.res(R.string.calc_roll_unavailable)
     }
 }

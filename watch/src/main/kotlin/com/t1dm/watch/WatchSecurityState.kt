@@ -1,5 +1,6 @@
 package com.t1dm.watch
 
+import com.t1dm.core.model.UiText
 import com.t1dm.watch.crypto.SasCode
 import com.t1dm.watch.crypto.WatchSessionState
 
@@ -32,7 +33,7 @@ data class WatchSecurityState(
     /** dBm; null when disconnected or not yet sampled. */
     val rssiDbm: Int? = null,
 
-    val lastError: String? = null,
+    val lastError: UiText? = null,
 ) {
     val canConfirmSas: Boolean get() = phase == WatchLinkPhase.AWAIT_SAS
     val canRotate: Boolean get() = phase == WatchLinkPhase.LIVE || phase == WatchLinkPhase.SUSPENDED_LOW_POWER

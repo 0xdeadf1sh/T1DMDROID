@@ -4,6 +4,7 @@ import com.t1dm.core.common.NativeCore
 import com.t1dm.core.model.ModelDescriptor
 import com.t1dm.core.model.ModelMeta
 import com.t1dm.core.model.ReferenceMetrics
+import com.t1dm.core.model.UiText
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -24,7 +25,7 @@ data class ModelBundle(
 )
 
 /** A descriptor the crate would not decode: model files are present, so say which and why. */
-data class RefusedDescriptor(val file: String, val reason: String)
+data class RefusedDescriptor(val file: String, val reason: UiText)
 
 /** Loads .pte + descriptor.json from getExternalFilesDir; descriptor is sole pre/post source. */
 class ModelStore(
@@ -61,11 +62,11 @@ class ModelStore(
     private fun bundleOf(descriptorFile: File, dir: File): ModelBundle? {
         val json = runCatching { descriptorFile.readText() }.getOrElse {
             Timber.tag(TAG).w(it, "unreadable descriptor %s", descriptorFile.name)
-            return refuse(descriptorFile, "unreadable")
+            return refuse(descriptorFile, UiText.res(R.string.inference_descriptor_unreadable))
         }
         val obj = runCatching { JSONObject(json) }.getOrElse {
             Timber.tag(TAG).w(it, "descriptor %s is not valid JSON", descriptorFile.name)
-            return refuse(descriptorFile, "not valid JSON")
+            return refuse(descriptorFile, UiText.res(R.string.inference_descriptor_not_json))
         }
         if (ZooDescriptor.claims(obj)) return null
         val id = resolveId(descriptorFile, obj)
@@ -108,15 +109,15 @@ class ModelStore(
         )
     }
 
-    private fun refuse(descriptorFile: File, reason: String): ModelBundle? {
+    private fun refuse(descriptorFile: File, reason: UiText): ModelBundle? {
         refusedDescriptorList += RefusedDescriptor(descriptorFile.name, reason)
         return null
     }
 
     /** The crate states the fault first and explains after; the note has room for the fault. */
-    private fun firstClause(reason: String?): String =
-        reason?.substringBefore(';')?.substringBefore(" at line ")?.trim()?.ifBlank { null }
-            ?: "refused by the pre/post parse"
+    private fun firstClause(reason: String?): UiText =
+        reason?.substringBefore(';')?.substringBefore(" at line ")?.trim()?.ifBlank { null }?.let(UiText::raw)
+            ?: UiText.res(R.string.inference_descriptor_refused)
 
     /** Sole source of truth, so discover and delete agree on which artifact an id names. */
     private fun resolveId(descriptorFile: File, obj: JSONObject): String =
@@ -128,55 +129,61 @@ class ModelStore(
         // A dot-dir: discover lists top-level files only, so a half-extracted zip is never seen.
         val staging = File(dir, ".import-${System.nanoTime()}").apply { mkdirs() }
         try {
-            extract(input, staging)?.let { return ModelImport.Refused(it) }
+            extract(input, staging)?.let { return importRefused(it) }
             val files = staging.listFiles()?.filter { it.isFile }.orEmpty()
             val descriptors = files.filter { it.name == "descriptor.json" || it.name.endsWith(".descriptor.json") }
             val descriptorFile = descriptors.singleOrNull()
-                ?: return ModelImport.Refused("${descriptors.size} descriptors in zip (need 1)")
+                ?: return importRefused(UiText.plural(R.plurals.inference_import_descriptor_count, descriptors.size))
             val json = descriptorFile.readText()
-            val obj = runCatching { JSONObject(json) }.getOrElse { return ModelImport.Refused("descriptor not valid JSON") }
+            val obj = runCatching { JSONObject(json) }
+                .getOrElse { return importRefused(UiText.res(R.string.inference_import_descriptor_not_json)) }
             val id: String
             val artifact: String
             val headName: String?
             if (ZooDescriptor.claims(obj)) {
                 val zoo = runCatching { ZooDescriptor.parse(obj) }
-                    .getOrElse { return ModelImport.Refused(it.message ?: "zoo descriptor refused") }
+                    .getOrElse { return importRefused(rawOr(it.message, R.string.inference_import_zoo_refused)) }
                 id = zoo.id
                 artifact = zoo.artifact
                 headName = null
             } else {
                 val parsed = native.parseDescriptorOrRefusal(json)
-                val desc = parsed.descriptor ?: return ModelImport.Refused(firstClause(parsed.reason))
+                val desc = parsed.descriptor ?: return importRefused(firstClause(parsed.reason))
                 val engine = obj.optString("engine", "executorch_xnnpack_fp32")
-                if (!isXnnpack(engine)) return ModelImport.Refused("engine $engine not supported")
+                if (!isXnnpack(engine)) return importRefused(UiText.res(R.string.inference_import_engine, engine))
                 id = resolveId(descriptorFile, obj)
                 artifact = obj.optString("artifact").ifBlank { "$id.xnnpack.pte" }
                 headName = desc.head?.file
             }
-            if (!File(staging, artifact).isFile) return ModelImport.Refused("$artifact missing from zip")
+            if (!File(staging, artifact).isFile) return importRefused(UiText.res(R.string.inference_import_missing, artifact))
             if (headName != null && !File(staging, headName).isFile) {
-                return ModelImport.Refused("$headName missing from zip")
+                return importRefused(UiText.res(R.string.inference_import_missing, headName))
             }
-            if (id in installedIds()) return ModelImport.Refused("$id already installed")
+            if (id in installedIds()) return importRefused(UiText.res(R.string.inference_import_installed, id))
             val wanted = listOfNotNull(artifact, headName, descriptorFile.name)
-            wanted.firstOrNull { File(dir, it).exists() }?.let { return ModelImport.Refused("$it already present") }
+            wanted.firstOrNull { File(dir, it).exists() }
+                ?.let { return importRefused(UiText.res(R.string.inference_import_present, it)) }
             for (name in wanted) {
                 if (!File(staging, name).renameTo(File(dir, name))) {
                     wanted.forEach { File(dir, it).delete() }
-                    return ModelImport.Refused("could not move $name")
+                    return importRefused(UiText.res(R.string.inference_import_move_failed, name))
                 }
             }
             return ModelImport.Imported(id)
         } catch (e: IOException) {
             Timber.tag(TAG).w(e, "model import failed")
-            return ModelImport.Refused(e.message ?: "unreadable zip")
+            return importRefused(rawOr(e.message, R.string.inference_import_unreadable))
         } finally {
             staging.deleteRecursively()
         }
     }
 
     /** Null on success, else the refusal. Entries flatten to base names, so none escapes [into]. */
-    private fun extract(input: InputStream, into: File): String? {
+    private fun importRefused(why: UiText) = ModelImport.Refused(why)
+
+    private fun rawOr(message: String?, fallback: Int): UiText = message?.let(UiText::raw) ?: UiText.res(fallback)
+
+    private fun extract(input: InputStream, into: File): UiText? {
         var total = 0L
         var count = 0
         ZipInputStream(input.buffered()).use { zip ->
@@ -185,22 +192,24 @@ class ModelStore(
                 if (entry.isDirectory) continue
                 val name = entry.name.substringAfterLast('/').substringAfterLast('\\')
                 if (name.isEmpty() || name.startsWith(".")) continue
-                if (++count > MAX_ZIP_ENTRIES) return "over $MAX_ZIP_ENTRIES files in zip"
+                if (++count > MAX_ZIP_ENTRIES) return UiText.plural(R.plurals.inference_import_too_many, MAX_ZIP_ENTRIES)
                 val out = File(into, name)
-                if (out.exists()) return "$name twice in zip"
+                if (out.exists()) return UiText.res(R.string.inference_import_twice, name)
                 out.outputStream().use { sink ->
                     val buf = ByteArray(1 shl 16)
                     while (true) {
                         val n = zip.read(buf)
                         if (n < 0) break
                         total += n
-                        if (total > MAX_ZIP_BYTES) return "zip over ${MAX_ZIP_BYTES shr 20} MB unpacked"
+                        if (total > MAX_ZIP_BYTES) {
+                            return UiText.res(R.string.inference_import_too_big, (MAX_ZIP_BYTES shr 20).toInt())
+                        }
                         sink.write(buf, 0, n)
                     }
                 }
             }
         }
-        return if (count == 0) "empty zip" else null
+        return if (count == 0) UiText.res(R.string.inference_import_empty) else null
     }
 
     /** Ids of every descriptor on disk, either kind, loadable or not. */
@@ -290,7 +299,7 @@ class ModelStore(
 
 sealed interface ModelImport {
     data class Imported(val id: String) : ModelImport
-    data class Refused(val reason: String) : ModelImport
+    data class Refused(val reason: UiText) : ModelImport
 }
 
 private fun JSONObject.optLongOrNull(key: String): Long? = if (has(key) && !isNull(key)) optLong(key) else null

@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberT1dmHaptics
@@ -90,16 +92,20 @@ fun TwinScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val tag = when {
-                        latest == null -> "NO SCAN"
-                        latest.source == TwinSource.MOCK -> "MOCK"
+                        latest == null -> stringResource(R.string.twin_tag_no_scan)
+                        latest.source == TwinSource.MOCK -> stringResource(R.string.twin_tag_mock)
                         else -> latest.source.uppercase(Locale.ROOT)
                     }
                     Text(
-                        if (overrides.isEmpty()) tag else "$tag | EDITED",
+                        if (overrides.isEmpty()) tag else "$tag | " + stringResource(R.string.twin_tag_edited),
                         style = MaterialTheme.typography.labelMedium,
                         color = cs.secondary,
                     )
-                    Text("$scanCount scans", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                    Text(
+                        pluralStringResource(R.plurals.twin_scan_count, scanCount, scanCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = cs.onSurfaceVariant,
+                    )
                 }
             }
             if (editing && effective != null) {
@@ -122,10 +128,14 @@ fun TwinScreen(
             } else {
                 TwinToolbar(
                     listOf(
-                        PanelAction("Scan", { haptics.perform(HapticEvent.Tap); onScan() }),
-                        PanelAction("Trends", onTrends, scanCount > 0),
-                        PanelAction("Mock", { haptics.perform(HapticEvent.Tap); onMockScan() }, target = TutorialTarget.MOCK),
-                        PanelAction("Help", { tutorial = true }),
+                        PanelAction(stringResource(R.string.twin_action_scan), { haptics.perform(HapticEvent.Tap); onScan() }),
+                        PanelAction(stringResource(R.string.twin_action_trends), onTrends, scanCount > 0),
+                        PanelAction(
+                            stringResource(R.string.twin_action_mock),
+                            { haptics.perform(HapticEvent.Tap); onMockScan() },
+                            target = TutorialTarget.MOCK,
+                        ),
+                        PanelAction(stringResource(R.string.twin_action_help), { tutorial = true }),
                     ),
                     tut,
                 )

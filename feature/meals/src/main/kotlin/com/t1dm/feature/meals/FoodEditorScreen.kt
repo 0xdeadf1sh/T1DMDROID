@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
@@ -69,26 +70,26 @@ fun FoodEditorScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            "Saved meals keep their own copy",
+            stringResource(R.string.meals_saved_keep_copy),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
         )
         OutlinedTextField(
-            value = name, onValueChange = { name = it }, label = { Text("Name") },
+            value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.meals_name)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = carbsText,
                 onValueChange = { carbsText = decimalFieldText(it) },
-                label = { Text("Carbs / 100 g") },
+                label = { Text(stringResource(R.string.meals_carbs_per_100g)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true, modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
                 value = giText,
                 onValueChange = { giText = it.filter { c -> c.isDigit() } },
-                label = { Text("GI (opt.)") },
+                label = { Text(stringResource(R.string.meals_gi_optional)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true, modifier = Modifier.weight(1f),
             )
@@ -96,7 +97,7 @@ fun FoodEditorScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = useCurve, onCheckedChange = { on -> haptics.toggled(on); useCurve = on })
             Text(
-                "Custom appearance curve (overrides GI)",
+                stringResource(R.string.meals_custom_curve),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = 8.dp),
             )
@@ -110,12 +111,12 @@ fun FoodEditorScreen(
                         haptics.perform(HapticEvent.Tap)
                         drawn = BezierCurve.default((food.customCurve?.size ?: 36) * 5.0)
                     },
-                ) { Text("Redraw") }
+                ) { Text(stringResource(R.string.meals_redraw)) }
             } else {
                 CurveEditor(curve = kept, onChange = { drawn = it })
                 if (degenerate) {
                     Text(
-                        "Flat curve encodes no carbs - draw a hump or turn it off",
+                        stringResource(R.string.meals_flat_curve),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -144,14 +145,14 @@ fun FoodEditorScreen(
                     )
                 },
                 enabled = name.isNotBlank() && carbs != null && !degenerate,
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.meals_save)) }
             OutlinedButton(
                 onClick = { haptics.perform(HapticEvent.Reject); onCancel() },
-            ) { Text("Cancel") }
+            ) { Text(stringResource(R.string.meals_cancel)) }
             TextButton(
                 onClick = { haptics.perform(HapticEvent.Reject); onDelete() },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Delete") }
+            ) { Text(stringResource(R.string.meals_delete)) }
         }
     }
 }

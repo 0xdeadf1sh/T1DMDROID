@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_back">Back</string>
+    <string name="game_discard">Discard</string>
+    <string name="game_restart">Restart</string>
+    <string name="game_exit">Exit</string>
+    <string name="game_golf_no_ground">Not enough ground to play</string>
+    <string name="game_golf_unplayable">This stretch cannot be played</string>
+    <string name="game_golf_discard_title">Discard round?</string>
+    <string name="game_golf_keep">Keep playing</string>
+    <string name="game_golf_holed">Holed</string>
+    <plurals name="game_golf_strokes">
+        <item quantity="one">%1$d strokes</item>
+        <item quantity="other">%1$d strokes</item>
+    </plurals>
+    <string name="game_golf_score_water">%1$s | %2$d in water</string>
+    <string name="game_drive_no_ground">Not enough ground to drive</string>
+    <string name="game_drive_discard_title">Discard run?</string>
+    <string name="game_drive_keep">Keep driving</string>
+    <string name="game_drive_crashed">Crashed</string>
+    <string name="game_drive_reached_now">Reached now</string>
+</resources>

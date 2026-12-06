@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Breadcrumbs, the trail below the Settings root -->
+    <string name="settings_crumb_root">Settings</string>
+    <string name="settings_crumb_display">Display</string>
+    <string name="settings_crumb_graph">Graph</string>
+    <string name="settings_crumb_games">Games</string>
+    <string name="settings_crumb_alarm_thresholds">Alarms &gt; Thresholds</string>
+    <string name="settings_crumb_signal">Alarms &gt; Signal</string>
+    <string name="settings_crumb_alerts">Sound</string>
+    <string name="settings_crumb_device_temp">Alarms &gt; Device heat</string>
+    <string name="settings_crumb_forecast">Forecast</string>
+    <string name="settings_crumb_calculator">Bolus calculator</string>
+    <string name="settings_crumb_curves">Curve &amp; PK</string>
+    <string name="settings_crumb_models">Models</string>
+    <string name="settings_crumb_cgm">CGM source</string>
+    <string name="settings_crumb_nightscout">Nightscout</string>
+    <string name="settings_crumb_watch">Watch</string>
+    <string name="settings_crumb_power">Low power</string>
+    <string name="settings_crumb_background">Background</string>
+    <string name="settings_crumb_data">Reset</string>
+    <string name="settings_crumb_backup">Backup</string>
+    <string name="settings_crumb_about">About</string>
+    <string name="settings_crumb_death_clock">Death clock</string>
+    <string name="settings_crumb_death_mode">Death mode</string>
+
+    <!-- Search -->
+    <string name="settings_search_label">Search settings</string>
+    <string name="settings_search_recent">Recent searches</string>
+    <string name="settings_search_clear_recents">Clear recents</string>
+    <string name="settings_search_no_match">No match for \"%1$s\"</string>
+    <plurals name="settings_search_count">
+        <item quantity="one">%1$d setting</item>
+        <item quantity="other">%1$d settings</item>
+    </plurals>
+    <string name="settings_search_group">Settings &gt; %1$s</string>
+
+    <string name="settings_nav_soon">soon</string>
+
+    <!-- Hub -->
+    <string name="settings_hub_display">Display</string>
+    <string name="settings_hub_display_row">Theme, font, units &amp; targets</string>
+    <string name="settings_hub_display_row_sub">Themes, custom JSON, fonts, animations</string>
+    <string name="settings_hub_graph_row">BG graph range &amp; window</string>
+    <string name="settings_hub_graph_row_sub">Floor, ceiling, default window</string>
+    <string name="settings_hub_games_row">Games</string>
+    <string name="settings_hub_games_row_sub">Drive &amp; Golf scenery</string>
+    <string name="settings_hub_alarms">Alarms</string>
+    <string name="settings_hub_thresholds_row">Alarm thresholds</string>
+    <string name="settings_hub_thresholds_row_sub">Urgent-low / low / high / urgent-high - unbounded</string>
+    <string name="settings_hub_signal_row">Signal &amp; freshness</string>
+    <string name="settings_hub_signal_row_sub">Loss-of-signal windows, weak signal</string>
+    <string name="settings_hub_alerts_row">Alert sound &amp; vibration</string>
+    <string name="settings_hub_alerts_row_sub">Per-tier tone, K90 vibration, DND bypass, repeat</string>
+    <string name="settings_hub_device_temp_row">Device temperature alert</string>
+    <string name="settings_hub_device_temp_row_sub">Warn when the phone runs hot - fires even in Death mode</string>
+    <string name="settings_hub_forecast">Forecast</string>
+    <string name="settings_hub_forecast_row">Forecast</string>
+    <string name="settings_hub_forecast_row_sub">Warmup, cadence, models at once, thermal gate</string>
+    <string name="settings_hub_calculator_row">Dose calculator</string>
+    <string name="settings_hub_calculator_row_sub">Objective, asymmetry, rails, thresholds - unbounded</string>
+    <string name="settings_hub_curves_row">Curve &amp; PK parameters</string>
+    <string name="settings_hub_curves_row_sub">Carb &amp; insulin presets, Bezier designers</string>
+    <string name="settings_hub_models_row">Models &amp; backend</string>
+    <string name="settings_hub_models_row_sub">Running model; backend</string>
+    <string name="settings_hub_devices">Devices</string>
+    <string name="settings_hub_cgm_row">CGM source</string>
+    <string name="settings_hub_cgm_row_sub">Active sensor, recorded sources</string>
+    <string name="settings_hub_nightscout_row">Nightscout bridge</string>
+    <string name="settings_hub_nightscout_row_sub">Mirror BG, carbs &amp; bolus to a Nightscout host</string>
+    <string name="settings_hub_watch_row">Watch</string>
+    <string name="settings_hub_watch_row_sub">ESP32-C3 glance: pair, status</string>
+    <string name="settings_hub_power_row">Low-power mode</string>
+    <string name="settings_hub_power_row_sub" formatted="false">Battery-saver entry % and behaviour</string>
+    <string name="settings_hub_background_row">Background</string>
+    <string name="settings_hub_background_row_sub">Battery, alarms, autostart</string>
+    <string name="settings_hub_data">Data</string>
+    <string name="settings_hub_data_row">Backup &amp; reset</string>
+    <string name="settings_hub_data_row_sub">Export/import JSON, or erase everything</string>
+    <string name="settings_hub_about_row">About</string>
+    <string name="settings_hub_about_row_sub">Version, build, licence, model provenance</string>
+    <string name="settings_hub_the_end">The end</string>
+    <string name="settings_hub_death_clock_row">Death clock</string>
+    <string name="settings_hub_death_clock_row_sub">Hours from IOB-zero to DKA, coma, death</string>
+    <string name="settings_hub_death_mode_row">Death mode</string>
+    <string name="settings_hub_death_mode_row_sub">Silence every alarm, drop every rail - irrevocable until rescinded</string>
+    <!-- Display -->
+    <string name="settings_display_sec_language">Language</string>
+    <string name="settings_display_language_label">App language</string>
+    <string name="settings_display_language_sub">Screens, notifications and alarms</string>
+    <string name="settings_display_sec_theme">Theme</string>
+    <string name="settings_display_theme_label">Colour theme</string>
+    <string name="settings_display_theme_sub">Recolours the whole app</string>
+    <string name="settings_display_sec_background">Background</string>
+    <string name="settings_display_note_background" formatted="false">Each theme\'s own motif behind the app; 0 % turns it off.</string>
+    <string name="settings_display_background_label">Background image opacity</string>
+    <string name="settings_display_background_sub" formatted="false">The theme\'s motif behind the app; 0 % turns it off</string>
+    <string name="settings_display_sec_font">Font</string>
+    <string name="settings_display_font_label">Font family</string>
+    <string name="settings_display_font_sub">Bundled OFL monospaces, or the system default</string>
+    <string name="settings_display_sec_glucose_unit">Glucose unit</string>
+    <string name="settings_display_glucose_unit_label">Display and axis unit</string>
+    <string name="settings_display_glucose_unit_sub">mg/dL, mmol/L, or the Kovatchev risk space</string>
+    <string name="settings_display_unit_kovatchev">Kovatchev risk</string>
+    <string name="settings_display_sec_target">Target range</string>
+    <string name="settings_display_note_target">For stats and the graph - independent of the alarm thresholds.</string>
+    <string name="settings_display_target_low_label">Target low</string>
+    <string name="settings_display_target_low_sub">Bottom of the in-range band - not an alarm threshold</string>
+    <string name="settings_display_target_high_label">Target high</string>
+    <string name="settings_display_target_high_sub">Top of the in-range band - not an alarm threshold</string>
+    <string name="settings_display_sec_temperature">Device temperature</string>
+    <string name="settings_display_note_temperature">The battery sensor\'s reading - no truer sensor is readable on this device.</string>
+    <string name="settings_display_temperature_label">Temperature unit</string>
+    <string name="settings_display_temperature_sub">For the phone temperature on the BG panel</string>
+    <string name="settings_display_temp_celsius">Celsius (C)</string>
+    <string name="settings_display_temp_fahrenheit">Fahrenheit (F)</string>
+    <string name="settings_display_temp_kelvin">Kelvin (K)</string>
+    <string name="settings_display_sec_privacy">Privacy</string>
+    <string name="settings_display_sensor_names_label">Show sensor names</string>
+    <string name="settings_display_sensor_names_sub">Off shows CGM #0 - a sensor\'s name can be its serial</string>
+    <string name="settings_display_sec_motion">Motion</string>
+    <string name="settings_display_animations_label">Animations</string>
+    <string name="settings_display_animations_sub">Turn off all motion for a static UI</string>
+    <string name="settings_display_sec_hardware_keys">Hardware keys</string>
+    <string name="settings_display_note_volume">Off returns the keys to the volume. They stay the volume during an alarm either way.</string>
+    <string name="settings_display_volume_nav_label">Volume keys jump to a panel</string>
+    <string name="settings_display_volume_nav_sub">Volume up opens Meals, volume down opens Insulin</string>
+    <string name="settings_display_sec_haptics">Haptics</string>
+    <string name="settings_display_note_haptics">Independent of Animations; alarm vibration is set separately under Alerts.</string>
+    <string name="settings_display_haptics_label">Touch feedback</string>
+    <string name="settings_display_haptics_sub">A short vibration on taps, toggles, detents and confirmations</string>
+
+    <!-- Graph -->
+    <string name="settings_graph_note_axis">Expands above the ceiling; highs never clip</string>
+    <string name="settings_graph_window_hours">%1$dh</string>
+    <string name="settings_graph_smoothing_explain">Filters the model input, not just the drawing</string>
+    <string name="settings_graph_smoothing_off">Off</string>
+    <string name="settings_graph_smoothing_heavy">Heavy</string>
+    <string name="settings_graph_smoothing_preview">Last few hours - raw faint, filtered over it</string>
+    <string name="settings_graph_sec_axis">Glucose axis</string>
+    <string name="settings_graph_floor_label">Floor</string>
+    <string name="settings_graph_floor_sub">Lowest value the Y-axis always covers, in mg/dL</string>
+    <string name="settings_graph_ceiling_label">Ceiling</string>
+    <string name="settings_graph_ceiling_sub">The axis top; it still expands above this so a high reading is never clipped</string>
+    <string name="settings_graph_sec_window">Default time window</string>
+    <string name="settings_graph_window_label">Default time window</string>
+    <string name="settings_graph_window_sub">Hours of history the graph opens on</string>
+    <string name="settings_graph_sec_smoothing">BG input filter</string>
+    <string name="settings_graph_smoothing_label">BG input filter</string>
+    <string name="settings_graph_smoothing_sub">Filter window fed to the model</string>
+
+    <!-- Units -->
+    <string name="settings_unit_min">min</string>
+    <string name="settings_unit_s">s</string>
+    <string name="settings_unit_h">h</string>
+
+    <!-- Games -->
+    <string name="settings_games_sparse">Sparse</string>
+    <string name="settings_games_busy">Busy</string>
+    <string name="settings_games_sec_scenery">Scenery</string>
+    <string name="settings_games_props_label">Scenery density</string>
+    <string name="settings_games_props_sub">Trees, clouds, fossils and signs along the trace in Drive and Golf</string>
+
+    <!-- Alarm thresholds -->
+    <string name="settings_alarm_note">mg/dL | urgent bands bypass DND</string>
+    <string name="settings_alarm_out_of_order">Out of order - bands will classify oddly</string>
+    <string name="settings_alarm_sec">Alarm thresholds</string>
+    <string name="settings_alarm_urgent_low_label">Urgent low</string>
+    <string name="settings_alarm_urgent_low_sub">The critical hypo band, in mg/dL - bypasses Do-Not-Disturb</string>
+    <string name="settings_alarm_low_label">Low</string>
+    <string name="settings_alarm_low_sub">The warning-tier low band, in mg/dL</string>
+    <string name="settings_alarm_high_label">High</string>
+    <string name="settings_alarm_high_sub">The warning-tier high band, in mg/dL</string>
+    <string name="settings_alarm_urgent_high_label">Urgent high</string>
+    <string name="settings_alarm_urgent_high_sub">The critical hyper band, in mg/dL - bypasses Do-Not-Disturb</string>
+
+    <!-- Signal -->
+    <string name="settings_signal_note_loss">Silence before the alarm; escalated if last was low/falling</string>
+    <string name="settings_signal_note_weak">Warn at or below this for the sustain window</string>
+    <string name="settings_signal_sec_loss">Loss of signal</string>
+    <string name="settings_signal_loss_window_label">Loss-of-signal window</string>
+    <string name="settings_signal_loss_window_sub">Minutes with no measured reading before the loss-of-signal alarm fires</string>
+    <string name="settings_signal_loss_escalated_label">Escalated window</string>
+    <string name="settings_signal_loss_escalated_sub">The shorter window used when the last real reading was low or falling</string>
+    <string name="settings_signal_sec_weak">Weak signal</string>
+    <string name="settings_signal_weak_enabled_label">Weak-signal alarm</string>
+    <string name="settings_signal_weak_enabled_sub">Warn while the sensor\'s radio link is weak but still delivering</string>
+    <string name="settings_signal_weak_dbm_label">Weak below</string>
+    <string name="settings_signal_weak_dbm_sub">The dBm at or under which the link counts as weak (lower is weaker)</string>
+    <string name="settings_signal_weak_sustain_label">Sustained for</string>
+    <string name="settings_signal_weak_sustain_sub">How long the signal must stay weak before the warning is raised</string>
+
+    <!-- Alerts -->
+    <string name="settings_alerts_note_rate_limit">Least time between buzzes in a band; 0 = no limit</string>
+    <string name="settings_alerts_note_snooze">Snooze length; a worse reading pierces it</string>
+    <string name="settings_alerts_note_channel">A changed sound or vibration migrates to a fresh notification channel.</string>
+    <string name="settings_alerts_sec_warning">Warning tier (low / high / approaching)</string>
+    <string name="settings_alerts_sec_urgent">Urgent tier (urgent-low / urgent-high / predicted)</string>
+    <string name="settings_alerts_sound_label">Play a sound</string>
+    <string name="settings_alerts_warning_sound_sub">Off = vibrate only</string>
+    <string name="settings_alerts_vibration_label">Vibration</string>
+    <string name="settings_alerts_warning_vibration_sub">The vibration pattern for warning-tier alerts</string>
+    <string name="settings_alerts_critical_sound_sub">Alarm-usage tone, audible in silent mode</string>
+    <string name="settings_alerts_critical_vibration_sub">The vibration pattern for urgent-tier alarms</string>
+    <string name="settings_alerts_bypass_dnd_label">Bypass Do-Not-Disturb</string>
+    <string name="settings_alerts_bypass_dnd_sub">Urgent alerts sound even under DND</string>
+    <string name="settings_alerts_sec_repeat">Repeat</string>
+    <string name="settings_alerts_repeat_label">Repeat cadence</string>
+    <string name="settings_alerts_repeat_sub">How often a still-active urgent alarm re-announces itself</string>
+    <string name="settings_alerts_sec_rate_limit">Rate limit</string>
+    <string name="settings_alerts_rate_limit_label">Minimum time between alerts</string>
+    <string name="settings_alerts_rate_limit_sub">Throttle for an alarm holding the same band; 0 = no limit</string>
+    <string name="settings_alerts_sec_snooze">Snooze</string>
+    <string name="settings_alerts_snooze_label">Snooze duration</string>
+    <string name="settings_alerts_snooze_sub">How long Snooze silences a firing alarm before it re-alerts (always time-bounded)</string>
+
+    <!-- Device temperature -->
+    <string name="settings_device_temp_note">Battery sensor, not glucose; keep clear-below under alert</string>
+    <string name="settings_device_temp_sec">Device temperature alert</string>
+    <string name="settings_device_temp_enabled_label">Enable device-temperature alarm</string>
+    <string name="settings_device_temp_enabled_sub">Warn when the phone runs hot - exempt from Death mode</string>
+    <string name="settings_device_temp_alert_label">Alert above</string>
+    <string name="settings_device_temp_alert_sub">The battery-sensor temperature at which the alarm fires, in C</string>
+    <string name="settings_device_temp_clear_label">Clear below</string>
+    <string name="settings_device_temp_clear_sub">The cooled-down temperature at which the alarm clears (hysteresis)</string>
+    <string name="settings_device_temp_critical_label">Raise as critical</string>
+    <string name="settings_device_temp_critical_sub">Use the high-priority alarm channel, not a warning</string>
+
+    <!-- Forecast -->
+    <string name="settings_forecast_note_cadence">Adaptive re-forecasts on each reading; timed uses a fixed clock grid.</string>
+    <string name="settings_forecast_adaptive">Adaptive</string>
+    <string name="settings_forecast_timed">Timed</string>
+    <string name="settings_forecast_note_thermal">Pauses forecasting when hot; active even in Death mode</string>
+    <string name="settings_forecast_c_of_threshold">C of threshold</string>
+    <string name="settings_forecast_note_warmup">Measured BG the forecast waits for; fill doesn\'t count</string>
+    <string name="settings_forecast_minus_hour">-1 h</string>
+    <string name="settings_forecast_plus_hour">+1 h</string>
+    <string name="settings_forecast_hours">%1$d h</string>
+    <string name="settings_forecast_warmup_bounds">Min %1$d h (the model\'s context floor) | max %2$d h</string>
+    <string name="settings_forecast_sec_warmup">Warmup</string>
+    <string name="settings_forecast_warmup_label">Forecast warmup</string>
+    <string name="settings_forecast_warmup_sub">How much real, measured BG history must accrue before a forecast is shown</string>
+    <string name="settings_forecast_sec_cadence">Cadence</string>
+    <string name="settings_forecast_cadence_label">Forecast cadence</string>
+    <string name="settings_forecast_cadence_sub">Adaptive follows each reading; timed fires on a fixed clock grid</string>
+    <string name="settings_forecast_period_label">Timed period</string>
+    <string name="settings_forecast_period_sub">Minutes between forecasts in timed mode</string>
+    <string name="settings_forecast_debounce_label">Re-forecast after a log</string>
+    <string name="settings_forecast_debounce_sub">How long a cycle earned by a logged meal or dose waits for its neighbours</string>
+    <string name="settings_forecast_sec_thermal">Thermal gate</string>
+    <string name="settings_forecast_thermal_label">Enable thermal gate</string>
+    <string name="settings_forecast_thermal_sub">Pause inference while too hot - active even in Death mode</string>
+    <string name="settings_forecast_pause_at_label">Pause inference at</string>
+    <string name="settings_forecast_pause_at_sub">The battery-sensor temperature at which forecasting stops, in C</string>
+    <string name="settings_forecast_warn_within_label">Warn within</string>
+    <string name="settings_forecast_warn_within_sub">How close to the pause threshold a warning is raised, in C</string>
+
+    <!-- Calculator -->
+    <string name="settings_calc_note_asymmetry">Relative penalty per direction - punish hypo harder than hyper, or the reverse.</string>
+    <string name="settings_calc_sec_objective">Objective</string>
+    <string name="settings_calc_objective_label">Score the forecast by</string>
+    <string name="settings_calc_objective_sub">Minimum Kovatchev risk, minimum time out of range, or hitting the aim point at 1 h</string>
+    <string name="settings_calc_sec_target">Target range (mg/dL)</string>
+    <string name="settings_calc_target_low_label">Low</string>
+    <string name="settings_calc_target_low_sub">The bottom of the band the dose search aims to keep the forecast inside</string>
+    <string name="settings_calc_target_high_label">High</string>
+    <string name="settings_calc_target_high_sub">The top of the band the dose search aims to keep the forecast inside</string>
+    <string name="settings_calc_aim_label">Aim point</string>
+    <string name="settings_calc_aim_sub">The single value the hit-target objective steers towards</string>
+    <string name="settings_calc_sec_asymmetry">Risk asymmetry</string>
+    <string name="settings_calc_hypo_weight_label">Hypo weight</string>
+    <string name="settings_calc_hypo_weight_sub">How much harder a predicted low is punished than a predicted high</string>
+    <string name="settings_calc_hyper_weight_label">Hyper weight</string>
+    <string name="settings_calc_hyper_weight_sub">How much a predicted high is punished relative to a predicted low</string>
+    <string name="settings_calc_sec_grid">Candidate grid</string>
+    <string name="settings_calc_grid_max_label">Max bolus searched</string>
+    <string name="settings_calc_grid_max_sub">The largest candidate dose the search will consider, in units</string>
+    <string name="settings_calc_grid_step_label">Grid step</string>
+    <string name="settings_calc_grid_step_sub">The dose increment between candidates, in units</string>
+    <string name="settings_calc_sec_rails">Rails</string>
+    <string name="settings_calc_rail_predicted_low_label">Predicted-low veto</string>
+    <string name="settings_calc_rail_predicted_low_sub">Block a dose whose lower band dips below the floor</string>
+    <string name="settings_calc_predicted_low_floor_label">Predicted-low floor</string>
+    <string name="settings_calc_predicted_low_floor_sub">The mg/dL the forecast\'s lower band must not dip below</string>
+    <string name="settings_calc_iob_ceiling_label">IOB ceiling</string>
+    <string name="settings_calc_rail_iob_ceiling_sub">Block when bolus IOB + candidate exceeds the ceiling</string>
+    <string name="settings_calc_iob_ceiling_units_sub">The units of IOB plus candidate dose that may never be exceeded</string>
+    <string name="settings_calc_rail_confirm_label">Mandatory confirmation</string>
+    <string name="settings_calc_rail_confirm_sub">Require an explicit acknowledgement to accept</string>
+    <string name="settings_calc_rail_hypo_label">Hypo-treatment path</string>
+    <string name="settings_calc_rail_hypo_sub">Switch to a carb rescue when low / predicted low</string>
+
+    <!-- Curves -->
+    <string name="settings_curves_note_intro">How a dose becomes its curve</string>
+    <string name="settings_curves_note_carb">Drag to shape; area = meal total</string>
+    <string name="settings_curves_note_insulin">PK action shape (not delivery) - units-per-5-min, area = the dose.</string>
+    <string name="settings_curves_sec_rapid">Rapid insulin (gamma, at 5 U)</string>
+    <string name="settings_curves_rapid_params">k %1$s | theta %2$s min | %3$s h</string>
+    <string name="settings_curves_sec_basal">Basal insulin (Bateman)</string>
+    <string name="settings_curves_basal_params">k_a %1$s | k_e %2$s /h | %3$s h</string>
+    <string name="settings_curves_sec_carb_preset">Carb appearance preset (GI -&gt; gamma)</string>
+    <string name="settings_curves_note_gi">High-GI carbs peak early and sharp; low-GI spread out.</string>
+    <string name="settings_curves_high_gi">High GI k / theta</string>
+    <string name="settings_curves_low_gi">Low GI k / theta</string>
+    <string name="settings_curves_shape">Shape k / theta</string>
+    <string name="settings_curves_peak">Peak ~ %1$d min | duration %2$s min</string>
+    <string name="settings_curves_degenerate">No positive area - raise a point above baseline</string>
+    <string name="settings_curves_save">Save custom curve</string>
+    <string name="settings_curves_reset">Reset to hump</string>
+    <string name="settings_curves_sec_carb_bezier">Custom carb-appearance curve (Bezier)</string>
+    <string name="settings_curves_carb_bezier_label">Custom carb-appearance curve (Bezier)</string>
+    <string name="settings_curves_carb_bezier_sub">Draw the grams-per-5-min appearance shape; its area is the meal total</string>
+    <string name="settings_curves_sec_insulin_bezier">Custom insulin-action curve (Bezier)</string>
+    <string name="settings_curves_insulin_bezier_label">Custom insulin-action curve (Bezier)</string>
+    <string name="settings_curves_insulin_bezier_sub">Draw the units-per-5-min PK action shape (not delivery); its area is the dose</string>
+    <string name="settings_curves_sec_exercise">Exercise disposal (gamma)</string>
+    <string name="settings_curves_carb_equiv_label">Carb equivalent</string>
+    <string name="settings_curves_carb_equiv_sub">Grams a minute of exercise disposes of; the bout\'s duration is what scales it</string>
+
+    <!-- CGM -->
+    <string name="settings_cgm_active_source">Active source</string>
+    <string name="settings_cgm_none_yet">none yet - scanning</string>
+    <string name="settings_cgm_controls_note">Sensor controls live in the CGM panel</string>
+    <string name="settings_cgm_warmup_override">Sensor overrides this</string>
+    <string name="settings_cgm_warmup_off">off</string>
+    <string name="settings_cgm_warmup_min">%1$d min</string>
+    <string name="settings_cgm_sec">Devices &amp; sync</string>
+    <string name="settings_cgm_source_label">CGM source</string>
+    <string name="settings_cgm_source_sub">The active sensor and where its controls live (the CGM panel in the bottom nav)</string>
+    <string name="settings_cgm_warmup_label">Sensor warm-up</string>
+    <string name="settings_cgm_warmup_sub">A sensor that reports its own overrides this</string>
+
+    <!-- Nightscout -->
+    <string name="settings_ns_note_one_way">One-way; basal and exercise are not sent</string>
+    <string name="settings_ns_secret_stored">API secret (stored - blank keeps)</string>
+    <string name="settings_ns_note_secret">Token or its SHA-1 - either works</string>
+    <string name="settings_ns_testing">testing...</string>
+    <string name="settings_ns_status">status</string>
+    <string name="settings_ns_upload_error">upload error</string>
+    <string name="settings_ns_note_hold">An undo inside the window recalls the copy unsent</string>
+    <string name="settings_ns_hold_off">off</string>
+    <string name="settings_ns_hold_min">%1$d min</string>
+    <string name="settings_ns_sec">Nightscout bridge</string>
+    <string name="settings_ns_enabled_label">Mirror BG, carbs &amp; bolus</string>
+    <string name="settings_ns_enabled_sub">Upload readings and logged events to a Nightscout-compatible host</string>
+    <string name="settings_ns_url_label">URL</string>
+    <string name="settings_ns_url_sub">The Nightscout URL the host gave you</string>
+    <string name="settings_ns_secret_label">API secret</string>
+    <string name="settings_ns_secret_sub">Stored in the Keystore and never shown again</string>
+    <string name="settings_ns_save_label">Save</string>
+    <string name="settings_ns_save_sub">Persist the URL and secret and apply the switch</string>
+    <string name="settings_ns_test_label">Test</string>
+    <string name="settings_ns_test_sub">Probe the host and report what came back</string>
+    <string name="settings_ns_hold_label">Hold before upload</string>
+    <string name="settings_ns_hold_sub">How long a logged event stays withdrawable before the mirror sends it</string>
+
+    <!-- Watch -->
+    <string name="settings_watch_glance">Glance every 5 min, encrypted</string>
+    <string name="settings_watch_nothing_paired">Nothing paired</string>
+    <string name="settings_watch_open_security">Pairing &amp; keys (Security panel) -&gt;</string>
+    <string name="settings_watch_sec">Watch</string>
+    <string name="settings_watch_pairing_label">Pairing &amp; keys</string>
+    <string name="settings_watch_pairing_sub">Paired devices: pair, compare the SAS, rotate keys, unpair (Security panel)</string>
+
+    <!-- Low power -->
+    <string name="settings_power_note">Pauses only the watch push</string>
+    <string name="settings_power_sec">Low-power mode</string>
+    <string name="settings_power_enabled_label">Enable low-power suspension</string>
+    <string name="settings_power_enabled_sub">Pause the watch push on low battery</string>
+    <string name="settings_power_percent_label">Suspend at battery level</string>
+    <string name="settings_power_percent_sub">The battery percentage at which the watch push pauses</string>
+    <string name="settings_power_os_saver_label">Also follow OS battery-saver</string>
+    <string name="settings_power_os_saver_sub">Also suspend when the system battery-saver is on, regardless of level</string>
+
+    <!-- Background -->
+    <string name="settings_bg_unrestricted">Unrestricted</string>
+    <string name="settings_bg_restricted">Restricted - may stop CGM</string>
+    <string name="settings_bg_allowed">Allowed</string>
+    <string name="settings_bg_exact_denied">Denied - alert repeats run late</string>
+    <string name="settings_bg_notif_blocked">Blocked - no alarms show</string>
+    <string name="settings_bg_full_screen_denied">Denied - urgent alarms stay in the shade</string>
+    <string name="settings_bg_vendor_status">Allow - state not readable</string>
+    <string name="settings_bg_sec">Background</string>
+    <string name="settings_bg_battery_label">Battery optimization</string>
+    <string name="settings_bg_battery_sub">Restricted can stop the CGM service</string>
+    <string name="settings_bg_exact_label">Exact alarms</string>
+    <string name="settings_bg_exact_sub">Alert repeat timing</string>
+    <string name="settings_bg_notif_label">Notifications</string>
+    <string name="settings_bg_notif_sub">Alarms and the CGM service notice</string>
+    <string name="settings_bg_full_screen_label">Full-screen alerts</string>
+    <string name="settings_bg_full_screen_sub">Urgent alarms over the lock screen</string>
+    <string name="settings_bg_vendor_label">Autostart</string>
+    <string name="settings_bg_vendor_sub">The phone maker\'s own background kill switch</string>
+
+    <!-- Reset and backup -->
+    <string name="settings_data_note_backup_first">Back up before resetting - this screen cannot undo</string>
+    <string name="settings_data_note_erases">Erases everything - irreversible</string>
+    <string name="settings_data_erase_banner">This ERASES EVERYTHING, irreversibly:\n* all glucose readings, the wide series, carb/bolus/basal logs, meals, forecasts\n* every drawing on the glucose graph\n* model performance and accuracy history (the model files themselves are kept)\n* every setting, threshold, target, curve, theme and font - back to defaults\n* the watch pairing and its keys - re-pair the watch\n\nRestarts</string>
+    <string name="settings_data_type_to_confirm">Type %1$s to confirm</string>
+    <string name="settings_data_cancel">Cancel</string>
+    <string name="settings_data_erase_everything">Erase everything</string>
+    <string name="settings_data_erasing">Erasing and restarting...</string>
+    <string name="settings_data_sec_backup">Backup</string>
+    <string name="settings_data_backup_label">Open Backup</string>
+    <string name="settings_data_backup_sub">The backup panel - archive, restore, and automatic backups</string>
+    <string name="settings_backup_sec_manual">Manual</string>
+    <string name="settings_backup_export_label">Export...</string>
+    <string name="settings_backup_export_sub">Write the whole record - readings, meals, doses, drawings, settings - to one file</string>
+    <string name="settings_backup_import_label">Import...</string>
+    <string name="settings_backup_import_sub">Merge a backup file back in; never overwrites what is already here</string>
+    <string name="settings_backup_sec_auto">Automatic</string>
+    <string name="settings_backup_auto_label">Automatic backup</string>
+    <string name="settings_backup_auto_sub">Cadence, retention, and the folder they are written to</string>
+    <string name="settings_data_sec_danger">Danger zone</string>
+    <string name="settings_data_reset_label">Reset app / erase all data</string>
+    <string name="settings_data_reset_sub">Permanent and irreversible; sits behind a typed ERASE confirmation</string>
+
+    <!-- About -->
+    <string name="settings_about_version">%1$s (build %2$d)</string>
+    <string name="settings_about_build">Build</string>
+    <string name="settings_about_package">Package</string>
+    <string name="settings_about_flavor">Flavor / type</string>
+    <string name="settings_about_source">Source</string>
+    <string name="settings_about_na">n/a</string>
+    <string name="settings_about_model">Model</string>
+    <string name="settings_about_model_id">Model id</string>
+    <string name="settings_about_none_loaded">none loaded</string>
+    <string name="settings_about_descriptor_arch">Descriptor arch</string>
+    <string name="settings_about_parameters">Parameters</string>
+    <string name="settings_about_native_core">Native core</string>
+    <string name="settings_about_license">License</string>
+    <string name="settings_about_sec">Data</string>
+    <string name="settings_about_label">About</string>
+    <string name="settings_about_sub">Version, build, git SHA, licence, model provenance, native-core status</string>
+
+    <!-- Death clock -->
+    <string name="settings_death_clock_note">Each offset chains from the previous landmark - reflection only</string>
+    <string name="settings_death_clock_sec">Death clock</string>
+    <string name="settings_death_clock_dka_label">DKA after IOB reaches zero</string>
+    <string name="settings_death_clock_dka_sub">Hours from IOB-zero to ketoacidosis, on the Circadian countdown</string>
+    <string name="settings_death_clock_coma_label">Coma after DKA</string>
+    <string name="settings_death_clock_coma_sub">Hours from ketoacidosis to coma, measured from the preceding landmark</string>
+    <string name="settings_death_clock_death_label">Death after coma</string>
+    <string name="settings_death_clock_death_sub">Hours from coma to death; display-only, no safety rail reads it</string>
+
+    <!-- Death mode -->
+    <string name="settings_death_warning_1">Beyond this threshold every safeguard falls silent.</string>
+    <string name="settings_death_warning_2">No alarm will wake you; no rail will hold you back.</string>
+    <string name="settings_death_warning_3">The watch that stood between you and the dark is drawn.</string>
+    <string name="settings_death_warning_4">Cross only if you would surrender it, entire.</string>
+    <string name="settings_death_begin">Begin</string>
+    <string name="settings_death_toll_1">Ring the bell thrice, and slowly -</string>
+    <string name="settings_death_toll_2">each toll a vow you cannot unsay.</string>
+    <string name="settings_death_toll_count">%1$d of three</string>
+    <string name="settings_death_release">Release of Liability</string>
+    <string name="settings_death_covenant_1">I, the Living, of failing flesh and open eyes,</string>
+    <string name="settings_death_covenant_2">unbind the angel Malak al-Mawt from every stay.</string>
+    <string name="settings_death_covenant_3">Let him come at the hour he alone appoints,</string>
+    <string name="settings_death_covenant_4">heralded by no alarm, and take what was but lent.</string>
+    <string name="settings_death_covenant_5">The bells that stood their watch are stilled. I consent.</string>
+    <string name="settings_death_sign_below">Sign below.</string>
+    <string name="settings_death_clear">Clear</string>
+    <string name="settings_death_sign">Sign the covenant</string>
+    <string name="settings_death_sealed_title">The bell tolls for thee.</string>
+    <string name="settings_death_sealed_1">The covenant with Malak al-Mawt is in force.</string>
+    <string name="settings_death_sealed_2">The alarms that once stood watch are stilled;</string>
+    <string name="settings_death_sealed_3">no rail remains between you and the hour he wills.</string>
+    <string name="settings_death_rescind">Rescind the covenant</string>
+    <string name="settings_death_rescind_note">To rescind is to restore every alarm and every rail - the watch resumes.</string>
+    <string name="settings_death_torn">The covenant is torn.</string>
+    <string name="settings_death_sec">The end</string>
+    <string name="settings_death_label">Death mode</string>
+    <string name="settings_death_sub">Silence every alarm, drop every safety rail, and still the warnings - until rescinded</string>
+
+    <string name="settings_models_section">Forecast &amp; models</string>
+    <string name="settings_models_label">Models &amp; backend</string>
+    <string name="settings_models_subtitle">Running model; backend</string>
+</resources>

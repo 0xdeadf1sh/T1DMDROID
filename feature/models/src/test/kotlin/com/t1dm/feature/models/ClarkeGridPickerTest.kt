@@ -7,6 +7,7 @@ import com.t1dm.core.model.ClarkeZone
 import com.t1dm.core.model.ExcursionAccuracy
 import com.t1dm.core.model.HorizonMetrics
 import com.t1dm.core.model.PointBlock
+import com.t1dm.core.model.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -120,7 +121,7 @@ class ClarkeGridPickerTest {
     fun `an insufficient choice is refused by name, against its own n`() {
         val hs = suite(horizon(30, 40), horizon(60, 4, sufficient = false), horizon(120, 40))
         val pick = clarkeGridPick(hs, 60)
-        assertEquals("60 min: n=4, need 6", pick.refusal(6))
+        assertEquals(UiText.res(R.string.models_insufficient_n, 60, 4, 6), pick.refusal(6))
     }
 
     @Test

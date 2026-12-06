@@ -1,6 +1,9 @@
 package com.t1dm.app.settings
 
+import com.t1dm.app.R
+import com.t1dm.app.refuse
 import com.t1dm.core.model.PaintStroke
+import com.t1dm.core.model.UiText
 import com.t1dm.data.db.PaintStrokeBlob
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -28,7 +31,7 @@ object ConfigBackup {
     const val MAX_PAINTINGS = 4_000
     const val MAX_POINTS = 250_000
 
-    class Document(val json: String, val note: String?)
+    class Document(val json: String, val note: UiText?)
 
     /** [configJson] null only for a no-settings backup, skip importJson instead of refusing. */
     class Parsed(
@@ -39,7 +42,7 @@ object ConfigBackup {
 
     fun wrap(configJson: String, paintings: List<PaintStroke>): Document {
         val config = runCatching { json.parseToJsonElement(configJson).jsonObject }
-            .getOrElse { throw IllegalArgumentException("Could not render the settings for export.") }
+            .getOrElse { refuse(R.string.app_config_render_failed) }
         val kept = capped(paintings)
         val omitted = paintings.size - kept.size
         // importJson refuses empty kv; omitting config makes drawings-only [Parsed] reachable.
@@ -51,7 +54,7 @@ object ConfigBackup {
             put("paintings", encodePaintings(kept))
         }
         val note = when {
-            omitted > 0 -> "$omitted older drawing${plural(omitted)} left out"
+            omitted > 0 -> UiText.plural(R.plurals.app_config_drawings_left_out, omitted)
             else -> null
         }
         return Document(json.encodeToString(JsonObject.serializer(), doc), note)
@@ -60,7 +63,7 @@ object ConfigBackup {
     /** A malformed painting is skipped/counted; one unreadable blob won't cost the settings. */
     fun parse(text: String): Parsed {
         val root = runCatching { json.parseToJsonElement(text).jsonObject }
-            .getOrElse { throw IllegalArgumentException("Not a valid backup file (could not parse JSON).") }
+            .getOrElse { refuse(R.string.app_config_backup_not_json) }
 
         // config OBJECT marks the envelope; else raw text — importJson refuses foreign, not no-op.
         val wrapped = root["config"] as? JsonObject
@@ -130,8 +133,6 @@ object ConfigBackup {
 
     private fun JsonObject.str(key: String): String =
         (this[key] as? JsonPrimitive)?.contentOrNull ?: throw IllegalArgumentException("painting has no $key")
-
-    private fun plural(n: Int) = if (n == 1) "" else "s"
 
     private val json = kotlinx.serialization.json.Json {
         prettyPrint = true

@@ -7,6 +7,8 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import com.t1dm.core.model.UiText
+import com.t1dm.watch.R
 import android.content.Context
 import com.t1dm.core.ble.GattCallbackCompat
 import com.t1dm.core.ble.writeCharacteristicCompat
@@ -164,7 +166,9 @@ class AndroidWatchCentral(
                 val wasReady = isReady
                 isReady = false
                 connectDone?.complete(false)
-                if (wasReady) emit(WatchCentralEvent.Disconnected("GATT disconnected (status=$status)"))
+                if (wasReady) {
+                    emit(WatchCentralEvent.Disconnected(UiText.res(R.string.watch_gatt_disconnected, status)))
+                }
             }
         }
 
@@ -172,7 +176,7 @@ class AndroidWatchCentral(
         override fun onServiceChanged(g: BluetoothGatt) {
             if (g != gatt || !isReady) return
             isReady = false
-            emit(WatchCentralEvent.Disconnected("GATT service changed"))
+            emit(WatchCentralEvent.Disconnected(UiText.res(R.string.watch_gatt_service_changed)))
         }
 
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {

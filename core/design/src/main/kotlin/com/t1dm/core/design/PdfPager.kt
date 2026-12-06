@@ -1,13 +1,14 @@
 package com.t1dm.core.design
 
+import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import java.io.OutputStream
 
-/** A4 at 72 dpi, laid top-down from [y]; [need] breaks the page before a block that won't fit. */
-class PdfPager {
+/** A4 at 72 dpi; [need] breaks the page before a block that won't fit. [res] is localized. */
+class PdfPager(private val res: Resources) {
     private val doc = PdfDocument()
     private var pageNo = 0
     private lateinit var page: PdfDocument.Page
@@ -44,7 +45,7 @@ class PdfPager {
     }
 
     private fun stampFooter() {
-        canvas.drawText("Page $pageNo", W - M - 40f, H - 18f, footP)
+        canvas.drawText(res.getString(R.string.design_pdf_page, pageNo), W - M - 40f, H - 18f, footP)
     }
 
     fun title(t: String) { canvas.drawText(t, M, y, titleP); y += 22f }

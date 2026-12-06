@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -187,17 +189,17 @@ internal fun ComponentRows(draft: MealDraft) {
             ) {
                 // Ellipsis, not the default Clip: a clipped label reads as shorter, not truncated.
                 Text(
-                    "${"%.0f".format(c.carbs)} g carb",
+                    stringResource(R.string.meals_g_carb, "%.0f".format(c.carbs)),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Tap); draft.toggleRegram(i) },
-                ) { Text("grams", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(stringResource(R.string.meals_grams), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 TextButton(
                     onClick = { haptics.perform(HapticEvent.Reject); draft.removeAt(i) },
-                ) { Text("remove", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(stringResource(R.string.meals_remove), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         if (draft.regramIndex == i) {
@@ -205,7 +207,7 @@ internal fun ComponentRows(draft: MealDraft) {
                 OutlinedTextField(
                     value = draft.regramText,
                     onValueChange = draft::editRegramText,
-                    label = { Text("Portion (g)") },
+                    label = { Text(stringResource(R.string.meals_portion_g)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.weight(1f),
@@ -216,7 +218,7 @@ internal fun ComponentRows(draft: MealDraft) {
                             if (draft.commitRegram()) HapticEvent.Confirm else HapticEvent.Reject,
                         )
                     },
-                ) { Text("Set") }
+                ) { Text(stringResource(R.string.meals_set)) }
             }
         }
     }
@@ -225,11 +227,15 @@ internal fun ComponentRows(draft: MealDraft) {
 @Composable
 internal fun ResolvedCurveSummary(resolved: ResolvedMealCurve) {
     Text(
-        "Total ${"%.0f".format(resolved.totalCarbs)} g carbs | peak ~${resolved.peakMin.toInt()} min",
+        stringResource(
+            R.string.meals_total_summary,
+            "%.0f".format(resolved.totalCarbs),
+            resolved.peakMin.toInt(),
+        ),
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(top = 4.dp),
     )
-    Text("Combined appearance (Ra) - grams per 5 min", style = MaterialTheme.typography.labelMedium)
+    Text(stringResource(R.string.meals_combined_appearance), style = MaterialTheme.typography.labelMedium)
     CurvePreview(values = resolved.values)
 }
 
@@ -247,16 +253,16 @@ internal fun FoodSearch(
     }
     val haptics = rememberT1dmHaptics()
 
-    Text("Add food", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.meals_add_food), style = MaterialTheme.typography.titleMedium)
     OutlinedTextField(
         value = query,
         onValueChange = { query = it; selected = null },
-        label = { Text("Search foods") },
+        label = { Text(stringResource(R.string.meals_search_foods)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        "${results.size} match(es)",
+        pluralStringResource(R.plurals.meals_matches, results.size, results.size),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
     )
@@ -284,7 +290,7 @@ internal fun FoodSearch(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     )
                 }
-                if (selected?.id == food.id && food.id != 0L) Text("selected")
+                if (selected?.id == food.id && food.id != 0L) Text(stringResource(R.string.meals_selected))
             }
         }
     }
@@ -293,7 +299,7 @@ internal fun FoodSearch(
             OutlinedTextField(
                 value = gramsText,
                 onValueChange = { gramsText = decimalFieldText(it) },
-                label = { Text("Portion (g)") },
+                label = { Text(stringResource(R.string.meals_portion_g)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -309,7 +315,7 @@ internal fun FoodSearch(
                         haptics.perform(HapticEvent.Reject)
                     }
                 },
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.meals_add)) }
         }
     }
 }
@@ -318,14 +324,16 @@ internal fun FoodSearch(
 @Composable
 internal fun RowActions(onEdit: () -> Unit, onDelete: () -> Unit) {
     val haptics = rememberT1dmHaptics()
+    val edit = stringResource(R.string.meals_edit)
+    val delete = stringResource(R.string.meals_delete)
     TextButton(
         onClick = { haptics.perform(HapticEvent.DragStart); onEdit() },
-        modifier = Modifier.semantics { contentDescription = "Edit" },
-    ) { Text("Edit") }
+        modifier = Modifier.semantics { contentDescription = edit },
+    ) { Text(edit) }
     TextButton(
         onClick = { haptics.perform(HapticEvent.Reject); onDelete() },
-        modifier = Modifier.semantics { contentDescription = "Delete" },
-    ) { Text("Delete") }
+        modifier = Modifier.semantics { contentDescription = delete },
+    ) { Text(delete) }
 }
 
 internal fun foodLabel(f: Food): String = if (f.brand.isNullOrBlank()) f.name else "${f.name} (${f.brand})"

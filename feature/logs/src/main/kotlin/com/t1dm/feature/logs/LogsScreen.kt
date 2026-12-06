@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.logAmountLabel
 import com.t1dm.core.design.logDetailLabel
 import com.t1dm.core.design.logTimeLabel
+import com.t1dm.core.design.text
 import com.t1dm.core.design.panelCardColors
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.InsulinChoice
@@ -81,7 +83,7 @@ fun LogsScreen(
             if (entries.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        "Nothing logged yet",
+                        stringResource(R.string.logs_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     )
@@ -142,7 +144,7 @@ private val MOODS = listOf(1 to "--", 2 to "-", 3 to "0", 4 to "+", 5 to "++")
 private fun MoodPicker(current: Int?, onPick: (Int) -> Unit) {
     val haptics = rememberT1dmHaptics()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Mood", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.logs_mood),style = MaterialTheme.typography.labelMedium)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -178,7 +180,7 @@ private fun EntryRow(entry: LoggedEntry, onDelete: () -> Unit, onEdit: () -> Uni
                     color = ink.copy(alpha = 0.6f),
                 )
                 Text(
-                    logAmountLabel(entry),
+                    logAmountLabel(entry).text(),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -186,7 +188,7 @@ private fun EntryRow(entry: LoggedEntry, onDelete: () -> Unit, onEdit: () -> Uni
                 )
                 logDetailLabel(entry)?.let {
                     Text(
-                        it,
+                        it.text(),
                         style = MaterialTheme.typography.bodySmall,
                         color = ink.copy(alpha = 0.7f),
                         maxLines = 1,
@@ -196,15 +198,17 @@ private fun EntryRow(entry: LoggedEntry, onDelete: () -> Unit, onEdit: () -> Uni
             }
             if (entry.edited) {
                 Text(
-                    "edited",
+                    stringResource(R.string.logs_edited),
                     style = MaterialTheme.typography.labelSmall,
                     color = ink.copy(alpha = 0.6f),
                     maxLines = 1,
                 )
             }
             val haptics = rememberT1dmHaptics()
-            TextButton(onClick = { haptics.perform(HapticEvent.Tap); onEdit() }) { Text("Edit") }
-            TextButton(onClick = { haptics.perform(HapticEvent.Warn); onDelete() }) { Text("Delete") }
+            TextButton(onClick = { haptics.perform(HapticEvent.Tap); onEdit() }) { Text(stringResource(R.string.logs_edit)) }
+            TextButton(onClick = { haptics.perform(HapticEvent.Warn); onDelete() }) {
+                Text(stringResource(R.string.logs_delete))
+            }
         }
     }
 }

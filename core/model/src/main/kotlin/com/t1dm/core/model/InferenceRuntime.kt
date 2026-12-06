@@ -9,12 +9,6 @@ enum class BackendId {
     UNKNOWN,
 }
 
-fun BackendId.displayName(): String = when (this) {
-    BackendId.EXECUTORCH_XNNPACK_FP32 -> "XNNPACK CPU | fp32"
-    BackendId.STUB -> "Stub | no .pte"
-    BackendId.UNKNOWN -> "unknown backend"
-}
-
 /** The running set is ≤5 (§2.3); [modelId] is the descriptor's `model_id`. */
 data class RunningModel(
     val modelId: String,
@@ -161,7 +155,7 @@ data class InferenceState(
     val circadianLowContext: Boolean = false,
     /** Distinguishes no-time-section empty state from decode-failed; defaults true until set. */
     val selectedHasTimeSection: Boolean = true,
-    val note: String? = null,
+    val note: UiText? = null,
     /** A transformer's or a SPEC/zoo.md model's id; null when nothing is selected. */
     val selectedModelId: String? = null,
 ) {

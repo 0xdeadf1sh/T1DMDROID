@@ -1,5 +1,6 @@
 package com.t1dm.feature.models
 
+import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
@@ -7,6 +8,7 @@ import android.graphics.Path
 import com.t1dm.core.design.PdfPager
 import com.t1dm.core.design.PdfPager.Companion.M
 import com.t1dm.core.design.PdfPager.Companion.W
+import com.t1dm.core.i18n.resolve
 import com.t1dm.core.model.BACKTEST_EXAMPLE_CONTEXT_MS
 import com.t1dm.core.model.BacktestExample
 import com.t1dm.core.model.BacktestStop
@@ -38,7 +40,9 @@ object BacktestPdf {
         val boluses: List<CurveEvent>,
     )
 
+    /** [res] is the app-locale `Resources`, from `Context.localized()`. */
     fun write(
+        res: Resources,
         out: OutputStream,
         modelId: String,
         run: ModelBacktest.Done,
@@ -48,12 +52,18 @@ object BacktestPdf {
         good: List<Panel>,
         bad: List<Panel>,
     ) {
-        val p = PdfPager()
-        p.title("T1DM - Backtest report")
-        p.body("Model $modelId")
+        val p = PdfPager(res)
+        p.title(res.getString(R.string.models_pdf_title))
+        p.body(res.getString(R.string.models_pdf_model, modelId))
         p.body(
-            "${backtestSpan(run.days)} | %,d / %,d forecasts | ".format(Locale.US, run.nForecasts, run.nOrigins) +
-                "${fmtDuration(run.elapsedMs.toDouble())} | finished ${stamp(run.finishedAtMs)}",
+            res.getString(
+                R.string.models_pdf_summary,
+                backtestSpan(res, run.days),
+                "%,d".format(Locale.US, run.nForecasts),
+                "%,d".format(Locale.US, run.nOrigins),
+                fmtDuration(res, run.elapsedMs.toDouble()),
+                stamp(run.finishedAtMs),
+            ),
         )
         // Never the raw id: it can carry the serial the name-privacy setting hides.
         p.body(
@@ -61,66 +71,70 @@ object BacktestPdf {
                 "${sensorLabels[id] ?: "CGM"} %,d".format(Locale.US, n)
             },
         )
-        if (run.adapterAttached) p.body("Adapter attached - may be in-sample")
+        if (run.adapterAttached) p.body(res.getString(R.string.models_adapter_attached))
         when (run.stopped) {
-            BacktestStop.TOO_HOT -> p.body("Stopped - too hot")
-            BacktestStop.MODEL_CHANGED -> p.body("Stopped - model reloaded")
+            BacktestStop.TOO_HOT -> p.body(res.getString(R.string.models_stopped_hot))
+            BacktestStop.MODEL_CHANGED -> p.body(res.getString(R.string.models_stopped_reloaded))
             null -> Unit
         }
-        p.caption("BG in mg/dL. Raw fans: no band recalibration.")
+        p.caption(res.getString(R.string.models_pdf_bg_caption))
 
         val suite = run.metrics.suite
         val scored = suite.horizons.filter { it.sufficient }
-        p.section("Realized accuracy - band tau .25-.75")
-        if (scored.isEmpty()) p.caption(emptyWhy(run.metrics)) else p.table(bandTable(scored))
+        p.section(res.getString(R.string.models_section_accuracy))
+        if (scored.isEmpty()) p.caption(emptyWhy(run.metrics).resolve(res)) else p.table(bandTable(res, scored))
         suite.horizons.filterNot { it.sufficient }.forEach {
-            p.caption("${it.horizonMin} min: n=${it.n}, need ${run.metrics.minSamples}")
+            p.caption(res.getString(R.string.models_insufficient_n, it.horizonMin, it.n, run.metrics.minSamples))
         }
         if (scored.isNotEmpty()) {
-            p.section("Median line")
-            p.table(medianTable(scored))
-            p.section("Outer band tau .05-.95 | persistence")
-            p.table(outerTable(scored))
-            p.section("Excursions vs alarm bands")
-            p.caption("Hypo off the tau .25 edge, hyper off tau .75")
-            p.table(excursionTable(scored))
-            p.section("DTS zones - band tau .25-.75")
-            p.table(dtsTable(scored))
-            p.section("Trend risk categories - median line")
-            p.caption("1 no risk | 2 under | 3 over | 4/5 extreme")
-            p.table(trendTable(scored))
+            p.section(res.getString(R.string.models_section_median))
+            p.table(medianTable(res, scored))
+            p.section(res.getString(R.string.models_section_outer))
+            p.table(outerTable(res, scored))
+            p.section(res.getString(R.string.models_section_excursions))
+            p.caption(res.getString(R.string.models_excursion_note))
+            p.table(excursionTable(res, scored))
+            p.section(res.getString(R.string.models_section_dts))
+            p.table(dtsTable(res, scored))
+            p.section(res.getString(R.string.models_section_trend))
+            p.caption(res.getString(R.string.models_trend_cat_note))
+            p.table(trendTable(res, scored))
         }
         suite.cgega?.let {
-            p.section("CG-EGA")
-            p.table(cgEgaTable(it))
+            p.section(res.getString(R.string.models_section_cgega))
+            p.table(cgEgaTable(res, it))
         }
         if (scored.isNotEmpty()) {
-            p.section("Error grids - median line", keepWith = CAPTION_H + GRID_PAIR_H)
-            p.caption("x truth | y pred | mg/dL")
-            scored.forEach { p.gridPair(it, lattices) }
+            p.section(res.getString(R.string.models_pdf_grids), keepWith = CAPTION_H + GRID_PAIR_H)
+            p.caption(res.getString(R.string.models_pdf_grid_axes))
+            scored.forEach { p.gridPair(res, it, lattices) }
         }
 
-        p.examples("Good forecasts", "Largest MAE gain over persistence", good, target)
-        p.examples("Bad forecasts", "Largest MAE", bad, target)
+        p.examples(res, R.string.models_pdf_good, R.string.models_pdf_good_rank, good, target)
+        p.examples(res, R.string.models_pdf_bad, R.string.models_pdf_bad_rank, bad, target)
         p.finish(out)
     }
 
     private fun PdfPager.table(t: MetricTable) = table(t.columns, t.rows)
 
-    private fun PdfPager.examples(title: String, rank: String, panels: List<Panel>, target: TargetRange) {
-        section(title, keepWith = CAPTION_H + PANEL_BLOCK_H)
+    private fun PdfPager.examples(res: Resources, title: Int, rank: Int, panels: List<Panel>, target: TargetRange) {
+        section(res.getString(title), keepWith = CAPTION_H + PANEL_BLOCK_H)
         val first = panels.firstOrNull()
         if (first == null) {
-            caption("None scored")
+            caption(res.getString(R.string.models_pdf_none))
             return
         }
         val spanMs = first.example.window.realizedBg.size * first.example.stepMs
         val apartH = (BACKTEST_EXAMPLE_CONTEXT_MS + spanMs) / 3_600_000.0
         caption(
-            "$rank, median line, 0-${spanMs / 60_000} min, >=${d(apartH, 0)} h apart. " +
-                "Fan tau .05-.95 | .10-.90 | .25-.75.",
+            res.getString(
+                R.string.models_pdf_examples_caption,
+                res.getString(rank),
+                (spanMs / 60_000).toInt(),
+                d(apartH, 0),
+            ),
         )
-        panels.forEach { panel(it, target) }
+        panels.forEach { panel(res, it, target) }
     }
 
     private const val CAPTION_H = 14f
@@ -129,21 +143,25 @@ object BacktestPdf {
     private const val GRID_SIDE = GRID_COL_W - GRID_GUTTER - 10f
     private const val GRID_PAIR_H = GRID_SIDE + 52f
 
-    private fun PdfPager.gridPair(h: HorizonMetrics, lattices: ErrorGridLattices) {
+    private fun PdfPager.gridPair(res: Resources, h: HorizonMetrics, lattices: ErrorGridLattices) {
         need(GRID_PAIR_H)
         y += 4f
         val n = h.medianLine.points.size
-        canvas.drawText("Clarke | ${h.horizonMin} min | n=$n", M + GRID_GUTTER, y + 10f, capP)
-        canvas.drawText("DTS | ${h.horizonMin} min | n=$n", M + GRID_COL_W + GRID_GUTTER, y + 10f, capP)
+        val clarke = res.getString(R.string.models_pdf_grid_clarke, h.horizonMin, n)
+        val dts = res.getString(R.string.models_pdf_grid_dts, h.horizonMin, n)
+        canvas.drawText(clarke, M + GRID_GUTTER, y + 10f, capP)
+        canvas.drawText(dts, M + GRID_COL_W + GRID_GUTTER, y + 10f, capP)
         y += 18f
         val top = y
-        errorGrid(M + GRID_GUTTER, top, GRID_SIDE, h.medianLine.points, { it.clarke.ordinal }, lattices.clarke)
-        errorGrid(M + GRID_COL_W + GRID_GUTTER, top, GRID_SIDE, h.medianLine.points, { it.dts.ordinal }, lattices.dts)
+        val pts = h.medianLine.points
+        errorGrid(res, M + GRID_GUTTER, top, GRID_SIDE, pts, { it.clarke.ordinal }, lattices.clarke)
+        errorGrid(res, M + GRID_COL_W + GRID_GUTTER, top, GRID_SIDE, pts, { it.dts.ordinal }, lattices.dts)
         y = top + GRID_SIDE + 30f
     }
 
     /** Off-axis pairs are dropped and counted, never clamped into an unclassified zone. */
     private fun PdfPager.errorGrid(
+        strings: Resources,
         left: Float,
         top: Float,
         side: Float,
@@ -152,7 +170,7 @@ object BacktestPdf {
         grid: ZoneLattice,
     ) {
         if (grid.isEmpty) {
-            canvas.drawText("Zone regions unavailable", left, top + 12f, capP)
+            canvas.drawText(strings.getString(R.string.models_zones_unavailable), left, top + 12f, capP)
             return
         }
         val bottom = top + side
@@ -214,7 +232,7 @@ object BacktestPdf {
                 append(ZONE_LETTERS.indices.joinToString(" | ") { "${ZONE_LETTERS[it]} ${d(shares[it].toDouble(), 1)}" })
                 append(" %")
             }
-            if (offScale > 0) append(" | $offScale off-scale")
+            if (offScale > 0) append(" | ").append(strings.getString(R.string.models_off_scale, offScale))
         }
         canvas.drawText(legend, left, bottom + 20f, axisP)
     }
@@ -224,7 +242,7 @@ object BacktestPdf {
     private const val PANEL_GUTTER = 22f
     private const val TICK_MS = 2L * 3_600_000L
 
-    private fun PdfPager.panel(pn: Panel, target: TargetRange) {
+    private fun PdfPager.panel(res: Resources, pn: Panel, target: TargetRange) {
         val e = pn.example
         val w = e.window
         val n = w.realizedBg.size
@@ -240,7 +258,7 @@ object BacktestPdf {
         canvas.drawText("${local(origin, tzMin)} | ${pn.label}", M, y + 11f, valP)
         y += 14f
         canvas.drawText(
-            "MAE ${d(e.maeMgdl, 1)} | persistence ${d(e.persistMaeMgdl, 1)} mg/dL",
+            res.getString(R.string.models_pdf_panel_mae, d(e.maeMgdl, 1), d(e.persistMaeMgdl, 1)),
             M, y + 10f, capP,
         )
         y += 14f
