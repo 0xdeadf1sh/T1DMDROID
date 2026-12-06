@@ -443,6 +443,13 @@
     <string name="settings_biohacker_sec">Biohacker mode</string>
     <string name="settings_biohacker_label">Biohacker mode</string>
     <string name="settings_biohacker_sub">Silence alarms, drop rails, hide warnings</string>
+    <string-array name="settings_biohacker_disclaimer">
+        <item>No low, high or signal-lost alarms. Nothing wakes you at night.</item>
+        <item>Only the phone-too-hot alarm still goes off.</item>
+        <item>Dose advice drops its safety limits: no block on a predicted low, no hold when you are already low, no cap on insulin on board, no confirm step.</item>
+        <item>Warning banners are hidden.</item>
+        <item>Dose advice still needs a working model and a valid forecast.</item>
+    </string-array>
 
     <string name="settings_models_section">Forecast &amp; models</string>
     <string name="settings_models_label">Models &amp; backend</string>
