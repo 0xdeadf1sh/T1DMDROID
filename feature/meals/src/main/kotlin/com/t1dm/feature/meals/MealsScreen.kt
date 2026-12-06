@@ -1,5 +1,7 @@
 package com.t1dm.feature.meals
 
+import android.net.Uri
+import com.t1dm.core.model.MealPhotoResult
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -111,6 +113,9 @@ fun MealsScreen(
     previewCurve: (suspend (grams: Double, gi: Double) -> DoubleArray)? = null,
     onSearchFoods: (suspend (String) -> List<Food>)? = null,
     onLogMeal: (grams: Double, gi: Double, note: String?) -> Unit = { _, _, _ -> },
+    onAnalyzePhoto: (suspend (Uri) -> MealPhotoResult)? = null,
+    newPhotoUri: () -> Uri = { Uri.EMPTY },
+    onReleasePhotoModels: () -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     var gramsText by remember { mutableStateOf("") }
@@ -144,6 +149,12 @@ fun MealsScreen(
             valueRange = CARB_MIN.toFloat()..CARB_MAX.toFloat(),
             steps = CARB_STEPS,
         )
+        if (onAnalyzePhoto != null) {
+            MealPhotoRow(onAnalyzePhoto, newPhotoUri, onReleasePhotoModels) { g, photoGi ->
+                gramsText = g.roundToInt().coerceAtLeast(1).toString()
+                photoGi?.let { gi = it.roundToInt().coerceIn(0, 100).toFloat() }
+            }
+        }
 
         if (recentMeals.isNotEmpty()) {
             Text(

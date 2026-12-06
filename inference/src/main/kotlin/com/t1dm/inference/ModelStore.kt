@@ -11,7 +11,6 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.util.zip.ZipInputStream
 
 data class ModelBundle(
     val id: String,
@@ -129,7 +128,7 @@ class ModelStore(
         // A dot-dir: discover lists top-level files only, so a half-extracted zip is never seen.
         val staging = File(dir, ".import-${System.nanoTime()}").apply { mkdirs() }
         try {
-            extract(input, staging)?.let { return importRefused(it) }
+            extractFlatZip(input, staging)?.let { return importRefused(it) }
             val files = staging.listFiles()?.filter { it.isFile }.orEmpty()
             val descriptors = files.filter { it.name == "descriptor.json" || it.name.endsWith(".descriptor.json") }
             val descriptorFile = descriptors.singleOrNull()
@@ -178,39 +177,9 @@ class ModelStore(
         }
     }
 
-    /** Null on success, else the refusal. Entries flatten to base names, so none escapes [into]. */
     private fun importRefused(why: UiText) = ModelImport.Refused(why)
 
     private fun rawOr(message: String?, fallback: Int): UiText = message?.let(UiText::raw) ?: UiText.res(fallback)
-
-    private fun extract(input: InputStream, into: File): UiText? {
-        var total = 0L
-        var count = 0
-        ZipInputStream(input.buffered()).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (entry.isDirectory) continue
-                val name = entry.name.substringAfterLast('/').substringAfterLast('\\')
-                if (name.isEmpty() || name.startsWith(".")) continue
-                if (++count > MAX_ZIP_ENTRIES) return UiText.plural(R.plurals.inference_import_too_many, MAX_ZIP_ENTRIES)
-                val out = File(into, name)
-                if (out.exists()) return UiText.res(R.string.inference_import_twice, name)
-                out.outputStream().use { sink ->
-                    val buf = ByteArray(1 shl 16)
-                    while (true) {
-                        val n = zip.read(buf)
-                        if (n < 0) break
-                        total += n
-                        if (total > MAX_ZIP_BYTES) {
-                            return UiText.res(R.string.inference_import_too_big, (MAX_ZIP_BYTES shr 20).toInt())
-                        }
-                        sink.write(buf, 0, n)
-                    }
-                }
-            }
-        }
-        return if (count == 0) UiText.res(R.string.inference_import_empty) else null
-    }
 
     /** Ids of every descriptor on disk, either kind, loadable or not. */
     private fun installedIds(): Set<String> =
@@ -292,8 +261,6 @@ class ModelStore(
 
     private companion object {
         const val TAG = "ModelStore"
-        const val MAX_ZIP_ENTRIES = 16
-        const val MAX_ZIP_BYTES = 1L shl 30
     }
 }
 

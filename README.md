@@ -44,6 +44,15 @@ adb push my.xnnpack.pte my.descriptor.json /sdcard/Android/data/com.t1dm.app.pub
 
 Each descriptor in that folder loads as one model. Its `artifact` key names the `.pte`; without it, `<id>.xnnpack.pte`.
 
+## Meal photo models
+
+**Meals → Photo** (or **Gallery**) suggests carbohydrate grams and GI from a picture. It only fills the form; nothing is logged until you confirm. Two kinds of model run on the phone, each chosen under **Models → Meal**:
+
+- **Dish**: a classifier. Each class carries carbs per 100 g, a GI where one is measured, and a typical serving. Tapping a guess sets grams = serving × carbs / 100.
+- **Carbs**: a regressor that estimates total grams of carbohydrate in the whole picture.
+
+`tools/meal-models/` trains both (Food-101 for dishes, Nutrition5k overhead images for carbs) and packages each as a `.pte` plus `<id>.meal.json` in one zip. Import it under **Models → Meal → Import zip**, or push both files to `/sdcard/Android/data/com.t1dm.app.pub/files/meal_models/`.
+
 
 ## Building
 

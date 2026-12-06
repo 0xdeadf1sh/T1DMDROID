@@ -221,4 +221,14 @@
     <string name="models_lora_windows">Windows %1$d</string>
     <string name="models_lora_sites">Sites</string>
     <string name="models_lora_site_hidden">hidden</string>
+    <string name="models_tab_forecast">Forecast</string>
+    <string name="models_tab_meal">Meal</string>
+    <string name="models_meal_dish">Dish</string>
+    <string name="models_meal_carbs">Carbs</string>
+    <string name="models_meal_none">No meal models installed</string>
+    <string name="models_meal_remove_body">Delete \"%1$s\" and its artifact?</string>
+    <plurals name="models_meal_classes">
+        <item quantity="one">%1$d class</item>
+        <item quantity="other">%1$d classes</item>
+    </plurals>
 </resources>

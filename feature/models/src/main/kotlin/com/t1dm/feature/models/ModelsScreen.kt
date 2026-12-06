@@ -19,7 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.mutableIntStateOf
+import com.t1dm.core.model.MealModelInfo
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,6 +71,51 @@ fun ModelsScreen(
     comparison: ModelComparison? = null,
     onCompare: (days: Int?) -> Unit = {},
     onCancelCompare: () -> Unit = {},
+    mealModels: List<MealModelInfo> = emptyList(),
+    mealImportStatus: String? = null,
+    onImportMeal: () -> Unit = {},
+    onSelectMeal: (String) -> Unit = {},
+    onDeleteMeal: (String) -> Unit = {},
+) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val haptics = rememberT1dmHaptics()
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = tab) {
+            for ((i, label) in listOf(R.string.models_tab_forecast, R.string.models_tab_meal).withIndex()) {
+                Tab(
+                    selected = tab == i,
+                    onClick = { if (tab != i) haptics.perform(HapticEvent.SegmentTick); tab = i },
+                    text = { Text(stringResource(label)) },
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (tab == 0) {
+                ForecastModels(
+                    state, onSelect, onOpen, onDelete, onOpenAdapters, importStatus, onImport,
+                    zooModels, zooPredictions, comparison, onCompare, onCancelCompare,
+                )
+            } else {
+                MealModelsTab(mealModels, mealImportStatus, onImportMeal, onSelectMeal, onDeleteMeal)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ForecastModels(
+    state: InferenceState,
+    onSelect: (String) -> Unit,
+    onOpen: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onOpenAdapters: (String) -> Unit,
+    importStatus: String?,
+    onImport: () -> Unit,
+    zooModels: List<Pair<String, String>>,
+    zooPredictions: List<ModelPrediction>,
+    comparison: ModelComparison?,
+    onCompare: (days: Int?) -> Unit,
+    onCancelCompare: () -> Unit,
 ) {
     // Hoisted to the screen: a row recycling out of the viewport would drop a per-row confirmation.
     var confirmDelete by remember { mutableStateOf<String?>(null) }

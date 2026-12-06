@@ -56,4 +56,12 @@
     </plurals>
     <string name="meals_selected">gewählt</string>
     <string name="meals_add">Hinzufügen</string>
+    <string name="meals_photo">Foto</string>
+    <string name="meals_gallery">Galerie</string>
+    <string name="meals_photo_no_model">Kein Mahlzeitmodell (Modelle › Mahlzeit)</string>
+    <string name="meals_photo_unreadable">Foto nicht lesbar</string>
+    <string name="meals_photo_failed">Mahlzeitmodell fehlgeschlagen</string>
+    <string name="meals_photo_none">Keine Schätzung</string>
+    <string name="meals_photo_estimate">Foto %1$d g</string>
+    <string name="meals_photo_dish">%1$s %2$d%% | %3$d g</string>
 </resources>

@@ -56,4 +56,12 @@
     </plurals>
     <string name="meals_selected">seçili</string>
     <string name="meals_add">Ekle</string>
+    <string name="meals_photo">Fotoğraf</string>
+    <string name="meals_gallery">Galeri</string>
+    <string name="meals_photo_no_model">Öğün modeli yok (Modeller › Öğün)</string>
+    <string name="meals_photo_unreadable">Fotoğraf okunamadı</string>
+    <string name="meals_photo_failed">Öğün modeli başarısız</string>
+    <string name="meals_photo_none">Tahmin yok</string>
+    <string name="meals_photo_estimate">Fotoğraf %1$d g</string>
+    <string name="meals_photo_dish">%1$s %%%2$d | %3$d g</string>
 </resources>
