@@ -54,7 +54,6 @@ import com.t1dm.core.design.LocalAnimationsEnabled
 import com.t1dm.core.design.LocalT1dmFonts
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -62,10 +61,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 internal enum class TapeFan { LIVE, LOADING, SHOWN, NONE }
-
-private enum class Press { UP, DRAG, CANCEL }
-
-/** Altimeter-style model tape: drag to preview, tap a name to go to it, long-press to select. */
+/** Altimeter-style model tape: open while touched, drag to preview, hold still to select. */
 @Composable
 internal fun ModelTape(
     models: List<String>,
@@ -85,7 +81,6 @@ internal fun ModelTape(
     val startIndex = models.indexOf(centeredId ?: selectedId).coerceAtLeast(0)
     val pos = remember { Animatable(startIndex.toFloat()) }
     var touching by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
     val currentModels by rememberUpdatedState(models)
     val currentCenter by rememberUpdatedState(onCenter)
     val currentCommit by rememberUpdatedState(onCommit)
@@ -97,10 +92,6 @@ internal fun ModelTape(
         if (abs(pos.value - i) > 0.01f) pos.snapTo(i.toFloat())
         if (centeredId == null || centeredId !in models) models.getOrNull(i)?.let(onCenter)
     }
-    LaunchedEffect(touching) {
-        if (touching) expanded = true else { delay(COLLAPSE_AFTER_MS); expanded = false }
-    }
-
     fun publish(index: Int) {
         val id = currentModels.getOrNull(index) ?: return
         detent.at(index)
@@ -113,12 +104,11 @@ internal fun ModelTape(
             if (motion) pos.animateTo(t.toFloat(), spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow))
             else pos.snapTo(t.toFloat())
             publish(t)
-            touching = false
         }
     }
 
     val width by animateDpAsState(
-        if (expanded) EXPANDED_WIDTH else COLLAPSED_WIDTH,
+        if (touching) EXPANDED_WIDTH else COLLAPSED_WIDTH,
         animationSpec = tween(if (motion) 180 else 0),
         label = "tapeWidth",
     )
@@ -142,70 +132,53 @@ internal fun ModelTape(
                 val spacing = ITEM_SPACING.toPx()
                 val slop = viewConfiguration.touchSlop
                 val longPressMs = viewConfiguration.longPressTimeoutMillis
-                // One loop owns the whole touch, so [touching] cannot drop while a finger is down.
+                // Open only while a finger is down; every move scrolls, no slop to cross first.
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    val openAtPress = expanded
                     touching = true
                     var cur = pos.value
                     scope.launch { pos.stop() }
                     val tracker = VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
-                    fun move(dy: Float) {
-                        cur = (cur - dy / spacing).coerceIn(-OVERSCROLL, n - 1 + OVERSCROLL)
-                        val at = cur
-                        scope.launch { pos.snapTo(at) }
-                        publish(at.roundToInt().coerceIn(0, n - 1))
-                    }
                     var travel = 0f
-                    val press = withTimeoutOrNull(longPressMs) {
-                        var result: Press? = null
-                        while (result == null) {
-                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                            result = when {
-                                c == null -> Press.CANCEL
-                                c.changedToUp() -> Press.UP
-                                else -> {
-                                    tracker.addPosition(c.uptimeMillis, c.position)
-                                    travel += c.positionChange().y
-                                    c.consume()
-                                    if (abs(travel) > slop) Press.DRAG else null
-                                }
+                    var lastMs = down.uptimeMillis
+                    var committed = false
+                    while (true) {
+                        // A still finger past the long-press timeout selects the pointed model.
+                        val armed = !committed && travel <= slop
+                        val e = if (armed) {
+                            withTimeoutOrNull((longPressMs - (lastMs - down.uptimeMillis)).coerceAtLeast(1L)) {
+                                awaitPointerEvent()
                             }
+                        } else {
+                            awaitPointerEvent()
                         }
-                        result
-                    }
-                    when (press) {
-                        null -> {
+                        if (e == null) {
+                            committed = true
                             currentModels.getOrNull(cur.roundToInt().coerceIn(0, n - 1))?.let { id ->
                                 haptics.perform(HapticEvent.Commit)
                                 currentCommit(id)
                             }
-                            do {
-                                val e = awaitPointerEvent()
-                                e.changes.forEach { it.consume() }
-                            } while (e.changes.any { it.pressed })
-                            touching = false
+                            continue
                         }
-                        Press.UP ->
-                            // A tap on the folded strip only unfolds it.
-                            if (openAtPress) settleTo((cur + (down.position.y - size.height / 2f) / spacing).roundToInt())
-                            else touching = false
-                        Press.CANCEL -> settleTo(cur.roundToInt())
-                        Press.DRAG -> {
-                            move(travel - slop * kotlin.math.sign(travel))
-                            while (true) {
-                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                                if (c == null || c.changedToUp()) break
-                                tracker.addPosition(c.uptimeMillis, c.position)
-                                move(c.positionChange().y)
-                                c.consume()
-                            }
-                            val fling = -tracker.calculateVelocity().y / spacing * FLING_SECONDS
-                            settleTo((cur + fling).roundToInt())
+                        val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                        if (c.changedToUp()) break
+                        val dy = c.positionChange().y
+                        c.consume()
+                        lastMs = c.uptimeMillis
+                        tracker.addPosition(c.uptimeMillis, c.position)
+                        travel += abs(dy)
+                        if (dy != 0f) {
+                            cur = (cur - dy / spacing).coerceIn(-OVERSCROLL, n - 1 + OVERSCROLL)
+                            val at = cur
+                            scope.launch { pos.snapTo(at) }
+                            publish(at.roundToInt().coerceIn(0, n - 1))
                         }
                     }
+                    touching = false
+                    val fling = if (committed) 0f else -tracker.calculateVelocity().y / spacing * FLING_SECONDS
+                    settleTo((cur + fling).roundToInt())
                 }
             },
     ) {
@@ -351,4 +324,3 @@ private val EXPANDED_WIDTH = 124.dp
 private const val MINOR_PER_ITEM = 4
 private const val OVERSCROLL = 0.35f
 private const val FLING_SECONDS = 0.18f
-private const val COLLAPSE_AFTER_MS = 2_500L
