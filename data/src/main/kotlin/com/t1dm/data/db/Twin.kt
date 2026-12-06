@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Update
 import androidx.room.Upsert
 import com.t1dm.core.model.TwinScan
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,14 @@ interface TwinScanDao {
 
     @Query("SELECT * FROM twin_scan ORDER BY atMs DESC, id DESC LIMIT 1")
     suspend fun latest(): TwinScanEntity?
+
+    @Query("SELECT * FROM twin_scan")
+    suspend fun all(): List<TwinScanEntity>
+
+    @Update suspend fun update(row: TwinScanEntity)
+
+    @Query("DELETE FROM twin_scan WHERE id = :id")
+    suspend fun delete(id: Long)
 
     @Query("DELETE FROM twin_scan")
     suspend fun deleteAll()

@@ -2072,6 +2072,14 @@ class AppContainer(context: Context) {
         appScope.launch { repository.clearTwinOverrides() }
     }
 
+    fun resetTwinVitals() {
+        appScope.launch { repository.stripTwinOutputs(com.t1dm.core.model.TwinVital.KEYS, clearOverrides = false) }
+    }
+
+    fun resetTwinBody() {
+        appScope.launch { repository.stripTwinOutputs(com.t1dm.core.model.TwinTrait.KEYS, clearOverrides = true) }
+    }
+
     val sensorPlacements: Flow<Map<String, com.t1dm.core.model.SensorPlacement>>
         get() = repository.observeSensorPlacements()
 

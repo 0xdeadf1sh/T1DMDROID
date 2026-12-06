@@ -16,6 +16,7 @@ enum class TwinTrait(val key: String, val label: String, val unit: String, val m
     companion object {
         fun forKey(key: String): TwinTrait? = entries.firstOrNull { it.key == key }
         val SURVIVAL = listOf(SURVIVAL_1Y, SURVIVAL_5Y, SURVIVAL_10Y, SURVIVAL_20Y)
+        val KEYS: Set<String> = entries.mapTo(HashSet()) { it.key }
     }
 }
 
@@ -30,6 +31,10 @@ enum class TwinVital(val key: String, val label: String, val unit: String, val d
 
     /** Its confidence at capture, 0..1, stored beside the value. */
     val confKey: String get() = "${key}_conf"
+
+    companion object {
+        val KEYS: Set<String> = entries.flatMapTo(HashSet()) { listOf(it.key, it.confKey) }
+    }
 }
 
 /** Raw TEXT in storage: a source a later build adds stays readable. */

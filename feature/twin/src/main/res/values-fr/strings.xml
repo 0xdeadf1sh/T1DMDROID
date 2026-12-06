@@ -7,6 +7,9 @@
     <string name="twin_trait_muscle">muscle %1$s</string>
     <string name="twin_reset">Réinitialiser</string>
     <string name="twin_cancel">Annuler</string>
+    <string name="twin_delete">Supprimer</string>
+    <string name="twin_reset_vitals_title">Supprimer tous les signes vitaux ?</string>
+    <string name="twin_reset_body_title">Supprimer toutes les données corporelles et modifications ?</string>
     <string name="twin_save">Enregistrer</string>
     <string name="twin_tap_to_place">Toucher pour placer %1$s</string>
 

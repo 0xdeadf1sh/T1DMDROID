@@ -43,6 +43,7 @@ import com.t1dm.data.db.TwinOverrideEntity
 import com.t1dm.data.db.toSensorPlacement
 import com.t1dm.core.model.SensorPlacement
 import com.t1dm.data.db.TwinScanEntity
+import com.t1dm.data.db.decodeTwinOutputs
 import com.t1dm.data.db.encodeTwinOutputs
 import com.t1dm.data.db.toTwinScan
 import com.t1dm.core.model.TwinScan
@@ -1552,6 +1553,20 @@ class T1dmRepository(
     suspend fun clearTwinOverride(key: String) = withContext(io) { twinOverrides.delete(key) }
 
     suspend fun clearTwinOverrides() = withContext(io) { twinOverrides.deleteAll() }
+
+    /** A row left empty is deleted; a malformed row decodes empty and is left alone. */
+    suspend fun stripTwinOutputs(keys: Set<String>, clearOverrides: Boolean) = withContext(io) {
+        inWriteTx {
+            for (row in twinScans.all()) {
+                val outputs = decodeTwinOutputs(row.outputsJson)
+                if (outputs.keys.none { it in keys }) continue
+                val left = outputs - keys
+                if (left.isEmpty()) twinScans.delete(row.id)
+                else twinScans.update(row.copy(outputsJson = encodeTwinOutputs(left)))
+            }
+            if (clearOverrides) twinOverrides.deleteAll()
+        }
+    }
 
     fun observeSensorPlacements(): Flow<Map<String, SensorPlacement>> =
         placements.observeAll().map { rows -> rows.associate { it.sensorId to it.toSensorPlacement() } }

@@ -16,9 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +48,9 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.labelRes
+import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
 import com.t1dm.core.model.TwinVital
@@ -108,10 +114,31 @@ fun TwinTrendsContent(
     scans: List<TwinScan>,
     range: TwinRange,
     onRange: (TwinRange) -> Unit,
+    @StringRes resetTitleRes: Int,
+    onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val now = remember(scans) { System.currentTimeMillis() }
     val shown = remember(scans, range) { range.of(scans, now) }
+    val hasData = remember(scans, trends) { trends.any { t -> scans.any { t.of(it) != null } } }
+    var confirmReset by remember { mutableStateOf(false) }
+    val haptics = rememberT1dmHaptics()
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { haptics.perform(HapticEvent.Reject); confirmReset = false },
+            title = { Text(stringResource(resetTitleRes)) },
+            confirmButton = {
+                TextButton(onClick = { haptics.perform(HapticEvent.Commit); onReset(); confirmReset = false }) {
+                    Text(stringResource(R.string.twin_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { haptics.perform(HapticEvent.Reject); confirmReset = false }) {
+                    Text(stringResource(R.string.twin_cancel))
+                }
+            },
+        )
+    }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -130,6 +157,15 @@ fun TwinTrendsContent(
             item { NeedsScansCard() }
         } else {
             items(trends, key = { it.key }) { TrendCard(it, shown) }
+        }
+        if (hasData) {
+            item {
+                OutlinedButton(
+                    onClick = { confirmReset = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.twin_reset)) }
+            }
         }
     }
 }

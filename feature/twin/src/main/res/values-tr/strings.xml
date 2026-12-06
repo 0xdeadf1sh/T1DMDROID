@@ -6,6 +6,9 @@
     <string name="twin_trait_muscle">Kas: %1$s</string>
     <string name="twin_reset">Sıfırla</string>
     <string name="twin_cancel">İptal</string>
+    <string name="twin_delete">Sil</string>
+    <string name="twin_reset_vitals_title">Tüm yaşamsal veriler silinsin mi?</string>
+    <string name="twin_reset_body_title">Tüm vücut verileri ve düzenlemeler silinsin mi?</string>
     <string name="twin_save">Kaydet</string>
     <string name="twin_tap_to_place">Yerleştirmek için dokun: %1$s</string>
 

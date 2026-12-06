@@ -1381,6 +1381,12 @@ private fun T1dmNavHost(
                         scans = scans,
                         range = twinRange,
                         onRange = { twinRange = it },
+                        resetTitleRes = if (t == StatsTab.VITALS) {
+                            com.t1dm.feature.twin.R.string.twin_reset_vitals_title
+                        } else {
+                            com.t1dm.feature.twin.R.string.twin_reset_body_title
+                        },
+                        onReset = if (t == StatsTab.VITALS) container::resetTwinVitals else container::resetTwinBody,
                     )
                 },
             )
