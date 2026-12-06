@@ -50,8 +50,11 @@ internal fun NavStrip(
     val cs = MaterialTheme.colorScheme
     val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
     val icons = remember(style, destinations) { destinations.map { navIcon(it.route, style) } }
-    // -1 on every sub-screen, which leaves the strip where the user scrolled it.
-    val selected = remember(currentRoute, destinations) { destinations.indexOfFirst { it.route == currentRoute } }
+    // Sub-screens are routed "<panel>/…", so they keep their panel lit.
+    val selected = remember(currentRoute, destinations) {
+        val panel = currentRoute?.substringBefore('/')
+        destinations.indexOfFirst { it.route == panel }
+    }
     val listState = rememberLazyListState()
     val animationsOn = LocalAnimationsEnabled.current
 
