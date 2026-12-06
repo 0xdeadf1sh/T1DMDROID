@@ -8,10 +8,9 @@
         <item quantity="one">%1$d scans</item>
         <item quantity="other">%1$d scans</item>
     </plurals>
-    <string name="twin_action_scan">Scan</string>
-    <string name="twin_action_trends">Trends</string>
-    <string name="twin_action_mock">Mock</string>
-    <string name="twin_action_help">Help</string>
+    <string name="twin_action_scan_face">Scan Face</string>
+    <string name="twin_action_scan_eye">Scan Eye</string>
+    <string name="twin_action_scan_skin">Scan Skin</string>
     <string name="twin_trait_muscle">%1$s muscle</string>
     <string name="twin_reset">Reset</string>
     <string name="twin_cancel">Cancel</string>
@@ -72,17 +71,6 @@
     <string name="twin_issue_covered">Mouth covered | remove mask</string>
     <string name="twin_issue_forehead">Forehead covered | push back hat or hair</string>
     <string name="twin_issue_blur">Blurry | hold still</string>
-
-    <!-- Tutorial -->
-    <string name="twin_step_orbit">Drag the twin to turn it</string>
-    <string name="twin_step_zoom">Pinch to zoom on the face</string>
-    <string name="twin_step_sample">Tap %1$s for a sample twin</string>
-    <string name="twin_step_open_edit">Tap a trait</string>
-    <string name="twin_step_slide">Drag the slider | the twin reshapes</string>
-    <string name="twin_step_finish">%1$s reads a new twin | %2$s charts each scan</string>
-    <string name="twin_tutorial_done_tag">DONE</string>
-    <string name="twin_done">Done</string>
-    <string name="twin_skip">Skip</string>
 
     <!-- Trends -->
     <string name="twin_range_days">%1$dd</string>

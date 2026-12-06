@@ -9,10 +9,9 @@
         <item quantity="many">%1$d scans</item>
         <item quantity="other">%1$d scans</item>
     </plurals>
-    <string name="twin_action_scan">Scanner</string>
-    <string name="twin_action_trends">Tendances</string>
-    <string name="twin_action_mock">Simuler</string>
-    <string name="twin_action_help">Aide</string>
+    <string name="twin_action_scan_face">Scan visage</string>
+    <string name="twin_action_scan_eye">Scan œil</string>
+    <string name="twin_action_scan_skin">Scan peau</string>
     <string name="twin_trait_muscle">muscle %1$s</string>
     <string name="twin_reset">Réinitialiser</string>
     <string name="twin_cancel">Annuler</string>
@@ -73,17 +72,6 @@
     <string name="twin_issue_covered">Bouche couverte | retirer le masque</string>
     <string name="twin_issue_forehead">Front couvert | dégager chapeau ou cheveux</string>
     <string name="twin_issue_blur">Flou | ne pas bouger</string>
-
-    <!-- Tutorial -->
-    <string name="twin_step_orbit">Glisser le jumeau pour le tourner</string>
-    <string name="twin_step_zoom">Pincer pour zoomer sur le visage</string>
-    <string name="twin_step_sample">Toucher %1$s pour un jumeau d\'exemple</string>
-    <string name="twin_step_open_edit">Toucher un trait</string>
-    <string name="twin_step_slide">Glisser le curseur | le jumeau se remodèle</string>
-    <string name="twin_step_finish">%1$s lit un nouveau jumeau | %2$s trace chaque scan</string>
-    <string name="twin_tutorial_done_tag">TERMINÉ</string>
-    <string name="twin_done">Terminé</string>
-    <string name="twin_skip">Passer</string>
 
     <!-- Trends -->
     <string name="twin_range_days">%1$d j</string>

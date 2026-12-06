@@ -7,10 +7,9 @@
         <item quantity="one">%1$d tarama</item>
         <item quantity="other">%1$d tarama</item>
     </plurals>
-    <string name="twin_action_scan">Tara</string>
-    <string name="twin_action_trends">Eğilimler</string>
-    <string name="twin_action_mock">Sahte</string>
-    <string name="twin_action_help">Yardım</string>
+    <string name="twin_action_scan_face">Yüz Tara</string>
+    <string name="twin_action_scan_eye">Göz Tara</string>
+    <string name="twin_action_scan_skin">Cilt Tara</string>
     <string name="twin_trait_muscle">Kas: %1$s</string>
     <string name="twin_reset">Sıfırla</string>
     <string name="twin_cancel">İptal</string>
@@ -69,16 +68,6 @@
     <string name="twin_issue_covered">Ağız kapalı | maskeyi çıkarın</string>
     <string name="twin_issue_forehead">Alın kapalı | şapkayı veya saçı geri itin</string>
     <string name="twin_issue_blur">Bulanık | kıpırdamayın</string>
-
-    <string name="twin_step_orbit">İkizi döndürmek için sürükleyin</string>
-    <string name="twin_step_zoom">Yüze yaklaşmak için çimdikleyin</string>
-    <string name="twin_step_sample">Örnek ikiz için dokun: %1$s</string>
-    <string name="twin_step_open_edit">Bir özelliğe dokunun</string>
-    <string name="twin_step_slide">Kaydırıcıyı sürükleyin | ikiz yeniden şekillenir</string>
-    <string name="twin_step_finish">%1$s yeni bir ikiz okur | %2$s her taramayı grafikler</string>
-    <string name="twin_tutorial_done_tag">BİTTİ</string>
-    <string name="twin_done">Bitti</string>
-    <string name="twin_skip">Atla</string>
 
     <string name="twin_range_days">%1$d gün</string>
     <string name="twin_range_all">Tümü</string>

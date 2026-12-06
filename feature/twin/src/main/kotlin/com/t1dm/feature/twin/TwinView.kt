@@ -38,17 +38,13 @@ import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.model.SensorPlacement
 import com.t1dm.core.model.TwinScan
 import kotlinx.coroutines.delay
-import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.ln
 
 /** The 3D twin; a new [scan] eases the body to its shape. */
 @Composable
 fun TwinView(
     scan: TwinScan?,
     modifier: Modifier = Modifier,
-    onOrbit: (rad: Float) -> Unit = {},
-    onZoom: (absLogScale: Float) -> Unit = {},
     sensors: List<TwinSensor> = emptyList(),
     staleAfterMs: Long = Long.MAX_VALUE,
     /** Non-null: a tap on the skin answers with a placement whose sensorId is blank. */
@@ -63,8 +59,6 @@ fun TwinView(
     view.renderer.colors = TwinColors(palette.background.rgb(), cs.primary.rgb(), cs.secondary.rgb())
     view.animate = animate
     view.renderer.animate = animate
-    view.onOrbit = onOrbit
-    view.onZoom = onZoom
     val face by LocalFontFamilyResolver.current.resolveAsTypeface(LocalT1dmFonts.current.mono)
     view.renderer.labelTypeface = face
     val place by rememberUpdatedState(onPlace)
@@ -165,8 +159,6 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
     TextureView.SurfaceTextureListener {
     val renderer = SharedTwinRenderer.acquire(this) { TwinRenderer(body, loadOrgans(context), loadSystems(context)) }
     var animate = true
-    var onOrbit: (Float) -> Unit = {}
-    var onZoom: (Float) -> Unit = {}
     var onTap: ((x: Float, y: Float) -> Unit)? = null
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
@@ -195,7 +187,6 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
     private val scale = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(d: ScaleGestureDetector): Boolean {
             renderer.zoomTarget = (renderer.zoomTarget / d.scaleFactor).coerceIn(ZOOM_IN_LIMIT, 2.2f)
-            onZoom(abs(ln(d.scaleFactor)))
             return true
         }
     })
@@ -265,7 +256,6 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
                 if (i >= 0) {
                     val dYaw = (e.getX(i) - lastX) / width * 4f
                     renderer.yawTarget -= dYaw
-                    onOrbit(abs(dYaw))
                     renderer.pitchTarget = (renderer.pitchTarget + (e.getY(i) - lastY) / height * 2f)
                         .coerceIn(-0.2f, 0.9f)
                     lastX = e.getX(i)

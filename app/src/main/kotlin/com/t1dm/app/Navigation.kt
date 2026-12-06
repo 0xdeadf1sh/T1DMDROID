@@ -1280,11 +1280,8 @@ private fun T1dmNavHost(
         composable("twin") {
             val scans by container.twinScans.collectAsState(null)
             val overrides by container.twinOverrides.collectAsState(null)
-            // Starts true so the tutorial never flashes before the stored flag loads.
-            val seen by container.settingsStore.twinTutorialSeen.collectAsState(true)
             val sensors by container.twinSensors.collectAsState(emptyList())
             val lossMin by container.settingsStore.lossMin.collectAsState(20)
-            val scope = rememberCoroutineScope()
             // Unloaded would read as no scan, and the body would morph in from neutral.
             val loaded = scans ?: return@composable
             TwinScreen(
@@ -1293,16 +1290,9 @@ private fun T1dmNavHost(
                 latest = loaded.lastOrNull(),
                 scanCount = loaded.size,
                 overrides = overrides ?: return@composable,
-                showTutorial = !seen,
                 onScan = { navController.navigate("twin/scan") { launchSingleTop = true } },
-                onMockScan = container::mockTwinScan,
-                onTrends = {
-                    statsTab = StatsTab.BODY
-                    navController.navigate("stats") { launchSingleTop = true }
-                },
                 onOverride = container::setTwinOverride,
                 onResetOverrides = container::clearTwinOverrides,
-                onTutorialDone = { scope.launch { container.settingsStore.setTwinTutorialSeen() } },
             )
         }
         composable("twin/place/{sensorId}") { entry ->

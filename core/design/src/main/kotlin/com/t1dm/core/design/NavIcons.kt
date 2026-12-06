@@ -240,6 +240,40 @@ private fun perclos(s: IconStyle) = glyph("perclos", s) { // a shut lid inside a
     lid(6f, 18f, 11f, 4f)
 }
 
+// Inside a ring the winding is 0, so any loop drawn there fills whichever way it turns.
+private fun face(s: IconStyle) = glyph("scan_face", s) { // a ring, two eyes, a smile
+    moveTo(12f, 2.5f); arcTo(9.5f, 9.5f, 0f, true, true, 11.99f, 2.5f); close()
+    moveTo(12f, 4f); arcTo(8f, 8f, 0f, true, false, 12.01f, 4f); close()
+    moveTo(9f, 8.5f); arcTo(1.5f, 1.5f, 0f, true, true, 8.99f, 8.5f); close()
+    moveTo(15f, 8.5f); arcTo(1.5f, 1.5f, 0f, true, true, 14.99f, 8.5f); close()
+    moveTo(8f, 14f); curveTo(9.5f, 17.5f, 14.5f, 17.5f, 16f, 14f)
+    curveTo(14.5f, 15.8f, 9.5f, 15.8f, 8f, 14f); close()
+}
+
+private fun eye(s: IconStyle) = glyph("scan_eye", s) { // an almond, an iris ring, a pupil
+    moveTo(2f, 12f); curveTo(6f, 5f, 18f, 5f, 22f, 12f)
+    curveTo(18f, 19f, 6f, 19f, 2f, 12f); close()
+    moveTo(12f, 8f); arcTo(4f, 4f, 0f, true, false, 12.01f, 8f); close()
+    moveTo(12f, 10.5f); arcTo(1.5f, 1.5f, 0f, true, true, 12.01f, 10.5f); close()
+}
+
+private fun skin(s: IconStyle) = glyph("scan_skin", s) { // a square patch, a wave, two pores
+    moveTo(3f, 3f); lineTo(21f, 3f); lineTo(21f, 21f); lineTo(3f, 21f); close()
+    moveTo(4.5f, 4.5f); lineTo(4.5f, 19.5f); lineTo(19.5f, 19.5f); lineTo(19.5f, 4.5f); close()
+    moveTo(4.5f, 13f); curveTo(8f, 11f, 10f, 15f, 12f, 13f); curveTo(14f, 11f, 16f, 15f, 19.5f, 13f)
+    lineTo(19.5f, 14.5f); curveTo(16f, 16.5f, 14f, 12.5f, 12f, 14.5f); curveTo(10f, 16.5f, 8f, 12.5f, 4.5f, 14.5f); close()
+    moveTo(9f, 7.3f); arcTo(1.2f, 1.2f, 0f, true, true, 8.99f, 7.3f); close()
+    moveTo(15f, 8.3f); arcTo(1.2f, 1.2f, 0f, true, true, 14.99f, 8.3f); close()
+}
+
+enum class ScanKind { FACE, EYE, SKIN }
+
+fun scanIcon(kind: ScanKind, style: IconStyle): ImageVector = when (kind) {
+    ScanKind.FACE -> face(style)
+    ScanKind.EYE -> eye(style)
+    ScanKind.SKIN -> skin(style)
+}
+
 fun vitalIcon(v: TwinVital, style: IconStyle): ImageVector = when (v) {
     TwinVital.HEART_RATE -> heart(style)
     TwinVital.RMSSD -> intervals(style)

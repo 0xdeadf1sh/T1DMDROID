@@ -344,9 +344,6 @@ class SettingsStore(
     val diabeticMode: Flow<Boolean> = boolFlow(K_UI_DIABETIC_MODE, false)
     suspend fun setDiabeticMode(on: Boolean) = put(K_UI_DIABETIC_MODE, if (on) "1" else "0")
 
-    val twinTutorialSeen: Flow<Boolean> = boolFlow(K_TWIN_TUTORIAL_SEEN, false)
-    suspend fun setTwinTutorialSeen() = put(K_TWIN_TUTORIAL_SEEN, "1")
-
     // Volume up=Meals, down=Insulin; stands down during any alarm, gated at dispatch site.
     val volumeNavEnabled: Flow<Boolean> = boolFlow(K_UI_VOLUME_NAV, true)
     suspend fun setVolumeNavEnabled(on: Boolean) = put(K_UI_VOLUME_NAV, if (on) "1" else "0")
@@ -760,7 +757,6 @@ class SettingsStore(
         private const val K_UI_DIABETIC_MODE = "ui.diabetic_mode"
         /** Never written to kv; only the export document carries it. */
         internal const val K_UI_LANGUAGE = "ui.language"
-        private const val K_TWIN_TUTORIAL_SEEN = "twin.tutorial_seen"
         private const val K_UI_VOLUME_NAV = "ui.volume_nav"
         private const val K_UI_HAPTICS = "ui.haptics"
         val DEFAULT_HAPTICS: String = HapticStrength.DEFAULT.name

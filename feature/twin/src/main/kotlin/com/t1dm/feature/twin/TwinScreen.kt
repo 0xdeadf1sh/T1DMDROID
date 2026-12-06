@@ -23,7 +23,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
+import com.t1dm.core.design.LocalT1dmSemantics
+import com.t1dm.core.design.ScanKind
+import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.design.scanIcon
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinSource
 import com.t1dm.core.model.TwinTrait
@@ -35,13 +39,9 @@ fun TwinScreen(
     latest: TwinScan?,
     scanCount: Int,
     overrides: Map<String, Double>,
-    showTutorial: Boolean,
     onScan: () -> Unit,
-    onMockScan: () -> Unit,
-    onTrends: () -> Unit,
     onOverride: (key: String, value: Double?) -> Unit,
     onResetOverrides: () -> Unit,
-    onTutorialDone: () -> Unit,
     modifier: Modifier = Modifier,
     sensors: List<TwinSensor> = emptyList(),
     staleAfterMs: Long = Long.MAX_VALUE,
@@ -50,8 +50,6 @@ fun TwinScreen(
     val cs = MaterialTheme.colorScheme
     val draft = remember { mutableStateMapOf<String, Double>() }
     var editing by remember { mutableStateOf(false) }
-    var tutorial by remember(showTutorial) { mutableStateOf(showTutorial) }
-    val tut = remember { TutorialState() }
     // A draft yields only once the stored edit matches it, so the body never snaps back mid-write.
     LaunchedEffect(overrides) {
         draft.keys.toList().forEach { k -> if (overrides[k] == draft[k]) draft.remove(k) }
@@ -73,15 +71,12 @@ fun TwinScreen(
                         trait = it
                     },
                     enabled = latest != null,
-                    modifier = Modifier.tutorialTarget(tut, TutorialTarget.EDIT),
                 )
             }
-            Box(Modifier.fillMaxWidth().weight(1f).tutorialTarget(tut, TutorialTarget.BODY)) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
                 TwinView(
                     effective,
                     Modifier.fillMaxSize(),
-                    onOrbit = { tut.orbitRad += it },
-                    onZoom = { tut.zoomLog += it },
                     sensors = sensors,
                     staleAfterMs = staleAfterMs,
                 )
@@ -114,37 +109,37 @@ fun TwinScreen(
                     value = effective[trait] ?: trait.mid(),
                     edited = edited,
                     onDrag = { draft[trait.key] = it },
-                    onCommit = {
-                        draft[trait.key]?.let { onOverride(trait.key, it) }
-                        tut.slides++
-                    },
+                    onCommit = { draft[trait.key]?.let { onOverride(trait.key, it) } },
                     onReset = {
                         draft.clear()
                         onResetOverrides()
                     },
-                    modifier = Modifier.tutorialTarget(tut, TutorialTarget.PANEL),
                 )
             } else {
+                val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
                 TwinToolbar(
                     listOf(
-                        PanelAction(stringResource(R.string.twin_action_scan), { haptics.perform(HapticEvent.Tap); onScan() }),
-                        PanelAction(stringResource(R.string.twin_action_trends), onTrends, scanCount > 0),
                         PanelAction(
-                            stringResource(R.string.twin_action_mock),
-                            { haptics.perform(HapticEvent.Tap); onMockScan() },
-                            target = TutorialTarget.MOCK,
+                            stringResource(R.string.twin_action_scan_face),
+                            remember(style) { scanIcon(ScanKind.FACE, style) },
+                            { haptics.perform(HapticEvent.Tap); onScan() },
                         ),
-                        PanelAction(stringResource(R.string.twin_action_help), { tutorial = true }),
+                        // No eye or skin pipeline yet.
+                        PanelAction(
+                            stringResource(R.string.twin_action_scan_eye),
+                            remember(style) { scanIcon(ScanKind.EYE, style) },
+                            {},
+                            enabled = false,
+                        ),
+                        PanelAction(
+                            stringResource(R.string.twin_action_scan_skin),
+                            remember(style) { scanIcon(ScanKind.SKIN, style) },
+                            {},
+                            enabled = false,
+                        ),
                     ),
-                    tut,
                 )
             }
-        }
-        if (tutorial) {
-            TwinTutorial(tut, hasScan = latest != null, editing = editing, onDone = {
-                tutorial = false
-                onTutorialDone()
-            })
         }
     }
 }

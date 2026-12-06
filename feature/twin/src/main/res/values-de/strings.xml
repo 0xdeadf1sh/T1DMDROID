@@ -7,10 +7,9 @@
         <item quantity="one">%1$d Scan</item>
         <item quantity="other">%1$d Scans</item>
     </plurals>
-    <string name="twin_action_scan">Scan</string>
-    <string name="twin_action_trends">Trends</string>
-    <string name="twin_action_mock">Mock</string>
-    <string name="twin_action_help">Hilfe</string>
+    <string name="twin_action_scan_face">Scan Gesicht</string>
+    <string name="twin_action_scan_eye">Scan Auge</string>
+    <string name="twin_action_scan_skin">Scan Haut</string>
     <string name="twin_trait_muscle">%1$s Muskeln</string>
     <string name="twin_reset">Zurücksetzen</string>
     <string name="twin_cancel">Abbrechen</string>
@@ -69,16 +68,6 @@
     <string name="twin_issue_covered">Mund verdeckt | Maske abnehmen</string>
     <string name="twin_issue_forehead">Stirn verdeckt | Mütze oder Haare zurückschieben</string>
     <string name="twin_issue_blur">Unscharf | stillhalten</string>
-
-    <string name="twin_step_orbit">Twin ziehen, um ihn zu drehen</string>
-    <string name="twin_step_zoom">Zum Zoomen auf das Gesicht zusammenziehen</string>
-    <string name="twin_step_sample">%1$s tippen für einen Beispiel-Twin</string>
-    <string name="twin_step_open_edit">Merkmal tippen</string>
-    <string name="twin_step_slide">Regler ziehen | der Twin ändert seine Form</string>
-    <string name="twin_step_finish">%1$s liest einen neuen Twin | %2$s zeigt jeden Scan im Diagramm</string>
-    <string name="twin_tutorial_done_tag">FERTIG</string>
-    <string name="twin_done">Fertig</string>
-    <string name="twin_skip">Überspringen</string>
 
     <string name="twin_range_days">%1$d d</string>
     <string name="twin_range_all">Alle</string>
