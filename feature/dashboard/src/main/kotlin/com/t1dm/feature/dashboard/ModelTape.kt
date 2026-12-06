@@ -61,7 +61,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 internal enum class TapeFan { LIVE, LOADING, SHOWN, NONE }
-/** Altimeter-style model tape: open while touched, drag to preview, hold still to select. */
+/** Altimeter-style model tape: open while touched, drag to preview, release to select. */
 @Composable
 internal fun ModelTape(
     models: List<String>,
@@ -84,6 +84,7 @@ internal fun ModelTape(
     val currentModels by rememberUpdatedState(models)
     val currentCenter by rememberUpdatedState(onCenter)
     val currentCommit by rememberUpdatedState(onCommit)
+    val currentSelected by rememberUpdatedState(selectedId)
 
     // A list or selection change from outside re-seats the tape unless a finger is on it.
     LaunchedEffect(models, centeredId, selectedId) {
@@ -98,12 +99,17 @@ internal fun ModelTape(
         currentCenter(id)
     }
 
-    fun settleTo(target: Int) {
+    fun settleAndSelect(target: Int) {
         val t = target.coerceIn(0, currentModels.lastIndex)
         scope.launch {
             if (motion) pos.animateTo(t.toFloat(), spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow))
             else pos.snapTo(t.toFloat())
             publish(t)
+            val id = currentModels.getOrNull(t)
+            if (id != null && id != currentSelected) {
+                haptics.perform(HapticEvent.Commit)
+                currentCommit(id)
+            }
         }
     }
 
@@ -130,8 +136,6 @@ internal fun ModelTape(
             .semantics { contentDescription = description }
             .pointerInput(n) {
                 val spacing = ITEM_SPACING.toPx()
-                val slop = viewConfiguration.touchSlop
-                val longPressMs = viewConfiguration.longPressTimeoutMillis
                 // Open only while a finger is down; every move scrolls, no slop to cross first.
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -141,34 +145,12 @@ internal fun ModelTape(
                     scope.launch { pos.stop() }
                     val tracker = VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
-                    var travel = 0f
-                    var lastMs = down.uptimeMillis
-                    var committed = false
                     while (true) {
-                        // A still finger past the long-press timeout selects the pointed model.
-                        val armed = !committed && travel <= slop
-                        val e = if (armed) {
-                            withTimeoutOrNull((longPressMs - (lastMs - down.uptimeMillis)).coerceAtLeast(1L)) {
-                                awaitPointerEvent()
-                            }
-                        } else {
-                            awaitPointerEvent()
-                        }
-                        if (e == null) {
-                            committed = true
-                            currentModels.getOrNull(cur.roundToInt().coerceIn(0, n - 1))?.let { id ->
-                                haptics.perform(HapticEvent.Commit)
-                                currentCommit(id)
-                            }
-                            continue
-                        }
-                        val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         if (c.changedToUp()) break
                         val dy = c.positionChange().y
                         c.consume()
-                        lastMs = c.uptimeMillis
                         tracker.addPosition(c.uptimeMillis, c.position)
-                        travel += abs(dy)
                         if (dy != 0f) {
                             cur = (cur - dy / spacing).coerceIn(-OVERSCROLL, n - 1 + OVERSCROLL)
                             val at = cur
@@ -177,8 +159,8 @@ internal fun ModelTape(
                         }
                     }
                     touching = false
-                    val fling = if (committed) 0f else -tracker.calculateVelocity().y / spacing * FLING_SECONDS
-                    settleTo((cur + fling).roundToInt())
+                    val fling = -tracker.calculateVelocity().y / spacing * FLING_SECONDS
+                    settleAndSelect((cur + fling).roundToInt())
                 }
             },
     ) {
