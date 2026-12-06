@@ -112,6 +112,10 @@ class InferenceController(
     private val loaded = LinkedHashMap<String, Entry>()
     /** An unselected model loaded for one on-demand run; no cycle ever runs it. */
     private var scratch: Entry? = null
+    /** Apart from [scratch], so a panel preview never stops a backtest or an adapter fit. */
+    private var previewEntry: Entry? = null
+    /** Display-only fans of unselected models, by smoothing window; good till a new reading. */
+    private val previewCache = HashMap<String, Pair<Int, ModelPrediction>>()
     /** Every DISCOVERED model, pre-load; ModelStore admits only XNNPACK, one bundle/id. */
     private val installed = LinkedHashMap<String, ModelBundle>()
     /** Written under [cycleMutex] on inference; read unlocked in [runFromHistory]'s preamble. */
@@ -181,6 +185,8 @@ class InferenceController(
 
         // Refresh is rare, so a full close/reload beats diffing and cannot leave a stale handle.
         releaseScratchLocked()
+        releasePreviewLocked()
+        previewCache.clear()
         loaded.values.forEach { runCatching { it.backend.close(it.handle) } }
         loaded.clear()
         // Parity is proved per graph; a reloaded one owes it again.
@@ -306,6 +312,13 @@ class InferenceController(
         scratch = null
         runCatching { e.backend.close(e.handle) }
         heads.evict(e.bundle.id)
+    }
+
+    /** Caller holds [cycleMutex]. */
+    private fun releasePreviewLocked() {
+        val e = previewEntry ?: return
+        previewEntry = null
+        runCatching { e.backend.close(e.handle) }
     }
 
     /** Caller holds [cycleMutex]. Never loads. */
@@ -915,9 +928,46 @@ class InferenceController(
         refreshModels()
     }
 
+    suspend fun tooHot(nowMs: Long): Boolean = overTempNote(nowMs) != null
+
+    /** Display-only fan, never published or stored; null for selection, warm-up, heat, no .pte. */
+    suspend fun preview(id: String, nowMs: Long = System.currentTimeMillis()): ModelPrediction? {
+        if (overTempNote(nowMs) != null) return null
+        val st = _state.value
+        if (st.warmup != null || st.lastCause == InferenceCause.COLLECTING_CONTEXT) return null
+        val desc = cycleMutex.withLock { installed[id]?.takeIf { id != selectedId }?.descriptor } ?: return null
+        val minSteps = desc.minContextPatches * desc.patchSize
+        val maxSteps = desc.maxContextPatches * desc.patchSize
+        val series = runCatching { history.recentBgSeries(maxSteps, minSteps) }.getOrNull() ?: return null
+        val window = smoothingWindow()
+        val stale = nowMs - series.anchorTsMs > freshnessThresholdMs
+        return cycleMutex.withLock {
+            previewCache[id]?.takeIf { (w, p) ->
+                w == window && p.anchorTsMs == series.anchorTsMs && p.sourceId == series.sourceId
+            }?.let { return@withLock it.second.copy(stale = stale) }
+            // A refresh between the two locks may have swapped the bundle or the selection.
+            if (id == selectedId || installed[id]?.descriptor !== desc) return@withLock null
+            val entry = previewEntry?.takeIf { it.bundle.id == id } ?: run {
+                releasePreviewLocked()
+                withContext(dispatchers.inference) { loadModel(id) }.also { previewEntry = it }
+            }
+            if (!entry.real) return@withLock null
+            runCatching {
+                runOne(
+                    entry, false, series, buildDoseChannels(series), buildFutureChannels(series, desc),
+                    snapToGrid(nowMs), stale, record = false,
+                )
+            }.onFailure { Timber.tag(TAG).w(it, "preview of %s failed", id) }
+                .getOrNull()
+                ?.also { previewCache[id] = window to it }
+        }
+    }
+
     /** Deletes from disk, purges telemetry/latency/predictions; whether an artifact was removed. */
     suspend fun deleteModel(id: String): Boolean = cycleMutex.withLock {
         heads.evict(id)
+        previewCache.remove(id)
+        if (previewEntry?.bundle?.id == id) releasePreviewLocked()
         val removed = withContext(dispatchers.inference) { runCatching { store.delete(id) }.getOrDefault(false) }
         cumulative.remove(id); latencySamples.remove(id); lastPred.remove(id)
         runCatching { telemetryStore?.save(HashMap(cumulative)) }
@@ -1230,6 +1280,7 @@ class InferenceController(
         futureChannels: ModelChannels?,
         cycleTs: Long,
         stale: Boolean,
+        record: Boolean = true,
     ): ModelPrediction {
         val desc = entry.bundle.descriptor
         val gi = buildGraphInput(desc, series.mgdl, doseChannels, futureChannels, emptyList(), smoothingWindow())
@@ -1238,8 +1289,10 @@ class InferenceController(
         val t0 = System.nanoTime()
         val out = withContext(dispatchers.inference) { entry.backend.run(entry.handle, input) }
         val latMs = (System.nanoTime() - t0) / 1_000_000.0
-        recordLatency(entry.bundle.id, latMs)
-        recordCumulative(entry.bundle.id, latMs)
+        if (record) {
+            recordLatency(entry.bundle.id, latMs)
+            recordCumulative(entry.bundle.id, latMs)
+        }
 
         heads.verify(entry.bundle, stepStates(entry.bundle, gi, out, needed = false), out.headRaw, gi.mSlots)
         val adapted = adaptedHeadRaw(entry, gi, out)

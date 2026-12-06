@@ -1191,6 +1191,10 @@ private fun T1dmNavHost(
             ) {
                 maskControls = runCatching { container.maskControls() }.getOrNull()
             }
+            val zooModels by container.zooController.models.collectAsState()
+            val tapeModels = remember(zooModels, inference.running) {
+                zooModels.map { it.id } + inference.running.map { it.modelId }
+            }
             val reconWindowStart = (historyFloorMs ?: (System.currentTimeMillis() - 86_400_000L))
             val reconstructed by remember(reconWindowStart) {
                 container.panelReconstructed(reconWindowStart, System.currentTimeMillis() + 86_400_000L)
@@ -1268,6 +1272,16 @@ private fun T1dmNavHost(
                     DashboardGamePanel(
                         container, m, kind, fromMs, dropMs, spanMin, clock, ready, exit, range, paintStrokes,
                     )
+                },
+                // Previews read the authoritative sensor only, so another sensor hides the tape.
+                tapeModels = if (viewingOther) emptyList() else tapeModels,
+                selectedModelId = inference.selectedModelId,
+                previewForecast = container::previewForecast,
+                onCommitModel = { id ->
+                    scope.launch {
+                        container.selectModel(id)
+                        container.refreshSensitivityIfStale()
+                    }
                 },
             )
         }

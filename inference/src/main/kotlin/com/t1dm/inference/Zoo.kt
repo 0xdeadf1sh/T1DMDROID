@@ -113,6 +113,9 @@ class ZooController(
     private var live: Loaded? = null
     /** An unselected model loaded for one backtest. */
     private var scratch: Loaded? = null
+    /** Apart from [scratch], so a panel preview never stops a backtest. */
+    private var previewSlot: Loaded? = null
+    private val previewCache = HashMap<String, ModelPrediction>()
     private val _models = MutableStateFlow<List<ZooDescriptor>>(emptyList())
     val models: StateFlow<List<ZooDescriptor>> = _models.asStateFlow()
 
@@ -126,6 +129,8 @@ class ZooController(
         withContext(dispatchers.inference) {
             close(live); live = null
             close(scratch); scratch = null
+            close(previewSlot); previewSlot = null
+            previewCache.clear()
             descs.clear()
             val files = modelsDir.listFiles { f -> f.isFile && f.name.endsWith(".descriptor.json") }.orEmpty()
             for (f in files.sortedBy { it.name }) {
@@ -164,19 +169,31 @@ class ZooController(
     private fun close(l: Loaded?) { l?.let { runCatching { it.runner.close() } } }
 
     /** Caller holds [mutex] on `inference`. The selection goes live; others replace [scratch]. */
-    private fun runnerLocked(id: String): ZooRunner? {
+    private fun runnerLocked(id: String, preview: Boolean): ZooRunner? {
         live?.takeIf { it.desc.id == id }?.let { return it.runner }
-        scratch?.takeIf { it.desc.id == id }?.let { return it.runner }
+        (if (preview) previewSlot else scratch)?.takeIf { it.desc.id == id }?.let { return it.runner }
         val d = descs[id] ?: return null
         val l = runCatching { Loaded(d, loader(d, File(modelsDir, d.artifact))) }
             .onFailure { Timber.tag(TAG).w(it, "zoo model %s failed to load", id) }
             .getOrNull() ?: return null
-        if (id == selectedId()) { close(live); live = l } else { close(scratch); scratch = l }
+        when {
+            id == selectedId() -> { close(live); live = l }
+            preview -> { close(previewSlot); previewSlot = l }
+            else -> { close(scratch); scratch = l }
+        }
         return l.runner
     }
 
+    /** Display only; reuses the last fan while no newer reading anchors one. */
+    suspend fun preview(modelId: String, input: ZooInput): ModelPrediction? {
+        mutex.withLock { previewCache[modelId] }
+            ?.takeIf { it.anchorTsMs == input.anchorTsMs && it.sourceId == input.sourceId }
+            ?.let { return it }
+        return forecast(modelId, input, preview = true)?.also { p -> mutex.withLock { previewCache[modelId] = p } }
+    }
+
     /** Null when the model is gone, the end reading is unmeasured, or the forward threw. */
-    suspend fun forecast(modelId: String, input: ZooInput): ModelPrediction? {
+    suspend fun forecast(modelId: String, input: ZooInput, preview: Boolean = false): ModelPrediction? {
         val desc = descriptorOf(modelId) ?: return null
         val window = native.zooBgWindow(input.history, desc.ctxSteps, desc.interpMaxSteps) ?: return null
         val n = desc.ctxSteps + desc.zoneSteps
@@ -187,7 +204,7 @@ class ZooController(
         val t0 = System.nanoTime()
         val median = mutex.withLock {
             withContext(dispatchers.inference) {
-                val runner = runnerLocked(modelId) ?: return@withContext null
+                val runner = runnerLocked(modelId, preview) ?: return@withContext null
                 runCatching { runner.run(window, ins, carb) }
                     .onFailure { Timber.tag(TAG).w(it, "zoo %s forward failed", modelId) }
                     .getOrNull()

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="dashboard_model_tape">Modeller</string>
     <string name="dashboard_fill_forecast">Tahmin</string>
     <string name="dashboard_fill_backcast">Geriye tahmin</string>
     <string name="dashboard_fill_infill">Doldur</string>

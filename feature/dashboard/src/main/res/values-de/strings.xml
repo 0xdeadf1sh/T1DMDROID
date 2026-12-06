@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="dashboard_model_tape">Modelle</string>
     <string name="dashboard_fill_forecast">Prognose</string>
     <string name="dashboard_fill_backcast">Rückschau</string>
     <string name="dashboard_fill_infill">Füllung</string>

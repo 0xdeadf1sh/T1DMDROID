@@ -227,7 +227,32 @@ fun DashboardScreen(
     hindsightIn: (suspend (modelId: String, fromMs: Long, toMs: Long) -> List<ModelPrediction>)? = null,
     // Minigames on this panel's trace; a mode not a destination. Null = not offered.
     gameSlot: (@Composable (Modifier, kind: GameKind, trackFromMs: Long, dropAtMs: Long, spanMinutes: Float, predictedClock: PredictedClock?, onReady: () -> Unit, exit: () -> Unit) -> Unit)? = null,
+    // Model tape, Models-panel order; empty hides it. A preview is display only, never alarms.
+    tapeModels: List<String> = emptyList(),
+    selectedModelId: String? = null,
+    previewForecast: (suspend (String) -> ModelPrediction?)? = null,
+    onCommitModel: ((String) -> Unit)? = null,
 ) {
+    var tapeId by remember { mutableStateOf<String?>(null) }
+    var previewDone by remember { mutableStateOf<String?>(null) }
+    val previewId = tapeId?.takeIf { it != selectedModelId && previewForecast != null && tapeModels.size > 1 }
+    // Re-asked per reading; the cache below the lambda answers without a run until one lands.
+    val previewPred by produceState<ModelPrediction?>(null, previewId, readings.lastOrNull()?.tsMs, previewForecast) {
+        val id = previewId
+        if (id == null) { value = null; return@produceState }
+        if (value?.modelId != id) { value = null; previewDone = null }
+        kotlinx.coroutines.delay(PREVIEW_DEBOUNCE_MS)
+        value = previewForecast?.invoke(id)?.copy(selected = true)
+        previewDone = id
+    }
+    val tapeFan = when {
+        previewId == null -> TapeFan.LIVE
+        previewPred?.modelId == previewId -> TapeFan.SHOWN
+        previewDone == previewId -> TapeFan.NONE
+        else -> TapeFan.LOADING
+    }
+    // Everything below draws the previewed model as if selected; nothing here reaches alarms.
+    val predictions = if (previewId == null) predictions else listOfNotNull(previewPred?.takeIf { it.modelId == previewId })
     val logMarkers = remember(logEntries) { logEntries.map { it.marker } }
     // Held by value: feed re-sorts and rows delete, dialog must keep restating what was tapped.
     var tappedLogs by remember { mutableStateOf<List<LoggedEntry>>(emptyList()) }
@@ -643,6 +668,19 @@ fun DashboardScreen(
                 }
                 }
             }
+            if (tapeModels.size > 1 && previewForecast != null && kind == null && !paintOn && !editOn) {
+                ModelTape(
+                    models = tapeModels,
+                    selectedId = selectedModelId,
+                    centeredId = tapeId,
+                    fan = tapeFan,
+                    onCenter = { tapeId = it },
+                    onCommit = { onCommitModel?.invoke(it) },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(top = GraphInsets.top(predictedClock != null), bottom = GraphInsets.Bottom),
+                )
+            }
             // Declared last so a chip press lands here, not the panel's gesture handler.
             if ((paintOn && paintAvailable) || (editOn && editAvailable)) {
                 Box(
@@ -895,6 +933,7 @@ private fun PredictedTime.toClock(anchorTsMs: Long): PredictedClock? =
     else PredictedClock(predictedHour = predictedHour, anchorTsMs = anchorTsMs, resultantR = resultantR)
 
 private const val STEP_MS: Long = 300_000L
+private const val PREVIEW_DEBOUNCE_MS: Long = 90L
 private const val MAX_OVERLAY_STEPS: Int = 4032 // ~14 days of 5-min buckets
 private const val OVERLAY_FUTURE_MS: Long = 6L * 3_600_000L // show ~6 h of future dose tails
 private const val FUTURE_VIEW_MS: Long = 24L * 3_600_000L // +24 h future-view extent

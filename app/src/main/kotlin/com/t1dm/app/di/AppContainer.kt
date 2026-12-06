@@ -892,6 +892,19 @@ class AppContainer(context: Context) {
         runCatching { runZoo(nowMs) }
     }
 
+    /** Panel model scroller: display only, never alarms, link or dose; null shows no fan. */
+    suspend fun previewForecast(id: String): ModelPrediction? {
+        val now = System.currentTimeMillis()
+        if (id == inferenceController.state.value.selectedModelId) return null
+        val zoo = zooController.descriptorOf(id) ?: return inferenceController.preview(id, now)
+        if (inferenceController.tooHot(now)) return null
+        val series = RoomBgHistoryProvider(repository, registry)
+            .fitBgSeries(zoo.ctxSteps + zoo.interpMaxSteps, 1) ?: return null
+        val input = ZooInput(now, series.anchorTsMs, series.sourceId, series.mgdl, zooDoses(channelBuilder))
+        return zooController.preview(id, input)
+            ?.let { it.copy(stale = now - it.anchorTsMs > InferenceControllerDefaults.FRESHNESS_MS) }
+    }
+
     /** Either side's selection takes effect at once; the zoo run loads or closes its runner. */
     suspend fun selectModel(id: String) {
         inferenceController.selectModel(id)
