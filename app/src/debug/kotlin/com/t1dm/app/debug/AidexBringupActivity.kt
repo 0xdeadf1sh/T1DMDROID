@@ -371,7 +371,7 @@ class AidexBringupActivity : Activity() {
         val bs = target?.bondState ?: BluetoothDevice.BOND_NONE
         logi("Option A CONNECTED bondState=${bondName(bs)}")
         if (bs == BluetoothDevice.BOND_BONDED) {
-            logi("Option A: already BONDED on connect -> discoverServices() (no createBond). (Link for KEY_MISSING: status 22 pre-proof.)")
+            logi("Option A: already BONDED on connect -> discoverServices() (no createBond). (Watch for KEY_MISSING: status 22 pre-proof.)")
             setStatus("Option A - bonded, discovering")
             handler.post { runCatching { g.discoverServices() } }
         } else {
@@ -663,7 +663,7 @@ class AidexBringupActivity : Activity() {
         if (g == null || f3 == null) { setStatus("REALTIME ABORT - no F003"); logi("REALTIME ABORT - F003 not found (F003 realtime is private-bonded S4.1; may need Option A)"); reEnableAfterOp(); return }
         runCatching { g.setCharacteristicNotification(f3, true) }
         setStatus("REALTIME - F003 notify on\n(lock the phone to test survival)")
-        logi("REALTIME - enabling F003 notify (private-bonded S4.1). If Option B (unbonded), F003 may 0x05; lock the screen to link survival.")
+        logi("REALTIME - enabling F003 notify (private-bonded S4.1). If Option B (unbonded), F003 may 0x05; lock the screen to watch survival.")
         writeCccdEnable(f3)
     }
 

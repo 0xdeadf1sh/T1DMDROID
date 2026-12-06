@@ -96,7 +96,7 @@ class LinkHubTest {
         hub.pushDisplay(11_000L)
         awaitValue { desk.kinds().takeIf { it.isNotEmpty() } }
         assertEquals(listOf(5), desk.kinds())
-        assertEquals("a plain link takes no display", listOf(7, 1), link.kinds())
+        assertEquals("a plain peripheral takes no display", listOf(7, 1), link.kinds())
         assertEquals(2, stores.devices.load().size)
     }
 

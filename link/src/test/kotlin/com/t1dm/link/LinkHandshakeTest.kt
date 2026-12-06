@@ -35,7 +35,7 @@ class LinkHandshakeTest {
         assertNotEquals(phone.sas().digits, phone2.sas().digits)
     }
 
-    @Test fun `sealed push round-trips through the link and the seq advances`() {
+    @Test fun `sealed push round-trips through the peripheral and the seq advances`() {
         val (phone, link) = paired()
         phone.confirm(); link.confirm()
         val pt = "falling to ~96".encodeToByteArray()

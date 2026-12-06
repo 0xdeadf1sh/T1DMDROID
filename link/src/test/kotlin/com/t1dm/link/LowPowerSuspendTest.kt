@@ -37,7 +37,7 @@ class LowPowerSuspendTest {
         awaitValue { hub.pairing.value?.takeIf { it.phase == LinkPhase.AWAIT_SAS } }
         hub.confirmSas(null)
         awaitValue { hub.devices.value.singleOrNull()?.takeIf { it.lastPushMs != null } }
-        assertEquals("a plain link takes the outlook and glance only", listOf(7, 1), link.kinds())
+        assertEquals("a plain peripheral takes the outlook and glance only", listOf(7, 1), link.kinds())
 
         hub.tick(1_000L)
         awaitValue { hub.devices.value.single().takeIf { it.lastPushMs == 1_000L } }

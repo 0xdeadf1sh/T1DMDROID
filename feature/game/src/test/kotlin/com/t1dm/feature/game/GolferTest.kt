@@ -169,7 +169,7 @@ class GolferTest {
 
     @Test
     fun `the walk is budgeted by distance, not run at a pace`() {
-        // One frame to leave the link, then the budget itself, plus slack for the last step.
+        // One frame to leave the watch, then the budget itself, plus slack for the last step.
         val frames = (ARRIVE_S / DT).toInt() + 4
         for (target in listOf(50f, 400f)) {
             val f = teed()
@@ -184,7 +184,7 @@ class GolferTest {
     }
 
     @Test
-    fun `a ball still rolling after the link times out is followed`() {
+    fun `a ball still rolling after the watch times out is followed`() {
         val f = teed()
         val g = placed(f)
         f.strokes = 1

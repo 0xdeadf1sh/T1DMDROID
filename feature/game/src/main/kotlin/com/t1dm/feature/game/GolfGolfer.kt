@@ -64,7 +64,7 @@ private const val MAX_STEP_S = 0.1f
 
 /** Plays the hole: loop-thread state machine; the draw reads its pose off [BallFrame]. */
 internal class Golfer(private val ballRadiusM: Float, private val maxLaunchSpeed: Float) {
-    internal enum class Act { Walk, Address, Backswing, Swing, Link, Cheer }
+    internal enum class Act { Walk, Address, Backswing, Swing, Watch, Cheer }
 
     var act = Act.Address
         private set

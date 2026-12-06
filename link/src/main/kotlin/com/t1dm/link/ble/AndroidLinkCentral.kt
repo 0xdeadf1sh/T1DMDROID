@@ -76,7 +76,7 @@ class AndroidLinkCentral(
         is LinkTarget.New -> { n -> n.startsWith(prefix) && n !in exclude }
     }
 
-    /** Null when the GATT connection itself fails; throws on a peer that is not a link. */
+    /** Null when the GATT connection itself fails; throws on a non-link peer. */
     private suspend fun bringUp(device: BluetoothDevice, name: String): LinkConnection? {
         // Armed before connectGatt: requestMtu/discoverServices before STATE_CONNECTED are dropped.
         connectDone = CompletableDeferred()

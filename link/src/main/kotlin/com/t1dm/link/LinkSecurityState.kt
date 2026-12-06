@@ -21,7 +21,7 @@ data class LinkSecurityState(
     val keyFingerprint: String? = null,
     /** The next seq to seal; after a restore, the persisted ceiling. */
     val sendSeq: Long = 0,
-    /** Receive-nonce counter, on the link→phone ACK path. */
+    /** Receive-nonce counter, on the peripheral→phone ACK path. */
     val recvSeq: Long = 0,
     /** Null unless awaiting confirmation. */
     val sas: SasCode? = null,

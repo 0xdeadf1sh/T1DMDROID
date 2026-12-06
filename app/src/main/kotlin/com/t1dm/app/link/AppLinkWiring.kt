@@ -262,7 +262,7 @@ class AndroidLowPowerProvider(
     }.getOrNull()
 }
 
-/** kv rows `link.<id>.*`, one namespace per pairing; `link.devices` lists them. */
+/** kv rows `watch.<id>.*`, one namespace per pairing; `watch.devices` lists them. */
 class RoomLinkStores(private val repository: T1dmRepository, context: Context) : LinkStores {
     private val cipher = LinkKeyCipher(context)
 

@@ -29,7 +29,7 @@ class LoopbackLinkSession internal constructor(
     }
 
     override fun acceptPeer(peerPublic: ByteArray) {
-        require(peerPublic.size == 32) { "link public key must be 32 bytes, got ${peerPublic.size}" }
+        require(peerPublic.size == 32) { "peripheral public key must be 32 bytes, got ${peerPublic.size}" }
         check(state == LinkSessionState.AWAIT_PEER) { "acceptPeer requires AWAIT_PEER, was $state" }
         this.peerPublic = peerPublic.copyOf()
         val shared = sha256(canonical(myPublic, peerPublic) + epochBytes())
@@ -73,13 +73,13 @@ class LoopbackLinkSession internal constructor(
 
     private var linkSendSeq: Long = 0L
 
-    /** Link-side decrypt of a phone→link push; throws on a bad tag. */
+    /** Peripheral-side decrypt of a phone→peripheral push; throws on a bad tag. */
     fun emulatorOpenPush(frame: ByteArray): ByteArray {
         val key = requireNotNull(kP2W) { "no session key" }
         return openRecord(key, DIR_P2W, frame) { true }.second
     }
 
-    /** Link-side seal of a link→phone ACK, which the phone [open]s. */
+    /** Peripheral-side seal of a peripheral→phone ACK, which the phone [open]s. */
     fun emulatorSealAck(plaintext: ByteArray): SealedFrame {
         val key = requireNotNull(kW2P) { "no session key" }
         val seq = ++linkSendSeq
