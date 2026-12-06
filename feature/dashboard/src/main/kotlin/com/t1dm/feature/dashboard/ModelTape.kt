@@ -10,8 +10,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +33,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +62,8 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 internal enum class TapeFan { LIVE, LOADING, SHOWN, NONE }
+
+private enum class Press { UP, DRAG, CANCEL }
 
 /** Altimeter-style model tape: drag to preview, tap a name to go to it, long-press to select. */
 @Composable
@@ -88,7 +92,7 @@ internal fun ModelTape(
 
     // A list or selection change from outside re-seats the tape unless a finger is on it.
     LaunchedEffect(models, centeredId, selectedId) {
-        if (touching) return@LaunchedEffect
+        if (touching || pos.isRunning) return@LaunchedEffect
         val i = models.indexOf(centeredId ?: selectedId).coerceAtLeast(0)
         if (abs(pos.value - i) > 0.01f) pos.snapTo(i.toFloat())
         if (centeredId == null || centeredId !in models) models.getOrNull(i)?.let(onCenter)
@@ -136,46 +140,73 @@ internal fun ModelTape(
             .semantics { contentDescription = description }
             .pointerInput(n) {
                 val spacing = ITEM_SPACING.toPx()
-                val tracker = VelocityTracker()
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        touching = true
-                        tracker.resetTracking()
-                        scope.launch { pos.stop() }
-                    },
-                    onDragEnd = {
-                        val v = tracker.calculateVelocity().y
-                        val fling = -v / spacing * FLING_SECONDS
-                        settleTo((pos.value + fling).roundToInt())
-                    },
-                    onDragCancel = { settleTo(pos.value.roundToInt()) },
-                ) { change, dy ->
-                    change.consume()
-                    tracker.addPosition(change.uptimeMillis, change.position)
-                    val next = (pos.value - dy / spacing).coerceIn(-OVERSCROLL, n - 1 + OVERSCROLL)
-                    scope.launch { pos.snapTo(next) }
-                    publish(next.roundToInt().coerceIn(0, n - 1))
+                val slop = viewConfiguration.touchSlop
+                val longPressMs = viewConfiguration.longPressTimeoutMillis
+                // One loop owns the whole touch, so [touching] cannot drop while a finger is down.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val openAtPress = expanded
+                    touching = true
+                    var cur = pos.value
+                    scope.launch { pos.stop() }
+                    val tracker = VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    fun move(dy: Float) {
+                        cur = (cur - dy / spacing).coerceIn(-OVERSCROLL, n - 1 + OVERSCROLL)
+                        val at = cur
+                        scope.launch { pos.snapTo(at) }
+                        publish(at.roundToInt().coerceIn(0, n - 1))
+                    }
+                    var travel = 0f
+                    val press = withTimeoutOrNull(longPressMs) {
+                        var result: Press? = null
+                        while (result == null) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            result = when {
+                                c == null -> Press.CANCEL
+                                c.changedToUp() -> Press.UP
+                                else -> {
+                                    tracker.addPosition(c.uptimeMillis, c.position)
+                                    travel += c.positionChange().y
+                                    c.consume()
+                                    if (abs(travel) > slop) Press.DRAG else null
+                                }
+                            }
+                        }
+                        result
+                    }
+                    when (press) {
+                        null -> {
+                            currentModels.getOrNull(cur.roundToInt().coerceIn(0, n - 1))?.let { id ->
+                                haptics.perform(HapticEvent.Commit)
+                                currentCommit(id)
+                            }
+                            do {
+                                val e = awaitPointerEvent()
+                                e.changes.forEach { it.consume() }
+                            } while (e.changes.any { it.pressed })
+                            touching = false
+                        }
+                        Press.UP ->
+                            // A tap on the folded strip only unfolds it.
+                            if (openAtPress) settleTo((cur + (down.position.y - size.height / 2f) / spacing).roundToInt())
+                            else touching = false
+                        Press.CANCEL -> settleTo(cur.roundToInt())
+                        Press.DRAG -> {
+                            move(travel - slop * kotlin.math.sign(travel))
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                if (c == null || c.changedToUp()) break
+                                tracker.addPosition(c.uptimeMillis, c.position)
+                                move(c.positionChange().y)
+                                c.consume()
+                            }
+                            val fling = -tracker.calculateVelocity().y / spacing * FLING_SECONDS
+                            settleTo((cur + fling).roundToInt())
+                        }
+                    }
                 }
-            }
-            .pointerInput(n) {
-                val spacing = ITEM_SPACING.toPx()
-                var openAtPress = false
-                detectTapGestures(
-                    onPress = {
-                        openAtPress = expanded
-                        touching = true
-                        tryAwaitRelease()
-                        if (!pos.isRunning) touching = false
-                    },
-                    onTap = { o ->
-                        // A tap on the folded strip only unfolds it.
-                        if (openAtPress) settleTo((pos.value + (o.y - size.height / 2f) / spacing).roundToInt())
-                    },
-                    onLongPress = {
-                        val id = currentModels.getOrNull(pos.value.roundToInt().coerceIn(0, n - 1))
-                        if (id != null) { haptics.perform(HapticEvent.Commit); currentCommit(id) }
-                    },
-                )
             },
     ) {
         val spacing = ITEM_SPACING.toPx()
