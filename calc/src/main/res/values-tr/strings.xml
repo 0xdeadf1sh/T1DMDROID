@@ -16,7 +16,7 @@
     <string name="calc_hypo_path">Hipo tedavi yolu: mevcut/yakın vadeli BG düşük - insülin geri tutuldu, ~%1$d g hızlı karbonhidrat önerilir.</string>
     <string name="calc_all_withheld">Tüm dozlar geri tutuldu - 0 U veto edildi: %1$s</string>
     <string name="calc_skipped_dose">%1$s U atlandı - %2$s</string>
-    <string name="calc_all_vetoed">Sıfırdan büyük tüm dozlar güvenli-kapalı bir ray tarafından veto edildi - 0 U öneriliyor.</string>
+    <string name="calc_all_vetoed">Sıfırdan büyük tüm dozlar bir güvenlik sınırı tarafından veto edildi - 0 U öneriliyor.</string>
     <string name="calc_error">Hesaplayıcı hatası - %1$s</string>
     <string name="calc_roll_degenerated">Yürütülen tahmin yaklaşık %1$s sa sonra bozuldu; yalnızca geçerli kısım gösteriliyor.</string>
     <string name="calc_roll_unavailable">tahmin yok</string>

@@ -64,7 +64,7 @@
     <string name="app_void_reading_stale">Okuma eski</string>
     <string name="app_void_no_forecast">Henüz tahmin yok</string>
     <string name="app_void_anchor_stale">Çapa okuma eski</string>
-    <string name="app_void_degenerate">Tahmin bozuk (çökmüş veya ray sınırına sıkışmış)</string>
+    <string name="app_void_degenerate">Tahmin bozuk (çökmüş veya sınıra sıkışmış)</string>
     <string name="app_void_no_thresholds">Eşik ayarlanmadı</string>
     <string name="app_void_band_unavailable">Alarm bandı yok</string>
 

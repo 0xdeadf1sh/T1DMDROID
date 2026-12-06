@@ -55,7 +55,7 @@
     <string name="settings_hub_forecast_row">Tahmin</string>
     <string name="settings_hub_forecast_row_sub">Isınma, sıklık, aynı anda modeller, termal kapı</string>
     <string name="settings_hub_calculator_row">Doz hesaplayıcı</string>
-    <string name="settings_hub_calculator_row_sub">Hedef, asimetri, raylar, eşikler - sınırsız</string>
+    <string name="settings_hub_calculator_row_sub">Hedef, asimetri, güvenlik sınırları, eşikler - sınırsız</string>
     <string name="settings_hub_curves_row">Eğri &amp; PK parametreleri</string>
     <string name="settings_hub_curves_row_sub">Karbonhidrat &amp; insülin ön ayarları, Bezier tasarımcıları</string>
     <string name="settings_hub_models_row">Modeller &amp; arka uç</string>
@@ -80,7 +80,7 @@
     <string name="settings_hub_death_clock_row">Ölüm saati</string>
     <string name="settings_hub_death_clock_row_sub">IOB sıfırdan DKA, koma ve ölüme kadar saat</string>
     <string name="settings_hub_death_mode_row">Ölüm modu</string>
-    <string name="settings_hub_death_mode_row_sub">Her alarmı sustur, her rayı kaldır - iptal edilene kadar geri alınamaz</string>
+    <string name="settings_hub_death_mode_row_sub">Her alarmı sustur, her güvenlik sınırını kaldır - iptal edilene kadar geri alınamaz</string>
     <string name="settings_display_sec_language">Dil</string>
     <string name="settings_display_language_label">Uygulama dili</string>
     <string name="settings_display_language_sub">Ekranlar, bildirimler ve alarmlar</string>
@@ -264,7 +264,7 @@
     <string name="settings_calc_grid_max_sub">Aramanın değerlendireceği en büyük aday doz, ünite</string>
     <string name="settings_calc_grid_step_label">Izgara adımı</string>
     <string name="settings_calc_grid_step_sub">Adaylar arası doz artışı, ünite</string>
-    <string name="settings_calc_sec_rails">Raylar</string>
+    <string name="settings_calc_sec_rails">Güvenlik sınırları</string>
     <string name="settings_calc_rail_predicted_low_label">Öngörülen düşük vetosu</string>
     <string name="settings_calc_rail_predicted_low_sub">Alt bandı tabanın altına inen dozu engelle</string>
     <string name="settings_calc_predicted_low_floor_label">Öngörülen düşük tabanı</string>
@@ -419,10 +419,10 @@
     <string name="settings_death_clock_coma_label">DKA sonrası koma</string>
     <string name="settings_death_clock_coma_sub">Ketoasidozdan komaya saat, önceki dönüm noktasından ölçülür</string>
     <string name="settings_death_clock_death_label">Komadan sonra ölüm</string>
-    <string name="settings_death_clock_death_sub">Komadan ölüme saat; yalnızca gösterim, hiçbir güvenlik rayı okumaz</string>
+    <string name="settings_death_clock_death_sub">Komadan ölüme saat; yalnızca gösterim, hiçbir güvenlik sınırı okumaz</string>
 
     <string name="settings_death_warning_1">Bu eşiğin ötesinde her güvence susar.</string>
-    <string name="settings_death_warning_2">Hiçbir alarm sizi uyandırmaz; hiçbir ray sizi tutmaz.</string>
+    <string name="settings_death_warning_2">Hiçbir alarm sizi uyandırmaz; hiçbir güvenlik sınırı sizi tutmaz.</string>
     <string name="settings_death_warning_3">Sizinle karanlık arasında duran nöbet kaldırılır.</string>
     <string name="settings_death_warning_4">Yalnızca onu bütünüyle teslim edecekseniz geçin.</string>
     <string name="settings_death_begin">Başla</string>
@@ -441,13 +441,13 @@
     <string name="settings_death_sealed_title">Çan senin için çalıyor.</string>
     <string name="settings_death_sealed_1">Azrail ile sözleşme yürürlükte.</string>
     <string name="settings_death_sealed_2">Bir zamanlar nöbet tutan alarmlar susturuldu;</string>
-    <string name="settings_death_sealed_3">onun dilediği saatle aranızda hiçbir ray kalmadı.</string>
+    <string name="settings_death_sealed_3">onun dilediği saatle aranızda hiçbir güvenlik sınırı kalmadı.</string>
     <string name="settings_death_rescind">Sözleşmeyi feshet</string>
-    <string name="settings_death_rescind_note">Feshetmek her alarmı ve her rayı geri getirir - nöbet yeniden başlar.</string>
+    <string name="settings_death_rescind_note">Feshetmek her alarmı ve her güvenlik sınırını geri getirir - nöbet yeniden başlar.</string>
     <string name="settings_death_torn">Sözleşme yırtıldı.</string>
     <string name="settings_death_sec">Son</string>
     <string name="settings_death_label">Ölüm modu</string>
-    <string name="settings_death_sub">Her alarmı sustur, her güvenlik rayını kaldır ve uyarıları dindir - feshedilene kadar</string>
+    <string name="settings_death_sub">Her alarmı sustur, her güvenlik sınırını kaldır ve uyarıları dindir - feshedilene kadar</string>
 
     <string name="settings_models_section">Tahmin &amp; modeller</string>
     <string name="settings_models_label">Modeller &amp; arka uç</string>

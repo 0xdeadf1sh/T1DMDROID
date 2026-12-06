@@ -23,7 +23,7 @@
     <string name="inference_note_no_model">model yok - model zip dosyası içe aktarın</string>
     <string name="inference_note_pte_wont_load">tahmin yok - %1$s yüklenmiyor</string>
     <string name="inference_note_pte_missing">tahmin yok - %1$s eksik</string>
-    <string name="inference_note_debug_degenerate">BOZUK tahmin zorlandı (debug) - ray/alarmlar için uygun değil</string>
+    <string name="inference_note_debug_degenerate">BOZUK tahmin zorlandı (debug) - güvenlik sınırları/alarmlar için uygun değil</string>
     <string name="inference_note_debug_synthetic">SENTETİK uygun tahmin (debug) %1$d-&gt;%2$d mg/dL</string>
     <string name="inference_note_thermal">çıkarım duraklatıldı - cihaz %1$sC &gt;= %2$sC eşiği</string>
     <string name="inference_note_warmup">bağlam toplanıyor - %1$s / %2$s sa ölçülmüş veri</string>
