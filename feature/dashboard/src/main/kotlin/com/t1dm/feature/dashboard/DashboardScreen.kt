@@ -678,7 +678,11 @@ fun DashboardScreen(
                     onCommit = { onCommitModel?.invoke(it) },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .padding(top = GraphInsets.top(predictedClock != null), bottom = GraphInsets.Bottom),
+                        .padding(
+                            start = GraphInsets.Left,
+                            top = GraphInsets.top(predictedClock != null),
+                            bottom = GraphInsets.Bottom,
+                        ),
                 )
             }
             // Declared last so a chip press lands here, not the panel's gesture handler.
