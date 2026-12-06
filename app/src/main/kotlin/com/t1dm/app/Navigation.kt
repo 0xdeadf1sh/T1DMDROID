@@ -315,6 +315,8 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
         }
         return
     }
+    // Seeded from the start route, so a diabetic user never sees the strip flash in.
+    val diabetic by container.settingsStore.diabeticMode.collectAsState(startRoute == modeRoute(true))
     VolumeKeyShortcuts(navController, container, haptics)
     OpenStartOnModeChange(navController, container, startRoute)
     Box(Modifier.fillMaxSize().background(LocalT1dmSemantics.current.background)) {
@@ -327,7 +329,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
             contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
                 Box(Modifier.onGloballyPositioned { backdropBars.bottomEdgePx = it.positionInRoot().y }) {
-                    T1dmBottomBar(navController, container, wheel, wheelMotion, onWheelSelect)
+                    T1dmBottomBar(navController, container, diabetic, wheel, wheelMotion, onWheelSelect)
                 }
             },
         ) { padding ->
@@ -359,7 +361,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
             }
         }
         // Outside the Scaffold on purpose: the arc must paint over the content.
-        NavWheelArc(wheel, wheelMotion, destinations, onWheelSelect)
+        if (diabetic) NavWheelArc(wheel, wheelMotion, destinations, onWheelSelect)
     }
 }
 
@@ -767,6 +769,7 @@ private fun GlycemicStatusBadge(status: GlyStatus, text: String) {
 private fun T1dmBottomBar(
     navController: NavHostController,
     container: AppContainer,
+    diabetic: Boolean,
     wheel: NavWheelState,
     motion: NavWheelMotion,
     onWheelSelect: (Int) -> Unit,
@@ -785,7 +788,6 @@ private fun T1dmBottomBar(
     val viewedReading by container.viewedReading.collectAsState(null)
     val viewedLinkRssi by container.viewedLinkRssi.collectAsState(null)
     val direction by container.viewedDirection.collectAsState(null)
-    val diabetic by container.settingsStore.diabeticMode.collectAsState(false)
 
     // reading stays authoritative: what the alarm engine, statistics, dose calc and wire read.
     val shown = if (viewingOther) viewedReading else reading
@@ -814,7 +816,9 @@ private fun T1dmBottomBar(
             // 28sp, not displaySmall's 36: a signed risk value plus the icon overruns 132dp.
             val bgStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
             val bgText = BgFormat.valueSignAligned(shown?.bgMgdl, unit)
-            if (diabetic) {
+            if (!diabetic) {
+                NavStrip(destinations, current, onWheelSelect, Modifier.weight(1f))
+            } else {
                 Column(
                     Modifier
                         // Equal to the sensor panel, or the puck between them leaves the centre.
@@ -875,11 +879,7 @@ private fun T1dmBottomBar(
                         )
                     }
                 }
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
-            NavWheelPuck(wheel, motion, destinations, current, onWheelSelect)
-            if (diabetic) {
+                NavWheelPuck(wheel, motion, destinations, current, onWheelSelect)
                 SensorPanel(
                     Modifier.weight(1f),
                     sourceLabel = sourceLabel,
@@ -892,8 +892,6 @@ private fun T1dmBottomBar(
                     viewingOther = viewingOther,
                     onCycle = container::cycleViewedSource,
                 )
-            } else {
-                Spacer(Modifier.weight(1f))
             }
         }
     }
