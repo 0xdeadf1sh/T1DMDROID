@@ -102,11 +102,21 @@ private fun cgm(s: IconStyle) = glyph("cgm", s) { // a sensor disc and a broadca
     moveTo(19.5f, 3.5f); lineTo(20.5f, 3.5f); lineTo(20.5f, 6.5f); lineTo(19.5f, 6.5f); close()
 }
 
-private fun security(s: IconStyle) = glyph("watch", s) { // a wristwatch: route is the link panel
-    moveTo(12f, 6.5f); arcTo(5.5f, 5.5f, 0f, true, true, 11.99f, 6.5f); close()
-    moveTo(9.6f, 6.9f); lineTo(14.4f, 6.9f); lineTo(13.9f, 2.2f); lineTo(10.1f, 2.2f); close()
-    moveTo(9.6f, 17.1f); lineTo(14.4f, 17.1f); lineTo(13.9f, 21.8f); lineTo(10.1f, 21.8f); close()
-    moveTo(17.4f, 10.7f); lineTo(19.2f, 10.7f); lineTo(19.2f, 13.3f); lineTo(17.4f, 13.3f); close()
+private fun security(s: IconStyle) = glyph("link", s) { // two chain links: route is the link panel
+    chainLink(0f, 0f)
+    chainLink(6.364f, -6.364f)
+}
+
+// A 45-degree stadium ring; its hole is wound opposite, so NonZero fill knocks it out.
+private fun PathBuilder.chainLink(dx: Float, dy: Float) {
+    moveTo(9.808f + dx, 19.0004f + dy); lineTo(12.6364f + dx, 16.1719f + dy)
+    arcTo(3.4f, 3.4f, 0f, false, false, 7.8281f + dx, 11.3636f + dy)
+    lineTo(4.9996f + dx, 14.192f + dy)
+    arcTo(3.4f, 3.4f, 0f, false, false, 9.808f + dx, 19.0004f + dy); close()
+    moveTo(8.818f + dx, 18.0104f + dy)
+    arcTo(2f, 2f, 0f, false, true, 5.9896f + dx, 15.182f + dy)
+    lineTo(8.818f + dx, 12.3536f + dy)
+    arcTo(2f, 2f, 0f, false, true, 11.6464f + dx, 15.182f + dy); close()
 }
 
 private fun exercise(s: IconStyle) = glyph("exercise", s) { // a runner
