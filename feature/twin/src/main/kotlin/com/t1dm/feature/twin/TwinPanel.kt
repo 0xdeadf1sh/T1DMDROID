@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -25,12 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.TwinScan
-import com.t1dm.core.design.LocalT1dmSemantics
-import com.t1dm.core.design.iconStyleForTheme
-import com.t1dm.core.design.labelRes
-import com.t1dm.core.design.vitalIcon
 import com.t1dm.core.model.TwinTrait
-import com.t1dm.core.model.TwinVital
 import java.util.Locale
 
 internal class PanelAction(
@@ -57,43 +51,6 @@ internal fun TwinTraitBar(
             val label = formatTrait(t, scan[t]) + if (t.key in edited) " *" else ""
             Chip(label, if (on) cs.secondary else cs.primary, { onPick(t) }, enabled, selected = on)
         }
-    }
-}
-
-/** The vitals [scan] measured, icon and value, then its age: momentary values, so the age stays. */
-@Composable
-internal fun TwinVitalBar(scan: TwinScan, modifier: Modifier = Modifier) {
-    val shown = TwinVital.entries.mapNotNull { v -> scan[v]?.let { v to it } }
-    if (shown.isEmpty()) return
-    val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(4.dp)
-    ChipRow(modifier) {
-        shown.forEach { (v, value) ->
-            Row(
-                Modifier
-                    .heightIn(min = 32.dp)
-                    .border(1.dp, cs.primary.copy(alpha = 0.35f), shape)
-                    .padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val conf = (scan.confidence(v) ?: 0.0).toFloat()
-                ConfidenceIcon(remember(v, style) { vitalIcon(v, style) }, androidx.compose.ui.res.stringResource(v.labelRes()), conf, cs.primary, 24.dp)
-                Text(formatVital(v, value), style = MaterialTheme.typography.labelMedium, color = cs.onSurface)
-            }
-        }
-        Text(ageLabel(scan.atMs), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ageLabel(atMs: Long): String {
-    val min = ((System.currentTimeMillis() - atMs) / 60_000).coerceAtLeast(0).toInt()
-    return when {
-        min < 60 -> stringResource(R.string.twin_age_minutes, min)
-        min < 48 * 60 -> stringResource(R.string.twin_age_hours, min / 60)
-        else -> stringResource(R.string.twin_age_days, min / (24 * 60))
     }
 }
 

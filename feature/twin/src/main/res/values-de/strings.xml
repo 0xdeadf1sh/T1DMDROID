@@ -11,9 +11,6 @@
     <string name="twin_action_trends">Trends</string>
     <string name="twin_action_mock">Mock</string>
     <string name="twin_action_help">Hilfe</string>
-    <string name="twin_age_minutes">vor %1$d min</string>
-    <string name="twin_age_hours">vor %1$d h</string>
-    <string name="twin_age_days">vor %1$d d</string>
     <string name="twin_trait_muscle">%1$s Muskeln</string>
     <string name="twin_reset">Zurücksetzen</string>
     <string name="twin_cancel">Abbrechen</string>

@@ -76,7 +76,6 @@ fun TwinScreen(
                     modifier = Modifier.tutorialTarget(tut, TutorialTarget.EDIT),
                 )
             }
-            latest?.let { TwinVitalBar(it) }
             Box(Modifier.fillMaxWidth().weight(1f).tutorialTarget(tut, TutorialTarget.BODY)) {
                 TwinView(
                     effective,

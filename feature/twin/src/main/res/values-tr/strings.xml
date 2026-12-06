@@ -11,9 +11,6 @@
     <string name="twin_action_trends">Eğilimler</string>
     <string name="twin_action_mock">Sahte</string>
     <string name="twin_action_help">Yardım</string>
-    <string name="twin_age_minutes">%1$d dk önce</string>
-    <string name="twin_age_hours">%1$d sa önce</string>
-    <string name="twin_age_days">%1$d gün önce</string>
     <string name="twin_trait_muscle">Kas: %1$s</string>
     <string name="twin_reset">Sıfırla</string>
     <string name="twin_cancel">İptal</string>
