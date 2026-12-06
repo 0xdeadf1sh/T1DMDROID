@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Twin screen -->
-    <string name="twin_tag_no_scan">NO SCAN</string>
-    <string name="twin_tag_mock">MOCK</string>
-    <string name="twin_tag_edited">EDITED</string>
-    <plurals name="twin_scan_count">
-        <item quantity="one">%1$d scans</item>
-        <item quantity="other">%1$d scans</item>
-    </plurals>
     <string name="twin_action_scan_face">Scan Face</string>
     <string name="twin_action_scan_eye">Scan Eye</string>
     <string name="twin_action_scan_skin">Scan Skin</string>

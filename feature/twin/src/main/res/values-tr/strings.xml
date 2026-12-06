@@ -1,12 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="twin_tag_no_scan">TARAMA YOK</string>
-    <string name="twin_tag_mock">SAHTE</string>
-    <string name="twin_tag_edited">DÜZENLENDİ</string>
-    <plurals name="twin_scan_count">
-        <item quantity="one">%1$d tarama</item>
-        <item quantity="other">%1$d tarama</item>
-    </plurals>
     <string name="twin_action_scan_face">Yüz Tara</string>
     <string name="twin_action_scan_eye">Göz Tara</string>
     <string name="twin_action_scan_skin">Cilt Tara</string>

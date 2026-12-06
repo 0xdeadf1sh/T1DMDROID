@@ -1288,7 +1288,6 @@ private fun T1dmNavHost(
                 sensors = sensors,
                 staleAfterMs = lossMin * 60_000L,
                 latest = loaded.lastOrNull(),
-                scanCount = loaded.size,
                 overrides = overrides ?: return@composable,
                 onScan = { navController.navigate("twin/scan") { launchSingleTop = true } },
                 onOverride = container::setTwinOverride,
