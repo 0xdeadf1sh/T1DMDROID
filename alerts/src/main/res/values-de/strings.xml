@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_msg_below">%1$d mg/dL, unter %2$d</string>
+    <string name="alerts_msg_at_above">%1$d mg/dL, ab %2$d</string>
+    <string name="alerts_msg_bg">%1$d mg/dL</string>
+    <string name="alerts_msg_overtemp">%1$sC, pausiert bis unter %2$sC</string>
+    <string name="alerts_msg_weak_signal">%1$d dBm (&lt;= %2$d) - Werte können ausfallen</string>
+    <string name="alerts_msg_loss">Seit über %1$d min kein Wert.</string>
+    <string name="alerts_msg_loss_last">Seit über %1$d min kein Wert. Zuletzt %2$d mg/dL.</string>
+    <string name="alerts_msg_loss_escalated">Seit über %1$d min kein Wert - zuletzt niedrig/fallend.</string>
+    <string name="alerts_msg_loss_escalated_last">Seit über %1$d min kein Wert - zuletzt niedrig/fallend. Zuletzt %2$d mg/dL.</string>
+
+    <string name="alerts_title_urgent_low">Dringend niedriger Glukosewert</string>
+    <string name="alerts_title_low">Niedriger Glukosewert</string>
+    <string name="alerts_title_high">Hoher Glukosewert</string>
+    <string name="alerts_title_urgent_high">Dringend hoher Glukosewert</string>
+    <string name="alerts_title_in_range">Glukose im Zielbereich</string>
+    <string name="alerts_title_signal_lost">Signal verloren</string>
+    <string name="alerts_title_weak_signal">Schwaches Signal</string>
+    <string name="alerts_title_too_hot">Gerät zu heiß</string>
+    <string name="alerts_action_snooze">Pause %1$d min</string>
+    <string name="alerts_action_dismiss">Schließen</string>
+
+    <string name="alerts_channel_glucose">Glukosealarme</string>
+    <string name="alerts_channel_glucose_desc">Warnungen: niedrig/hoch, schwaches und verlorenes Signal</string>
+    <string name="alerts_channel_glucose_urgent">Dringende Glukosealarme</string>
+    <string name="alerts_channel_glucose_urgent_desc">Dringende und vorhergesagte dringende Alarme</string>
+    <string name="alerts_channel_device">Gerätetemperatur</string>
+    <string name="alerts_channel_device_desc">Temperatur hoch - Prognose pausiert</string>
+    <string name="alerts_channel_device_urgent">Dringende Gerätetemperatur</string>
+    <string name="alerts_channel_device_urgent_desc">Temperatur kritisch hoch</string>
+</resources>

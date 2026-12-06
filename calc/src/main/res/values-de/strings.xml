@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calc_rail_no_forecast">Keine Prognose verfügbar (kein gewähltes Modell / kein Kontext) - Dosisempfehlung verweigert.</string>
+    <string name="calc_rail_stale">Prognose veraltet (Anker zu alt) - Dosisempfehlung verweigert.</string>
+    <string name="calc_rail_degenerate">Prognose degeneriert (%1$s) - Dosisempfehlung verweigert.</string>
+    <string name="calc_rail_unverified_low">Hypo-Risiko dieser Dosis nicht prüfbar (Prognose %1$s) - Veto aus Sicherheitsgründen.</string>
+    <string name="calc_rail_no_validated_window">Hypo-Risiko dieser Dosis nicht prüfbar (kein validiertes Prognosefenster) - Veto aus Sicherheitsgründen.</string>
+    <string name="calc_rail_predicted_low">Prognostizierte Hypo: Median erreicht %1$d mg/dL bei +%2$d min (Untergrenze %3$d).</string>
+    <string name="calc_rail_iob_unknown">Aktives Insulin (IOB) unbekannt - Dosisprotokoll nicht verfügbar - Dosis über 0 aus Sicherheitsgründen blockiert.</string>
+    <string name="calc_rail_iob_ceiling">Bolus-IOB %1$s U + Dosis %2$s U = %3$s U überschreitet die Obergrenze %4$s U.</string>
+    <string name="calc_rail_no_dose_logged">Keine Dosis protokolliert - IOB wird als 0 angenommen. Bestätigen, dass kein aktuelles Insulin genommen wurde.</string>
+    <string name="calc_rail_log_gap">Letzte protokollierte Dosis vor %1$d min - IOB evtl. zu niedrig. Bestätigen, dass kein unprotokolliertes Insulin wirkt.</string>
+    <string name="calc_no_selected_model">Kein Modell gewählt - Dosisempfehlung verweigert.</string>
+    <string name="calc_blind_model">Modell blind für künftige Dosen</string>
+    <string name="calc_backend_untrusted">Gewähltes Backend %1$s ist nicht die fp32-CPU-Referenz - Dosis aus Sicherheitsgründen zurückgehalten (Prognose kann weiter angezeigt werden).</string>
+    <string name="calc_hypo_path">Hypo-Behandlung: aktueller/naher BG ist niedrig - Insulin zurückgehalten, ~%1$d g schnelle KH empfohlen.</string>
+    <string name="calc_all_withheld">Jede Dosis zurückgehalten - 0 U per Veto: %1$s</string>
+    <string name="calc_skipped_dose">%1$s U übersprungen - %2$s</string>
+    <string name="calc_all_vetoed">Jede Dosis über 0 per Sicherheitsregel abgelehnt - empfohlen: 0 U.</string>
+    <string name="calc_error">Rechnerfehler - %1$s</string>
+    <string name="calc_roll_degenerated">Die fortgeschriebene Prognose degenerierte nach etwa %1$s h; nur der gültige Teil wird gezeigt.</string>
+    <string name="calc_roll_unavailable">Prognose nicht verfügbar</string>
+    <string name="calc_roll_no_model">kein Modell gewählt</string>
+    <string name="calc_roll_zero_window">Prognosefenster des Deskriptors ist 0</string>
+    <plurals name="calc_roll_collecting">
+        <item quantity="one">Kontext wird noch gesammelt (&lt; %1$d Schritt)</item>
+        <item quantity="other">Kontext wird noch gesammelt (&lt; %1$d Schritte)</item>
+    </plurals>
+    <string name="calc_roll_bad_context">Kontextlänge %1$d kein gültiges Vielfaches</string>
+    <string name="calc_roll_failed">Fortschreibung fehlgeschlagen - %1$s</string>
+    <string name="calc_roll_forward_failed">Prognose-Forward fehlgeschlagen: %1$s</string>
+</resources>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_fill_forecast">Prognose</string>
+    <string name="dashboard_fill_backcast">Rückschau</string>
+    <string name="dashboard_fill_infill">Füllung</string>
+    <string name="dashboard_cut">Ausschneiden</string>
+    <string name="dashboard_cut_count">%1$d ausschneiden</string>
+    <string name="dashboard_cancel">Abbrechen</string>
+    <string name="dashboard_cut_title">%1$d aus %2$s-%3$s ausschneiden</string>
+    <string name="dashboard_cut_undo_note">Rückgängig gilt, bis die App verlassen wird</string>
+    <string name="dashboard_done">Fertig</string>
+    <string name="dashboard_demote">Zurückstufen</string>
+    <string name="dashboard_promote">Übernehmen</string>
+    <string name="dashboard_discard">Verwerfen</string>
+    <string name="dashboard_undo">Rückgängig</string>
+    <string name="dashboard_redo">Wiederholen</string>
+    <string name="dashboard_fills">Füllungen</string>
+
+    <string name="dashboard_roll_30_min">30 min</string>
+    <string name="dashboard_roll_h_30_min">%1$d h 30 min</string>
+    <string name="dashboard_roll_h">%1$d h</string>
+    <string name="dashboard_roll_confirm">%1$s fortschreiben</string>
+    <string name="dashboard_roll_title">Prognose fortschreiben</string>
+    <plurals name="dashboard_roll_refeeds">
+        <item quantity="one">Speist die Prognose %1$d Mal neu ein</item>
+        <item quantity="other">Speist die Prognose %1$d Mal neu ein</item>
+    </plurals>
+    <string name="dashboard_roll_horizon">Horizont: %1$s</string>
+    <plurals name="dashboard_roll_range">
+        <item quantity="one">30 min-12 h | %1$d Forward</item>
+        <item quantity="other">30 min-12 h | %1$d Forwards</item>
+    </plurals>
+    <string name="dashboard_no_rolled">Keine fortgeschriebene Prognose</string>
+    <string name="dashboard_clear">Leeren</string>
+    <string name="dashboard_collecting_context">Kontext wird gesammelt - %1$s / %2$s h BG</string>
+    <string name="dashboard_no_iob_forecast">Kein Insulin an Bord über die Prognose</string>
+
+    <string name="dashboard_rolling">Schreibe fort...</string>
+    <string name="dashboard_roll">Fortschreiben</string>
+    <string name="dashboard_clear_roll">Fortschreibung löschen</string>
+    <string name="dashboard_carbs">KH</string>
+    <string name="dashboard_insulin">Insulin</string>
+    <string name="dashboard_exercise">Sport</string>
+    <string name="dashboard_smoothed">Geglättet</string>
+    <string name="dashboard_hindsight">Rückblick</string>
+    <string name="dashboard_paint">Malen</string>
+    <string name="dashboard_edit">Bearbeiten</string>
+    <string name="dashboard_golf">Golf</string>
+    <string name="dashboard_drive">Fahren</string>
+    <string name="dashboard_window_h">%1$d h</string>
+    <string name="dashboard_logged_ago">vor %1$d min eingetragen</string>
+    <string name="dashboard_adaptive_forecast">Adaptive Prognose</string>
+    <string name="dashboard_next_forecast_ms">Nächste Prognose %1$d min %2$d s</string>
+    <string name="dashboard_next_forecast_s">Nächste Prognose %1$d s</string>
+
+    <string name="dashboard_chip_watch">WCH</string>
+    <string name="dashboard_sensor_exp">ABG</string>
+    <string name="dashboard_sensor_warm">WARM</string>
+    <string name="dashboard_sensor_expired">Sensor abgelaufen</string>
+    <string name="dashboard_sensor_warming">Sensor wärmt auf</string>
+    <string name="dashboard_sensor_warmup_ends">Aufwärmphase endet in %1$s</string>
+    <string name="dashboard_sensor_left">Sensor noch %1$s</string>
+    <string name="dashboard_remaining_d">%1$d d</string>
+    <string name="dashboard_remaining_h">%1$d h</string>
+    <string name="dashboard_remaining_m">%1$d min</string>
+    <string name="dashboard_remaining_s">%1$d s</string>
+    <string name="dashboard_device_temperature">Gerätetemperatur</string>
+    <string name="dashboard_steps_today">Schritte heute</string>
+    <string name="dashboard_tap_tee_off">Tippen zum Abschlag</string>
+    <string name="dashboard_tap_drop_car">Tippen, um das Auto abzusetzen</string>
+
+    <string name="dashboard_paint_fine">Fein</string>
+    <string name="dashboard_paint_marker">Marker</string>
+    <string name="dashboard_paint_chalk">Kreide</string>
+    <string name="dashboard_paint_highlighter">Textmarker</string>
+    <string name="dashboard_paint_broad">Breit</string>
+    <string name="dashboard_paint_eraser">Radierer</string>
+    <string name="dashboard_paint_colour">Farbe...</string>
+    <string name="dashboard_paint_style_title">Farbe &amp; Breite</string>
+    <string name="dashboard_paint_width">Breite - %1$s dp</string>
+
+    <string name="dashboard_circadian_intro">Die Annahme des Modells, welcher Tageszeit die aktuelle Physiologie ähnelt</string>
+    <string name="dashboard_circadian_model_hour">Modellstunde</string>
+    <string name="dashboard_circadian_confidence">Konfidenz (R)</string>
+    <string name="dashboard_circadian_local_time">Ortszeit</string>
+    <string name="dashboard_circadian_offset">Versatz Modell - Ortszeit</string>
+    <string name="dashboard_circadian_bins">Bins</string>
+    <string name="dashboard_circadian_bins_value">%1$d x %2$s h</string>
+    <string name="dashboard_circadian_uniform">Nahezu gleichverteilt (R ~ 0) - in diesem Zyklus keine starke zirkadiane Präferenz</string>
+    <string name="dashboard_exhaustion_title">Prognose der Insulinerschöpfung</string>
+    <string name="dashboard_exhaustion_unknown">Zeitpunkt der Erschöpfung unbekannt</string>
+    <string name="dashboard_no_iob">Kein Insulin an Bord</string>
+    <string name="dashboard_countdown_dka">DKA</string>
+    <string name="dashboard_countdown_coma">Koma</string>
+    <string name="dashboard_countdown_death">Tod</string>
+    <string name="dashboard_circadian_no_model">Modellzeit nicht verfügbar - kein Modell installiert</string>
+    <string name="dashboard_circadian_stub">Modellzeit nicht verfügbar - Stub-Backend hat keine zirkadiane Sonde</string>
+    <string name="dashboard_circadian_no_time_section">Modellzeit nicht verfügbar - dieses Modell hat keine Zeitsektion</string>
+    <string name="dashboard_circadian_warming_up">Modellzeit nicht verfügbar - Aufwärmphase; braucht ~8 h BG</string>
+    <string name="dashboard_circadian_undecodable">Modellzeit nicht verfügbar - Sondenausgabe in diesem Zyklus nicht dekodierbar</string>
+    <string name="dashboard_circadian_low_confidence">Geringe Konfidenz - eine zirkadiane Annahme, keine Prognose</string>
+</resources>

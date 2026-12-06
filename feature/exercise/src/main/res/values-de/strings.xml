@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exercise_nothing_recorded">Noch nichts aufgezeichnet</string>
+    <string name="exercise_delete_title">Diese Einheit löschen?</string>
+    <string name="exercise_delete_body">Strecke geht verloren</string>
+    <string name="exercise_delete">Löschen</string>
+    <string name="exercise_keep">Behalten</string>
+    <string name="exercise_stop">Stopp</string>
+    <string name="exercise_start">Start</string>
+    <string name="exercise_body_mass">Körpermasse %1$s</string>
+    <string name="exercise_na">k. A.</string>
+    <string name="exercise_replay">Wiedergabe</string>
+    <string name="exercise_disposal">Verbrauch - g pro 5 min</string>
+    <string name="exercise_delete_bout">Einheit %1$s löschen</string>
+    <string name="exercise_kcal_needs_kind">kcal braucht Gehen oder Laufen</string>
+    <string name="exercise_kcal_needs_mass">kcal braucht Körpermasse</string>
+    <string name="exercise_no_session">Keine Sitzung</string>
+    <string name="exercise_no_track">Keine Strecke</string>
+    <string name="exercise_ended_at_limit">Beendet am %1$d-h-Limit</string>
+    <string name="exercise_ended_early">Vorzeitig beendet - App gestoppt</string>
+</resources>

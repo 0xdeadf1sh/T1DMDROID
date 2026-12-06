@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Polyphemus</string>
+
+    <string name="app_nav_twin">Twin</string>
+    <string name="app_nav_bg">BG</string>
+    <string name="app_nav_clock">Uhr</string>
+    <string name="app_nav_stats">Statistik</string>
+    <string name="app_nav_models">Modelle</string>
+    <string name="app_nav_meals">Mahlzeiten</string>
+    <string name="app_nav_insulin">Insulin</string>
+    <string name="app_nav_exercise">Sport</string>
+    <string name="app_nav_cgm">CGM</string>
+    <string name="app_nav_watch">Watch</string>
+    <string name="app_nav_backup">Backup</string>
+    <string name="app_nav_logs">Protokolle</string>
+    <string name="app_nav_settings">Einstellungen</string>
+    <string name="app_nav_wheel_on">Navigationsrad, auf %1$s</string>
+    <string name="app_nav_wheel_open">Navigation öffnen</string>
+    <string name="app_crumb_scan">Scan</string>
+    <string name="app_crumb_trends">Trends</string>
+    <string name="app_crumb_place">Platzieren</string>
+    <string name="app_crumb_circadian">Zirkadiane Uhr</string>
+    <string name="app_crumb_adapters">Adapter</string>
+    <string name="app_crumb_model">Modell</string>
+    <string name="app_crumb_meal_builder">Mahlzeitenbauer</string>
+    <string name="app_crumb_edit_named">\"%1$s\" bearbeiten</string>
+    <string name="app_crumb_edit_meal">Mahlzeit bearbeiten</string>
+    <string name="app_crumb_edit_food">Lebensmittel bearbeiten</string>
+    <string name="app_crumb_insulin_types">Typen &amp; Kurven</string>
+    <string name="app_crumb_bolus_advisor">Bolusberater</string>
+    <string name="app_crumb_session">Sitzung</string>
+    <string name="app_crumb_log">Protokoll</string>
+    <string name="app_crumb_about">Info</string>
+    <string name="app_crumb_display">Anzeige</string>
+    <string name="app_crumb_graph">Grafik</string>
+    <string name="app_crumb_games">Spiele</string>
+    <string name="app_crumb_alarms">Alarme</string>
+    <string name="app_crumb_thresholds">Schwellen</string>
+    <string name="app_crumb_signal">Signal</string>
+    <string name="app_crumb_sound">Ton</string>
+    <string name="app_crumb_forecast">Prognose</string>
+    <string name="app_crumb_device_heat">Gerätehitze</string>
+    <string name="app_crumb_death_clock">Todesuhr</string>
+    <string name="app_crumb_bolus_calculator">Bolusrechner</string>
+    <string name="app_crumb_curves">Kurve &amp; PK</string>
+    <string name="app_crumb_cgm_source">CGM-Quelle</string>
+    <string name="app_crumb_low_power">Energiesparen</string>
+    <string name="app_crumb_background">Hintergrund</string>
+    <string name="app_crumb_reset">Zurücksetzen</string>
+    <string name="app_crumb_death_mode">Todesmodus</string>
+
+    <string name="app_gly_stable">STABIL</string>
+    <string name="app_gly_unsure">UNSICHER</string>
+    <string name="app_gly_void">LEER</string>
+    <string name="app_gly_hypo_in">HYPO in %1$d M</string>
+    <string name="app_gly_hyper_in">HYPER in %1$d M</string>
+    <string name="app_gly_hypo_now">HYPO JETZT</string>
+    <string name="app_gly_hyper_now">HYPER JETZT</string>
+    <string name="app_gly_hypo">HYPO</string>
+    <string name="app_gly_hyper">HYPER</string>
+    <string name="app_void_collecting_context">Kontext wird gesammelt - %1$s / %2$s h BG</string>
+    <string name="app_void_no_reading">Kein Wert</string>
+    <string name="app_void_reading_stale">Wert veraltet</string>
+    <string name="app_void_no_forecast">Noch keine Prognose</string>
+    <string name="app_void_anchor_stale">Ankerwert veraltet</string>
+    <string name="app_void_degenerate">Prognose degeneriert (kollabiert oder an Rail gepinnt)</string>
+    <string name="app_void_no_thresholds">Keine Schwellen gesetzt</string>
+    <string name="app_void_band_unavailable">Alarmband nicht verfügbar</string>
+
+    <string name="app_glance_collecting_context">Kontext wird gesammelt</string>
+    <string name="app_glance_no_reading">kein Wert</string>
+    <string name="app_glance_forecast_unavailable">Prognose nicht verfügbar</string>
+    <string name="app_glance_to">auf %1$d in %2$s</string>
+    <string name="app_glance_rising_to">steigt auf %1$d in %2$s</string>
+    <string name="app_glance_falling_to">fällt auf %1$d in %2$s</string>
+    <string name="app_glance_steady">stabil ~ %1$d in %2$s</string>
+    <string name="app_horizon_h">%1$d h</string>
+    <string name="app_horizon_m">%1$d min</string>
+    <string name="app_unit_risk">Risiko</string>
+    <string name="app_age_now">jetzt</string>
+    <string name="app_age_just_now">gerade eben</string>
+    <string name="app_age_s">vor %1$d s</string>
+    <string name="app_age_m">vor %1$d min</string>
+    <string name="app_age_hm">vor %1$d h %2$d min</string>
+    <string name="app_crossing_low">Niedrig in ~%1$d min</string>
+    <string name="app_crossing_high">Hoch in ~%1$d min</string>
+
+    <string name="app_notif_no_reading_yet">Noch kein Wert</string>
+    <string name="app_notif_signal_lost">Signal verloren %1$s</string>
+    <string name="app_notif_scanning">Suche läuft</string>
+    <string name="app_notif_updated">Aktualisiert %1$s</string>
+    <string name="app_notif_collecting_context">Kontext wird gesammelt</string>
+    <string name="app_notif_forecast">Prognose: %1$s</string>
+    <string name="app_notif_forecast_unavailable">Prognose nicht verfügbar</string>
+    <string name="app_notif_rem_ms">%1$d min %2$d s</string>
+    <string name="app_notif_rem_s">%1$d s</string>
+    <string name="app_notif_next_forecast">Nächste Prognose in %1$s</string>
+    <string name="app_notif_model_clock">Modelluhr ~%1$s (%2$d%%)</string>
+
+    <string name="app_trend_reported">R</string>
+    <string name="app_trend_fitted">S</string>
+    <string name="app_reading_suffix_warmup">"  * Aufwärmen"</string>
+    <string name="app_reading_suffix_interpolated">"  * interpoliert"</string>
+    <string name="app_reading_suffix_reconstructed">"  * rekonstruiert"</string>
+    <string name="app_no_source">keine Quelle</string>
+    <string name="app_reading_age_s">vor %1$2d s</string>
+    <string name="app_reading_age_m">vor %1$2d min</string>
+    <string name="app_reading_age_h">vor %1$2d h</string>
+    <string name="app_reading_age_d">vor %1$2d d</string>
+
+    <string name="app_log_receipt">%1$s um %2$s eingetragen</string>
+    <string name="app_log_removed">%1$s entfernt.</string>
+    <string name="app_log_undo">RÜCKGÄNGIG</string>
+
+    <string name="app_calc_objective_kovatchev">Min. Kovatchev-Risiko</string>
+    <string name="app_calc_objective_min_tor">Min. Zeit außerhalb des Zielbereichs</string>
+    <string name="app_calc_objective_hit_target">Ziel treffen (1 h)</string>
+
+    <string name="app_watch_last_push_ago">vor %1$d s</string>
+
+    <string name="app_export_cancelled">Export abgebrochen</string>
+    <string name="app_export_no_stats">Keine Statistik zum Exportieren</string>
+    <string name="app_export_no_backtest">Kein Backtest zum Exportieren</string>
+    <string name="app_export_report_done">Bericht exportiert</string>
+    <string name="app_export_failed">Export fehlgeschlagen - %1$s</string>
+    <string name="app_could_not_open_file">Datei konnte nicht geöffnet werden</string>
+    <string name="app_link_meal_builder">Mahlzeitenbauer -></string>
+    <string name="app_link_insulin_types">Insulintypen &amp; Kurven -></string>
+    <string name="app_link_bolus_advisor">Bolusberater -></string>
+    <string name="app_log_caveat_recommendation_cleared">Empfehlung gelöscht - neu berechnen, um sie wieder zu sehen</string>
+    <string name="app_cgm_log_saved">gespeichert</string>
+    <string name="app_cgm_log_save_failed">Speichern fehlgeschlagen</string>
+    <string name="app_cgm_active">aktiv</string>
+    <string name="app_nightscout_off">aus</string>
+    <string name="app_model_imported">%1$s importiert</string>
+
+    <string name="app_backup_settings_not_restored">Einstellungen konnten nicht wiederhergestellt werden</string>
+    <string name="app_backup_too_large">Datei ist zu groß für ein Backup</string>
+    <string name="app_about_license">GPL-3.0-or-later - keine Gewährleistung - Volltext in LICENSE</string>
+    <string name="app_about_native_alive">t1dm-core (uniffi) - aktiv</string>
+    <string name="app_about_native_stub">t1dm-core - Stub / nicht verfügbar</string>
+
+    <string name="app_log_label_meal">%1$s g (GI %2$s)</string>
+    <plurals name="app_log_label_builder">
+        <item quantity="one">%1$s g (%2$d Lebensmittel)</item>
+        <item quantity="other">%1$s g (%2$d Lebensmittel)</item>
+    </plurals>
+    <string name="app_log_label_bolus">%1$s U Bolus | %2$s</string>
+    <string name="app_log_label_basal">%1$s U Basal | %2$s</string>
+    <string name="app_log_dose_units_invalid">Dosiseinheiten müssen positiv und endlich sein (war %1$s).</string>
+    <string name="app_log_no_preset">Der Insulin-Preset-Katalog enthält keinen Eintrag %1$s.</string>
+
+    <string name="app_reach_cgm_none">noch keine CGM-Werte</string>
+    <string name="app_reach_cgm_receiving">Empfang - %1$d min seit letztem Wert</string>
+    <string name="app_reach_cgm_aging">alternd/interpoliert - %1$d min alt</string>
+    <string name="app_reach_cgm_lost">Signal verloren - %1$d min seit letztem GEMESSENEN</string>
+    <string name="app_reach_watch_unpaired">nichts gekoppelt</string>
+    <string name="app_reach_watch_live">gekoppelt - Push alle 5 min</string>
+    <string name="app_reach_watch_low_power">Energiesparen - Push ausgesetzt</string>
+    <string name="app_reach_watch_error">Verbindungsfehler - neu koppeln</string>
+    <string name="app_reach_watch_connecting">verbindet - %1$s</string>
+
+    <string name="app_mask_no_model">Kein Modell gewählt</string>
+    <string name="app_mask_reconstructing">Rekonstruiere...</string>
+    <string name="app_mask_reconstruction_failed">Rekonstruktion fehlgeschlagen</string>
+    <string name="app_mask_cut_failed">Ausschneiden fehlgeschlagen</string>
+    <string name="app_mask_nothing_stored">Dort nichts gespeichert</string>
+    <plurals name="app_mask_cut_readings">
+        <item quantity="one">%1$d Wert ausgeschnitten</item>
+        <item quantity="other">%1$d Werte ausgeschnitten</item>
+    </plurals>
+    <plurals name="app_mask_restored_readings">
+        <item quantity="one">%1$d Wert wiederhergestellt</item>
+        <item quantity="other">%1$d Werte wiederhergestellt</item>
+    </plurals>
+    <string name="app_mask_undo_failed">Rückgängig fehlgeschlagen</string>
+    <string name="app_mask_fill_removed">Füllung entfernt</string>
+    <string name="app_mask_fill_gone">Diese Füllung ist schon weg</string>
+    <string name="app_mask_fill_promoted">Füllung wurde übernommen - zuerst zurückstufen</string>
+    <string name="app_mask_discard_failed">Verwerfen fehlgeschlagen</string>
+    <string name="app_mask_move_line_failed">Linie konnte nicht verschoben werden</string>
+    <string name="app_mask_promotion_failed">Übernahme fehlgeschlagen</string>
+    <string name="app_mask_demotion_failed">Zurückstufen fehlgeschlagen</string>
+
+    <string name="app_lab_model_not_loaded">Modell nicht geladen</string>
+    <string name="app_lab_no_head_fit">Dieses Modell liefert keine Head-Datei - kein Adapter anhängbar</string>
+    <string name="app_lab_no_head_adapt">Dieses Modell liefert keine Head-Datei - nichts anzupassen</string>
+    <plurals name="app_lab_too_few_windows">
+        <item quantity="one">Nur %1$d nutzbares Fenster - mehr Verlauf nötig</item>
+        <item quantity="other">Nur %1$d nutzbare Fenster - mehr Verlauf nötig</item>
+    </plurals>
+    <string name="app_lab_fit_windows">%1$d+%2$d Fenster (%3$d bei Mahlzeit oder Dosis)</string>
+    <string name="app_lab_fit_best_epoch">\@ Epoche %1$d</string>
+    <string name="app_lab_fit_no_gain">kein Gewinn</string>
+    <plurals name="app_lab_fit_epochs_gated">
+        <item quantity="one">%1$d Epoche bei Dosisprüfung durchgefallen</item>
+        <item quantity="other">%1$d Epochen bei Dosisprüfung durchgefallen</item>
+    </plurals>
+    <plurals name="app_lab_probe_verdict">
+        <item quantity="one">%1$s über %2$d Fenster</item>
+        <item quantity="other">%1$s über %2$d Fenster</item>
+    </plurals>
+    <string name="app_lab_type_name_to_override">Zum Übersteuern den Adapternamen genau eingeben</string>
+    <string name="app_lab_export_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="app_lab_no_files">Keine %1$s-Dateien in %2$s</string>
+    <string name="app_lab_imported">%1$d importiert</string>
+    <string name="app_lab_imported_refused">%1$d importiert, %2$d abgelehnt</string>
+    <string name="app_lab_adapter_unreadable">Angehängter Adapter nicht lesbar - zuerst lösen</string>
+    <string name="app_lab_not_enough_history">Zu wenig Verlauf</string>
+    <string name="app_lab_gap_outside">Lücke liegt außerhalb des Fensters</string>
+    <string name="app_lab_gap_no_fit">Lücke passt nicht in ein Fenster</string>
+    <string name="app_lab_span_off_patch">Zeitspanne trifft keine Patch-Grenze</string>
+    <string name="app_lab_refused">Abgelehnt: %1$s</string>
+    <string name="app_lab_forecast_drawn">Prognose gezeichnet</string>
+    <string name="app_lab_gap_at_edge">Lücke liegt am Fensterrand</string>
+    <string name="app_lab_gap_too_long">Lücke ist länger als die %1$d Slots des Heads</string>
+    <plurals name="app_lab_gap_spans">
+        <item quantity="one">Lücke umfasst %1$d Patch; das Modell wurde auf %2$d trainiert</item>
+        <item quantity="other">Lücke umfasst %1$d Patches; das Modell wurde auf %2$d trainiert</item>
+    </plurals>
+    <string name="app_lab_nothing_to_fill">Nichts zu füllen</string>
+    <string name="app_lab_span_already_promoted">Zeitspanne bereits übernommen</string>
+    <plurals name="app_lab_filled_steps">
+        <item quantity="one">%1$d Schritt gefüllt</item>
+        <item quantity="other">%1$d Schritte gefüllt</item>
+    </plurals>
+    <string name="app_lab_span_gone">Zeitspanne fehlt</string>
+    <string name="app_lab_span_promoted_demote">Zeitspanne ist übernommen - zuerst zurückstufen</string>
+    <string name="app_lab_fill_predates_fan">Diese Füllung wurde gezeichnet, bevor der Fächer gespeichert wurde</string>
+    <string name="app_lab_tau">tau %1$s</string>
+    <string name="app_lab_fill_discarded">Füllung verworfen</string>
+    <string name="app_lab_span_promoted">Zeitspanne ist übernommen</string>
+    <plurals name="app_lab_promoted_steps">
+        <item quantity="one">%1$d Schritt übernommen</item>
+        <item quantity="other">%1$d Schritte übernommen</item>
+    </plurals>
+    <plurals name="app_lab_demoted_steps">
+        <item quantity="one">%1$d Schritt zurückgestuft</item>
+        <item quantity="other">%1$d Schritte zurückgestuft</item>
+    </plurals>
+    <string name="app_lora_fit_failed">Anpassung fehlgeschlagen</string>
+    <string name="app_lora_attach_failed">Anhängen fehlgeschlagen</string>
+    <string name="app_lora_override_failed">Übersteuern fehlgeschlagen</string>
+    <string name="app_lora_probe_failed">Prüfung fehlgeschlagen</string>
+    <string name="app_lora_detach_failed">Lösen fehlgeschlagen</string>
+    <string name="app_lora_export_failed">Export fehlgeschlagen</string>
+    <string name="app_lora_import_failed">Import fehlgeschlagen</string>
+
+    <string name="app_backup_chosen_folder">der gewählte Ordner</string>
+    <string name="app_backup_folder_set">Ordner gesetzt auf %1$s</string>
+    <string name="app_backup_folder_failed">Ordner nicht nutzbar - %1$s</string>
+    <string name="app_backup_writing">Schreibe Backup...</string>
+    <string name="app_backup_could_not_open">Datei konnte nicht geöffnet werden</string>
+    <plurals name="app_backup_exported_rows">
+        <item quantity="one">%1$d Zeile exportiert</item>
+        <item quantity="other">%1$d Zeilen exportiert</item>
+    </plurals>
+    <string name="app_backup_import_cancelled">Import abgebrochen</string>
+    <string name="app_backup_restoring">Stelle wieder her...</string>
+    <string name="app_backup_restoring_named">Stelle %1$s wieder her...</string>
+    <string name="app_backup_backing_up">Sichere...</string>
+    <plurals name="app_backup_backed_up_rows">
+        <item quantity="one">%1$d Zeile gesichert</item>
+        <item quantity="other">%1$d Zeilen gesichert</item>
+    </plurals>
+    <string name="app_backup_older_removed">%1$d ältere entfernt</string>
+    <string name="app_backup_failed">Backup fehlgeschlagen - %1$s</string>
+    <string name="app_backup_deleted">%1$s gelöscht</string>
+    <string name="app_backup_delete_failed">Löschen fehlgeschlagen - %1$s</string>
+    <plurals name="app_backup_restored_rows">
+        <item quantity="one">%1$d Zeile wiederhergestellt</item>
+        <item quantity="other">%1$d Zeilen wiederhergestellt</item>
+    </plurals>
+    <string name="app_backup_already_held">%1$d bereits vorhanden</string>
+    <string name="app_backup_unreadable">%1$d nicht lesbar</string>
+    <plurals name="app_backup_settings_count">
+        <item quantity="one">%1$d Einstellung</item>
+        <item quantity="other">%1$d Einstellungen</item>
+    </plurals>
+    <string name="app_backup_settings_skipped">Einstellungen nicht wiederhergestellt</string>
+    <string name="app_backup_truncated">Datei war unvollständig</string>
+    <string name="app_backup_restore_failed">Wiederherstellung fehlgeschlagen - %1$s</string>
+    <string name="app_backup_no_folder">kein Backup-Ordner gewählt</string>
+    <string name="app_backup_dest_create_failed">Datei in %1$s konnte nicht erstellt werden</string>
+    <string name="app_backup_dest_write_failed">%1$s konnte nicht zum Schreiben geöffnet werden</string>
+    <string name="app_backup_dest_read_failed">Backup konnte nicht zum Lesen geöffnet werden</string>
+    <string name="app_backup_dest_delete_failed">Backup konnte nicht gelöscht werden</string>
+
+    <string name="app_config_render_failed">Einstellungen konnten nicht für den Export aufbereitet werden.</string>
+    <plurals name="app_config_drawings_left_out">
+        <item quantity="one">%1$d ältere Zeichnung ausgelassen</item>
+        <item quantity="other">%1$d ältere Zeichnungen ausgelassen</item>
+    </plurals>
+    <string name="app_config_backup_not_json">Keine gültige Backup-Datei (JSON nicht lesbar).</string>
+    <string name="app_config_not_json">Keine gültige Konfigurationsdatei (JSON nicht lesbar).</string>
+    <string name="app_config_wrong_format">Keine T1DM-Konfigurationsdatei (Formatkennung fehlt oder falsch).</string>
+    <string name="app_config_no_settings_block">Konfigurationsdatei hat keinen Einstellungsblock zum Importieren.</string>
+    <string name="app_config_no_recognised">Konfigurationsdatei enthielt keine erkannten Einstellungen.</string>
+
+    <string name="app_l3_title">%1$s einrichten</string>
+    <string name="app_l3_account_label">Konto-ID (UUID mit Bindestrichen)</string>
+    <string name="app_l3_fold">Fold %1$s</string>
+    <string name="app_l3_hold_phone">Telefon an den Sensor halten</string>
+    <string name="app_l3_provisioned">%1$s um %2$s eingerichtet</string>
+    <string name="app_l3_account_mismatch">Konto/Region passt nicht (0xB1)</string>
+    <string name="app_l3_failed_retry">%1$s - Telefon erneut an den Sensor halten</string>
+    <string name="app_l3_listening">Lauscht - Telefon an den Sensor halten</string>
+    <string name="app_l3_start">Lauschen starten</string>
+    <string name="app_l3_done">Fertig</string>
+    <string name="app_l3_stop">Stopp</string>
+    <string name="app_l3_close">Schließen</string>
+    <string name="app_l3_cancel">Abbrechen</string>
+
+    <string name="app_exercise_minutes">%1$d min</string>
+    <string name="app_exercise_notif_title">Sport</string>
+    <string name="app_exercise_stop">Stopp</string>
+    <string name="app_exercise_channel">Sport</string>
+    <string name="app_exercise_channel_desc">Standortverfolgung, während eine Einheit aufgezeichnet wird</string>
+    <string name="app_calc_notif_title">Bolusberater</string>
+    <string name="app_calc_notif_text">Berechne Kandidatendosen...</string>
+    <string name="app_calc_channel_desc">Bolusdosissuche im Hintergrund-Thread</string>
+    <string name="app_scan_notif_title">Überwachung aktiv</string>
+    <string name="app_scan_notif_text">Überwacht CGM, Schritte und Alarme</string>
+    <string name="app_scan_channel">CGM-Überwachung</string>
+    <string name="app_scan_channel_desc">Laufende CGM-Sitzung, Schritte und Alarm</string>
+    <string name="app_predict_urgent_low">Dringend niedrig vorhergesagt</string>
+    <string name="app_predict_urgent_high">Dringend hoch vorhergesagt</string>
+    <string name="app_predict_body">%1$d mg/dL in ~%2$d min (überschreitet %3$d). Vorhergesagt - prüfen.</string>
+    <string name="app_vendor_autostart">Autostart</string>
+    <string name="app_vendor_background_usage">Hintergrundnutzung begrenzen</string>
+    <string name="app_vendor_auto_launch">Automatischer Start</string>
+    <string name="app_vendor_background_startup">Start im Hintergrund</string>
+    <string name="app_vendor_app_launch">App-Start</string>
+
+    <string name="app_pdf_title">T1DM - Glukosestatistik-Bericht</string>
+    <string name="app_pdf_header">Fenster %1$s   |   Ziel %2$s-%3$s mg/dL   |   Einheiten %4$s   |   Erstellt %5$s</string>
+    <plurals name="app_pdf_summary">
+        <item quantity="one">n = %1$s Werte über %2$s Tage.  Werte unten in mg/dL.</item>
+        <item quantity="other">n = %1$s Werte über %2$s Tage.  Werte unten in mg/dL.</item>
+    </plurals>
+    <string name="app_pdf_sec_tir">Zeit im Zielbereich</string>
+    <string name="app_pdf_kv_bands">Darunter / Im Zielbereich / Darüber</string>
+    <string name="app_pdf_kv_very_low">Sehr niedrig%1$s / niedrig</string>
+    <string name="app_pdf_kv_high">Hoch / sehr hoch%1$s</string>
+    <string name="app_pdf_sec_agp">Ambulantes Glukoseprofil</string>
+    <string name="app_pdf_cap_agp" formatted="false">Median (Linie) mit den Perzentilbändern 25-75 % und 5-95 % über den Tag.</string>
+    <string name="app_pdf_sec_metrics">Glykämische Kennzahlen</string>
+    <string name="app_pdf_kv_mean_bg">Mittlerer BG</string>
+    <string name="app_pdf_kv_gmi">GMI (gesch. HbA1c)</string>
+    <string name="app_pdf_kv_gri">GRI (Glykämie-Risiko-Index)</string>
+    <string name="app_pdf_sec_variability">Variabilität &amp; Risiko</string>
+    <string name="app_pdf_kv_dtd_sd">SD von Tag zu Tag</string>
+    <string name="app_pdf_grade">%1$s   (Hypo %2$s | Eu %3$s | Hyper %4$s)</string>
+    <string name="app_pdf_sec_tod">Zeit im Zielbereich nach Tageszeit</string>
+    <string name="app_pdf_tod">im Ziel %1$s | darunter %2$s | darüber %3$s  (n=%4$s)</string>
+    <string name="app_pdf_tod_night">Nacht 00-06</string>
+    <string name="app_pdf_tod_morning">Morgen 06-12</string>
+    <string name="app_pdf_tod_afternoon">Nachmittag 12-18</string>
+    <string name="app_pdf_tod_evening">Abend 18-24</string>
+    <string name="app_pdf_sec_heat">Glukose nach Tag und Stunde</string>
+    <string name="app_pdf_cap_heat">Ortszeit. Blau %1$s -> grün %2$s -> rot %3$s mg/dL, begrenzt; eine umrandete Zelle hat keinen Wert.</string>
+    <string name="app_pdf_heat_median">Median pro Wochentag und Stunde</string>
+    <string name="app_pdf_heat_mean">Mittelwert pro Wochentag und Stunde</string>
+    <string name="app_pdf_hour_tick">%1$d h</string>
+    <string name="app_pdf_sec_hist">Glukoseverteilung</string>
+    <string name="app_pdf_cap_hist">Anteil der Werte pro 20-mg/dL-Band (40-400).</string>
+    <string name="app_pdf_sec_episodes">Abweichungsepisoden</string>
+    <string name="app_pdf_ep_hypo">Hypoglykämie (&lt; %1$s)</string>
+    <string name="app_pdf_ep_hyper">Hyperglykämie (> %1$s)</string>
+    <string name="app_pdf_ep_none">keine</string>
+    <string name="app_pdf_ep_value">%1$s | Mittel %2$s | %3$s %4$s (schlimmster %5$s) mg/dL</string>
+    <string name="app_pdf_nadir">Tiefpunkt</string>
+    <string name="app_pdf_peak">Spitze</string>
+    <string name="app_pdf_dur_hm">%1$dh%2$s</string>
+    <string name="app_pdf_dur_m">%1$d min</string>
+    <string name="app_pdf_cap_no_episodes">Keine anhaltenden Abweichungen (>=2 aufeinanderfolgende Werte) außerhalb des Zielbereichs in diesem Fenster.</string>
+    <string name="app_pdf_sec_tx">Behandlungen &amp; Aktivität</string>
+    <string name="app_pdf_kv_carbs">KH / Tag</string>
+    <string name="app_pdf_u_per_day">%1$s U/Tag</string>
+    <string name="app_pdf_kv_bolus_basal">Bolus : Basal</string>
+    <string name="app_pdf_kv_steps">Schritte</string>
+    <string name="app_pdf_steps">%1$s /5 min</string>
+    <string name="app_pdf_kv_mood">Stimmung</string>
+    <string name="app_pdf_mood">%1$s (n=%2$s)</string>
+    <string name="app_pdf_unit_kovatchev">Kovatchev-Risiko</string>
+</resources>

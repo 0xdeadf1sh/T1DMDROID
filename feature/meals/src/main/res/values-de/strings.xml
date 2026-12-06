@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meals_carbs_g">KH (g)</string>
+    <string name="meals_recent">Letzte Mahlzeiten</string>
+    <string name="meals_gi_juice">Saft / Glukose</string>
+    <string name="meals_gi_white_bread">Weißbrot</string>
+    <string name="meals_gi_rice">Reis / Kartoffel</string>
+    <string name="meals_gi_mixed">Gemischte Mahlzeit</string>
+    <string name="meals_gi_pasta">Pasta / Hülsenfrüchte</string>
+    <string name="meals_appearance">Erscheinung (Ra) - Gramm pro 5 min</string>
+    <string name="meals_log_meal">Mahlzeit eintragen</string>
+
+    <string name="meals_saved_keep_copy">Gespeicherte Mahlzeiten behalten ihre eigene Kopie</string>
+    <string name="meals_name">Name</string>
+    <string name="meals_carbs_per_100g">KH / 100 g</string>
+    <string name="meals_gi_optional">GI (opt.)</string>
+    <string name="meals_custom_curve">Eigene Erscheinungskurve (übersteuert GI)</string>
+    <string name="meals_draw_custom_curve">Eigene Erscheinungskurve zeichnen (übersteuert GI)</string>
+    <string name="meals_redraw">Neu zeichnen</string>
+    <string name="meals_flat_curve">Flache Kurve enthält keine KH - Hügel zeichnen oder ausschalten</string>
+    <string name="meals_save">Speichern</string>
+    <string name="meals_save_as_new">Als neu speichern</string>
+    <string name="meals_cancel">Abbrechen</string>
+    <string name="meals_delete">Löschen</string>
+    <string name="meals_edit">Bearbeiten</string>
+
+    <string name="meals_logged_carbs">%1$s g KH eingetragen</string>
+    <string name="meals_search_below">Unten ein Lebensmittel suchen</string>
+    <string name="meals_clear">Leeren</string>
+    <string name="meals_save_as">Speichern als...</string>
+    <string name="meals_default_name">Mahlzeit</string>
+    <string name="meals_saved_meals">Gespeicherte Mahlzeiten</string>
+    <string name="meals_none_yet">Noch keine</string>
+    <string name="meals_tap_loads_copy">Tippen lädt eine Kopie</string>
+    <plurals name="meals_items_summary">
+        <item quantity="one">%1$d Eintrag | %2$s g</item>
+        <item quantity="other">%1$d Einträge | %2$s g</item>
+    </plurals>
+    <string name="meals_add_custom_food">Eigenes Lebensmittel hinzufügen</string>
+    <string name="meals_save_food">Lebensmittel speichern</string>
+    <string name="meals_your_foods">Eigene Lebensmittel</string>
+    <string name="meals_add_one_food">Mindestens ein Lebensmittel hinzufügen</string>
+
+    <string name="meals_g_carb">%1$s g KH</string>
+    <string name="meals_grams">Gramm</string>
+    <string name="meals_remove">entfernen</string>
+    <string name="meals_portion_g">Portion (g)</string>
+    <string name="meals_set">Setzen</string>
+    <string name="meals_total_summary">Gesamt %1$s g KH | Spitze ~%2$d min</string>
+    <string name="meals_combined_appearance">Gesamterscheinung (Ra) - Gramm pro 5 min</string>
+    <string name="meals_add_food">Lebensmittel hinzufügen</string>
+    <string name="meals_search_foods">Lebensmittel suchen</string>
+    <plurals name="meals_matches">
+        <item quantity="one">%1$d Treffer</item>
+        <item quantity="other">%1$d Treffer</item>
+    </plurals>
+    <string name="meals_selected">gewählt</string>
+    <string name="meals_add">Hinzufügen</string>
+</resources>

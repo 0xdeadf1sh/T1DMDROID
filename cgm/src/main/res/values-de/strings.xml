@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cgm_failure_account">Konto/Region passt nicht</string>
+    <string name="cgm_failure_tables">Tabellen: %1$s</string>
+    <string name="cgm_failure_link">Verbindung: %1$s</string>
+    <string name="cgm_failure_step">Kopplung fehlgeschlagen bei %1$s: %2$s</string>
+    <string name="cgm_nfc_busy">ein Tap läuft bereits</string>
+    <string name="cgm_nfc_no_fold">Receiver-Fold nicht verfügbar</string>
+    <string name="cgm_nfc_no_command">Sensorstatus %1$d hat keinen Befehl</string>
+    <string name="cgm_nfc_tap_failed">NFC-Tap fehlgeschlagen</string>
+</resources>

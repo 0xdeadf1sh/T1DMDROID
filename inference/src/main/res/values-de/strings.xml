@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inference_lora_history_edited">Angepasst an einen Dosen- oder Mahlzeitenverlauf, der seitdem bearbeitet wurde - neu anpassen</string>
+    <string name="inference_lora_unchecked">Nie gegen die Dosisantwort des Modells geprüft - auf diesem Telefon anpassen oder übersteuern</string>
+    <string name="inference_lora_blocked">Hat die Dosisantwort des Modells verändert</string>
+    <string name="inference_lora_inconclusive">Die Dosisantwort-Prüfung kam zu keinem Ergebnis</string>
+    <string name="inference_lora_gone">Adapter fehlt</string>
+    <string name="inference_lora_no_head">Dieses Modell liefert keine Head-Datei - kein Ziel für einen Adapter</string>
+    <string name="inference_lora_wont_load">Dieser Adapter lässt sich nicht laden</string>
+    <string name="inference_lora_other_head">Dieser Adapter gehört zu einem anderen Head</string>
+    <string name="inference_lora_sites_mismatch">Gespeicherte Stellen passen nicht zu den Gewichten</string>
+
+    <plurals name="inference_note_restored">
+        <item quantity="one">%1$d Vorhersage aus letztem Lauf wiederhergestellt</item>
+        <item quantity="other">%1$d Vorhersagen aus letztem Lauf wiederhergestellt</item>
+    </plurals>
+    <plurals name="inference_note_wrong_backend">
+        <item quantity="one">%1$d Modell auf dem Gerät ist für ein anderes Rechen-Backend (%2$s) gebaut, diese Version führt keines davon aus</item>
+        <item quantity="other">%1$d Modelle auf dem Gerät sind für ein anderes Rechen-Backend (%2$s) gebaut, diese Version führt keines davon aus</item>
+    </plurals>
+    <string name="inference_note_refused">%1$s abgelehnt: %2$s</string>
+    <string name="inference_note_refused_more">%1$s abgelehnt: %2$s (+%3$d weitere)</string>
+    <string name="inference_note_no_model">kein Modell - Modell-ZIP importieren</string>
+    <string name="inference_note_pte_wont_load">keine Prognose - %1$s lässt sich nicht laden</string>
+    <string name="inference_note_pte_missing">keine Prognose - %1$s fehlt</string>
+    <string name="inference_note_debug_degenerate">DEGENERIERTE Prognose erzwungen (Debug) - nicht zulässig für Rails/Alarme</string>
+    <string name="inference_note_debug_synthetic">SYNTHETISCHE zulässige Prognose (Debug) %1$d-&gt;%2$d mg/dL</string>
+    <string name="inference_note_thermal">Inferenz pausiert - Gerät bei %1$sC &gt;= Schwelle %2$sC</string>
+    <string name="inference_note_warmup">Kontext wird gesammelt - %1$s / %2$s h Messdaten</string>
+    <string name="inference_note_context">Kontext wird gesammelt - braucht &gt;=%1$d h BG</string>
+    <string name="inference_note_stale">Prognose VERALTET - letzter echter BG ist %1$d min alt</string>
+
+    <string name="inference_descriptor_unreadable">nicht lesbar</string>
+    <string name="inference_descriptor_not_json">kein gültiges JSON</string>
+    <string name="inference_descriptor_refused">vom Pre/Post-Parse abgelehnt</string>
+    <plurals name="inference_import_descriptor_count">
+        <item quantity="one">%1$d Deskriptor im ZIP (nötig: 1)</item>
+        <item quantity="other">%1$d Deskriptoren im ZIP (nötig: 1)</item>
+    </plurals>
+    <string name="inference_import_descriptor_not_json">Deskriptor ist kein gültiges JSON</string>
+    <string name="inference_import_zoo_refused">Zoo-Deskriptor abgelehnt</string>
+    <string name="inference_import_engine">Engine %1$s nicht unterstützt</string>
+    <string name="inference_import_missing">%1$s fehlt im ZIP</string>
+    <string name="inference_import_installed">%1$s bereits installiert</string>
+    <string name="inference_import_present">%1$s bereits vorhanden</string>
+    <string name="inference_import_move_failed">%1$s konnte nicht verschoben werden</string>
+    <string name="inference_import_unreadable">ZIP nicht lesbar</string>
+    <plurals name="inference_import_too_many">
+        <item quantity="one">über %1$d Datei im ZIP</item>
+        <item quantity="other">über %1$d Dateien im ZIP</item>
+    </plurals>
+    <string name="inference_import_twice">%1$s doppelt im ZIP</string>
+    <string name="inference_import_too_big">ZIP entpackt über %1$d MB</string>
+    <string name="inference_import_empty">leeres ZIP</string>
+    <string name="inference_import_open_failed">Datei konnte nicht geöffnet werden</string>
+    <string name="inference_import_failed">Import fehlgeschlagen</string>
+
+    <string name="inference_head_unreadable">Head-Datei nicht lesbar: %1$s</string>
+    <string name="inference_head_mismatch">Head-Datei passt nicht zu ihrem Deskriptor</string>
+    <string name="inference_head_no_hidden">der Graph gibt keinen Hidden State aus; nichts anzupassen</string>
+    <string name="inference_head_forward_failed">Head-Forward fehlgeschlagen: %1$s</string>
+    <string name="inference_head_size">Head gibt %1$d Werte aus, der Graph %2$d</string>
+    <string name="inference_head_disagrees">Head weicht um %1$s vom Graph ab</string>
+    <string name="inference_head_none">keine Head-Datei</string>
+    <string name="inference_takes_no_adapter">Modell %1$s nimmt keinen Adapter: %2$s</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_back">Zurück</string>
+    <string name="game_discard">Verwerfen</string>
+    <string name="game_restart">Neustart</string>
+    <string name="game_exit">Beenden</string>
+    <string name="game_golf_no_ground">Zu wenig Strecke zum Spielen</string>
+    <string name="game_golf_unplayable">Dieser Abschnitt ist nicht spielbar</string>
+    <string name="game_golf_discard_title">Runde verwerfen?</string>
+    <string name="game_golf_keep">Weiterspielen</string>
+    <string name="game_golf_holed">Eingelocht</string>
+    <plurals name="game_golf_strokes">
+        <item quantity="one">%1$d Schlag</item>
+        <item quantity="other">%1$d Schläge</item>
+    </plurals>
+    <string name="game_golf_score_water">%1$s | %2$d im Wasser</string>
+    <string name="game_drive_no_ground">Zu wenig Strecke zum Fahren</string>
+    <string name="game_drive_discard_title">Fahrt verwerfen?</string>
+    <string name="game_drive_keep">Weiterfahren</string>
+    <string name="game_drive_crashed">Unfall</string>
+    <string name="game_drive_reached_now">Jetzt erreicht</string>
+</resources>

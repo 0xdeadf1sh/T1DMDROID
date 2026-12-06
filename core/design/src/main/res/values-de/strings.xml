@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_not_recorded">nicht erfasst</string>
+    <string name="design_log_carbs">%1$s g KH</string>
+    <string name="design_log_insulin_bolus">%1$s U Bolus</string>
+    <string name="design_log_insulin_basal">%1$s U Basal</string>
+    <string name="design_log_exercise">%1$s min</string>
+    <string name="design_log_exercise_walk">%1$s min Gehen</string>
+    <string name="design_log_exercise_run">%1$s min Laufen</string>
+    <string name="design_log_exercise_other">%1$s min Sonstiges</string>
+    <string name="design_log_exercise_detail">%1$s min %2$s</string>
+    <string name="design_log_gi">GI %1$s</string>
+    <plurals name="design_logs_count">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <string name="design_exercise_walk">Gehen</string>
+    <string name="design_exercise_run">Laufen</string>
+    <string name="design_exercise_other">Sonstiges</string>
+
+    <string name="design_field_gi">Glykämischer Index</string>
+    <string name="design_field_note">Notiz</string>
+    <string name="design_field_time">Zeit</string>
+    <string name="design_field_edited">Bearbeitet</string>
+    <string name="design_field_carbs">KH</string>
+    <string name="design_field_foods">Lebensmittel</string>
+    <string name="design_field_dose">Dosis</string>
+    <string name="design_field_insulin">Insulin</string>
+
+    <string name="design_edit">Bearbeiten</string>
+    <string name="design_delete">Löschen</string>
+    <string name="design_close">Schließen</string>
+    <string name="design_cancel">Abbrechen</string>
+    <string name="design_save">Speichern</string>
+    <string name="design_log">Eintragen</string>
+    <string name="design_edit_entry">Eintrag bearbeiten</string>
+    <string name="design_delete_entry">Diesen Eintrag löschen?</string>
+    <string name="design_shift_min">Verschieben (min)</string>
+
+    <string name="design_confirm_meal">Diese Mahlzeit eintragen?</string>
+    <string name="design_confirm_bolus">Diesen Bolus eintragen?</string>
+    <string name="design_confirm_basal">Diese Basaldosis eintragen?</string>
+    <string name="design_confirm_time">%1$s | 5-min-Slot %2$s</string>
+    <string name="design_confirm_gi_combined">kombinierte Kurve (mehrere Lebensmittel)</string>
+
+    <string name="design_font_system">Systemstandard</string>
+    <string name="design_haptic_off">Aus</string>
+    <string name="design_haptic_subtle">Leicht</string>
+    <string name="design_haptic_standard">Standard</string>
+    <string name="design_haptic_strong">Stark</string>
+
+    <string name="design_sensitivity_na">ICR/ISF k. A.</string>
+    <string name="design_pdf_page">Seite %1$d</string>
+
+    <string name="design_backend_stub">Stub | keine .pte</string>
+    <string name="design_backend_unknown">unbekanntes Backend</string>
+
+    <string name="design_vital_hr">HF</string>
+    <string name="design_vital_rmssd">RMSSD</string>
+    <string name="design_vital_resp">Atmung</string>
+    <string name="design_vital_tremor">Tremor</string>
+    <string name="design_vital_blinks">Blinzeln</string>
+    <string name="design_vital_perclos">PERCLOS</string>
+</resources>

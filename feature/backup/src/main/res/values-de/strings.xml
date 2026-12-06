@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_section_automatic">Automatisch</string>
+    <string name="backup_no_folder">Kein Ordner gewählt</string>
+    <string name="backup_choose">Wählen...</string>
+    <string name="backup_change">Ändern...</string>
+    <string name="backup_folder_note">Außerhalb des App-Speichers, übersteht die Deinstallation</string>
+    <string name="backup_every">Alle</string>
+    <string name="backup_keep">Behalten</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_last_ok">Zuletzt %1$s | %2$s | %3$s Zeilen</string>
+    <string name="backup_failed">Fehlgeschlagen %1$s - %2$s</string>
+    <string name="backup_section_manual">Manuell</string>
+    <string name="backup_export">Exportieren...</string>
+    <string name="backup_import">Importieren...</string>
+    <string name="backup_restore_note">Wiederherstellen führt zusammen - überschreibt nie, was schon da ist</string>
+    <string name="backup_in_folder">In %1$s</string>
+    <string name="backup_folder">Ordner</string>
+    <string name="backup_delete_title">Sicherung löschen?</string>
+    <string name="backup_delete">Löschen</string>
+    <string name="backup_cancel">Abbrechen</string>
+    <string name="backup_restore">Wiederherstellen</string>
+    <string name="backup_cadence_off">Aus</string>
+    <string name="backup_cadence_day">Tag</string>
+    <string name="backup_cadence_week">Woche</string>
+    <string name="backup_cadence_hours">%1$d h</string>
+    <string name="backup_age_just_now">gerade eben</string>
+    <string name="backup_age_minutes">vor %1$d min</string>
+    <string name="backup_age_hours">vor %1$d h</string>
+    <string name="backup_age_days">vor %1$d d</string>
+    <string name="backup_age_weeks">vor %1$d Wo.</string>
+</resources>

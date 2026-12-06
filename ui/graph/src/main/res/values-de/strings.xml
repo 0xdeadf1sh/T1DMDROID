@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="graph_no_data">Noch keine Glukosedaten</string>
+    <string name="graph_carb">KH</string>
+    <string name="graph_ins">Ins</string>
+    <string name="graph_exr">Sport</string>
+    <string name="graph_steps">Schritte</string>
+    <string name="graph_local">Lokal</string>
+    <string name="graph_model">Modell</string>
+    <string name="graph_legend_smoothed">Sensor - geglättet</string>
+    <string name="graph_legend_raw">Sensor - roh</string>
+    <string name="graph_model_tag">Modell</string>
+    <string name="graph_model_na">Modellzeit k. A.</string>
+    <string name="graph_axis_date">%1$s %2$d%3$s, %4$s</string>
+    <string name="graph_ordinal_1">.</string>
+    <string name="graph_ordinal_2">.</string>
+    <string name="graph_ordinal_3">.</string>
+    <string name="graph_ordinal_n">.</string>
+</resources>

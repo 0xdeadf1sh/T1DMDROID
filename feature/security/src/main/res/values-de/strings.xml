@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="security_pair_device">Gerät koppeln</string>
+    <string name="security_device">Gerät</string>
+    <string name="security_link">Verbindung</string>
+    <string name="security_records">Datensätze</string>
+    <string name="security_records_all">alle</string>
+    <string name="security_records_glance">Überblick</string>
+    <string name="security_session">Sitzung</string>
+    <string name="security_epoch">Epoche</string>
+    <string name="security_key_fingerprint">Schlüssel-Fingerabdruck</string>
+    <string name="security_send_nonce">Sende-Nonce (seq)</string>
+    <string name="security_recv_nonce">Empfangs-Nonce (seq)</string>
+    <string name="security_last_push_ack">Letztes PUSH_ACK</string>
+    <string name="security_last_push">Letzter Push</string>
+    <string name="security_signal">Signal (RSSI)</string>
+    <string name="security_rssi_dbm">%1$d dBm</string>
+    <string name="security_no_signal">kein Signal</string>
+    <string name="security_low_power">Energiesparen</string>
+    <string name="security_pusher_suspended">Pusher pausiert</string>
+    <string name="security_compare_on_device">Am Gerät vergleichen</string>
+    <string name="security_codes_match">Codes stimmen überein - bestätigen</string>
+    <string name="security_rotate_keys">Schlüssel rotieren</string>
+    <string name="security_unpair">Entkoppeln</string>
+    <string name="security_cancel">Abbrechen</string>
+</resources>

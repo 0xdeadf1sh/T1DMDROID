@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_resume_failed">Fortsetzen fehlgeschlagen: %1$s</string>
+    <string name="watch_pairing_failed">Kopplung fehlgeschlagen: %1$s</string>
+    <string name="watch_code_failed">Code nicht bestätigt: %1$s</string>
+    <string name="watch_rotation_failed">Rotation fehlgeschlagen: %1$s</string>
+    <string name="watch_status_unreadable">STATUS nicht lesbar</string>
+    <string name="watch_no_device">Kein Gerät</string>
+    <string name="watch_resume_keys">Sitzung ließ sich mit gespeicherten Schlüsseln nicht fortsetzen - neu koppeln</string>
+    <string name="watch_epoch_refused">Epoche %1$d abgelehnt - neu koppeln</string>
+    <string name="watch_keys_refused">Schlüssel abgelehnt - neu koppeln</string>
+    <string name="watch_not_connected">nicht verbunden</string>
+    <string name="watch_no_answer">keine Antwort vom Gerät</string>
+    <string name="watch_refused_on_device">am Gerät abgelehnt</string>
+    <string name="watch_code_not_confirmed">Code nicht bestätigt</string>
+    <string name="watch_no_answer_open">keine Antwort - Kopplung am Gerät öffnen</string>
+    <string name="watch_no_status">%1$s sandte keinen lesbaren STATUS</string>
+    <string name="watch_reports">%1$s meldet %2$s</string>
+    <string name="watch_is_not">%1$s ist nicht %2$s</string>
+    <string name="watch_epoch_mismatch">%1$s bei Epoche %2$d, nicht %3$d - neu koppeln</string>
+    <string name="watch_gatt_disconnected">GATT getrennt (status=%1$d)</string>
+    <string name="watch_gatt_service_changed">GATT-Dienst geändert</string>
+</resources>

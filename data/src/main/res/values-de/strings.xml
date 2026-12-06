@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_span_gone">Zeitspanne fehlt</string>
+    <string name="data_span_already_promoted">Bereits übernommen</string>
+    <string name="data_span_no_authoritative">Kein maßgeblicher Sensor</string>
+    <string name="data_span_no_measured">Kein Messwert, hinter den übernommen werden kann</string>
+    <string name="data_span_not_past">Nicht in der Vergangenheit</string>
+    <string name="data_span_nothing_before">Nichts gemessen vor der Zeitspanne</string>
+    <string name="data_span_slot_measured">Slot gemessen</string>
+    <string name="data_span_band_degenerate">Band ist degeneriert</string>
+    <string name="data_span_all_filled">Jeder Slot hat bereits einen Wert</string>
+    <string name="data_span_not_promoted">Nicht übernommen</string>
+</resources>

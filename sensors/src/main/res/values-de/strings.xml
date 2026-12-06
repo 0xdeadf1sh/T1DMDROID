@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sensors_location_off">Standort aus - keine Aufzeichnung</string>
+    <string name="sensors_no_precise">Ungefährer Standort - keine Aufzeichnung</string>
+    <string name="sensors_no_fix">Seit %1$d min kein Fix</string>
+    <string name="sensors_low_power">Energiesparmodus - Fix alle %1$d s</string>
+    <string name="sensors_location_denied">Standort verweigert - keine Aufzeichnung</string>
+    <string name="sensors_start_failed">Start fehlgeschlagen - %1$s</string>
+</resources>
