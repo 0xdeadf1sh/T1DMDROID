@@ -441,6 +441,9 @@
     <string name="settings_backup_sec_auto">Automatisch</string>
     <string name="settings_backup_auto_label">Automatisches Backup</string>
     <string name="settings_backup_auto_sub">Takt, Aufbewahrung und der Ordner, in den geschrieben wird</string>
+    <string name="settings_backup_sec_encryption">Verschlüsselung</string>
+    <string name="settings_backup_passphrase_label">Backup-Passphrase</string>
+    <string name="settings_backup_passphrase_sub">Verschlüsselt jedes Backup, manuell oder automatisch</string>
     <string name="settings_data_sec_danger">Gefahrenzone</string>
     <string name="settings_data_reset_label">App zurücksetzen / alle Daten löschen</string>
     <string name="settings_data_reset_sub">Endgültig und unwiderruflich; hinter einer getippten ERASE-Bestätigung</string>

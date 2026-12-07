@@ -9,8 +9,14 @@ import com.t1dm.core.i18n.localized
 import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.data.T1dmRepository
 import com.t1dm.data.backup.ArchiveCounts
+import com.t1dm.data.backup.BackupKey
+import com.t1dm.data.backup.EncryptedArchive
+import com.t1dm.data.backup.TamperedBackupException
+import com.t1dm.data.backup.UnsupportedBackupException
+import com.t1dm.data.backup.WrongPassphraseException
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Instant
@@ -26,6 +32,7 @@ class BackupManager(
     private val settings: SettingsStore,
     private val dispatchers: T1dmDispatchers,
     private val appVersion: String,
+    val keys: BackupKeyStore,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
 
@@ -42,10 +49,11 @@ class BackupManager(
         val dest = destination() ?: throw BackupDestinationException(R.string.app_backup_no_folder)
         val now = clock()
         try {
+            val key = sealingKey()
             val configJson = settings.exportJson()
             var written = ArchiveCounts()
             val file = dest.write(SafFolderDestination.fileName(stampFor(now))) { out ->
-                written = repository.writeArchive(out, configJson, appVersion, now)
+                written = sealed(out, key) { repository.writeArchive(it, configJson, appVersion, now) }
             }
             val counts = written
             // Only after a successful write: pruning first spends the oldest backup for nothing.
@@ -90,7 +98,66 @@ class BackupManager(
 
     /** [out] is closed by the caller. */
     suspend fun exportTo(out: OutputStream): ArchiveCounts = withContext(dispatchers.io) {
-        repository.writeArchive(out, settings.exportJson(), appVersion, clock())
+        val key = sealingKey()
+        sealed(out, key) { repository.writeArchive(it, settings.exportJson(), appVersion, clock()) }
+    }
+
+    /** Null = plaintext. A passphrase whose key no longer unwraps fails the backup instead. */
+    private suspend fun sealingKey(): BackupKey? {
+        if (!settings.currentBackupEncrypted()) return null
+        return keys.current() ?: throw BackupDestinationException(R.string.app_backup_key_lost)
+    }
+
+    private suspend fun <T> sealed(out: OutputStream, key: BackupKey?, body: suspend (OutputStream) -> T): T {
+        if (key == null) return body(out)
+        val enc = EncryptedArchive.encrypting(out, key)
+        return body(enc).also { enc.finish() }
+    }
+
+    suspend fun isEncrypted(open: suspend () -> InputStream): Boolean = withContext(dispatchers.io) {
+        open().use { input ->
+            val head = ByteArray(EncryptedArchive.MAGIC_LEN)
+            var n = 0
+            while (n < head.size) {
+                val r = input.read(head, n, head.size - n)
+                if (r < 0) break
+                n += r
+            }
+            EncryptedArchive.isEncrypted(head)
+        }
+    }
+
+    /** Authenticates the whole file into cacheDir before any is applied; the caller deletes it. */
+    suspend fun decryptToTemp(open: suspend () -> InputStream, passphrase: String): File =
+        withContext(dispatchers.io) {
+            val tmp = File.createTempFile("restore-", ".tmp", appContext.cacheDir)
+            try {
+                open().use { input ->
+                    tmp.outputStream().buffered().use { out ->
+                        EncryptedArchive.decrypt(input, out) { h -> keys.keyFor(passphrase, h) }
+                    }
+                }
+                tmp
+            } catch (t: Throwable) {
+                tmp.delete()
+                throw when (t) {
+                    is WrongPassphraseException -> BackupDestinationException(R.string.app_backup_wrong_passphrase)
+                    is TamperedBackupException -> BackupDestinationException(R.string.app_backup_tampered)
+                    is UnsupportedBackupException -> BackupDestinationException(R.string.app_backup_unsupported)
+                    else -> t
+                }
+            }
+        }
+
+    /** Derives on io: 64 MiB of Argon2id is far too slow for main. */
+    suspend fun setPassphrase(passphrase: String) = withContext(dispatchers.io) {
+        keys.set(passphrase)
+        settings.setBackupEncrypted(true)
+    }
+
+    suspend fun removePassphrase() = withContext(dispatchers.io) {
+        settings.setBackupEncrypted(false)
+        keys.clear()
     }
 
     companion object {

@@ -461,6 +461,9 @@
     <string name="settings_backup_sec_auto">Automatic</string>
     <string name="settings_backup_auto_label">Automatic backup</string>
     <string name="settings_backup_auto_sub">Cadence, retention, and the folder they are written to</string>
+    <string name="settings_backup_sec_encryption">Encryption</string>
+    <string name="settings_backup_passphrase_label">Backup passphrase</string>
+    <string name="settings_backup_passphrase_sub">Encrypts every backup, manual or automatic</string>
     <string name="settings_data_sec_danger">Danger zone</string>
     <string name="settings_data_reset_label">Reset app / erase all data</string>
     <string name="settings_data_reset_sub">Permanent and irreversible; sits behind a typed ERASE confirmation</string>

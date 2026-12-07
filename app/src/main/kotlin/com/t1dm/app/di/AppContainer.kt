@@ -360,7 +360,10 @@ class AppContainer(context: Context) {
     val repository: T1dmRepository by lazy { T1dmRepository(database, dispatchers) }
 
     val backupManager: BackupManager by lazy {
-        BackupManager(appContext, repository, settingsStore, dispatchers, BuildConfig.VERSION_NAME)
+        BackupManager(
+            appContext, repository, settingsStore, dispatchers, BuildConfig.VERSION_NAME,
+            keys = com.t1dm.app.backup.BackupKeyStore(tokenStore),
+        )
     }
 
     /** Debug-only: reads once per process and deletes on success. Null on release builds. */

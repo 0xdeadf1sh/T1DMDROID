@@ -299,6 +299,14 @@
     <string name="app_backup_dest_write_failed">could not open %1$s for writing</string>
     <string name="app_backup_dest_read_failed">could not open the backup for reading</string>
     <string name="app_backup_dest_delete_failed">could not delete the backup</string>
+    <string name="app_backup_wrong_passphrase">wrong passphrase, nothing restored</string>
+    <string name="app_backup_tampered">file damaged or altered, nothing restored</string>
+    <string name="app_backup_unsupported">encrypted by a newer version, nothing restored</string>
+    <string name="app_backup_key_lost">passphrase key lost, set the passphrase again</string>
+    <string name="app_backup_deriving">Deriving key...</string>
+    <string name="app_backup_passphrase_set">Passphrase set - new backups are encrypted</string>
+    <string name="app_backup_passphrase_removed">Passphrase removed - new backups are not encrypted</string>
+    <string name="app_backup_passphrase_failed">Passphrase not changed - %1$s</string>
 
     <!-- Settings import -->
     <string name="app_config_render_failed">Could not render the settings for export.</string>

@@ -29,4 +29,15 @@
     <string name="backup_age_hours">%1$d sa önce</string>
     <string name="backup_age_days">%1$d gün önce</string>
     <string name="backup_age_weeks">%1$d hf önce</string>
+    <string name="backup_section_encryption">Şifreleme</string>
+    <string name="backup_encryption_on">Parola ifadesi ayarlı</string>
+    <string name="backup_encryption_off">Şifresiz</string>
+    <string name="backup_set_passphrase">Parola ifadesi ayarla</string>
+    <string name="backup_change_passphrase">Parola ifadesini değiştir</string>
+    <string name="backup_remove_passphrase">Kaldır</string>
+    <string name="backup_encryption_note">Parola ifadesi kaybolursa yedekler okunamaz</string>
+    <string name="backup_passphrase">Parola ifadesi</string>
+    <string name="backup_passphrase_repeat">Parola ifadesini tekrarla</string>
+    <string name="backup_passphrase_mismatch">Eşleşmiyor</string>
+    <string name="backup_save">Kaydet</string>
 </resources>

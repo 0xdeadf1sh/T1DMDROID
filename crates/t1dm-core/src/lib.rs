@@ -33,6 +33,9 @@ mod cg_ega;
 mod zoo;
 pub use zoo::*;
 
+mod backup_kdf;
+pub use backup_kdf::*;
+
 /// CGM.md §4–§7.
 mod aidex_session;
 pub use aidex_session::*;

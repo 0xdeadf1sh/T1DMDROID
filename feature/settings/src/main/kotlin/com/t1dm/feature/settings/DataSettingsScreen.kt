@@ -155,4 +155,16 @@ private val dataReset = SettingsKnob(
 internal val settingsDataKnobs = listOf(dataBackup, dataReset)
 
 /** Declared here, not in `:feature:backup`: the index is this module's. */
-internal val settingsBackupKnobs = listOf(backupExport, backupImport, backupAuto)
+private val backupPassphrase = SettingsKnob(
+    id = "backup.passphrase",
+    screen = SettingsScreenKey.BACKUP,
+    section = R.string.settings_backup_sec_encryption,
+    label = R.string.settings_backup_passphrase_label,
+    subtitle = R.string.settings_backup_passphrase_sub,
+    synonyms = listOf(
+        "passphrase", "password", "encrypt", "encryption", "encrypted", "aes", "argon2", "secret",
+        "protect", "privacy",
+    ),
+)
+
+internal val settingsBackupKnobs = listOf(backupExport, backupImport, backupAuto, backupPassphrase)

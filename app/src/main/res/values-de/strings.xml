@@ -286,6 +286,14 @@
     <string name="app_backup_dest_write_failed">%1$s konnte nicht zum Schreiben geöffnet werden</string>
     <string name="app_backup_dest_read_failed">Backup konnte nicht zum Lesen geöffnet werden</string>
     <string name="app_backup_dest_delete_failed">Backup konnte nicht gelöscht werden</string>
+    <string name="app_backup_wrong_passphrase">falsche Passphrase, nichts wiederhergestellt</string>
+    <string name="app_backup_tampered">Datei beschädigt oder verändert, nichts wiederhergestellt</string>
+    <string name="app_backup_unsupported">von neuerer Version verschlüsselt, nichts wiederhergestellt</string>
+    <string name="app_backup_key_lost">Passphrase-Schlüssel verloren, Passphrase neu setzen</string>
+    <string name="app_backup_deriving">Schlüssel wird abgeleitet...</string>
+    <string name="app_backup_passphrase_set">Passphrase gesetzt - neue Backups sind verschlüsselt</string>
+    <string name="app_backup_passphrase_removed">Passphrase entfernt - neue Backups sind unverschlüsselt</string>
+    <string name="app_backup_passphrase_failed">Passphrase nicht geändert - %1$s</string>
 
     <string name="app_config_render_failed">Einstellungen konnten nicht für den Export aufbereitet werden.</string>
     <plurals name="app_config_drawings_left_out">

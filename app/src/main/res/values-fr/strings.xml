@@ -314,6 +314,14 @@
     <string name="app_backup_dest_write_failed">ouverture de %1$s en écriture impossible</string>
     <string name="app_backup_dest_read_failed">ouverture de la sauvegarde en lecture impossible</string>
     <string name="app_backup_dest_delete_failed">suppression de la sauvegarde impossible</string>
+    <string name="app_backup_wrong_passphrase">phrase secrète incorrecte, rien restauré</string>
+    <string name="app_backup_tampered">fichier endommagé ou modifié, rien restauré</string>
+    <string name="app_backup_unsupported">chiffré par une version plus récente, rien restauré</string>
+    <string name="app_backup_key_lost">clé de la phrase secrète perdue, redéfinissez-la</string>
+    <string name="app_backup_deriving">Dérivation de la clé...</string>
+    <string name="app_backup_passphrase_set">Phrase secrète définie - les nouvelles sauvegardes sont chiffrées</string>
+    <string name="app_backup_passphrase_removed">Phrase secrète retirée - les nouvelles sauvegardes ne sont pas chiffrées</string>
+    <string name="app_backup_passphrase_failed">Phrase secrète inchangée - %1$s</string>
 
     <!-- Settings import -->
     <string name="app_config_render_failed">Génération des réglages à exporter impossible.</string>

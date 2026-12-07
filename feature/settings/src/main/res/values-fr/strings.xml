@@ -462,6 +462,9 @@
     <string name="settings_backup_sec_auto">Automatique</string>
     <string name="settings_backup_auto_label">Sauvegarde automatique</string>
     <string name="settings_backup_auto_sub">Cadence, rétention et dossier d\'écriture</string>
+    <string name="settings_backup_sec_encryption">Chiffrement</string>
+    <string name="settings_backup_passphrase_label">Phrase secrète de sauvegarde</string>
+    <string name="settings_backup_passphrase_sub">Chiffre chaque sauvegarde, manuelle ou automatique</string>
     <string name="settings_data_sec_danger">Zone dangereuse</string>
     <string name="settings_data_reset_label">Réinitialiser l\'app / effacer toutes les données</string>
     <string name="settings_data_reset_sub">Permanent et irréversible ; derrière une confirmation par saisie de ERASE</string>

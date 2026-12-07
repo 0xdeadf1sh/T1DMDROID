@@ -34,3 +34,5 @@ md-5 = "0.10"
 # terrain, ball wheels on pin-slot suspension joints. Pinned exactly — the 0.34/0.29 line
 # has only just moved its public math API from nalgebra to glam.
 rapier2d = "=0.34.0"
+# Backup passphrase KDF (`backup_kdf`); raw-key API only, no PHC string encoding.
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "zeroize"] }

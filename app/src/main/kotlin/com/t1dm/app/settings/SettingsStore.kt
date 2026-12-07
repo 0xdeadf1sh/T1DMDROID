@@ -179,6 +179,11 @@ class SettingsStore(
     val blockScreenshots: Flow<Boolean> = boolFlow(K_BLOCK_SCREENSHOTS, false)
     suspend fun setBlockScreenshots(on: Boolean) = put(K_BLOCK_SCREENSHOTS, if (on) "1" else "0")
 
+    // Outlives a lost key on purpose: a backup then fails rather than falling back to plaintext.
+    val backupEncrypted: Flow<Boolean> = boolFlow(K_BACKUP_ENCRYPTED, false)
+    suspend fun currentBackupEncrypted(): Boolean = getBool(K_BACKUP_ENCRYPTED, false)
+    suspend fun setBackupEncrypted(on: Boolean) = put(K_BACKUP_ENCRYPTED, if (on) "1" else "0")
+
     // ADAPTIVE re-forecasts on every CGM reading; TIMED fires on a phone-clock grid of N minutes.
 
     val forecastMode: Flow<String> =
@@ -745,6 +750,7 @@ class SettingsStore(
         private const val K_APP_LOCK = "privacy.app_lock"
         private const val K_APP_LOCK_TIMEOUT = "privacy.app_lock_timeout_min"
         private const val K_BLOCK_SCREENSHOTS = "privacy.block_screenshots"
+        private const val K_BACKUP_ENCRYPTED = "privacy.backup_encrypted"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

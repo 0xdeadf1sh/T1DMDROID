@@ -286,6 +286,14 @@
     <string name="app_backup_dest_write_failed">yazmak için açılamadı: %1$s</string>
     <string name="app_backup_dest_read_failed">yedek okumak için açılamadı</string>
     <string name="app_backup_dest_delete_failed">yedek silinemedi</string>
+    <string name="app_backup_wrong_passphrase">yanlış parola ifadesi, hiçbir şey geri yüklenmedi</string>
+    <string name="app_backup_tampered">dosya bozuk veya değiştirilmiş, hiçbir şey geri yüklenmedi</string>
+    <string name="app_backup_unsupported">daha yeni bir sürümle şifrelenmiş, hiçbir şey geri yüklenmedi</string>
+    <string name="app_backup_key_lost">parola ifadesi anahtarı kayıp, yeniden ayarlayın</string>
+    <string name="app_backup_deriving">Anahtar türetiliyor...</string>
+    <string name="app_backup_passphrase_set">Parola ifadesi ayarlandı - yeni yedekler şifreli</string>
+    <string name="app_backup_passphrase_removed">Parola ifadesi kaldırıldı - yeni yedekler şifresiz</string>
+    <string name="app_backup_passphrase_failed">Parola ifadesi değişmedi - %1$s</string>
 
     <string name="app_config_render_failed">Ayarlar dışa aktarım için oluşturulamadı.</string>
     <plurals name="app_config_drawings_left_out">

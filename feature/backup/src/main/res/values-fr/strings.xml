@@ -29,4 +29,15 @@
     <string name="backup_age_hours">il y a %1$d h</string>
     <string name="backup_age_days">il y a %1$d j</string>
     <string name="backup_age_weeks">il y a %1$d sem</string>
+    <string name="backup_section_encryption">Chiffrement</string>
+    <string name="backup_encryption_on">Phrase secrète définie</string>
+    <string name="backup_encryption_off">Non chiffré</string>
+    <string name="backup_set_passphrase">Définir la phrase secrète</string>
+    <string name="backup_change_passphrase">Changer la phrase secrète</string>
+    <string name="backup_remove_passphrase">Retirer</string>
+    <string name="backup_encryption_note">Phrase secrète perdue = sauvegardes illisibles</string>
+    <string name="backup_passphrase">Phrase secrète</string>
+    <string name="backup_passphrase_repeat">Répéter la phrase secrète</string>
+    <string name="backup_passphrase_mismatch">Ne correspond pas</string>
+    <string name="backup_save">Enregistrer</string>
 </resources>

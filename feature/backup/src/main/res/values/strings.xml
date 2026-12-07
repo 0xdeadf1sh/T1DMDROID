@@ -29,4 +29,15 @@
     <string name="backup_age_hours">%1$dh ago</string>
     <string name="backup_age_days">%1$dd ago</string>
     <string name="backup_age_weeks">%1$dw ago</string>
+    <string name="backup_section_encryption">Encryption</string>
+    <string name="backup_encryption_on">Passphrase set</string>
+    <string name="backup_encryption_off">Not encrypted</string>
+    <string name="backup_set_passphrase">Set passphrase</string>
+    <string name="backup_change_passphrase">Change passphrase</string>
+    <string name="backup_remove_passphrase">Remove</string>
+    <string name="backup_encryption_note">Lost passphrase = backups unreadable</string>
+    <string name="backup_passphrase">Passphrase</string>
+    <string name="backup_passphrase_repeat">Repeat passphrase</string>
+    <string name="backup_passphrase_mismatch">Does not match</string>
+    <string name="backup_save">Save</string>
 </resources>

@@ -18,7 +18,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
@@ -58,6 +62,9 @@ class BackupPanelState(
     val lastErrorAtMs: Long? = null,
     val lastError: String? = null,
     val backups: List<BackupEntry> = emptyList(),
+    /** A passphrase is set: every backup written, manual or automatic, is sealed. */
+    val encrypted: Boolean = false,
+    val askRestorePassphrase: Boolean = false,
     /** Non-null while an operation runs; disables every action. */
     val busy: String? = null,
     /** The outcome of the last thing the user asked for. */
@@ -77,9 +84,14 @@ fun BackupScreen(
     onImport: () -> Unit = {},
     onRestore: (BackupEntry) -> Unit = {},
     onDelete: (BackupEntry) -> Unit = {},
+    onSetPassphrase: (String) -> Unit = {},
+    onRemovePassphrase: () -> Unit = {},
+    onRestorePassphrase: (String) -> Unit = {},
+    onCancelRestorePassphrase: () -> Unit = {},
 ) {
     val haptics = rememberT1dmHaptics()
     var pendingDelete by remember { mutableStateOf<BackupEntry?>(null) }
+    var editingPassphrase by remember { mutableStateOf(false) }
     val enabled = state.busy == null
     val res = LocalContext.current.resources
     val sectionAutomatic = stringResource(R.string.backup_section_automatic)
@@ -173,6 +185,39 @@ fun BackupScreen(
             }
         }
 
+        item { SectionHeader(stringResource(R.string.backup_section_encryption)) }
+
+        item {
+            Card(colors = panelCardColors(), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(if (state.encrypted) R.string.backup_encryption_on else R.string.backup_encryption_off),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { haptics.perform(HapticEvent.Tap); editingPassphrase = true },
+                            enabled = enabled,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.encrypted) R.string.backup_change_passphrase else R.string.backup_set_passphrase,
+                                ),
+                            )
+                        }
+                        if (state.encrypted) {
+                            OutlinedButton(
+                                onClick = { haptics.perform(HapticEvent.Tap); onRemovePassphrase() },
+                                enabled = enabled,
+                            ) { Text(stringResource(R.string.backup_remove_passphrase)) }
+                        }
+                    }
+                    Note(stringResource(R.string.backup_encryption_note))
+                }
+            }
+        }
+
         item { SectionHeader(sectionManual) }
 
         item {
@@ -247,6 +292,77 @@ fun BackupScreen(
             },
         )
     }
+
+    if (editingPassphrase) {
+        PassphraseDialog(
+            title = stringResource(
+                if (state.encrypted) R.string.backup_change_passphrase else R.string.backup_set_passphrase,
+            ),
+            confirm = stringResource(R.string.backup_save),
+            repeat = true,
+            onConfirm = { haptics.perform(HapticEvent.Commit); editingPassphrase = false; onSetPassphrase(it) },
+            onDismiss = { haptics.perform(HapticEvent.Reject); editingPassphrase = false },
+        )
+    }
+
+    if (state.askRestorePassphrase) {
+        PassphraseDialog(
+            title = stringResource(R.string.backup_passphrase),
+            confirm = stringResource(R.string.backup_restore),
+            repeat = false,
+            onConfirm = { haptics.perform(HapticEvent.Commit); onRestorePassphrase(it) },
+            onDismiss = { haptics.perform(HapticEvent.Reject); onCancelRestorePassphrase() },
+        )
+    }
+}
+
+/** With [repeat], confirm stays disabled until both fields match. */
+@Composable
+private fun PassphraseDialog(
+    title: String,
+    confirm: String,
+    repeat: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    val mismatch = repeat && second.isNotEmpty() && second != first
+    val ok = first.isNotEmpty() && (!repeat || second == first)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = first,
+                    onValueChange = { first = it },
+                    label = { Text(stringResource(R.string.backup_passphrase)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                )
+                if (repeat) {
+                    OutlinedTextField(
+                        value = second,
+                        onValueChange = { second = it },
+                        label = { Text(stringResource(R.string.backup_passphrase_repeat)) },
+                        singleLine = true,
+                        isError = mismatch,
+                        supportingText = if (mismatch) {
+                            { Text(stringResource(R.string.backup_passphrase_mismatch)) }
+                        } else {
+                            null
+                        },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(first) }, enabled = ok) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_cancel)) } },
+    )
 }
 
 @Composable

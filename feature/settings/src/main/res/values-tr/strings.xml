@@ -441,6 +441,9 @@
     <string name="settings_backup_sec_auto">Otomatik</string>
     <string name="settings_backup_auto_label">Otomatik yedek</string>
     <string name="settings_backup_auto_sub">Sıklık, saklama ve yazıldıkları klasör</string>
+    <string name="settings_backup_sec_encryption">Şifreleme</string>
+    <string name="settings_backup_passphrase_label">Yedek parola ifadesi</string>
+    <string name="settings_backup_passphrase_sub">Elle veya otomatik, her yedeği şifreler</string>
     <string name="settings_data_sec_danger">Tehlikeli bölge</string>
     <string name="settings_data_reset_label">Uygulamayı sıfırla / tüm veriyi sil</string>
     <string name="settings_data_reset_sub">Kalıcı ve geri alınamaz; yazılan ERASE onayının arkasında</string>
