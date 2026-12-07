@@ -81,6 +81,7 @@ fun StatsScreen(
     onRecompute: () -> Unit,
     exportEnabled: Boolean,
     onExportPdf: () -> Unit,
+    onOpenReport: () -> Unit,
     exportStatus: String?,
     scanTab: @Composable (StatsTab) -> Unit,
     correlationTab: @Composable () -> Unit,
@@ -106,6 +107,9 @@ fun StatsScreen(
                 enabled = exportEnabled,
             ) {
                 Text(stringResource(R.string.stats_export_pdf))
+            }
+            OutlinedButton(onClick = { haptics.perform(HapticEvent.Tap); onOpenReport() }) {
+                Text(stringResource(R.string.stats_report))
             }
             exportStatus?.let {
                 Text(

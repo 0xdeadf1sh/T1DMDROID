@@ -14,6 +14,7 @@
     <string name="stats_recomputing">Recomputing...</string>
     <string name="stats_recompute">Recompute</string>
     <string name="stats_export_pdf">Export PDF</string>
+    <string name="stats_report">Health report</string>
     <string name="stats_report_name">Name on report</string>
     <string name="stats_report_name_note">Not saved</string>
     <string name="stats_report_create">Create PDF...</string>

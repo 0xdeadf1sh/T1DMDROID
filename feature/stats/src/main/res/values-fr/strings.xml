@@ -14,6 +14,7 @@
     <string name="stats_recomputing">Recalcul...</string>
     <string name="stats_recompute">Recalculer</string>
     <string name="stats_export_pdf">Exporter en PDF</string>
+    <string name="stats_report">Rapport de santé</string>
     <string name="stats_report_name">Nom sur le rapport</string>
     <string name="stats_report_name_note">Non enregistré</string>
     <string name="stats_report_create">Créer le PDF...</string>

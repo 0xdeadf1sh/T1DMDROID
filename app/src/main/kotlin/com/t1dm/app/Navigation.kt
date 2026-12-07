@@ -1539,6 +1539,7 @@ private fun T1dmNavHost(
                 onRecompute = container.statsViewModel::recompute,
                 exportEnabled = statsState.composite != null || scans.isNotEmpty() || bodyRows.isNotEmpty(),
                 onExportPdf = { exportStatus = null; pdfLauncher.launch("t1dm-stats-${statsState.window.wire}.pdf") },
+                onOpenReport = { navController.navigate("report") { launchSingleTop = true } },
                 exportStatus = exportStatus,
                 scanTab = { t ->
                     val vitals = t == StatsTab.VITALS

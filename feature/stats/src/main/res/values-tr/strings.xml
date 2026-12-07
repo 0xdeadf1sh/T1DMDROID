@@ -14,6 +14,7 @@
     <string name="stats_recomputing">Yeniden hesaplanıyor...</string>
     <string name="stats_recompute">Yeniden hesapla</string>
     <string name="stats_export_pdf">PDF dışa aktar</string>
+    <string name="stats_report">Sağlık raporu</string>
     <string name="stats_report_name">Rapordaki ad</string>
     <string name="stats_report_name_note">Kaydedilmez</string>
     <string name="stats_report_create">PDF oluştur...</string>
