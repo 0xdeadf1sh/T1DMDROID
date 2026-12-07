@@ -62,6 +62,6 @@
     <string name="meals_photo_unreadable">Fotoğraf okunamadı</string>
     <string name="meals_photo_failed">Öğün modeli başarısız</string>
     <string name="meals_photo_none">Tahmin yok</string>
-    <string name="meals_photo_estimate">Fotoğraf %1$d g</string>
-    <string name="meals_photo_dish">%1$s %%%2$d | %3$d g</string>
+    <string name="meals_photo_detected">%3$d ms içinde %%%2$d olasılıkla %1$s algılandı</string>
+    <string name="meals_photo_estimated">%2$d ms içinde %1$d g karbonhidrat tahmin edildi</string>
 </resources>

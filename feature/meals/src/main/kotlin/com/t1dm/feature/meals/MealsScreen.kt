@@ -7,8 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -102,7 +101,6 @@ private const val CARB_MAX = 120.0
 private const val CARB_STEPS = 22
 
 /** Owns the one vertical scroll incl. footer: sibling after this gets maxHeight=0, silently. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MealsScreen(
     iobCob: IobCobReadout? = null,
@@ -128,6 +126,8 @@ fun MealsScreen(
     // Keyed on the 5 g stop from the drag alone; on `grams` it would buzz once per keystroke.
     val gramsDetent = rememberHapticDetent()
     val giDetent = rememberHapticDetent(HapticEvent.ScrubTick)
+    val gramsGlow = rememberModelGlow()
+    val giGlow = rememberModelGlow()
 
     Column(
         Modifier.fillMaxSize().verticalScrollbar(scroll).fadingEdges(scroll).verticalScroll(scroll)
@@ -137,22 +137,31 @@ fun MealsScreen(
 
         OutlinedTextField(
             value = gramsText,
-            onValueChange = { gramsText = decimalFieldText(it) },
+            onValueChange = { gramsGlow.stop(); gramsText = decimalFieldText(it) },
             label = { Text(stringResource(R.string.meals_carbs_g)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).modelGlow(gramsGlow),
         )
         Slider(
             value = (grams ?: CARB_MIN).coerceIn(CARB_MIN, CARB_MAX).toFloat(),
-            onValueChange = { gramsDetent.at(it.roundToInt()); gramsText = it.roundToInt().toString() },
+            onValueChange = {
+                gramsGlow.stop()
+                gramsDetent.at(it.roundToInt())
+                gramsText = it.roundToInt().toString()
+            },
             valueRange = CARB_MIN.toFloat()..CARB_MAX.toFloat(),
             steps = CARB_STEPS,
+            modifier = Modifier.padding(top = 8.dp).modelGlow(gramsGlow),
         )
         if (onAnalyzePhoto != null) {
             MealPhotoRow(onAnalyzePhoto, newPhotoUri, onReleasePhotoModels) { g, photoGi ->
                 gramsText = g.roundToInt().coerceAtLeast(1).toString()
-                photoGi?.let { gi = it.roundToInt().coerceIn(0, 100).toFloat() }
+                gramsGlow.fire()
+                photoGi?.let {
+                    gi = it.roundToInt().coerceIn(0, 100).toFloat()
+                    giGlow.fire()
+                }
             }
         }
 
@@ -162,11 +171,16 @@ fun MealsScreen(
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 recentMeals.forEach { m ->
                     AssistChip(
                         onClick = {
                             haptics.perform(HapticEvent.Tap)
+                            gramsGlow.stop()
+                            giGlow.stop()
                             gramsText = m.grams.toInt().toString()
                             gi = m.gi.roundToInt().toFloat()
                         },
@@ -180,13 +194,16 @@ fun MealsScreen(
         Text(
             "GI ${gi.toInt()}",
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = 16.dp).modelGlow(giGlow),
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             GiChip.entries.forEach { chip ->
                 FilterChip(
                     selected = gi.toInt() == chip.gi.toInt(),
-                    onClick = { haptics.perform(HapticEvent.SegmentTick); gi = chip.gi.toFloat() },
+                    onClick = { haptics.perform(HapticEvent.SegmentTick); giGlow.stop(); gi = chip.gi.toFloat() },
                     label = { Text(stringResource(giChipRes(chip))) },
                 )
             }
@@ -194,12 +211,13 @@ fun MealsScreen(
         // Whole points: raw float logged GI 54.317, read back "GI 54.3". Haptic: 1 tick/5 pts.
         Slider(
             value = gi,
-            onValueChange = { giDetent.at((it / 5f).roundToInt()); gi = it.roundToInt().toFloat() },
+            onValueChange = { giGlow.stop(); giDetent.at((it / 5f).roundToInt()); gi = it.roundToInt().toFloat() },
             valueRange = 0f..100f,
+            modifier = Modifier.padding(top = 8.dp).modelGlow(giGlow),
         )
         if (onSearchFoods != null) {
             // carbGammaForGi clamps to 0..100 too, so the curve is unchanged.
-            GiFoodSearch(onSearchFoods) { gi = it.roundToInt().coerceIn(0, 100).toFloat() }
+            GiFoodSearch(onSearchFoods) { giGlow.stop(); gi = it.roundToInt().coerceIn(0, 100).toFloat() }
         }
 
         if (previewCurve != null && grams != null && grams > 0.0) {

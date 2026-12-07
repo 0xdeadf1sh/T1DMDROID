@@ -64,6 +64,6 @@
     <string name="meals_photo_unreadable">Photo illisible</string>
     <string name="meals_photo_failed">Échec du modèle de repas</string>
     <string name="meals_photo_none">Aucune estimation</string>
-    <string name="meals_photo_estimate">Photo %1$d g</string>
-    <string name="meals_photo_dish">%1$s %2$d %% | %3$d g</string>
+    <string name="meals_photo_detected">%1$s détecté avec %2$d %% de probabilité en %3$d ms</string>
+    <string name="meals_photo_estimated">%1$d g de glucides estimés en %2$d ms</string>
 </resources>
