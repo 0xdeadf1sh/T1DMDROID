@@ -112,6 +112,7 @@ private fun exportLabel(k: ExportKind): String = stringResource(
         ExportKind.MEALS -> R.string.app_nav_meals
         ExportKind.INSULIN -> R.string.app_nav_insulin
         ExportKind.EXERCISE -> R.string.app_nav_exercise
+        ExportKind.LOGGED_EXERCISE -> R.string.app_export_logged_exercise
         ExportKind.STEPS -> HealthR.string.health_steps
         else -> HealthR.string.health_meds
     },

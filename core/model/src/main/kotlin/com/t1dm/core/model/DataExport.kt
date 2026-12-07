@@ -9,10 +9,11 @@ class ExportKind private constructor(val key: String, val measurement: Measureme
         val MEALS = ExportKind("meals")
         val INSULIN = ExportKind("insulin")
         val EXERCISE = ExportKind("exercise")
+        val LOGGED_EXERCISE = ExportKind("logged_exercise")
         val STEPS = ExportKind("steps")
         val MEDICATIONS = ExportKind("medications")
 
-        val ALL: List<ExportKind> = listOf(GLUCOSE, MEALS, INSULIN, EXERCISE, STEPS) +
+        val ALL: List<ExportKind> = listOf(GLUCOSE, MEALS, INSULIN, EXERCISE, LOGGED_EXERCISE, STEPS) +
             MeasurementType.entries.map { ExportKind(it.key, it) } + MEDICATIONS
 
         private val BY_KEY = ALL.associateBy { it.key }

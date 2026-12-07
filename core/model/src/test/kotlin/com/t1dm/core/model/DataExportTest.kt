@@ -18,6 +18,7 @@ class DataExportTest {
         assertEquals(listOf(ExportKind.GLUCOSE, ExportKind.MEDICATIONS), ExportKind.decode("medications, glucose,nope"))
         assertEquals("glucose,medications", ExportKind.encode(setOf(ExportKind.MEDICATIONS, ExportKind.GLUCOSE)))
         assertTrue(ExportKind.decode("").isEmpty())
+        assertEquals(listOf(ExportKind.EXERCISE, ExportKind.LOGGED_EXERCISE), ExportKind.decode("logged_exercise,exercise"))
     }
 
     @Test
@@ -28,6 +29,8 @@ class DataExportTest {
         assertTrue(one.copy(kinds = listOf(ExportKind.MEDICATIONS)).zipped)
         assertTrue(one.copy(kinds = listOf(ExportKind.EXERCISE), includeRoute = true).zipped)
         assertFalse(one.copy(kinds = listOf(ExportKind.EXERCISE)).zipped)
+        assertFalse(one.copy(kinds = listOf(ExportKind.LOGGED_EXERCISE), includeRoute = true).zipped)
+        assertTrue(one.copy(kinds = listOf(ExportKind.EXERCISE, ExportKind.LOGGED_EXERCISE)).zipped)
         assertEquals("zip", one.copy(kinds = listOf(ExportKind.GLUCOSE, ExportKind.MEALS)).extension)
         assertEquals("json", one.copy(kinds = listOf(ExportKind.GLUCOSE, ExportKind.MEALS), format = ExportFormat.JSON).extension)
     }

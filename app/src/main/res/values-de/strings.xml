@@ -417,6 +417,7 @@
         <item quantity="other">%1$s (%2$d Tage)</item>
     </plurals>
     <string name="app_report_empty">Nichts im Zeitraum</string>
+    <string name="app_export_logged_exercise">Eingetragener Sport</string>
     <string name="app_pdf_disclaimer">Forschungssoftware. Kein Medizinprodukt, nicht klinisch validiert, keine medizinische Beratung.</string>
     <string name="app_lock_unlock">Entsperren</string>
     <string name="app_med_channel">Medikamenten-Erinnerungen</string>

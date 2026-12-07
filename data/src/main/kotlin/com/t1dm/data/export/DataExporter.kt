@@ -15,6 +15,7 @@ import com.t1dm.data.db.AppDatabase
 import com.t1dm.data.db.ExerciseFixEntity
 import com.t1dm.data.db.ExerciseSessionEntity
 import com.t1dm.data.db.LoggedDoseEntity
+import com.t1dm.data.db.LoggedExerciseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
 import com.t1dm.data.db.MedicationEntity
@@ -38,6 +39,7 @@ internal object ExportTables {
         "exercise_id", "start", "end", "kind", "active_s", "distance_m", "energy_kcal", "interrupted", "note",
     )
     val ROUTE = listOf("exercise_id", "time", "latitude_deg", "longitude_deg", "accuracy_m", "speed_m_s")
+    val LOGGED_EXERCISE = listOf("time", "kind", "duration_min", "carb_equivalent_g", "exercise_id")
     val STEPS = listOf("date", "steps")
     val MEDICATIONS = listOf("medication_id", "name", "dose", "times", "weekdays", "active", "remind", "note", "created")
     val INTAKES = listOf("medication_id", "medication", "time", "scheduled", "status", "note")
@@ -86,6 +88,15 @@ internal object ExportTables {
         Cell.whole(r.kcal?.toLong()),
         Cell.Bool(r.interrupted),
         Cell.text(r.note),
+    )
+
+    /** [sourceId]: the replayed bout's `exercise_id`; null for an entry typed by hand. */
+    fun loggedExercise(r: LoggedExerciseEntity, sourceId: String?): List<Cell> = listOf(
+        Cell.time(r.tsMs, r.tzOffsetMin),
+        Cell.Str(r.kind.lowercase(Locale.ROOT)),
+        Cell.num(r.durationMin),
+        Cell.num(r.grams),
+        Cell.str(sourceId),
     )
 
     /** A float goes through its own decimal string: widening 4.2f prints 4.199999809265137. */
@@ -183,6 +194,7 @@ class DataExporter(
             k == ExportKind.MEALS -> meals(sink, fromMs, toMs)
             k == ExportKind.INSULIN -> doses(sink, fromMs, toMs)
             k == ExportKind.EXERCISE -> exercise(sink, fromMs, toMs, req.includeRoute)
+            k == ExportKind.LOGGED_EXERCISE -> loggedExercise(sink, fromMs, toMs)
             k == ExportKind.STEPS -> steps(sink, fromMs, toMs, req.fromDay, req.toDay)
             k == ExportKind.MEDICATIONS -> medications(sink, fromMs, toMs, z)
             else -> 0
@@ -296,6 +308,30 @@ class DataExporter(
                 ts = fixes.last().tsMs
                 id = fixes.last().id
             }
+        }
+        sink.end()
+        return n
+    }
+
+    private suspend fun loggedExercise(sink: TableSink, fromMs: Long, toMs: Long): Int {
+        sink.begin(ExportKind.LOGGED_EXERCISE.key, ExportTables.LOGGED_EXERCISE)
+        val sources = HashMap<Long, String?>()
+        var n = 0
+        var ts = fromMs - 1
+        var id = Long.MAX_VALUE
+        page@ while (true) {
+            val page = db.loggedExerciseDao().pageFrom(ts, id, BATCH)
+            for (r in page) {
+                if (r.tsMs > toMs) break@page
+                val source = r.sourceSessionId?.let { s ->
+                    sources.getOrPut(s) { db.exerciseSessionDao().byId(s)?.clientId }
+                }
+                sink.row(ExportTables.loggedExercise(r, source))
+                n++
+            }
+            if (page.size < BATCH) break
+            ts = page.last().tsMs
+            id = page.last().id
         }
         sink.end()
         return n

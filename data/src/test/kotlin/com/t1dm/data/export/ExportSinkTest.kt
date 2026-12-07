@@ -5,6 +5,7 @@ import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.db.DoseKind
 import com.t1dm.data.db.LoggedDoseEntity
+import com.t1dm.data.db.LoggedExerciseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
 import com.t1dm.data.db.SampleEntity
@@ -190,6 +191,36 @@ class ExportSinkTest {
         clientId = "d", tsMs = 0L, kind = DoseKind.BOLUS, units = 2.5, durationMin = 240.0, k = 2.0, theta = 30.0,
         kaPerHour = null, kePerHour = null, tzOffsetMin = 0, note = null, updatedAt = 0L,
     )
+
+    private fun logged(source: Long?) = LoggedExerciseEntity(
+        clientId = "e", tsMs = 300_000L, tzOffsetMin = 120, kind = "WALK", durationMin = 32.5, grams = 12.25,
+        k = 2.0, theta = 15.0, curveDurationMin = 122.5, sourceSessionId = source, updatedAt = 0L,
+    )
+
+    @Test
+    fun `logged exercise names its units and links a replay to its bout`() {
+        val text = csv {
+            begin("logged_exercise", ExportTables.LOGGED_EXERCISE)
+            row(ExportTables.loggedExercise(logged(null), null))
+            row(ExportTables.loggedExercise(logged(7), "bout-7"))
+            end()
+        }
+        assertEquals(
+            "time,kind,duration_min,carb_equivalent_g,exercise_id\r\n" +
+                "1970-01-01T02:05:00+02:00,walk,32.5,12.25,\r\n" +
+                "1970-01-01T02:05:00+02:00,walk,32.5,12.25,bout-7\r\n",
+            text,
+        )
+        assertEquals(
+            "{\"from\":\"2024-10-04\",\"to\":\"2024-10-05\",\"logged_exercise\":[{\"time\":\"1970-01-01T02:05:00+02:00\"," +
+                "\"kind\":\"walk\",\"duration_min\":32.5,\"carb_equivalent_g\":12.25,\"exercise_id\":null}]}\n",
+            json {
+                begin("logged_exercise", ExportTables.LOGGED_EXERCISE)
+                row(ExportTables.loggedExercise(logged(null), null))
+                end()
+            },
+        )
+    }
 
     @Test
     fun `steps sum on each row's own local day`() {
