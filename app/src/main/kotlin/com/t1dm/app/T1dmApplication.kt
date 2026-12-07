@@ -9,6 +9,7 @@ import com.t1dm.app.di.AppContainer
 import com.t1dm.app.privacy.AppLockAuth
 import com.t1dm.app.privacy.SecureWindows
 import com.t1dm.app.privacy.SystemBackupMirror
+import com.t1dm.app.privacy.SystemBackupPolicy
 import com.t1dm.app.privacy.UiForeground
 import com.t1dm.app.service.CgmWatchdog
 import com.t1dm.app.sync.SyncDrainWorker
@@ -56,7 +57,9 @@ class T1dmApplication : Application() {
             }.distinctUntilChanged().collect { (secure, hide) -> secureWindows.update(secure, hideRecents = hide) }
         }
         container.appScope.launch(Dispatchers.IO) {
-            ss.systemBackup.distinctUntilChanged().collect { SystemBackupMirror.write(this@T1dmApplication, it) }
+            combine(ss.systemBackup, ss.systemBackupE2eOnly, ::SystemBackupPolicy)
+                .distinctUntilChanged()
+                .collect { SystemBackupMirror.write(this@T1dmApplication, it) }
         }
         RetiredThemeMigration.run(this)
         container.startInference()

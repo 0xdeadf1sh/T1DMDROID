@@ -41,6 +41,8 @@ fun PrivacySettingsScreen(
     onSetMapTiles: (Boolean) -> Unit,
     systemBackup: Boolean,
     onSetSystemBackup: (Boolean) -> Unit,
+    systemBackupE2eOnly: Boolean,
+    onSetSystemBackupE2eOnly: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -70,6 +72,7 @@ fun PrivacySettingsScreen(
             }
         }
         ToggleRow(privacySystemBackup, systemBackup) { onSetSystemBackup(it) }
+        ToggleRow(privacySystemBackupE2e, systemBackupE2eOnly, enabled = systemBackup) { onSetSystemBackupE2eOnly(it) }
         SettingsNote(R.string.settings_privacy_dest_nothing_else)
     }
 }
@@ -217,7 +220,19 @@ private val privacySystemBackup = SettingsKnob(
     ),
 )
 
+private val privacySystemBackupE2e = SettingsKnob(
+    id = "privacy.system_backup_e2e",
+    screen = SettingsScreenKey.PRIVACY,
+    section = R.string.settings_privacy_dest_sec,
+    label = R.string.settings_privacy_sysbackup_e2e_label,
+    subtitle = R.string.settings_privacy_sysbackup_e2e_sub,
+    synonyms = listOf(
+        "end-to-end", "e2e", "encrypted backup", "encryption", "client-side encryption", "zero knowledge",
+        "screen lock",
+    ),
+)
+
 internal val settingsPrivacyKnobs = listOf(
     privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyRecents, privacyDestinations,
-    privacyMapTiles, privacySystemBackup,
+    privacyMapTiles, privacySystemBackup, privacySystemBackupE2e,
 )

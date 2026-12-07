@@ -419,6 +419,8 @@
     <string name="settings_privacy_dest_nothing_else">Nothing else leaves the phone</string>
     <string name="settings_privacy_sysbackup_label">System backup</string>
     <string name="settings_privacy_sysbackup_sub">Google or phone-maker backup and phone transfer get a copy of the health record</string>
+    <string name="settings_privacy_sysbackup_e2e_label">Encrypted cloud backup only</string>
+    <string name="settings_privacy_sysbackup_e2e_sub">Skips cloud backup not encrypted on the phone; phone transfer unaffected</string>
     <string name="settings_perm_sec">Permissions</string>
     <string name="settings_perm_label">Permissions</string>
     <string name="settings_perm_sub">Each declared permission, granted or not, and why</string>

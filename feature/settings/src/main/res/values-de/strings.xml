@@ -401,6 +401,8 @@
     <string name="settings_privacy_dest_nothing_else">Sonst verlässt nichts das Telefon</string>
     <string name="settings_privacy_sysbackup_label">Systembackup</string>
     <string name="settings_privacy_sysbackup_sub">Google- oder Hersteller-Backup und Gerätewechsel erhalten eine Kopie der Gesundheitsdaten</string>
+    <string name="settings_privacy_sysbackup_e2e_label">Nur verschlüsseltes Cloud-Backup</string>
+    <string name="settings_privacy_sysbackup_e2e_sub">Überspringt Cloud-Backup ohne Verschlüsselung auf dem Telefon; Gerätewechsel unberührt</string>
     <string name="settings_perm_sec">Berechtigungen</string>
     <string name="settings_perm_label">Berechtigungen</string>
     <string name="settings_perm_sub">Jede deklarierte Berechtigung, erteilt oder nicht, und warum</string>

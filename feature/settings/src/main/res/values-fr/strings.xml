@@ -420,6 +420,8 @@
     <string name="settings_privacy_dest_nothing_else">Rien d\'autre ne quitte le téléphone</string>
     <string name="settings_privacy_sysbackup_label">Sauvegarde système</string>
     <string name="settings_privacy_sysbackup_sub">La sauvegarde Google ou du fabricant et le transfert de téléphone reçoivent une copie du dossier de santé</string>
+    <string name="settings_privacy_sysbackup_e2e_label">Sauvegarde cloud chiffrée uniquement</string>
+    <string name="settings_privacy_sysbackup_e2e_sub">Ignore la sauvegarde cloud non chiffrée sur le téléphone ; transfert de téléphone non concerné</string>
     <string name="settings_perm_sec">Autorisations</string>
     <string name="settings_perm_label">Autorisations</string>
     <string name="settings_perm_sub">Chaque autorisation déclarée, accordée ou non, et pourquoi</string>

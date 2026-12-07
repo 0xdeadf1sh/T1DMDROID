@@ -198,6 +198,10 @@ class SettingsStore(
     val systemBackup: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP, false)
     suspend fun setSystemBackup(on: Boolean) = put(K_SYSTEM_BACKUP, if (on) "1" else "0")
 
+    // Not exportable either. A cloud backup without client-side encryption copies nothing.
+    val systemBackupE2eOnly: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP_E2E, true)
+    suspend fun setSystemBackupE2eOnly(on: Boolean) = put(K_SYSTEM_BACKUP_E2E, if (on) "1" else "0")
+
     val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
     suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
 
@@ -786,6 +790,7 @@ class SettingsStore(
         private const val K_OFFLINE = "privacy.offline"
         private const val K_MAP_TILES = "privacy.map_tiles"
         private const val K_SYSTEM_BACKUP = "privacy.system_backup"
+        private const val K_SYSTEM_BACKUP_E2E = "privacy.system_backup_e2e"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

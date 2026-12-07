@@ -401,6 +401,8 @@
     <string name="settings_privacy_dest_nothing_else">Telefondan başka hiçbir şey çıkmaz</string>
     <string name="settings_privacy_sysbackup_label">Sistem yedeği</string>
     <string name="settings_privacy_sysbackup_sub">Google veya üretici yedeği ve telefon aktarımı sağlık kaydının bir kopyasını alır</string>
+    <string name="settings_privacy_sysbackup_e2e_label">Yalnızca şifreli bulut yedeği</string>
+    <string name="settings_privacy_sysbackup_e2e_sub">Telefonda şifrelenmeyen bulut yedeğini atlar; telefon aktarımı etkilenmez</string>
     <string name="settings_perm_sec">İzinler</string>
     <string name="settings_perm_label">İzinler</string>
     <string name="settings_perm_sub">Bildirilen her izin, verilip verilmediği ve nedeni</string>

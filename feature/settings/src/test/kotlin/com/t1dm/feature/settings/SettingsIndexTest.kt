@@ -133,6 +133,9 @@ class SettingsIndexTest {
         assertTop("stacking", "calc.rail_iob_ceiling")
         assertTop("rssi", "signal.weak_enabled")
         assertTop("factory reset", "data.reset")
+        assertTop("e2e", "privacy.system_backup_e2e")
+        assertTop("end-to-end", "privacy.system_backup_e2e")
+        assertTop("encrypted cloud", "privacy.system_backup_e2e")
         assertTop("language", "display.language")
     }
 
