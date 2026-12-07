@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import com.t1dm.core.model.ExportKind
 import com.t1dm.core.model.ExportRequest
 import com.t1dm.core.model.UiText
 import com.t1dm.data.export.DataExporter
+import com.t1dm.data.export.fillOrDiscard
 import com.t1dm.feature.backup.ExportChoice
 import com.t1dm.feature.backup.ExportPanelState
 import com.t1dm.feature.backup.ExportScreen
@@ -68,8 +70,10 @@ fun ExportRoute(container: AppContainer, preselect: List<ExportKind>) {
         busy = true
         container.appScope.launch {
             status = runCatching {
-                val rows = ctx.contentResolver.openOutputStream(uri, "wt")?.use { exporter.export(it, request) }
-                    ?: refuse(R.string.app_backup_could_not_open)
+                val rows = fillOrDiscard({ DocumentsContract.deleteDocument(ctx.contentResolver, uri) }) {
+                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { exporter.export(it, request) }
+                        ?: refuse(R.string.app_backup_could_not_open)
+                }
                 UiText.plural(R.plurals.app_backup_exported_rows, rows)
             }.getOrElse { UiText.res(R.string.app_export_failed, it.detailText()) }
             busy = false

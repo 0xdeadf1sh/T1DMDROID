@@ -20,6 +20,7 @@ import com.t1dm.core.design.text
 import com.t1dm.core.model.MeasurementType
 import com.t1dm.core.model.Trackers
 import com.t1dm.core.model.UiText
+import com.t1dm.data.export.fillOrDiscard
 import com.t1dm.feature.health.labelRes
 import com.t1dm.feature.stats.HealthReportScreen
 import com.t1dm.feature.stats.ReportChoice
@@ -68,20 +69,23 @@ internal fun HealthReportRoute(container: AppContainer) {
         busy = true
         val printed = name.trim().takeIf { it.isNotEmpty() }
         container.appScope.launch {
+            val discard: () -> Unit = { runCatching { DocumentsContract.deleteDocument(ctx.contentResolver, uri) } }
             status = runCatching {
-                val report = loadReport(container, fromDay, toDay, selected, zone)
-                if (report.isEmpty) {
-                    runCatching { DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
-                    return@runCatching UiText.res(R.string.app_report_empty)
-                }
-                val target = container.statsRepository.currentTargetRange()
-                val unitSpace = container.statsRepository.currentUnitSpace()
-                withContext(container.dispatchers.io) {
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use {
-                        StatsPdf.writeReport(
-                            ctx, it, report, target, unitSpace, container.nativeCore.clinicalCuts(), printed, LocalDate.now(zone),
-                        )
-                    } ?: refuse(R.string.app_could_not_open_file)
+                fillOrDiscard(discard) {
+                    val report = loadReport(container, fromDay, toDay, selected, zone)
+                    if (report.isEmpty) {
+                        discard()
+                        return@runCatching UiText.res(R.string.app_report_empty)
+                    }
+                    val target = container.statsRepository.currentTargetRange()
+                    val unitSpace = container.statsRepository.currentUnitSpace()
+                    withContext(container.dispatchers.io) {
+                        ctx.contentResolver.openOutputStream(uri, "wt")?.use {
+                            StatsPdf.writeReport(
+                                ctx, it, report, target, unitSpace, container.nativeCore.clinicalCuts(), printed, LocalDate.now(zone),
+                            )
+                        } ?: refuse(R.string.app_could_not_open_file)
+                    }
                 }
                 UiText.res(R.string.app_export_report_done)
             }.getOrElse { UiText.res(R.string.app_export_failed, it.detailText()) }

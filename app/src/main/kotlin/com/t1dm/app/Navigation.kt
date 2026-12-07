@@ -1505,17 +1505,25 @@ private fun T1dmNavHost(
             ) { uri ->
                 if (uri == null) { exportStatus = ctx.getString(R.string.app_export_cancelled) }
                 else scope.launch {
-                    val composite = container.statsViewModel.fresh()
-                    val glucose = composite?.takeUnless { it.local.isEmpty }
-                    val since = twinRange.ms?.let { System.currentTimeMillis() - it }
-                    val body = measurementTrendsOf(bodyTypes, bodyRows, healthUnits, heightCm, since)
-                    val empty = glucose == null && scans.isEmpty() && body.isEmpty()
-                    exportStatus = if (empty) ctx.getString(R.string.app_export_no_stats) else runCatching {
-                        ctx.contentResolver.openOutputStream(uri)?.use {
-                            com.t1dm.app.stats.StatsPdf.write(
-                                ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange, vitalSeries, body,
-                            )
-                        } ?: refuse(R.string.app_could_not_open_file)
+                    val discard: () -> Unit = {
+                        runCatching { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, uri) }
+                    }
+                    exportStatus = runCatching {
+                        com.t1dm.data.export.fillOrDiscard(discard) {
+                            val composite = container.statsViewModel.fresh()
+                            val glucose = composite?.takeUnless { it.local.isEmpty }
+                            val since = twinRange.ms?.let { System.currentTimeMillis() - it }
+                            val body = measurementTrendsOf(bodyTypes, bodyRows, healthUnits, heightCm, since)
+                            if (glucose == null && scans.isEmpty() && body.isEmpty()) {
+                                discard()
+                                return@runCatching ctx.getString(R.string.app_export_no_stats)
+                            }
+                            ctx.contentResolver.openOutputStream(uri)?.use {
+                                com.t1dm.app.stats.StatsPdf.write(
+                                    ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange, vitalSeries, body,
+                                )
+                            } ?: refuse(R.string.app_could_not_open_file)
+                        }
                         ctx.getString(R.string.app_export_report_done)
                     }.getOrElse { ctx.getString(R.string.app_export_failed, it.detail(ctx)) }
                 }
