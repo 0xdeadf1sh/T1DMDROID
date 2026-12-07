@@ -2,6 +2,7 @@ package com.t1dm.feature.dashboard
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.UnitSpace
 import com.t1dm.ui.graph.GraphFrame
 import com.t1dm.ui.graph.HindsightFrame
@@ -19,6 +20,8 @@ internal class PanelSeries(
     val overlay: List<PredSeries>,
     val smoothed: SmoothedTrace?,
     val hindsight: HindsightFrame?,
+    /** The list [overlay] was built from, by identity. */
+    val predictions: List<ModelPrediction> = emptyList(),
 ) {
     companion object {
         val EMPTY = PanelSeries(null, GraphFrame.EMPTY, null, emptyList(), null, null)

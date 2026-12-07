@@ -255,8 +255,31 @@ fun DashboardScreen(
         previewDone == previewId -> TapeFan.NONE
         else -> TapeFan.LOADING
     }
+    // The committed preview, drawn until its live fan lands; else the fan blanks, the view jumps.
+    var handOver by remember { mutableStateOf<ModelPrediction?>(null) }
+    var handOffs by remember { mutableStateOf(0) }
+    val liveLanded = handOver?.let { h -> predictions.any { it.selected && it.modelId == h.modelId } } == true
+    LaunchedEffect(liveLanded) {
+        if (liveLanded) { handOver = null; handOffs++ }
+    }
+    LaunchedEffect(handOver) {
+        if (handOver == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(STEP_MS)
+        handOver = null
+        handOffs++
+    }
     // Everything below draws the previewed model as if selected; nothing here reaches alarms.
-    val predictions = if (previewId == null) predictions else listOfNotNull(previewPred?.takeIf { it.modelId == previewId })
+    val predictions = when {
+        previewId != null -> listOfNotNull(previewPred?.takeIf { it.modelId == previewId })
+        handOver != null && !liveLanded -> listOfNotNull(handOver)
+        else -> predictions
+    }
+    // A preview's horizon may differ from the live model's; the follow edge tracks what is drawn.
+    val reservedEndMs = if (previewId != null || (handOver != null && !liveLanded)) {
+        predictions.firstOrNull()?.let { it.anchorTsMs + it.horizonSteps * it.stepMs } ?: forecastEndMs
+    } else {
+        forecastEndMs
+    }
     val logMarkers = remember(logEntries) { logEntries.map { it.marker } }
     // Held by value: feed re-sorts and rows delete, dialog must keep restating what was tapped.
     var tappedLogs by remember { mutableStateOf<List<LoggedEntry>>(emptyList()) }
@@ -408,11 +431,14 @@ fun DashboardScreen(
                     )
                 }
             }
-            PanelSeries(unit, frame.await(), rolled, overlay.await(), smoothed.await(), hindsight.await())
+            PanelSeries(unit, frame.await(), rolled, overlay.await(), smoothed.await(), hindsight.await(), predictions)
         }
     }
-    // Advances only once [panel] is rebuilt in [unit], so the dissolve spans the swap itself.
-    val fadeKey = heldWhile(panel.unit == unit, swapKey)
+    // Advances only once [panel] is rebuilt from what it shows, so the dissolve spans the swap.
+    val fadeKey = heldWhile(
+        panel.unit == unit && panel.predictions === predictions,
+        swapKey?.let { it to handOffs },
+    )
 
     // Transient like showSmoothed; only the strokes are durable, behind the callbacks.
     val paintHaptics = rememberT1dmHaptics()
@@ -645,7 +671,7 @@ fun DashboardScreen(
             rolled = panel.rolled,
             hindsight = panel.hindsight,
             futureExtentMs = FUTURE_VIEW_MS,
-            reservedEndMs = forecastEndMs,
+            reservedEndMs = reservedEndMs,
             domainFloorMs = historyFloorMs,
             onViewportChange = { st, sp ->
                 viewStartMs = st
@@ -678,8 +704,11 @@ fun DashboardScreen(
                     selectedId = selectedModelId,
                     centeredId = tapeId,
                     fan = tapeFan,
-                    onCenter = { tapeId = it },
-                    onCommit = { onCommitModel?.invoke(it) },
+                    onCenter = { tapeId = it; handOver = null },
+                    onCommit = { id ->
+                        handOver = previewPred?.takeIf { it.modelId == id && id == previewId }
+                        onCommitModel?.invoke(id)
+                    },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(
