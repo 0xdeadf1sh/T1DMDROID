@@ -8,6 +8,7 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import com.t1dm.core.design.text
 import com.t1dm.core.model.ExportFormat
 import com.t1dm.core.model.ExportKind
 import com.t1dm.core.model.ExportRequest
+import com.t1dm.core.model.Trackers
 import com.t1dm.core.model.UiText
 import com.t1dm.data.export.DataExporter
 import com.t1dm.data.export.fillOrDiscard
@@ -49,6 +51,11 @@ private class CreateTypedDocument : ActivityResultContract<Pair<String, String>,
 
 private const val DEFAULT_DAYS = 30L
 
+/** A tracker's table is offered only while its tracker is on; the rest always. */
+internal fun exportKindsFor(trackers: Set<String>): List<ExportKind> = ExportKind.ALL.filter { k ->
+    k.measurement?.let { it.key in trackers } ?: (k != ExportKind.MEDICATIONS || Trackers.MEDICATIONS in trackers)
+}
+
 /** Nothing is written until the user picks the file; [preselect] comes from a Health tracker. */
 @Composable
 fun ExportRoute(container: AppContainer, preselect: List<ExportKind>) {
@@ -62,7 +69,9 @@ fun ExportRoute(container: AppContainer, preselect: List<ExportKind>) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<UiText?>(null) }
     val exporter = remember { DataExporter(container.database, container.dispatchers.io) }
-    val kinds = ExportKind.decode(selected)
+    val trackers by container.trackers.collectAsState(null)
+    val offered = exportKindsFor(trackers ?: return)
+    val kinds = ExportKind.decode(selected).filter { it in offered }
     val request = ExportRequest(kinds, format, fromDay, toDay, includeRoute && ExportKind.EXERCISE in kinds)
 
     val picker = rememberLauncherForActivityResult(CreateTypedDocument()) { uri ->
@@ -82,7 +91,7 @@ fun ExportRoute(container: AppContainer, preselect: List<ExportKind>) {
 
     ExportScreen(
         state = ExportPanelState(
-            choices = ExportKind.ALL.map { ExportChoice(it.key, exportLabel(it)) },
+            choices = offered.map { ExportChoice(it.key, exportLabel(it)) },
             selected = kinds.map { it.key }.toSet(),
             format = format,
             fromDay = fromDay,

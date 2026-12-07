@@ -238,7 +238,8 @@ internal fun NavWheelPuck(
     }
     // The pointer loop outlives any single composition, so a plain capture would pin one route.
     val liveRouteIndex by rememberUpdatedState(routeIndex)
-    LaunchedEffect(routeIndex) {
+    // Keyed on state too: the ring's size re-creates it, and an unchanged index must re-seat it.
+    LaunchedEffect(routeIndex, state) {
         if (routeIndex < 0) return@LaunchedEffect
         state.seated = routeIndex
         if (!state.pressed && !state.latched) state.seatOn(routeIndex)

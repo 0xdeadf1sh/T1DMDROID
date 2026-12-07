@@ -34,7 +34,6 @@
     <string name="health_cancel">Abbrechen</string>
     <string name="health_delete">Löschen</string>
     <string name="health_ok">OK</string>
-    <string name="health_trackers_title">Tracker</string>
     <string name="health_steps">Schritte</string>
     <string name="health_edit">Eintrag bearbeiten</string>
     <string name="health_range">Bereich %1$s–%2$s %3$s</string>

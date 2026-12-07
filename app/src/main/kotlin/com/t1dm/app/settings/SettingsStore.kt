@@ -222,18 +222,21 @@ class SettingsStore(
     val stepGoal: Flow<Int> = intFlow(K_STEP_GOAL, 0).map { it.coerceAtLeast(0) }
     suspend fun setStepGoal(steps: Int) = put(K_STEP_GOAL, steps.coerceAtLeast(0).toString())
 
-    /** Null until [migrateTrackers] has run once. */
-    val trackers: Flow<Set<String>?> = repository.observeKv(K_TRACKERS).map { it?.let(Trackers::decode) }
-    suspend fun currentTrackers(): Set<String> = repository.getKv(K_TRACKERS)?.let(Trackers::decode) ?: Trackers.NEW_INSTALL
-    suspend fun setTracker(id: String, on: Boolean) =
-        put(K_TRACKERS, Trackers.encode(if (on) currentTrackers() + id else currentTrackers() - id))
-
-    suspend fun migrateTrackers(initial: suspend () -> Set<String>) {
-        if (repository.getKv(K_TRACKERS) == null) put(K_TRACKERS, Trackers.encode(initial()))
+    /** Only an explicit switch is stored; an id never switched takes [Trackers.defaultOn]. */
+    val trackers: Flow<Set<String>> =
+        repository.observeKv(K_TRACKER_CHOICES).map { Trackers.resolve(Trackers.decode(it)) }
+    suspend fun currentTrackers(): Set<String> = Trackers.resolve(Trackers.decode(repository.getKv(K_TRACKER_CHOICES)))
+    suspend fun setTracker(id: String, on: Boolean) {
+        if (id !in Trackers.ALL) return
+        put(K_TRACKER_CHOICES, Trackers.encode(Trackers.decode(repository.getKv(K_TRACKER_CHOICES)) + (id to on)))
     }
 
-    val trackerChooserSeen: Flow<Boolean> = boolFlow(K_TRACKERS_SEEN, false)
-    suspend fun setTrackerChooserSeen() = put(K_TRACKERS_SEEN, "1")
+    /** Once: carries the medications switch over from the old whole-set key. */
+    suspend fun migrateTrackers() {
+        if (repository.getKv(K_TRACKER_CHOICES) != null) return
+        val legacy = repository.getKv(K_TRACKERS_LEGACY) ?: return
+        put(K_TRACKER_CHOICES, Trackers.encode(Trackers.fromLegacy(legacy)))
+    }
 
     val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
     suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
@@ -826,9 +829,9 @@ class SettingsStore(
         private const val K_SYSTEM_BACKUP_E2E = "privacy.system_backup_e2e"
         private const val K_MED_HIDE_NAMES = "privacy.med_hide_names"
         internal const val K_RECORD_STEPS = "privacy.record_steps"
-        internal const val K_TRACKERS = "health.trackers"
+        internal const val K_TRACKERS_LEGACY = "health.trackers"
+        internal const val K_TRACKER_CHOICES = "health.tracker_choices"
         private const val K_STEP_GOAL = "ui.step_goal"
-        private const val K_TRACKERS_SEEN = "health.trackers_seen"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

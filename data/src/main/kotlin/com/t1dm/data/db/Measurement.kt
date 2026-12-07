@@ -34,9 +34,6 @@ data class MeasurementEntity(
 interface MeasurementDao {
     @Insert suspend fun insert(row: MeasurementEntity): Long
 
-    @Query("SELECT DISTINCT type FROM measurement")
-    suspend fun types(): List<String>
-
     @Insert suspend fun insertAll(rows: List<MeasurementEntity>): List<Long>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

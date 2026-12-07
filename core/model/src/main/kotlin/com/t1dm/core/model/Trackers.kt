@@ -7,18 +7,22 @@ object Trackers {
 
     val ALL: List<String> = MeasurementType.entries.map { it.key } + MEDICATIONS
 
-    val NEW_INSTALL: Set<String> = setOf(
-        MeasurementType.WEIGHT.key, MeasurementType.SLEEP.key, MeasurementType.BLOOD_PRESSURE.key, MEDICATIONS,
-    )
+    /** An id the user never switched: every manual tracker off, medications on. */
+    fun defaultOn(id: String): Boolean = id == MEDICATIONS
 
-    /** First resolution: what holds data if anything does, else [NEW_INSTALL]. */
-    fun initial(typesWithData: Set<String>, hasMedications: Boolean): Set<String> {
-        val held = typesWithData.filter { it in ALL }.toSet() + (if (hasMedications) setOf(MEDICATIONS) else emptySet())
-        return held.ifEmpty { NEW_INSTALL }
-    }
+    /** What is on, from the explicit choices; an absent id takes [defaultOn]. */
+    fun resolve(choices: Map<String, Boolean>): Set<String> = ALL.filter { choices[it] ?: defaultOn(it) }.toSet()
 
-    fun encode(on: Set<String>): String = ALL.filter { it in on }.joinToString(",")
+    fun encode(choices: Map<String, Boolean>): String =
+        ALL.mapNotNull { id -> choices[id]?.let { "$id=${if (it) 1 else 0}" } }.joinToString(",")
 
-    /** Unknown ids drop; an empty string is a valid all-off choice. */
-    fun decode(raw: String): Set<String> = raw.split(',').map { it.trim() }.filter { it in ALL }.toSet()
+    /** Unknown ids and malformed entries drop: they read as never switched. */
+    fun decode(raw: String?): Map<String, Boolean> = raw.orEmpty().split(',').mapNotNull { entry ->
+        val (id, v) = entry.trim().split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+        if (id !in ALL || v !in setOf("0", "1")) null else id to (v == "1")
+    }.toMap()
+
+    /** The old whole-set value mixed defaults with choices; only medications carry over. */
+    fun fromLegacy(raw: String): Map<String, Boolean> =
+        mapOf(MEDICATIONS to raw.split(',').any { it.trim() == MEDICATIONS })
 }

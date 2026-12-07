@@ -2165,12 +2165,7 @@ class AppContainer(context: Context) {
     /** Camera pulse and respiration by [com.t1dm.core.model.TwinVital.key], oldest first. */
     val cameraVitalSeries: Flow<Map<String, List<Pair<Long, Double>>>>
         get() = repository.observeMeasurements(com.t1dm.core.model.TwinVital.MEASURED.values.map { it.key })
-            .map { rows ->
-                com.t1dm.core.model.TwinVital.MEASURED.entries.associate { (vital, type) ->
-                    vital.key to rows.filter { it.type == type.key && it.source == com.t1dm.core.model.MeasurementSource.CAMERA }
-                        .map { it.tsMs to it.value }
-                }
-            }
+            .map(com.t1dm.core.model.TwinVital::cameraSeries)
 
     val twinOverrides: Flow<Map<String, Double>> get() = repository.observeTwinOverrides()
 
@@ -2253,12 +2248,9 @@ class AppContainer(context: Context) {
         )
     }
 
-    /** Resolved once per install; null only before [migrateTrackers] first runs. */
-    val trackers: Flow<Set<String>?> get() = settingsStore.trackers
+    val trackers: Flow<Set<String>> get() = settingsStore.trackers
 
-    suspend fun migrateTrackers() = settingsStore.migrateTrackers {
-        com.t1dm.core.model.Trackers.initial(repository.measurementTypesPresent(), repository.medications().isNotEmpty())
-    }
+    suspend fun migrateTrackers() = settingsStore.migrateTrackers()
 
     suspend fun setTracker(id: String, on: Boolean) {
         settingsStore.setTracker(id, on)

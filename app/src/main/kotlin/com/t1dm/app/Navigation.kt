@@ -143,8 +143,6 @@ import com.t1dm.feature.twin.TWIN_VITALS
 import com.t1dm.feature.twin.TwinRange
 import com.t1dm.feature.twin.TwinTrendsContent
 import com.t1dm.feature.health.HealthScreen
-import com.t1dm.feature.health.TrackerChoice
-import com.t1dm.feature.health.TrackerChooser
 import com.t1dm.feature.settings.TrackerRow
 import com.t1dm.feature.settings.TrackersSettingsScreen
 import com.t1dm.core.model.Trackers
@@ -286,7 +284,7 @@ private fun LinkSecurityState.toPanelDevice(res: Resources) = LinkPanelDevice(
 
 internal data class Destination(val route: String, @StringRes val label: Int)
 
-// The ring the nav wheel turns through, in wheel order.
+// Every top-level destination, in wheel order; [ringFor] is what the wheel and strip show.
 internal val destinations = listOf(
     Destination("twin", R.string.app_nav_twin),
     Destination("dashboard", R.string.app_nav_bg),
@@ -303,6 +301,13 @@ internal val destinations = listOf(
     Destination("logs", R.string.app_nav_logs),
     Destination("settings", R.string.app_nav_settings),
 )
+
+/** Health leaves the ring while nothing it would list is switched on. */
+internal fun ringFor(healthShown: Boolean): List<Destination> =
+    if (healthShown) destinations else destinations.filter { it.route != "health" }
+
+/** Health lists only switched-on trackers and medications; unresolved reads as none. */
+internal fun healthShown(trackersOn: Set<String>?): Boolean = !trackersOn.isNullOrEmpty()
 
 @Composable
 fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: () -> Unit = {}) {
@@ -326,16 +331,18 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
     val receiptScope = rememberCoroutineScope()
     val appCtx = LocalContext.current
     val haptics = LocalT1dmHaptics.current
+    val trackersOn by container.trackers.collectAsState(null)
+    val ring = remember(trackersOn) { ringFor(healthShown(trackersOn)) }
     // Hoisted: the hub is in the `bottomBar` slot, the arc draws over the content. See NavWheel.kt.
-    val wheel = rememberNavWheelState(destinations.size)
+    val wheel = rememberNavWheelState(ring.size)
     // Never read here: every field is unwrapped in a draw lambda.
     val wheelMotion = rememberNavWheelMotion()
-    val onWheelSelect: (Int) -> Unit = remember(navController, haptics) {
+    val onWheelSelect: (Int) -> Unit = remember(navController, haptics, ring) {
         { index ->
             // The current tab is not re-entered: a re-navigation rebuilds the panel mid-game.
-            if (navController.currentBackStackEntry?.destination?.route == destinations[index].route) return@remember Unit
+            if (navController.currentBackStackEntry?.destination?.route == ring[index].route) return@remember Unit
             haptics.perform(HapticEvent.NavSwitch)
-            navController.navigate(destinations[index].route) {
+            navController.navigate(ring[index].route) {
                 launchSingleTop = true
                 restoreState = true
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -362,7 +369,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
             contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = {
                 Box(Modifier.onGloballyPositioned { backdropBars.bottomEdgePx = it.positionInRoot().y }) {
-                    T1dmBottomBar(navController, container, diabetic, wheel, wheelMotion, onWheelSelect)
+                    T1dmBottomBar(navController, container, diabetic, ring, wheel, wheelMotion, onWheelSelect)
                 }
             },
         ) { padding ->
@@ -407,7 +414,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
             }
         }
         // Outside the Scaffold on purpose: the arc must paint over the content.
-        if (diabetic) NavWheelArc(wheel, wheelMotion, destinations, onWheelSelect)
+        if (diabetic) NavWheelArc(wheel, wheelMotion, ring, onWheelSelect)
     }
 }
 
@@ -424,9 +431,6 @@ private val HEALTH_MEDS = com.t1dm.feature.health.R.string.health_meds
 
 /** Meals → Daily totals: the last week of local days. */
 private const val MEAL_TOTAL_DAYS = 7
-
-/** The chooser's steps row; it sets Record steps, which owns the sensor. */
-private const val STEPS_CHOICE = "steps"
 
 /** Every tracker but steps, in Health screen order, with its label. */
 private fun trackerRows(): List<Pair<String, Int>> =
@@ -895,6 +899,7 @@ private fun T1dmBottomBar(
     navController: NavHostController,
     container: AppContainer,
     diabetic: Boolean,
+    ring: List<Destination>,
     wheel: NavWheelState,
     motion: NavWheelMotion,
     onWheelSelect: (Int) -> Unit,
@@ -942,7 +947,7 @@ private fun T1dmBottomBar(
             val bgStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
             val bgText = BgFormat.valueSignAligned(shown?.bgMgdl, unit)
             if (!diabetic) {
-                NavStrip(destinations, current, onWheelSelect, Modifier.weight(1f))
+                NavStrip(ring, current, onWheelSelect, Modifier.weight(1f))
             } else {
                 Column(
                     Modifier
@@ -1004,7 +1009,7 @@ private fun T1dmBottomBar(
                         )
                     }
                 }
-                NavWheelPuck(wheel, motion, destinations, current, onWheelSelect)
+                NavWheelPuck(wheel, motion, ring, current, onWheelSelect)
                 SensorPanel(
                     Modifier.weight(1f),
                     sourceLabel = sourceLabel,
@@ -1488,10 +1493,8 @@ private fun T1dmNavHost(
             val statsState by container.statsViewModel.state.collectAsState()
             val scans by container.twinScans.collectAsState(emptyList())
             val trackOn by container.trackers.collectAsState(null)
-            val allVitalSeries by container.cameraVitalSeries.collectAsState(emptyMap())
-            val vitalSeries = allVitalSeries.filterKeys { k ->
-                com.t1dm.core.model.TwinVital.MEASURED.none { (v, type) -> v.key == k && trackOn?.contains(type.key) != true }
-            }
+            // Camera vitals are recorded automatically, so no manual tracker switch gates them.
+            val vitalSeries by container.cameraVitalSeries.collectAsState(emptyMap())
             val bodyTypes = STATS_BODY_TYPES.tracked(trackOn)
             val bodyRows by remember { container.measurements(STATS_BODY_TYPES.map { it.key }) }.collectAsState(emptyList())
             val healthUnits by container.settingsStore.healthUnits.collectAsState(emptyMap())
@@ -1593,23 +1596,7 @@ private fun T1dmNavHost(
             val height by container.userHeightCm.collectAsState(null)
             val meds by container.medications.collectAsState(emptyList())
             val on by container.trackers.collectAsState(null)
-            val seen by container.settingsStore.trackerChooserSeen.collectAsState(null)
-            val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
-            val setRecordSteps = rememberRecordStepsSetter(container)
             val chosen = on ?: return@composable
-            if (seen == false) {
-                val stepsLabel = stringResource(com.t1dm.feature.health.R.string.health_steps)
-                TrackerChooser(
-                    choices = trackerRows().map { (id, label) -> TrackerChoice(id, stringResource(label), id in chosen) } +
-                        TrackerChoice(STEPS_CHOICE, stepsLabel, recordSteps),
-                    onSet = { id, v ->
-                        if (id == STEPS_CHOICE) setRecordSteps(v) else container.appScope.launch { container.setTracker(id, v) }
-                    },
-                    onDone = { container.appScope.launch { container.settingsStore.setTrackerChooserSeen() } },
-                )
-                return@composable
-            }
-            if (seen == null) return@composable
             HealthScreen(
                 latest = latest,
                 units = units,

@@ -14,7 +14,7 @@ A private health app for Android that keeps every record on the phone. It logs b
 
 ## What it records
 
-- **Trackers:** weight (and BMI from a set height), blood pressure, pulse, resting heart rate, respiration, sleep, temperature, SpO₂, ketones, HbA1c, cholesterol, LDL, HDL, triglycerides, caffeine and alcohol. **Settings → Trackers** chooses which appear; switching one off keeps its entries.
+- **Trackers:** weight (and BMI from a set height), blood pressure, pulse, resting heart rate, respiration, sleep, temperature, SpO₂, ketones, HbA1c, cholesterol, LDL, HDL, triglycerides, caffeine and alcohol. Each is off until switched on under **Settings → Trackers**; switching one off keeps its entries.
 - **Medications:** a list with schedules, reminders, and a taken or skipped log.
 - **Meals:** carbohydrate and GI, with optional protein, fat and energy.
 - **Steps:** the phone's step counter, only while **Record steps** is on, with a daily goal.
@@ -49,7 +49,7 @@ Entries are recorded and charted as entered: no reference ranges, ratings or adv
 - **Link:** pushes readings and forecasts over encrypted BLE to T1DMKDE (desktop) and any other paired receiver.
 - **Backup:** export and restore as one gzipped JSON file.
 - **Export:** chosen types over a date range as CSV or JSON.
-- **Health report:** a PDF over a date range, with a section per tracker that holds data.
+- **Health report:** a PDF over a date range, with a section per switched-on tracker that holds data.
 
 
 ## Privacy

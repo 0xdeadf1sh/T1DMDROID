@@ -6,22 +6,55 @@ import org.junit.Test
 
 class TrackersTest {
 
+    private val manual = MeasurementType.entries.map { it.key }
+
     @Test
-    fun `a new install gets weight, sleep, blood pressure and medications`() {
-        assertEquals(setOf("weight", "sleep", "blood_pressure", "medications"), Trackers.initial(emptySet(), false))
+    fun `nothing switched leaves every manual tracker off and medications on`() {
+        assertEquals(setOf(Trackers.MEDICATIONS), Trackers.resolve(emptyMap()))
+        assertEquals(setOf(Trackers.MEDICATIONS), Trackers.resolve(Trackers.decode(null)))
+        assertTrue(manual.none { Trackers.defaultOn(it) })
     }
 
     @Test
-    fun `an install with data gets exactly what holds data`() {
-        assertEquals(setOf("caffeine", "medications"), Trackers.initial(setOf("caffeine", "no_such_type"), true))
-        assertEquals(setOf("ldl"), Trackers.initial(setOf("ldl"), false))
+    fun `an explicit switch survives a round trip, on or off`() {
+        val choices = mapOf("weight" to true, "spo2" to true, Trackers.MEDICATIONS to false)
+        val back = Trackers.decode(Trackers.encode(choices))
+        assertEquals(choices, back)
+        assertEquals(setOf("weight", "spo2"), Trackers.resolve(back))
     }
 
     @Test
-    fun `encoding round-trips and an empty choice stays empty`() {
-        val on = setOf("weight", "medications", "spo2")
-        assertEquals(on, Trackers.decode(Trackers.encode(on)))
+    fun `a manual tracker switched on then off reads as off`() {
+        val raw = Trackers.encode(Trackers.decode(Trackers.encode(mapOf("ketone" to true))) + ("ketone" to false))
+        assertEquals(setOf(Trackers.MEDICATIONS), Trackers.resolve(Trackers.decode(raw)))
+    }
+
+    @Test
+    fun `unknown ids and malformed entries read as never switched`() {
+        assertEquals(mapOf("weight" to true), Trackers.decode("weight=1,bogus=1,sleep,ldl=2,=1"))
         assertTrue(Trackers.decode("").isEmpty())
-        assertEquals(setOf("weight"), Trackers.decode("weight,bogus"))
+    }
+
+    @Test
+    fun `camera pulse and respiration chart with their manual trackers off`() {
+        val on = Trackers.resolve(emptyMap())
+        assertTrue(TwinVital.MEASURED.values.none { it.key in on })
+        fun row(type: MeasurementType, source: String, ts: Long, v: Double) =
+            Measurement(0, type.key, ts, 0, v, null, null, source, ts)
+        val rows = listOf(
+            row(MeasurementType.PULSE, MeasurementSource.CAMERA, 1, 61.0),
+            row(MeasurementType.PULSE, MeasurementSource.MANUAL, 2, 70.0),
+            row(MeasurementType.RESPIRATION, MeasurementSource.CAMERA, 3, 14.0),
+        )
+        val series = TwinVital.cameraSeries(rows)
+        assertEquals(listOf(1L to 61.0), series[TwinVital.HEART_RATE.key])
+        assertEquals(listOf(3L to 14.0), series[TwinVital.RESP_RATE.key])
+    }
+
+    @Test
+    fun `the old whole-set key carries medications over and nothing else`() {
+        assertEquals(setOf(Trackers.MEDICATIONS), Trackers.resolve(Trackers.fromLegacy("weight,sleep,medications")))
+        assertEquals(emptySet<String>(), Trackers.resolve(Trackers.fromLegacy("weight,blood_pressure")))
+        assertEquals(emptySet<String>(), Trackers.resolve(Trackers.fromLegacy("")))
     }
 }

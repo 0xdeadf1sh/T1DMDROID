@@ -40,6 +40,13 @@ enum class TwinVital(val key: String, val label: String, val unit: String, val d
             HEART_RATE to MeasurementType.PULSE,
             RESP_RATE to MeasurementType.RESPIRATION,
         )
+
+        /** Camera rows only, by vital [key], in row order. Automatic, so no tracker gates it. */
+        fun cameraSeries(rows: List<Measurement>): Map<String, List<Pair<Long, Double>>> =
+            MEASURED.entries.associate { (vital, type) ->
+                vital.key to rows.filter { it.type == type.key && it.source == MeasurementSource.CAMERA }
+                    .map { it.tsMs to it.value }
+            }
     }
 }
 

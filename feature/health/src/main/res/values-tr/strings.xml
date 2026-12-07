@@ -34,7 +34,6 @@
     <string name="health_cancel">İptal</string>
     <string name="health_delete">Sil</string>
     <string name="health_ok">Tamam</string>
-    <string name="health_trackers_title">Takipçiler</string>
     <string name="health_steps">Adımlar</string>
     <string name="health_edit">Kaydı düzenle</string>
     <string name="health_range">Aralık %1$s–%2$s %3$s</string>
