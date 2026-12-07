@@ -1,9 +1,25 @@
 # T1DMDROID
 
-An Android testbed for biohackers and researchers who run and test machine-learning models on blood glucose. It reads up to four CGMs at once (**AiDEX X / LinX**, **Anytime CT5**, **Libre 3**) over Bluetooth LE and runs your ExecuTorch models on their live output, on the phone. Android 12+, arm64 and x86_64, sideloaded.
+A private health app for Android that keeps every record on the phone. It logs body measurements, vital signs, sleep, medications, meals and steps. Diabetes is one mode: in it the app is a testbed for biohackers and researchers who run and test machine-learning models on blood glucose. It reads up to four CGMs at once (**AiDEX X / LinX**, **Anytime CT5**, **Libre 3**) over Bluetooth LE and runs your ExecuTorch models on their live output, on the phone. Android 12+, arm64 and x86_64, sideloaded. On the phone the app is named Polyphemus.
 
 > [!CAUTION]
 > **Research use only.** It is not a medical device and not clinically validated. Its forecasts and calculators may be wrong and **must not** be used for medical or dosing decisions, nor to replace a real CGM, its official app, or professional care. No warranty, no liability.
+> Its health logs, statistics and reports show what was entered or measured; they are not medical advice and must not replace professional care.
+
+- **General mode:** opens on the Twin screen.
+- **Diabetic mode:** adds BG to the bar and opens on the BG graph.
+
+**Settings → Display → Mode** switches between them.
+
+
+## What it records
+
+- **Trackers:** weight (and BMI from a set height), blood pressure, pulse, resting heart rate, respiration, sleep, temperature, SpO₂, ketones, HbA1c, cholesterol, LDL, HDL, triglycerides, caffeine and alcohol. **Settings → Trackers** chooses which appear; switching one off keeps its entries.
+- **Medications:** a list with schedules, reminders, and a taken or skipped log.
+- **Meals:** carbohydrate and GI, with optional protein, fat and energy.
+- **Steps:** the phone's step counter, only while **Record steps** is on, with a daily goal.
+
+Entries are recorded and charted as entered: no reference ranges, ratings or advice. **Stats** charts them over time and against each other.
 
 
 ## Video Gallery
@@ -32,6 +48,23 @@ An Android testbed for biohackers and researchers who run and test machine-learn
 - **Nightscout:** uploads readings.
 - **Link:** pushes readings and forecasts over encrypted BLE to T1DMKDE (desktop) and any other paired receiver.
 - **Backup:** export and restore as one gzipped JSON file.
+- **Export:** chosen types over a date range as CSV or JSON.
+- **Health report:** a PDF over a date range, with a section per tracker that holds data.
+
+
+## Privacy
+
+- Every record is stored on the phone, in the app's private storage.
+- Three paths can send data off the phone. Each has its own switch, and **Settings → Privacy** lists all three:
+  - **Nightscout:** BG, carbohydrate and bolus, to a server set up in Settings. A plain `http://` server is refused unless allowed for that host.
+  - **Map tiles:** the exercise map fetches OpenStreetMap tiles, which shows the tile server the area being viewed.
+  - **System backup:** Android backup and phone-to-phone transfer. Off by default. A cloud copy also needs the backup transport's own encryption while **Encrypted cloud backup only** is on, as it is by default.
+- **Offline** stops Nightscout and map tile requests at once.
+- The link sends readings and forecasts only to receivers paired on the **Link** screen. Health logs and medications never go to Nightscout or the link.
+- Exports and reports are written only to a file chosen in the system file picker.
+- **App lock:** biometric or screen lock to open the app.
+- **Block screenshots:** blocks screenshots and screen recording of every screen and blanks its card in Recents.
+- **Encrypted backups:** with a passphrase set, backup files are encrypted with AES-256-GCM under a key derived by Argon2id.
 
 
 ## Your own model
