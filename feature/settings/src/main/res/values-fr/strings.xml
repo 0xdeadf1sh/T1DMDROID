@@ -389,6 +389,26 @@
     <string name="settings_privacy_screenshots_sub">Masque aussi les apps récentes ; actif si verrouillé</string>
     <string name="settings_privacy_offline_label">Hors ligne</string>
     <string name="settings_privacy_offline_sub">Nightscout en file, carte sans tuiles. BLE non concerné</string>
+    <string name="settings_privacy_dest_sec">Où vont les données</string>
+    <string name="settings_privacy_dest_label">Destinations sortantes</string>
+    <string name="settings_privacy_dest_sub">Nightscout, tuiles de carte, liaison et sauvegardes, avec leur état</string>
+    <string name="settings_privacy_dest_ns">Nightscout</string>
+    <string name="settings_privacy_dest_link">Liaison</string>
+    <string name="settings_privacy_dest_backups">Sauvegardes</string>
+    <string name="settings_privacy_dest_on">Activé</string>
+    <string name="settings_privacy_dest_off">Désactivé</string>
+    <string name="settings_privacy_dest_not_set">Non défini</string>
+    <string name="settings_privacy_dest_never_sent">Jamais envoyé</string>
+    <string name="settings_privacy_dest_sent">Envoyé %1$s</string>
+    <string name="settings_privacy_dest_no_folder">Aucun dossier</string>
+    <string name="settings_privacy_dest_encrypted">Chiffrées</string>
+    <string name="settings_privacy_dest_plain">Non chiffrées</string>
+    <plurals name="settings_privacy_dest_paired">
+        <item quantity="one">%1$d récepteur appairé</item>
+        <item quantity="other">%1$d récepteurs appairés</item>
+    </plurals>
+    <string name="settings_privacy_tiles_label">Tuiles de carte</string>
+    <string name="settings_privacy_tiles_sub">Carte d\'exercice ; OpenStreetMap voit quelles tuiles vous consultez</string>
     <string name="settings_perm_sec">Autorisations</string>
     <string name="settings_perm_label">Autorisations</string>
     <string name="settings_perm_sub">Chaque autorisation déclarée, accordée ou non, et pourquoi</string>

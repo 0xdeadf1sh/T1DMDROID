@@ -1,7 +1,28 @@
 package com.t1dm.feature.settings
 
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import java.net.URI
+
+/** Each place data can leave the phone, as it stands now. */
+class OutboundDestinations(
+    val nightscoutUrl: String? = null,
+    /** Switch on, URL and secret present: rows are being sent. */
+    val nightscoutSending: Boolean = false,
+    val nightscoutLastSentMs: Long? = null,
+    val linkPaired: Int = 0,
+    val backupFolder: String? = null,
+    val backupEncrypted: Boolean = false,
+)
 
 /** The lock gates the UI only; alarms, notifications and the CGM service run regardless. */
 @Composable
@@ -16,6 +37,10 @@ fun PrivacySettingsScreen(
     onSetBlockScreenshots: (Boolean) -> Unit,
     offline: Boolean,
     onSetOffline: (Boolean) -> Unit,
+    destinations: OutboundDestinations,
+    onOpenNightscout: () -> Unit,
+    onOpenLink: () -> Unit,
+    onOpenBackup: () -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -33,8 +58,70 @@ fun PrivacySettingsScreen(
             selected = timeoutMin,
         ) { onSetTimeoutMin(it) }
         ToggleRow(privacyScreenshots, blockScreenshots) { onSetBlockScreenshots(it) }
+
+        SettingsSectionHeader(R.string.settings_privacy_dest_sec)
+        SettingsAnchor(privacyDestinations) { Destinations(destinations, offline, onOpenNightscout, onOpenLink, onOpenBackup) }
     }
 }
+
+@Composable
+private fun Destinations(
+    d: OutboundDestinations,
+    offline: Boolean,
+    onOpenNightscout: () -> Unit,
+    onOpenLink: () -> Unit,
+    onOpenBackup: () -> Unit,
+) {
+    val on = stringResource(R.string.settings_privacy_dest_on)
+    val off = stringResource(R.string.settings_privacy_dest_off)
+    val offlineText = stringResource(R.string.settings_privacy_offline_label)
+    val nsState = when {
+        d.nightscoutSending && offline -> offlineText
+        d.nightscoutSending -> on
+        else -> off
+    }
+    val nsSent = d.nightscoutLastSentMs?.let {
+        stringResource(R.string.settings_privacy_dest_sent, DateUtils.getRelativeTimeSpanString(it).toString())
+    } ?: stringResource(R.string.settings_privacy_dest_never_sent)
+    SettingsNavRow(
+        stringResource(R.string.settings_privacy_dest_ns),
+        listOf(hostOf(d.nightscoutUrl) ?: stringResource(R.string.settings_privacy_dest_not_set), nsState, nsSent)
+            .joinToString(" | "),
+        onClick = onOpenNightscout,
+    )
+
+    DestinationLine(
+        stringResource(R.string.settings_privacy_tiles_label),
+        stringResource(R.string.settings_privacy_tiles_sub) + " | " + if (offline) offlineText else on,
+    )
+
+    SettingsNavRow(
+        stringResource(R.string.settings_privacy_dest_link),
+        pluralStringResource(R.plurals.settings_privacy_dest_paired, d.linkPaired, d.linkPaired),
+        onClick = onOpenLink,
+    )
+
+    SettingsNavRow(
+        stringResource(R.string.settings_privacy_dest_backups),
+        listOf(
+            d.backupFolder ?: stringResource(R.string.settings_privacy_dest_no_folder),
+            stringResource(if (d.backupEncrypted) R.string.settings_privacy_dest_encrypted else R.string.settings_privacy_dest_plain),
+        ).joinToString(" | "),
+        onClick = onOpenBackup,
+    )
+}
+
+@Composable
+private fun DestinationLine(label: String, subtitle: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The host alone: the path can carry a token, and the row is for recognising the server. */
+internal fun hostOf(url: String?): String? =
+    url?.let { runCatching { URI(it.trim()).host }.getOrNull() }?.takeIf { it.isNotBlank() }
 
 private val PRIVACY_SECTION = R.string.settings_privacy_sec
 
@@ -83,4 +170,17 @@ private val privacyOffline = SettingsKnob(
     ),
 )
 
-internal val settingsPrivacyKnobs = listOf(privacyOffline, privacyLock, privacyTimeout, privacyScreenshots)
+private val privacyDestinations = SettingsKnob(
+    id = "privacy.destinations",
+    screen = SettingsScreenKey.PRIVACY,
+    section = R.string.settings_privacy_dest_sec,
+    label = R.string.settings_privacy_dest_label,
+    subtitle = R.string.settings_privacy_dest_sub,
+    synonyms = listOf(
+        "outbound", "destinations", "data sharing", "upload", "leaves the phone", "phone home",
+        "telemetry", "tracking", "where data goes", "servers", "third party", "openstreetmap",
+    ),
+)
+
+internal val settingsPrivacyKnobs =
+    listOf(privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyDestinations)

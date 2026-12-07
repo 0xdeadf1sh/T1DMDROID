@@ -22,6 +22,7 @@ import com.t1dm.data.curve.ExerciseDisposal
 import com.t1dm.feature.cgm.CGM_LOG_FONT_SP_DEFAULT
 import com.t1dm.feature.cgm.clampCgmLogFontSp
 import com.t1dm.inference.InferenceControllerDefaults
+import com.t1dm.sync.nightscout.NightscoutKeys
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -191,6 +192,11 @@ class SettingsStore(
 
     /** The exercise map's only network switch. */
     val mapTilesAllowed: Flow<Boolean> = offline.map { !it }
+
+    // Read-only views of the bridge's own keys, for the outbound-destinations list.
+    val nightscoutUrl: Flow<String?> = repository.observeKv(NightscoutKeys.URL).map { it?.ifBlank { null } }
+    val nightscoutSwitch: Flow<Boolean> = repository.observeKv(NightscoutKeys.ENABLED).map { it == "1" }
+    val nightscoutLastSentMs: Flow<Long?> = repository.observeKv(NightscoutKeys.LAST_SENT).map { it?.toLongOrNull() }
 
     // ADAPTIVE re-forecasts on every CGM reading; TIMED fires on a phone-clock grid of N minutes.
 

@@ -370,6 +370,26 @@
     <string name="settings_privacy_screenshots_sub">Son uygulamaları da gizler; kilitliyken açık</string>
     <string name="settings_privacy_offline_label">Çevrimdışı</string>
     <string name="settings_privacy_offline_sub">Nightscout kuyrukta, harita döşemesiz. BLE etkilenmez</string>
+    <string name="settings_privacy_dest_sec">Verilerin gidebileceği yerler</string>
+    <string name="settings_privacy_dest_label">Giden hedefler</string>
+    <string name="settings_privacy_dest_sub">Nightscout, harita döşemeleri, bağlantı ve yedekler, durumlarıyla</string>
+    <string name="settings_privacy_dest_ns">Nightscout</string>
+    <string name="settings_privacy_dest_link">Bağlantı</string>
+    <string name="settings_privacy_dest_backups">Yedekler</string>
+    <string name="settings_privacy_dest_on">Açık</string>
+    <string name="settings_privacy_dest_off">Kapalı</string>
+    <string name="settings_privacy_dest_not_set">Ayarlanmadı</string>
+    <string name="settings_privacy_dest_never_sent">Hiç gönderilmedi</string>
+    <string name="settings_privacy_dest_sent">Gönderildi %1$s</string>
+    <string name="settings_privacy_dest_no_folder">Klasör yok</string>
+    <string name="settings_privacy_dest_encrypted">Şifreli</string>
+    <string name="settings_privacy_dest_plain">Şifresiz</string>
+    <plurals name="settings_privacy_dest_paired">
+        <item quantity="one">%1$d eşleşmiş alıcı</item>
+        <item quantity="other">%1$d eşleşmiş alıcı</item>
+    </plurals>
+    <string name="settings_privacy_tiles_label">Harita döşemeleri</string>
+    <string name="settings_privacy_tiles_sub">Egzersiz haritası; OpenStreetMap hangi döşemeleri gördüğünüzü görür</string>
     <string name="settings_perm_sec">İzinler</string>
     <string name="settings_perm_label">İzinler</string>
     <string name="settings_perm_sub">Bildirilen her izin, verilip verilmediği ve nedeni</string>

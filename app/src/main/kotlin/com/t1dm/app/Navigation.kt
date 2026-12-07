@@ -198,6 +198,7 @@ import com.t1dm.feature.settings.GameSettingsScreen
 import com.t1dm.feature.settings.BackgroundSettingsScreen
 import com.t1dm.feature.settings.PowerSettingsScreen
 import com.t1dm.feature.settings.PrivacySettingsScreen
+import com.t1dm.feature.settings.OutboundDestinations
 import com.t1dm.feature.settings.PermissionRow
 import com.t1dm.feature.settings.PermissionsScreen
 import com.t1dm.app.privacy.AppLockAuth
@@ -2264,6 +2265,17 @@ private fun T1dmNavHost(
             val timeoutMin by ss.appLockTimeoutMin.collectAsState(SettingsStore.APP_LOCK_TIMEOUTS_MIN.first())
             val blockScreenshots by ss.blockScreenshots.collectAsState(false)
             val offline by ss.offline.collectAsState(false)
+            val nsUrl by ss.nightscoutUrl.collectAsState(null)
+            val nsSwitch by ss.nightscoutSwitch.collectAsState(false)
+            val nsLastSent by ss.nightscoutLastSentMs.collectAsState(null)
+            val linkDevices by container.linkDevices.collectAsState()
+            val backupFolderUri by ss.backupFolderUri.collectAsState(null)
+            val backupFolder by ss.backupFolderLabel.collectAsState(null)
+            val backupEncrypted by ss.backupEncrypted.collectAsState(false)
+            // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
+            val nsSending by produceState(false, nsUrl, nsSwitch) {
+                value = runCatching { container.nightscoutConfigStore.current() != null }.getOrDefault(false)
+            }
             var lockAvailable by remember { mutableStateOf(false) }
             LifecycleResumeEffect(Unit) {
                 lockAvailable = activity != null && AppLockAuth.available(activity)
@@ -2287,6 +2299,17 @@ private fun T1dmNavHost(
                 onSetBlockScreenshots = { on -> scope.launch { ss.setBlockScreenshots(on) } },
                 offline = offline,
                 onSetOffline = { on -> scope.launch { ss.setOffline(on) } },
+                destinations = OutboundDestinations(
+                    nightscoutUrl = nsUrl,
+                    nightscoutSending = nsSending,
+                    nightscoutLastSentMs = nsLastSent,
+                    linkPaired = linkDevices.size,
+                    backupFolder = backupFolder.takeIf { backupFolderUri != null },
+                    backupEncrypted = backupEncrypted,
+                ),
+                onOpenNightscout = { navController.navigate("settings/nightscout") },
+                onOpenLink = { navController.navigate("security") },
+                onOpenBackup = { navController.navigate("backup") { launchSingleTop = true } },
             )
         }
         composable("settings/permissions") {

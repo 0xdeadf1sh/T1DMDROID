@@ -19,6 +19,9 @@ class SyncManager(
     private val drainer: QueueDrainer,
     private val dispatchers: T1dmDispatchers,
     private val drainIntervalMs: Long = 60_000L,
+    /** After a pass that landed at least one row, with the time it finished. */
+    private val onSent: suspend (Long) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val _nightscoutError = MutableStateFlow<UiText?>(null)
 
@@ -40,6 +43,9 @@ class SyncManager(
             .onFailure { Timber.tag(TAG).w(it, "drain pass failed") }
             .getOrNull() ?: return
         _nightscoutError.update { nextNightscoutError(it, result) }
+        if (result.sent > 0) {
+            runCatching { onSent(clock()) }.onFailure { Timber.tag(TAG).w(it, "last-sent stamp not stored") }
+        }
         if (result.sent > 0 || result.dropped > 0 || result.evicted > 0) {
             Timber.tag(TAG).i(
                 "drain sent=%d retried=%d dropped=%d evicted=%d remaining=%d",

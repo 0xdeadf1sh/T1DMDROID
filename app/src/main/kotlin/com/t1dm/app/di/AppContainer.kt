@@ -1614,7 +1614,11 @@ class AppContainer(context: Context) {
 
     /** Always-on orchestrator; the FGS calls [SyncManager.launch] in its lifecycle scope. */
     val syncManager: SyncManager by lazy {
-        SyncManager(drainer = queueDrainer, dispatchers = dispatchers)
+        SyncManager(
+            drainer = queueDrainer,
+            dispatchers = dispatchers,
+            onSent = { at -> repository.putKv(com.t1dm.sync.nightscout.NightscoutKeys.LAST_SENT, at.toString(), at) },
+        )
     }
 
     val nightscoutError: StateFlow<UiText?> get() = syncManager.nightscoutError

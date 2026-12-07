@@ -21,6 +21,8 @@ object NightscoutKeys {
     const val SECRET_ID = "nightscout"
     const val CLEARTEXT_HOST = "ns.cleartext_host"
     const val CLEARTEXT_MIGRATED = "ns.cleartext_migrated"
+    /** Epoch ms of the newest pass that landed a row; state, not configuration. */
+    const val LAST_SENT = "ns.last_sent_ms"
 }
 
 /** Lower-case hex; the hash Nightscout's `api-secret` header carries. */
