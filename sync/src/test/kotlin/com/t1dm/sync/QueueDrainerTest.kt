@@ -112,6 +112,21 @@ class QueueDrainerTest {
         assertEquals(0, inner.count())
     }
 
+    @Test
+    fun purgeDropsEveryQueuedRowWhateverItsState() = runTest {
+        val dao = FakeOutboxDao()
+        dao.enqueue(row("p", 1, "/p"))
+        dao.enqueue(row("i", 2, "/i", state = OutboxState.INFLIGHT))
+        dao.enqueue(row("f", 3, "/f", state = OutboxState.FAILED))
+        val bridge = RecordingBridge()
+        val d = drainer(dao, bridge)
+
+        assertEquals(3, d.purgeNightscout())
+        assertEquals(0, dao.count())
+        d.drainOnce()
+        assertTrue(bridge.requests.isEmpty())
+    }
+
     private class CountingOutboxDao(private val inner: FakeOutboxDao) : OutboxDao by inner {
         var resetStateCalls = 0
         var evictionRowsCalls = 0

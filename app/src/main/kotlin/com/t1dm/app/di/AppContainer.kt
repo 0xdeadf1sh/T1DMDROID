@@ -1601,6 +1601,21 @@ class AppContainer(context: Context) {
 
     suspend fun probeNightscout(): String = nightscoutClient.probe().resolve(appContext)
 
+    /** Purge last: a row enqueued before the refresh still lands in the queue it clears. */
+    fun removeNightscoutBridge(): Job = appScope.launch(dispatchers.io) {
+        // appScope has no handler; a throw here would take the CGM service down with it.
+        try {
+            nightscoutConfigStore.remove(System.currentTimeMillis())
+            refreshNightscoutEnabled()
+            queueDrainer.purgeNightscout()
+            syncManager.clearNightscoutError()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Nightscout removal incomplete")
+        }
+    }
+
     private val queueDrainer: QueueDrainer by lazy {
         QueueDrainer(
             dao = database.outboxDao(),

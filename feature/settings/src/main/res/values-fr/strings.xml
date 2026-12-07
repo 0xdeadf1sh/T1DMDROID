@@ -364,6 +364,10 @@
     <string name="settings_ns_save_sub">Conserve l\'URL et le secret et applique l\'interrupteur</string>
     <string name="settings_ns_test_label">Tester</string>
     <string name="settings_ns_test_sub">Sonde l\'hôte et indique la réponse reçue</string>
+    <string name="settings_ns_remove_label">Supprimer</string>
+    <string name="settings_ns_remove_sub">Efface l\'URL, le secret et la file non envoyée</string>
+    <string name="settings_ns_remove_title">Supprimer le serveur Nightscout ?</string>
+    <string name="settings_ns_remove_cancel">Annuler</string>
     <string name="settings_ns_hold_label">Délai avant envoi</string>
     <string name="settings_ns_hold_sub">Durée pendant laquelle un événement enregistré reste retirable avant l\'envoi par la copie</string>
 

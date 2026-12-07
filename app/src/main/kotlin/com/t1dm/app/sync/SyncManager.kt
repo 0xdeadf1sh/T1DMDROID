@@ -28,6 +28,10 @@ class SyncManager(
     /** Process-scoped, never persisted. */
     val nightscoutError: StateFlow<UiText?> = _nightscoutError.asStateFlow()
 
+    fun clearNightscoutError() {
+        _nightscoutError.value = null
+    }
+
     fun launch(scope: CoroutineScope) {
         scope.launch(dispatchers.io) {
             while (isActive) {

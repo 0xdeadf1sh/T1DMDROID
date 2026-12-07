@@ -4,6 +4,7 @@ import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.UiText
 import com.t1dm.data.db.OutboxDao
 import com.t1dm.data.db.OutboxEntity
+import com.t1dm.data.db.OutboxKind
 import com.t1dm.data.db.OutboxState
 import com.t1dm.data.db.NS_ENTRY_DEDUP_PREFIX
 import com.t1dm.data.db.SampleEntity
@@ -57,6 +58,11 @@ class QueueDrainer(
         val toDelete = expired.map { it.id } + survivors.take(overflow).map { it.id }
         if (toDelete.isNotEmpty()) dao.deleteAll(toDelete)
         toDelete.size
+    }
+
+    /** Waits out a pass in flight, so no queued row reaches the host after this returns. */
+    suspend fun purgeNightscout(): Int = mutex.withLock {
+        withContext(dispatchers.io) { dao.deleteByKind(OutboxKind.NIGHTSCOUT) }
     }
 
     suspend fun drainOnce(): DrainResult = mutex.withLock {

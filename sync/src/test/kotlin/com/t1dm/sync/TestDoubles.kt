@@ -5,6 +5,7 @@ import com.t1dm.core.model.UiText
 import com.t1dm.data.db.OutboxDao
 import com.t1dm.data.db.OutboxEntity
 import com.t1dm.data.db.OutboxEvictRow
+import com.t1dm.data.db.OutboxKind
 import com.t1dm.data.db.OutboxState
 import com.t1dm.sync.nightscout.NightscoutClient
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,12 @@ class FakeOutboxDao : OutboxDao {
 
     override suspend fun deleteAllRows() {
         rows.clear()
+    }
+
+    override suspend fun deleteByKind(kind: OutboxKind): Int {
+        val doomed = rows.values.filter { it.kind == kind }.map { it.id }
+        doomed.forEach { rows.remove(it) }
+        return doomed.size
     }
 
     override suspend fun resetState(from: OutboxState, to: OutboxState): Int {

@@ -363,6 +363,10 @@
     <string name="settings_ns_save_sub">Persist the URL and secret and apply the switch</string>
     <string name="settings_ns_test_label">Test</string>
     <string name="settings_ns_test_sub">Probe the host and report what came back</string>
+    <string name="settings_ns_remove_label">Remove</string>
+    <string name="settings_ns_remove_sub">Deletes the URL, secret and unsent queue</string>
+    <string name="settings_ns_remove_title">Remove Nightscout server?</string>
+    <string name="settings_ns_remove_cancel">Cancel</string>
     <string name="settings_ns_hold_label">Hold before upload</string>
     <string name="settings_ns_hold_sub">How long a logged event stays withdrawable before the mirror sends it</string>
 

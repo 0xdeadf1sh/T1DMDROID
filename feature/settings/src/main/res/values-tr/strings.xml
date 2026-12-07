@@ -347,6 +347,10 @@
     <string name="settings_ns_save_sub">URL ve gizli anahtarı kalıcı yap ve anahtarı uygula</string>
     <string name="settings_ns_test_label">Test</string>
     <string name="settings_ns_test_sub">Sunucuyu yokla ve dönen yanıtı bildir</string>
+    <string name="settings_ns_remove_label">Kaldır</string>
+    <string name="settings_ns_remove_sub">URL\'yi, gizli anahtarı ve gönderilmemiş kuyruğu siler</string>
+    <string name="settings_ns_remove_title">Nightscout sunucusu kaldırılsın mı?</string>
+    <string name="settings_ns_remove_cancel">İptal</string>
     <string name="settings_ns_hold_label">Yüklemeden önce beklet</string>
     <string name="settings_ns_hold_sub">Kaydedilen olayın, köprü göndermeden önce ne kadar geri çekilebilir kaldığı</string>
 

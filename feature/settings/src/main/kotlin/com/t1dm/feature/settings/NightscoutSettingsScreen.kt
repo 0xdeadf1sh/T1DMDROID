@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,12 +49,14 @@ fun NightscoutSettingsScreen(
     onSave:(url: String, secret: String, enabled: Boolean, allowCleartext: Boolean) -> Unit,
     onTest: () -> Unit,
     onSetHoldMin: (Int) -> Unit,
+    onRemove: () -> Unit,
 ) {
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var secret by remember { mutableStateOf("") }
     var enabled by remember(initialEnabled) { mutableStateOf(initialEnabled) }
     // Bound to a host: editing the URL to another host turns the switch off.
     var allowedHost by remember(cleartextHost) { mutableStateOf(cleartextHost) }
+    var confirmingRemove by remember { mutableStateOf(false) }
     val urlHost = cleartextHostOf(url)
     val allowCleartext = urlHost != null && urlHost == allowedHost
     val haptics = rememberT1dmHaptics()
@@ -122,6 +127,42 @@ fun NightscoutSettingsScreen(
                     enabled = !busy,
                 ) { Text(stringResource(if (busy) R.string.settings_ns_testing else nsTest.label)) }
             }
+            if (initialUrl.isNotBlank() || hasSecret) {
+                SettingsAnchor(nsRemove, modifier = Modifier) {
+                    TextButton(
+                        onClick = { haptics.perform(HapticEvent.Tap); confirmingRemove = true },
+                        enabled = !busy,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text(stringResource(nsRemove.label)) }
+                }
+            }
+        }
+
+        if (confirmingRemove) {
+            AlertDialog(
+                onDismissRequest = { haptics.perform(HapticEvent.Reject); confirmingRemove = false },
+                title = { Text(stringResource(R.string.settings_ns_remove_title)) },
+                text = { Text(stringResource(nsRemove.subtitle)) },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            haptics.perform(HapticEvent.Commit)
+                            confirmingRemove = false
+                            url = ""
+                            secret = ""
+                            enabled = false
+                            allowedHost = null
+                            onRemove()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    ) { Text(stringResource(nsRemove.label)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { haptics.perform(HapticEvent.Reject); confirmingRemove = false }) {
+                        Text(stringResource(R.string.settings_ns_remove_cancel))
+                    }
+                },
+            )
         }
 
         val shown = if (offline) stringResource(R.string.settings_ns_offline) else status
@@ -252,4 +293,13 @@ private val nsHold = SettingsKnob(
     ),
 )
 
-internal val settingsNightscoutKnobs = listOf(nsEnabled, nsUrl, nsCleartext, nsSecret, nsSave, nsTest, nsHold)
+private val nsRemove = SettingsKnob(
+    id = "nightscout.remove",
+    screen = SettingsScreenKey.NIGHTSCOUT,
+    section = NS_SECTION,
+    label = R.string.settings_ns_remove_label,
+    subtitle = R.string.settings_ns_remove_sub,
+    synonyms = listOf("remove", "delete", "forget", "disconnect", "unlink", "remove server", "clear secret"),
+)
+
+internal val settingsNightscoutKnobs = listOf(nsEnabled, nsUrl, nsCleartext, nsSecret, nsSave, nsTest, nsHold, nsRemove)

@@ -89,6 +89,26 @@ class NightscoutConfigStoreTest {
     }
 
     @Test
+    fun `remove forgets the server and keeps the migration done`() = runTest {
+        val kv = HashMap<String, String>()
+        val tokens = PlainTokenStore()
+        val s = NightscoutConfigStore(getKv = { kv[it] }, putKv = { k, v, _ -> kv[k] = v }, tokens = tokens)
+        s.save("http://ns.lan/", "hunter2hunter2", enabled = true, nowMs = 0L, allowCleartext = true)
+        kv[NightscoutKeys.LAST_SENT] = "123"
+
+        s.remove(nowMs = 1L)
+
+        assertNull(s.current())
+        assertFalse(s.enabled())
+        assertFalse(s.hasSecret())
+        assertNull(tokens.get(NightscoutKeys.SECRET_ID))
+        assertEquals("", s.url())
+        assertNull(s.cleartextHost())
+        assertEquals("", kv[NightscoutKeys.LAST_SENT])
+        assertEquals("1", kv[NightscoutKeys.CLEARTEXT_MIGRATED])
+    }
+
+    @Test
     fun `a new secret overwrites the undecryptable one`() = runTest {
         val s = store(RestoredTokenStore())
         s.save("https://ns.example", "hunter2hunter2", enabled = true, nowMs = 0L)

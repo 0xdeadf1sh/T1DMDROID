@@ -559,6 +559,9 @@ interface OutboxDao {
     /** Distinct from the id-list [deleteAll]. */
     @Query("DELETE FROM outbox")
     suspend fun deleteAllRows()
+
+    @Query("DELETE FROM outbox WHERE kind = :kind")
+    suspend fun deleteByKind(kind: OutboxKind): Int
 }
 
 @Dao

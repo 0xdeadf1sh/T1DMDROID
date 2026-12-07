@@ -98,6 +98,16 @@ class NightscoutConfigStore(
 
     suspend fun clearSecret() = tokens.remove(NightscoutKeys.SECRET_ID)
 
+    /** Forgets the server; the switch goes off first so a pass mid-flight stops at its next row. */
+    suspend fun remove(nowMs: Long) {
+        putKv(NightscoutKeys.ENABLED, "0", nowMs)
+        clearSecret()
+        putKv(NightscoutKeys.URL, "", nowMs)
+        putKv(NightscoutKeys.CLEARTEXT_HOST, "", nowMs)
+        putKv(NightscoutKeys.CLEARTEXT_MIGRATED, "1", nowMs)
+        putKv(NightscoutKeys.LAST_SENT, "", nowMs)
+    }
+
     private companion object {
         const val TAG = "NightscoutConfig"
     }

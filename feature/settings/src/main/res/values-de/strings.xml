@@ -347,6 +347,10 @@
     <string name="settings_ns_save_sub">URL und Secret speichern und den Schalter anwenden</string>
     <string name="settings_ns_test_label">Testen</string>
     <string name="settings_ns_test_sub">Den Host prüfen und melden, was zurückkam</string>
+    <string name="settings_ns_remove_label">Entfernen</string>
+    <string name="settings_ns_remove_sub">Löscht URL, Secret und ungesendete Warteschlange</string>
+    <string name="settings_ns_remove_title">Nightscout-Server entfernen?</string>
+    <string name="settings_ns_remove_cancel">Abbrechen</string>
     <string name="settings_ns_hold_label">Halten vor Upload</string>
     <string name="settings_ns_hold_sub">Wie lange ein protokolliertes Ereignis zurückziehbar bleibt, bevor die Spiegelung es sendet</string>
 

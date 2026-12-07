@@ -2454,6 +2454,18 @@ private fun T1dmNavHost(
                         }
                     },
                     onSetHoldMin = { m -> scope.launch { container.setPushHoldMin(m) } },
+                    onRemove = {
+                        scope.launch {
+                            busy = true
+                            // Runs on the app scope: leaving the screen must not stop it halfway.
+                            container.removeNightscoutBridge().join()
+                            val store = container.nightscoutConfigStore
+                            status = null
+                            cleartextHost = store.cleartextHost()
+                            initial = Triple(store.url() ?: "", store.hasSecret(), store.enabled())
+                            busy = false
+                        }
+                    },
                 )
             }
         }
