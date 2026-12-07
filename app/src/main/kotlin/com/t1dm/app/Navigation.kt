@@ -2250,6 +2250,7 @@ private fun T1dmNavHost(
             val ss = container.settingsStore
             val lockOn by ss.appLockEnabled.collectAsState(false)
             val timeoutMin by ss.appLockTimeoutMin.collectAsState(SettingsStore.APP_LOCK_TIMEOUTS_MIN.first())
+            val blockScreenshots by ss.blockScreenshots.collectAsState(false)
             var lockAvailable by remember { mutableStateOf(false) }
             LifecycleResumeEffect(Unit) {
                 lockAvailable = activity != null && AppLockAuth.available(activity)
@@ -2269,6 +2270,8 @@ private fun T1dmNavHost(
                     }
                 },
                 onSetTimeoutMin = { m -> scope.launch { ss.setAppLockTimeoutMin(m) } },
+                blockScreenshots = blockScreenshots,
+                onSetBlockScreenshots = { on -> scope.launch { ss.setBlockScreenshots(on) } },
             )
         }
         composable("settings/data") {

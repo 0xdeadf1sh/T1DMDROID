@@ -12,6 +12,8 @@ fun PrivacySettingsScreen(
     timeoutOptionsMin: List<Int>,
     onSetLockEnabled: (Boolean) -> Unit,
     onSetTimeoutMin: (Int) -> Unit,
+    blockScreenshots: Boolean,
+    onSetBlockScreenshots: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyLock, lockEnabled && lockAvailable, enabled = lockAvailable) { onSetLockEnabled(it) }
@@ -27,6 +29,7 @@ fun PrivacySettingsScreen(
             },
             selected = timeoutMin,
         ) { onSetTimeoutMin(it) }
+        ToggleRow(privacyScreenshots, blockScreenshots) { onSetBlockScreenshots(it) }
     }
 }
 
@@ -53,4 +56,16 @@ private val privacyTimeout = SettingsKnob(
     synonyms = listOf("timeout", "lock after", "background", "relock", "delay", "minutes"),
 )
 
-internal val settingsPrivacyKnobs = listOf(privacyLock, privacyTimeout)
+private val privacyScreenshots = SettingsKnob(
+    id = "privacy.block_screenshots",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_screenshots_label,
+    subtitle = R.string.settings_privacy_screenshots_sub,
+    synonyms = listOf(
+        "screenshot", "screenshots", "screen capture", "screen recording", "recents", "flag_secure",
+        "secure", "privacy", "thumbnail", "cast",
+    ),
+)
+
+internal val settingsPrivacyKnobs = listOf(privacyLock, privacyTimeout, privacyScreenshots)

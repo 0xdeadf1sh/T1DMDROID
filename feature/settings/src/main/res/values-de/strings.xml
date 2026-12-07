@@ -73,7 +73,7 @@
     <string name="settings_hub_background_row_sub">Akku, Alarme, Autostart</string>
     <string name="settings_hub_privacy">Datenschutz</string>
     <string name="settings_hub_privacy_row">App-Sperre</string>
-    <string name="settings_hub_privacy_row_sub">Biometrie oder Displaysperre</string>
+    <string name="settings_hub_privacy_row_sub">Biometrie oder Displaysperre, Screenshots</string>
     <string name="settings_hub_data">Daten</string>
     <string name="settings_hub_data_row">Backup &amp; Zurücksetzen</string>
     <string name="settings_hub_data_row_sub">JSON exportieren/importieren oder alles löschen</string>
@@ -359,6 +359,8 @@
     <string name="settings_privacy_timeout_sub">Zeit im Hintergrund</string>
     <string name="settings_privacy_timeout_now">Sofort</string>
     <string name="settings_privacy_timeout_min">%1$d Min.</string>
+    <string name="settings_privacy_screenshots_label">Screenshots blockieren</string>
+    <string name="settings_privacy_screenshots_sub">Leert auch „Zuletzt“; gesperrt immer an</string>
     <string name="settings_power_sec">Energiesparmodus</string>
     <string name="settings_power_enabled_label">Energiespar-Aussetzung aktivieren</string>
     <string name="settings_power_enabled_sub">Link-Push bei niedrigem Akku pausieren</string>

@@ -6,10 +6,15 @@ import android.os.StrictMode
 import androidx.work.WorkManager
 import com.t1dm.app.backup.AutoBackupWorker
 import com.t1dm.app.di.AppContainer
+import com.t1dm.app.privacy.AppLockAuth
+import com.t1dm.app.privacy.SecureWindows
 import com.t1dm.app.privacy.UiForeground
 import com.t1dm.app.service.CgmWatchdog
 import com.t1dm.app.sync.SyncDrainWorker
 import com.t1dm.core.i18n.AppLocale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -35,6 +40,15 @@ class T1dmApplication : Application() {
                 onBackground = { container.appLock.onUiStopped(container.appLockTimeoutSnapshot) },
             ),
         )
+        val secureWindows = SecureWindows()
+        registerActivityLifecycleCallbacks(secureWindows)
+        val ss = container.settingsStore
+        container.appScope.launch(Dispatchers.Main) {
+            combine(ss.blockScreenshots, ss.appLockEnabled, container.appLock.unlocked) { block, lock, unlocked ->
+                val locked = lock && !unlocked && AppLockAuth.available(this@T1dmApplication)
+                (block || locked) to lock
+            }.distinctUntilChanged().collect { (secure, lock) -> secureWindows.update(secure, hideRecents = lock) }
+        }
         RetiredThemeMigration.run(this)
         container.startInference()
         container.startBuilders() // off-main, idempotent

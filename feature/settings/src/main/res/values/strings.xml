@@ -76,7 +76,7 @@
     <string name="settings_hub_background_row_sub">Battery, alarms, autostart</string>
     <string name="settings_hub_privacy">Privacy</string>
     <string name="settings_hub_privacy_row">App lock</string>
-    <string name="settings_hub_privacy_row_sub">Biometric or screen-lock gate</string>
+    <string name="settings_hub_privacy_row_sub">Biometric or screen-lock gate, screenshots</string>
     <string name="settings_hub_data">Data</string>
     <string name="settings_hub_data_row">Backup &amp; reset</string>
     <string name="settings_hub_data_row_sub">Export/import JSON, or erase everything</string>
@@ -377,6 +377,8 @@
     <string name="settings_privacy_timeout_sub">Time in the background</string>
     <string name="settings_privacy_timeout_now">Immediately</string>
     <string name="settings_privacy_timeout_min">%1$d min</string>
+    <string name="settings_privacy_screenshots_label">Block screenshots</string>
+    <string name="settings_privacy_screenshots_sub">Blanks Recents too; on while locked</string>
     <string name="settings_power_sec">Low-power mode</string>
     <string name="settings_power_enabled_label">Enable low-power suspension</string>
     <string name="settings_power_enabled_sub">Pause the link push on low battery</string>

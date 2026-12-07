@@ -73,7 +73,7 @@
     <string name="settings_hub_background_row_sub">Pil, alarmlar, otomatik başlatma</string>
     <string name="settings_hub_privacy">Gizlilik</string>
     <string name="settings_hub_privacy_row">Uygulama kilidi</string>
-    <string name="settings_hub_privacy_row_sub">Biyometri veya ekran kilidi</string>
+    <string name="settings_hub_privacy_row_sub">Biyometri veya ekran kilidi, ekran görüntüleri</string>
     <string name="settings_hub_data">Veri</string>
     <string name="settings_hub_data_row">Yedekle &amp; sıfırla</string>
     <string name="settings_hub_data_row_sub">JSON dışa/içe aktar veya her şeyi sil</string>
@@ -359,6 +359,8 @@
     <string name="settings_privacy_timeout_sub">Arka planda geçen süre</string>
     <string name="settings_privacy_timeout_now">Hemen</string>
     <string name="settings_privacy_timeout_min">%1$d dk</string>
+    <string name="settings_privacy_screenshots_label">Ekran görüntüsünü engelle</string>
+    <string name="settings_privacy_screenshots_sub">Son uygulamaları da gizler; kilitliyken açık</string>
     <string name="settings_power_sec">Düşük güç modu</string>
     <string name="settings_power_enabled_label">Düşük güç askıyı etkinleştir</string>
     <string name="settings_power_enabled_sub">Pil azalınca saate gönderimi duraklat</string>
