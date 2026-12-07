@@ -141,6 +141,7 @@ import com.t1dm.feature.health.HealthScreen
 import com.t1dm.feature.health.HealthTrackerScreen
 import com.t1dm.feature.health.labelRes
 import com.t1dm.feature.health.measurementTrends
+import com.t1dm.feature.health.measurementTrendsOf
 import com.t1dm.core.model.MeasurementType
 import com.t1dm.app.notify.BgFormat
 import com.t1dm.app.notify.BgGlanceComputer
@@ -401,8 +402,6 @@ private val STATS_VITAL_TYPES = listOf(MeasurementType.RESTING_HR)
 private val STATS_BODY_TYPES = MeasurementType.entries.filter {
     it != MeasurementType.PULSE && it != MeasurementType.RESPIRATION && it != MeasurementType.RESTING_HR
 }
-
-private val SCAN_BODY_REPLACED = setOf("weight", "bmi")
 
 /** Null until the mode is read; a stall yields Twin. */
 @Composable
@@ -1405,6 +1404,9 @@ private fun T1dmNavHost(
             val statsState by container.statsViewModel.state.collectAsState()
             val scans by container.twinScans.collectAsState(emptyList())
             val vitalSeries by container.cameraVitalSeries.collectAsState(emptyMap())
+            val bodyRows by remember { container.measurements(STATS_BODY_TYPES.map { it.key }) }.collectAsState(emptyList())
+            val healthUnits by container.settingsStore.healthUnits.collectAsState(emptyMap())
+            val heightCm by container.userHeightCm.collectAsState(null)
             val diabetic by container.settingsStore.diabeticMode.collectAsState(null)
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
@@ -1416,9 +1418,14 @@ private fun T1dmNavHost(
                 else scope.launch {
                     val composite = container.statsViewModel.fresh()
                     val glucose = composite?.takeUnless { it.local.isEmpty }
-                    exportStatus = if (glucose == null && scans.isEmpty()) ctx.getString(R.string.app_export_no_stats) else runCatching {
+                    val since = twinRange.ms?.let { System.currentTimeMillis() - it }
+                    val body = measurementTrendsOf(STATS_BODY_TYPES, bodyRows, healthUnits, heightCm, since)
+                    val empty = glucose == null && scans.isEmpty() && body.isEmpty()
+                    exportStatus = if (empty) ctx.getString(R.string.app_export_no_stats) else runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
-                            com.t1dm.app.stats.StatsPdf.write(ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange, vitalSeries)
+                            com.t1dm.app.stats.StatsPdf.write(
+                                ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange, vitalSeries, body,
+                            )
                         } ?: refuse(R.string.app_could_not_open_file)
                         ctx.getString(R.string.app_export_report_done)
                     }.getOrElse { ctx.getString(R.string.app_export_failed, it.detail(ctx)) }
@@ -1441,7 +1448,7 @@ private fun T1dmNavHost(
                 onSetUnitSpace = container::setUnitSpace,
                 onSetTargetRange = container.statsViewModel::setTargetRange,
                 onRecompute = container.statsViewModel::recompute,
-                exportEnabled = statsState.composite != null || scans.isNotEmpty(),
+                exportEnabled = statsState.composite != null || scans.isNotEmpty() || bodyRows.isNotEmpty(),
                 onExportPdf = { exportStatus = null; pdfLauncher.launch("t1dm-stats-${statsState.window.wire}.pdf") },
                 exportStatus = exportStatus,
                 scanTab = { t ->
@@ -1455,7 +1462,11 @@ private fun T1dmNavHost(
                     TwinTrendsContent(
                         leading = { measurementTrends(types, measured, units, height, since) },
                         // Weight and BMI come from measurements; the scan's are mock output.
-                        trends = if (vitals) TWIN_VITALS else TWIN_TRAITS.filter { it.key !in SCAN_BODY_REPLACED },
+                        trends = if (vitals) {
+                            TWIN_VITALS
+                        } else {
+                            TWIN_TRAITS.filter { it.key !in com.t1dm.app.stats.StatsPdf.SCAN_BODY_REPLACED }
+                        },
                         scans = scans,
                         range = twinRange,
                         onRange = { twinRange = it },

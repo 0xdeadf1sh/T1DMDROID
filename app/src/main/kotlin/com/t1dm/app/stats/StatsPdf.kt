@@ -34,6 +34,7 @@ import androidx.annotation.StringRes
 import com.t1dm.core.model.TwinScan
 import com.t1dm.feature.twin.TWIN_TRAITS
 import com.t1dm.feature.twin.TWIN_VITALS
+import com.t1dm.feature.health.MeasurementTrend
 import com.t1dm.feature.twin.TwinRange
 import com.t1dm.feature.twin.TwinTrend
 import java.io.OutputStream
@@ -47,6 +48,9 @@ import com.t1dm.feature.twin.R as TwinR
 
 /** Every BG level is drawn in mg/dL, whatever the active unit space. */
 object StatsPdf {
+    /** Keys of [TWIN_TRAITS] the measurement store supplies instead; the scan's are mock output. */
+    val SCAN_BODY_REPLACED = setOf("weight", "bmi")
+
     /** [ClinicalCuts.UNAVAILABLE] marks a missing native core; the heatmap is withheld with it. */
     fun write(
         context: Context,
@@ -56,6 +60,7 @@ object StatsPdf {
         scans: List<TwinScan>,
         range: TwinRange,
         series: Map<String, List<Pair<Long, Double>>> = emptyMap(),
+        body: List<MeasurementTrend> = emptyList(),
     ) {
         val r = context.localized().resources
         val p = PdfPager(r)
@@ -65,7 +70,8 @@ object StatsPdf {
         val now = System.currentTimeMillis()
         val shown = range.of(scans, now)
         val shownSeries = range.ms?.let { span -> series.mapValues { (_, v) -> v.filter { it.first >= now - span } } } ?: series
-        p.scans(r, R.string.app_pdf_sec_body, TWIN_TRAITS, shown, range)
+        val traits = TWIN_TRAITS.filter { it.key !in SCAN_BODY_REPLACED }
+        p.scans(r, R.string.app_pdf_sec_body, traits, shown, range, measured = body)
         p.scans(r, R.string.app_pdf_sec_vitals, TWIN_VITALS, shown, range, shownSeries)
         p.finish(out)
     }
@@ -177,8 +183,13 @@ object StatsPdf {
         scans: List<TwinScan>,
         range: TwinRange,
         series: Map<String, List<Pair<Long, Double>>> = emptyMap(),
+        measured: List<MeasurementTrend> = emptyList(),
     ) {
         section(r.getString(title))
+        measured.forEach { t ->
+            // A pair's change would name only its first value, so none is printed.
+            trendRow(r, r.getString(t.labelRes), t.latest, t.points, t.format.takeIf { t.second.isEmpty() })
+        }
         val rangeLabel = range.days?.let { r.getString(TwinR.string.twin_range_days, it) } ?: r.getString(TwinR.string.twin_range_all)
         caption(r.getString(R.string.app_pdf_scans, rangeLabel, scans.size))
         if (scans.isEmpty()) {
@@ -187,25 +198,35 @@ object StatsPdf {
         }
         trends.forEach { t ->
             val pts = series[t.key] ?: t.points(scans)
-            if (pts.isNotEmpty()) trendRow(r, t, pts)
+            if (pts.isNotEmpty()) {
+                val unit = t.unitText(r)
+                trendRow(r, r.getString(t.labelRes), t.format(pts.last().second, unit), pts) { t.format(it, unit) }
+            }
         }
     }
 
     /** Latest value and change since first at left; the series as a line at right. */
-    private fun PdfPager.trendRow(r: Resources, t: TwinTrend, pts: List<Pair<Long, Double>>) {
+    private fun PdfPager.trendRow(
+        r: Resources,
+        label: String,
+        latest: String,
+        pts: List<Pair<Long, Double>>,
+        delta: ((Double) -> String)?,
+    ) {
         val rowH = 30f
         need(rowH)
-        val unit = t.unitText(r)
         val top = y + 4f
-        canvas.drawText(r.getString(t.labelRes), M, top + 11f, keyP)
-        canvas.drawText(t.format(pts.last().second, unit), W / 2f - 120f, top + 11f, valP)
+        canvas.drawText(label, M, top + 11f, keyP)
+        canvas.drawText(latest, W / 2f - 120f, top + 11f, valP)
         if (pts.size >= 2) {
-            val delta = pts.last().second - pts.first().second
-            val sign = if (delta >= 0) "+" else "-"
-            canvas.drawText(
-                r.getString(TwinR.string.twin_since_first, sign + t.format(abs(delta), unit)),
-                W / 2f - 120f, top + 23f, capP,
-            )
+            if (delta != null) {
+                val d = pts.last().second - pts.first().second
+                val sign = if (d >= 0) "+" else "-"
+                canvas.drawText(
+                    r.getString(TwinR.string.twin_since_first, sign + delta(abs(d))),
+                    W / 2f - 120f, top + 23f, capP,
+                )
+            }
             spark(pts, W / 2f + 40f, top, W - M, top + rowH - 6f)
         }
         y += rowH

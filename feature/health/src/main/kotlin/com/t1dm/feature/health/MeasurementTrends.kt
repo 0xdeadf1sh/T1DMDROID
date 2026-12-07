@@ -1,5 +1,6 @@
 package com.t1dm.feature.health
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +17,53 @@ import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.TrendChart
 import com.t1dm.core.model.Measurement
 import com.t1dm.core.model.MeasurementType
+import java.util.Locale
 
 /** BMI per weight row from the user-set height; empty without one, so no card is drawn. */
 fun bmiPoints(weights: List<Measurement>, heightCm: Double?): List<Pair<Long, Double>> =
     weights.mapNotNull { w -> MeasurementType.bmi(w.value, heightCm)?.let { w.tsMs to it } }
 
-/** A card per type with rows since [sinceMs], BMI after weight; [rows] oldest first. */
+/** One trend in display units; [second] is a pair's second value. [latest] carries its unit. */
+class MeasurementTrend(
+    val key: String,
+    @StringRes val labelRes: Int,
+    val latest: String,
+    val points: List<Pair<Long, Double>>,
+    val second: List<Pair<Long, Double>>,
+    val format: (Double) -> String,
+)
+
+/** Rows since [sinceMs] per type, BMI after weight; the Body tab and the PDF both draw these. */
+fun measurementTrendsOf(
+    types: List<MeasurementType>,
+    rows: List<Measurement>,
+    units: Map<String, String>,
+    heightCm: Double?,
+    sinceMs: Long?,
+): List<MeasurementTrend> {
+    val shown = sinceMs?.let { s -> rows.filter { it.tsMs >= s } } ?: rows
+    val byType = shown.groupBy { it.type }
+    val out = ArrayList<MeasurementTrend>()
+    for (type in types) {
+        val of = byType[type.key] ?: continue
+        val unit = type.unit(units[type.key])
+        out += MeasurementTrend(
+            key = type.key,
+            labelRes = type.labelRes(),
+            latest = "${formatValue(of.last(), unit)} ${unit.symbol}",
+            points = of.map { it.tsMs to unit.fromCanonical(it.value) },
+            second = of.mapNotNull { r -> r.value2?.let { r.tsMs to unit.fromCanonical(it) } },
+            format = { "%.${unit.decimals}f %s".format(Locale.ROOT, it, unit.symbol) },
+        )
+        if (type != MeasurementType.WEIGHT) continue
+        val bmi = bmiPoints(of, heightCm)
+        if (bmi.isEmpty()) continue
+        out += MeasurementTrend("bmi", R.string.health_bmi, fmtBmi(bmi.last().second), bmi, emptyList(), ::fmtBmi)
+    }
+    return out
+}
+
+/** A card per [measurementTrendsOf] trend; [rows] oldest first. */
 fun LazyListScope.measurementTrends(
     types: List<MeasurementType>,
     rows: List<Measurement>,
@@ -29,22 +71,10 @@ fun LazyListScope.measurementTrends(
     heightCm: Double?,
     sinceMs: Long?,
 ) {
-    val shown = sinceMs?.let { s -> rows.filter { it.tsMs >= s } } ?: rows
-    val byType = shown.groupBy { it.type }
-    for (type in types) {
-        val of = byType[type.key] ?: continue
-        val unit = type.unit(units[type.key])
-        item(key = "m_${type.key}") {
-            TrendCardFrame(stringResource(type.labelRes()), "${formatValue(of.last(), unit)} ${unit.symbol}") {
-                if (of.size >= 2) MeasurementChart(of, unit, Modifier.fillMaxWidth().height(120.dp))
-            }
-        }
-        if (type != MeasurementType.WEIGHT) continue
-        val bmi = bmiPoints(of, heightCm)
-        if (bmi.isEmpty()) continue
-        item(key = "m_bmi") {
-            TrendCardFrame(stringResource(R.string.health_bmi), fmtBmi(bmi.last().second)) {
-                if (bmi.size >= 2) TrendChart(bmi, ::fmtBmi, Modifier.fillMaxWidth().height(120.dp))
+    for (t in measurementTrendsOf(types, rows, units, heightCm, sinceMs)) {
+        item(key = "m_${t.key}") {
+            TrendCardFrame(stringResource(t.labelRes), t.latest) {
+                if (t.points.size >= 2) TrendChart(t.points, t.format, Modifier.fillMaxWidth().height(120.dp), t.second)
             }
         }
     }

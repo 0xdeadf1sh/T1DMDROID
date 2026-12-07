@@ -135,6 +135,24 @@ class HealthEntryTest {
     }
 
     @Test
+    fun `body trends come from measurements, BMI only with a user-set height`() {
+        val rows = listOf(
+            Measurement(1, "weight", 1_000L, 0, 70.0, null, null, MeasurementSource.MANUAL, 0L),
+            Measurement(2, "weight", 2_000L, 0, 77.0, null, null, MeasurementSource.MANUAL, 0L),
+            Measurement(3, "blood_pressure", 2_000L, 0, 128.0, 84.0, null, MeasurementSource.MANUAL, 0L),
+        )
+        val types = listOf(MeasurementType.WEIGHT, MeasurementType.BLOOD_PRESSURE)
+        assertEquals(listOf("weight", "blood_pressure"), measurementTrendsOf(types, rows, emptyMap(), null, null).map { it.key })
+        val withHeight = measurementTrendsOf(types, rows, mapOf("weight" to "lb"), 175.0, null)
+        assertEquals(listOf("weight", "bmi", "blood_pressure"), withHeight.map { it.key })
+        assertEquals("169.8 lb", withHeight[0].latest)
+        assertEquals("25.1", withHeight[1].latest)
+        assertEquals(listOf(2_000L to 84.0), withHeight[2].second)
+        assertEquals(listOf("weight", "bmi"), measurementTrendsOf(types, rows.take(2), emptyMap(), 175.0, 1_500L).map { it.key })
+        assertEquals(1, measurementTrendsOf(types, rows, emptyMap(), 175.0, 1_500L)[0].points.size)
+    }
+
+    @Test
     fun `age buckets`() {
         assertEquals(0 to 0L, ageOf(now - 30_000L, now))
         assertEquals(1 to 5L, ageOf(now - 5 * 60_000L, now))
