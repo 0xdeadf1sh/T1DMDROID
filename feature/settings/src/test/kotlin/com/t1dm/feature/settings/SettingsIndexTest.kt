@@ -249,6 +249,7 @@ private val KNOB_FREE_SOURCES = setOf(
     "SettingsScreen.kt",
     "AboutScreen.kt",
     "BiohackerModeScreen.kt",
+    "PermissionsScreen.kt",
 )
 
 private val INFRASTRUCTURE_SOURCES = setOf(

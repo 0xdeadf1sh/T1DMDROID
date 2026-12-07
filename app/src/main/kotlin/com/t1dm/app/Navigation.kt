@@ -1,5 +1,8 @@
 package com.t1dm.app
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -195,7 +198,10 @@ import com.t1dm.feature.settings.GameSettingsScreen
 import com.t1dm.feature.settings.BackgroundSettingsScreen
 import com.t1dm.feature.settings.PowerSettingsScreen
 import com.t1dm.feature.settings.PrivacySettingsScreen
+import com.t1dm.feature.settings.PermissionRow
+import com.t1dm.feature.settings.PermissionsScreen
 import com.t1dm.app.privacy.AppLockAuth
+import com.t1dm.app.privacy.DeclaredPermissions
 import com.t1dm.feature.settings.SettingsScreen
 import com.t1dm.feature.settings.SignalSafetyScreen
 import com.t1dm.feature.settings.LinkSettingsScreen
@@ -492,6 +498,7 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
         "settings/privacy" -> settings(Crumb(R.string.app_crumb_privacy, null))
+        "settings/permissions" -> settings(Crumb(R.string.app_crumb_permissions, null))
         "settings/data" -> settings(Crumb(R.string.app_crumb_reset, null))
         "settings/biohacker" -> settings(Crumb(R.string.app_crumb_biohacker_mode, null))
         else -> listOf(Crumb(UiText.raw(route), null))
@@ -518,6 +525,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.POWER -> "settings/power"
     SettingsScreenKey.BACKGROUND -> "settings/background"
     SettingsScreenKey.PRIVACY -> "settings/privacy"
+    SettingsScreenKey.PERMISSIONS -> "settings/permissions"
     SettingsScreenKey.DATA -> "settings/data"
     SettingsScreenKey.BACKUP -> "backup"
     SettingsScreenKey.ABOUT -> "about"
@@ -1984,6 +1992,7 @@ private fun T1dmNavHost(
                 onOpenPower = { navController.navigate("settings/power") },
                 onOpenBackground = { navController.navigate("settings/background") },
                 onOpenPrivacy = { navController.navigate("settings/privacy") },
+                onOpenPermissions = { navController.navigate("settings/permissions") },
                 onOpenData = { navController.navigate("settings/data") },
                 onOpenAbout = { navController.navigate("about") },
                 onOpenBiohacker = { navController.navigate("settings/biohacker") },
@@ -2272,6 +2281,22 @@ private fun T1dmNavHost(
                 onSetTimeoutMin = { m -> scope.launch { ss.setAppLockTimeoutMin(m) } },
                 blockScreenshots = blockScreenshots,
                 onSetBlockScreenshots = { on -> scope.launch { ss.setBlockScreenshots(on) } },
+            )
+        }
+        composable("settings/permissions") {
+            val context = LocalContext.current
+            var rows by remember { mutableStateOf(emptyList<PermissionRow>()) }
+            // Grants change on a system page; re-read on the way back.
+            LifecycleResumeEffect(Unit) {
+                rows = DeclaredPermissions.read(context)
+                onPauseOrDispose {}
+            }
+            PermissionsScreen(
+                rows = rows,
+                onOpenSystem = {
+                    val pkg = Uri.fromParts("package", context.packageName, null)
+                    runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) }
+                },
             )
         }
         composable("settings/data") {

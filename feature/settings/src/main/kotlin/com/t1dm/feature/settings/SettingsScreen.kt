@@ -28,6 +28,7 @@ fun SettingsScreen(
     onOpenPower: () -> Unit = {},
     onOpenBackground: () -> Unit = {},
     onOpenPrivacy: () -> Unit = {},
+    onOpenPermissions: () -> Unit = {},
     onOpenData: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenBiohacker: () -> Unit = {},
@@ -77,6 +78,7 @@ fun SettingsScreen(
 
                 SettingsSectionHeader(stringResource(R.string.settings_hub_privacy))
                 SettingsNavRow(stringResource(R.string.settings_hub_privacy_row), stringResource(R.string.settings_hub_privacy_row_sub), onClick = onOpenPrivacy)
+                SettingsNavRow(stringResource(R.string.settings_hub_permissions_row), stringResource(R.string.settings_hub_permissions_row_sub), onClick = onOpenPermissions)
 
                 SettingsSectionHeader(stringResource(R.string.settings_hub_data))
                 SettingsNavRow(stringResource(R.string.settings_hub_data_row), stringResource(R.string.settings_hub_data_row_sub), onClick = onOpenData)

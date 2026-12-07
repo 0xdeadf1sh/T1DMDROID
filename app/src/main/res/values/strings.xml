@@ -48,6 +48,7 @@
     <string name="app_crumb_reset">Reset</string>
     <string name="app_crumb_biohacker_mode">Biohacker mode</string>
     <string name="app_crumb_privacy">Privacy</string>
+    <string name="app_crumb_permissions">Permissions</string>
 
     <!-- Glycemic status badge -->
     <string name="app_gly_stable">STABLE</string>

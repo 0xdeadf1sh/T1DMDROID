@@ -23,6 +23,7 @@
     <string name="settings_crumb_about">À propos</string>
     <string name="settings_crumb_biohacker_mode">Mode biohacker</string>
     <string name="settings_crumb_privacy">Confidentialité</string>
+    <string name="settings_crumb_permissions">Autorisations</string>
 
     <!-- Search -->
     <string name="settings_search_label">Rechercher dans les réglages</string>
@@ -78,6 +79,8 @@
     <string name="settings_hub_privacy">Confidentialité</string>
     <string name="settings_hub_privacy_row">Verrouillage de l\'app</string>
     <string name="settings_hub_privacy_row_sub">Biométrie ou verrouillage d\'écran, captures</string>
+    <string name="settings_hub_permissions_row">Autorisations</string>
+    <string name="settings_hub_permissions_row_sub">Ce que l\'app peut utiliser, et pourquoi</string>
     <string name="settings_hub_data">Données</string>
     <string name="settings_hub_data_row">Sauvegarde &amp; réinitialisation</string>
     <string name="settings_hub_data_row_sub">Exporter/importer en JSON, ou tout effacer</string>
@@ -383,6 +386,35 @@
     <string name="settings_privacy_timeout_min">%1$d min</string>
     <string name="settings_privacy_screenshots_label">Bloquer les captures d\'écran</string>
     <string name="settings_privacy_screenshots_sub">Masque aussi les apps récentes ; actif si verrouillé</string>
+    <string name="settings_perm_sec">Autorisations</string>
+    <string name="settings_perm_label">Autorisations</string>
+    <string name="settings_perm_sub">Chaque autorisation déclarée, accordée ou non, et pourquoi</string>
+    <string name="settings_perm_granted">Accordée</string>
+    <string name="settings_perm_denied">Non accordée</string>
+    <string name="settings_perm_internet">Envoi Nightscout, tuiles de carte d\'exercice</string>
+    <string name="settings_perm_network_state">Attendre un réseau avant d\'envoyer</string>
+    <string name="settings_perm_bt_scan">Trouver le CGM et les récepteurs du lien</string>
+    <string name="settings_perm_bt_connect">Lire le CGM, envoyer aux récepteurs du lien</string>
+    <string name="settings_perm_activity">Pas pour les prévisions et le graphique</string>
+    <string name="settings_perm_notifications">Alarmes et notification de glycémie en direct</string>
+    <string name="settings_perm_promoted">Glycémie en direct en notification mise en avant</string>
+    <string name="settings_perm_vibrate">Vibration des alarmes et du toucher</string>
+    <string name="settings_perm_wake_lock">Lecture du CGM écran éteint</string>
+    <string name="settings_perm_battery">Demander d\'exempter le service CGM des limites de batterie</string>
+    <string name="settings_perm_boot">Relancer le service CGM après un redémarrage</string>
+    <string name="settings_perm_nfc">Configuration du Libre 3 par contact</string>
+    <string name="settings_perm_full_screen">Alarmes urgentes sur l\'écran de verrouillage</string>
+    <string name="settings_perm_dnd">Alarmes urgentes malgré Ne pas déranger</string>
+    <string name="settings_perm_exact_alarm">Répétition des alarmes à l\'heure</string>
+    <string name="settings_perm_fgs">Garder le service CGM au premier plan</string>
+    <string name="settings_perm_fgs_device">Sessions Bluetooth du CGM et du lien</string>
+    <string name="settings_perm_fgs_data_sync">Recherche du calculateur de dose hors écran</string>
+    <string name="settings_perm_fgs_location">Enregistrer un parcours d\'exercice</string>
+    <string name="settings_perm_camera">Photos de repas, scan du visage du jumeau</string>
+    <string name="settings_perm_fine_location">Parcours d\'exercice, seulement pendant l\'enregistrement</string>
+    <string name="settings_perm_coarse_location">Demandée avec la position précise pour les parcours</string>
+    <string name="settings_perm_biometric">Verrouillage de l\'app</string>
+    <string name="settings_perm_internal_broadcast">Garde les diffusions internes dans l\'app</string>
     <string name="settings_power_sec">Mode économie d\'énergie</string>
     <string name="settings_power_enabled_label">Activer la suspension en économie d\'énergie</string>
     <string name="settings_power_enabled_sub">Suspend l\'envoi à la montre si la batterie est faible</string>
