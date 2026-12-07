@@ -7,7 +7,7 @@
     <string name="twin_reset">Zurücksetzen</string>
     <string name="twin_cancel">Abbrechen</string>
     <string name="twin_delete">Löschen</string>
-    <string name="twin_reset_vitals_title">Alle Vitalwerte löschen?</string>
+    <string name="twin_reset_vitals_title">Kamera-Vitalwerte löschen?</string>
     <string name="twin_reset_body_title">Alle Körperdaten und Änderungen löschen?</string>
     <string name="twin_save">Speichern</string>
     <string name="twin_tap_to_place">Tippen, um %1$s zu platzieren</string>

@@ -8,7 +8,7 @@
     <string name="twin_reset">Reset</string>
     <string name="twin_cancel">Cancel</string>
     <string name="twin_delete">Delete</string>
-    <string name="twin_reset_vitals_title">Delete all vitals?</string>
+    <string name="twin_reset_vitals_title">Delete camera vitals?</string>
     <string name="twin_reset_body_title">Delete all body data and edits?</string>
     <string name="twin_save">Save</string>
     <string name="twin_tap_to_place">Tap to place %1$s</string>
