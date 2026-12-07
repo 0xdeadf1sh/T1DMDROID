@@ -73,4 +73,18 @@
     <string name="stats_unit_per_5min">/5 min</string>
     <string name="stats_mood">Stimmung</string>
     <string name="stats_n">n=%1$d</string>
+
+    <string name="stats_tab_correlation">Korrelation</string>
+    <string name="stats_corr_caption">Lokale Tage ohne heute; Schlaf zählt am Aufwachtag</string>
+    <string name="stats_corr_lag_0">Gleicher Tag</string>
+    <string name="stats_corr_lag_1">X vom Vortag</string>
+    <string name="stats_corr_empty">Braucht zwei Tagesreihen mit Daten</string>
+    <string name="stats_corr_constant">Konstante Reihe, kein r</string>
+    <plurals name="stats_corr_more_days">
+        <item quantity="one">r nach %1$d weiterem Tag</item>
+        <item quantity="other">r nach %1$d weiteren Tagen</item>
+    </plurals>
+    <string name="stats_corr_mean_bg">Mittlere Glukose</string>
+    <string name="stats_corr_in_range">Anteil Werte in %1$d-%2$d mg/dL</string>
+    <string name="stats_corr_doses">Eingenommene Dosen</string>
 </resources>

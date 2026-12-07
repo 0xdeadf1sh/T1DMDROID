@@ -90,6 +90,10 @@ class StatsRepository(
     /** Process-preserving wipe: derived PATIENT data, app-lifetime. Residency, not correctness. */
     suspend fun invalidateCache() = cacheLock.withLock { statsCache.clear() }
 
+    /** Oldest first, with the same measured-only BG mapping the core reduction is fed. */
+    suspend fun statSamples(fromMs: Long, toMs: Long): List<StatSample> =
+        repository.samplesInRange(fromMs, toMs).map { it.toStatSample() }
+
     private companion object {
         const val KV_TARGET_RANGE = "stats.target_range"
         const val KV_UNIT_SPACE = "stats.unit_space"

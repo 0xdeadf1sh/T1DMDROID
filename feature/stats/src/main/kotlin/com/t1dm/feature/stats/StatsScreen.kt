@@ -55,7 +55,7 @@ import com.t1dm.core.model.TargetRange
 import com.t1dm.core.model.TodBucket
 import com.t1dm.core.model.UnitSpace
 
-/** PDF sections follow this order. */
+/** PDF sections follow this order; Correlation has none. */
 enum class StatsTab(@StringRes val label: Int, val glucose: Boolean) {
     SUMMARY(R.string.stats_tab_summary, true),
     PROFILE(R.string.stats_tab_profile, true),
@@ -63,9 +63,10 @@ enum class StatsTab(@StringRes val label: Int, val glucose: Boolean) {
     EVENTS(R.string.stats_tab_events, true),
     BODY(R.string.stats_tab_body, false),
     VITALS(R.string.stats_tab_vitals, false),
+    CORRELATION(R.string.stats_tab_correlation, false),
 }
 
-/** Pure paint over the hoisted [StatsViewModel.UiState]; [scanTab] paints the non-glucose tabs. */
+/** Pure paint over the hoisted [StatsViewModel.UiState]; [scanTab] paints Body and Vitals. */
 @Composable
 fun StatsScreen(
     state: StatsViewModel.UiState,
@@ -82,6 +83,7 @@ fun StatsScreen(
     onExportPdf: () -> Unit,
     exportStatus: String?,
     scanTab: @Composable (StatsTab) -> Unit,
+    correlationTab: @Composable () -> Unit,
 ) {
     val haptics = rememberT1dmHaptics()
     Column(Modifier.fillMaxSize()) {
@@ -118,6 +120,8 @@ fun StatsScreen(
             if (tab.glucose) {
                 // Keyed so each tab opens at its top.
                 key(tab) { GlucoseTab(state, tab, kovatchevF, cuts, onSelectWindow, onSetUnitSpace, onSetTargetRange, onRecompute) }
+            } else if (tab == StatsTab.CORRELATION) {
+                correlationTab()
             } else {
                 scanTab(tab)
             }
@@ -381,7 +385,7 @@ private fun UnitSwitcher(current: UnitSpace, onSelect: (UnitSpace) -> Unit) {
 // Dimmed lines use LocalContentColor.current, not onSurface: only it's proven AA vs card.
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth(), colors = panelCardColors()) {
         Column(Modifier.padding(14.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -392,7 +396,7 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun InfoCard(text: String) {
+internal fun InfoCard(text: String) {
     Card(Modifier.fillMaxWidth(), colors = panelCardColors()) {
         Text(text, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
     }

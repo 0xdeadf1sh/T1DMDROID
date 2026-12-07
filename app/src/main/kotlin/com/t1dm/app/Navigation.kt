@@ -1571,6 +1571,7 @@ private fun T1dmNavHost(
                         series = if (t == StatsTab.VITALS) vitalSeries else emptyMap(),
                     )
                 },
+                correlationTab = { com.t1dm.app.stats.CorrelationRoute(container) },
             )
         }
         composable("health") {

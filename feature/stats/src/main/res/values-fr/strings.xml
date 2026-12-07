@@ -73,4 +73,18 @@
     <string name="stats_unit_per_5min">/5 min</string>
     <string name="stats_mood">Humeur</string>
     <string name="stats_n">n=%1$d</string>
+
+    <string name="stats_tab_correlation">Corrélation</string>
+    <string name="stats_corr_caption">Jours locaux, aujourd\'hui exclu ; le sommeil compte au jour du réveil</string>
+    <string name="stats_corr_lag_0">Même jour</string>
+    <string name="stats_corr_lag_1">X de la veille</string>
+    <string name="stats_corr_empty">Il faut deux séries quotidiennes avec données</string>
+    <string name="stats_corr_constant">Série constante, pas de r</string>
+    <plurals name="stats_corr_more_days">
+        <item quantity="one">r après %1$d jour de plus</item>
+        <item quantity="other">r après %1$d jours de plus</item>
+    </plurals>
+    <string name="stats_corr_mean_bg">Glycémie moyenne</string>
+    <string name="stats_corr_in_range">Part des mesures entre %1$d et %2$d mg/dL</string>
+    <string name="stats_corr_doses">Doses prises</string>
 </resources>

@@ -73,4 +73,18 @@
     <string name="stats_unit_per_5min">/5 dk</string>
     <string name="stats_mood">Ruh hali</string>
     <string name="stats_n">n=%1$d</string>
+
+    <string name="stats_tab_correlation">Korelasyon</string>
+    <string name="stats_corr_caption">Yerel günler, bugün hariç; uyku uyanılan güne sayılır</string>
+    <string name="stats_corr_lag_0">Aynı gün</string>
+    <string name="stats_corr_lag_1">X önceki günden</string>
+    <string name="stats_corr_empty">Verisi olan iki günlük seri gerekir</string>
+    <string name="stats_corr_constant">Sabit seri, r yok</string>
+    <plurals name="stats_corr_more_days">
+        <item quantity="one">r için %1$d gün daha</item>
+        <item quantity="other">r için %1$d gün daha</item>
+    </plurals>
+    <string name="stats_corr_mean_bg">Ortalama glukoz</string>
+    <string name="stats_corr_in_range">%1$d-%2$d mg/dL aralığındaki ölçüm payı</string>
+    <string name="stats_corr_doses">Alınan dozlar</string>
 </resources>

@@ -73,4 +73,18 @@
     <string name="stats_unit_per_5min">/5min</string>
     <string name="stats_mood">Mood</string>
     <string name="stats_n">n=%1$d</string>
+
+    <string name="stats_tab_correlation">Correlation</string>
+    <string name="stats_corr_caption">Local days, today excluded; sleep counts on its wake day</string>
+    <string name="stats_corr_lag_0">Same day</string>
+    <string name="stats_corr_lag_1">X from day before</string>
+    <string name="stats_corr_empty">Needs two daily series with data</string>
+    <string name="stats_corr_constant">Constant series, no r</string>
+    <plurals name="stats_corr_more_days">
+        <item quantity="one">r after %1$d more day</item>
+        <item quantity="other">r after %1$d more days</item>
+    </plurals>
+    <string name="stats_corr_mean_bg">Mean glucose</string>
+    <string name="stats_corr_in_range">Share of readings in %1$d-%2$d mg/dL</string>
+    <string name="stats_corr_doses">Doses taken</string>
 </resources>
