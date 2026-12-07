@@ -167,8 +167,10 @@ fun MedicationEditScreen(
     onSave: (Medication) -> Unit,
     onSetActive: (Medication, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onDelete: (Medication) -> Unit = {},
 ) {
     var d by remember(initial?.id) { mutableStateOf(initial?.let(MedicationDraft::of) ?: MedicationDraft()) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val haptics = rememberT1dmHaptics()
     val ready = d.toMedication(initial)
@@ -217,7 +219,25 @@ fun MedicationEditScreen(
             OutlinedButton(onClick = { onSetActive(initial, !initial.active) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(if (initial.active) R.string.meds_archive else R.string.meds_unarchive))
             }
+            TextButton(
+                onClick = { haptics.perform(HapticEvent.Warn); confirmDelete = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.meds_delete), color = MaterialTheme.colorScheme.error) }
         }
+    }
+    if (confirmDelete && initial != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.meds_delete_title, initial.name)) },
+            confirmButton = {
+                TextButton(onClick = { haptics.perform(HapticEvent.Commit); confirmDelete = false; onDelete(initial) }) {
+                    Text(stringResource(R.string.meds_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.health_cancel)) }
+            },
+        )
     }
 }
 

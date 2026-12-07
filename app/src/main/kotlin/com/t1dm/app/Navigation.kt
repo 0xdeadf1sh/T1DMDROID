@@ -1584,6 +1584,7 @@ private fun T1dmNavHost(
         }
         composable("meds/{id}/edit") { entry ->
             val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
+            val ctx = LocalContext.current
             val meds by container.medications.collectAsState(null)
             val all = meds ?: return@composable
             val med = all.firstOrNull { it.id == id }
@@ -1597,6 +1598,14 @@ private fun T1dmNavHost(
                 onSetActive = { m, active ->
                     container.appScope.launch { container.saveMedication(m.copy(active = active)) }
                     navController.popBackStack()
+                },
+                onDelete = { m ->
+                    val msg = ctx.getString(com.t1dm.feature.health.R.string.meds_deleted)
+                    if (!navController.popBackStack("meds", inclusive = false)) navController.popBackStack()
+                    container.appScope.launch {
+                        val gone = container.deleteMedication(m.id) ?: return@launch
+                        onUndoable(msg) { container.restoreMedication(gone) }
+                    }
                 },
             )
         }

@@ -613,6 +613,9 @@ const val TOMBSTONE_KIND_MEASUREMENT = "measurement"
 /** A deleted `medication_intake` row; clientId is the row's own. */
 const val TOMBSTONE_KIND_MEDICATION_INTAKE = "medication_intake"
 
+/** A deleted `medication` row; clientId is the row's own. Its intakes get their own tombstones. */
+const val TOMBSTONE_KIND_MEDICATION = "medication"
+
 fun EventTombstoneEntity.toModel(): EventTombstone = EventTombstone(
     clientId = clientId,
     kind = when (kind) {

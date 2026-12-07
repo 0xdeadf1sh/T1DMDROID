@@ -801,6 +801,8 @@ class AppContainer(context: Context) {
             } else {
                 0
             }
+            // Restored medications ring from now, not from the next process start.
+            runCatching { medicationReminders.sync() }
             RestoreResult(result, keys, settingsError)
         }
 
@@ -2292,6 +2294,18 @@ class AppContainer(context: Context) {
 
     suspend fun restoreIntakes(rows: List<com.t1dm.core.model.MedicationIntake>) {
         repository.restoreIntakes(rows)
+    }
+
+    suspend fun deleteMedication(id: Long): com.t1dm.data.db.DeletedMedication? {
+        val gone = repository.deleteMedication(id, System.currentTimeMillis()) ?: return null
+        medicationReminders.answered(id)
+        medicationReminders.sync()
+        return gone
+    }
+
+    suspend fun restoreMedication(d: com.t1dm.data.db.DeletedMedication) {
+        repository.restoreMedication(d)
+        medicationReminders.sync()
     }
 
     val sensorPlacements: Flow<Map<String, com.t1dm.core.model.SensorPlacement>>

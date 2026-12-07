@@ -64,6 +64,12 @@ interface MedicationDao {
     @Query("SELECT * FROM medication WHERE id = :id")
     suspend fun byId(id: Long): MedicationEntity?
 
+    @Query("SELECT * FROM medication WHERE clientId = :clientId")
+    suspend fun byClientId(clientId: String): MedicationEntity?
+
+    @Query("DELETE FROM medication WHERE id = :id")
+    suspend fun delete(id: Long)
+
     @Query("SELECT * FROM medication ORDER BY active DESC, name COLLATE NOCASE, id")
     suspend fun all(): List<MedicationEntity>
 
@@ -85,6 +91,9 @@ interface MedicationIntakeDao {
 
     @Query("SELECT * FROM medication_intake WHERE id IN (:ids)")
     suspend fun byIds(ids: List<Long>): List<MedicationIntakeEntity>
+
+    @Query("SELECT * FROM medication_intake WHERE medicationId = :medicationId")
+    suspend fun allFor(medicationId: Long): List<MedicationIntakeEntity>
 
     @Query("SELECT * FROM medication_intake WHERE clientId = :clientId")
     suspend fun byClientId(clientId: String): MedicationIntakeEntity?
@@ -114,6 +123,9 @@ interface MedicationIntakeDao {
     @Query("DELETE FROM medication_intake")
     suspend fun deleteAll()
 }
+
+/** What a delete removed, held for its undo. */
+class DeletedMedication(val medication: Medication, val intakes: List<MedicationIntake>)
 
 fun MedicationEntity.toMedication() = Medication(
     id = id, clientId = clientId, name = name, dose = dose, note = note,

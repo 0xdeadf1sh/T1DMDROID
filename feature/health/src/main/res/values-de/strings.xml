@@ -72,4 +72,7 @@
     <string name="meds_logged_taken">%1$s genommen</string>
     <string name="meds_logged_skipped">%1$s ausgelassen</string>
     <string name="meds_removed">Einnahme entfernt</string>
+    <string name="meds_delete">Löschen</string>
+    <string name="meds_delete_title">%1$s und Protokoll löschen?</string>
+    <string name="meds_deleted">Medikament gelöscht</string>
 </resources>

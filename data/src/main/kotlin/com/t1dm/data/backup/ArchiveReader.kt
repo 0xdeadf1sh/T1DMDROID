@@ -23,6 +23,7 @@ import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
 import com.t1dm.data.db.TOMBSTONE_KIND_MEASUREMENT
 import com.t1dm.data.db.TOMBSTONE_KIND_MEDICATION_INTAKE
+import com.t1dm.data.db.TOMBSTONE_KIND_MEDICATION
 import com.t1dm.data.db.MedicationEntity
 import com.t1dm.data.db.MedicationIntakeEntity
 import com.t1dm.data.db.PaintStrokeEntity
@@ -311,6 +312,13 @@ class ArchiveReader(private val db: AppDatabase) {
                     db.medicationIntakeDao().byClientId(t.clientId)
                         ?.takeIf { Archive.retires(it.updatedAtMs, t.updatedAt) }
                         ?.let { db.medicationIntakeDao().delete(listOf(it.id)) }
+                } else if (t.kind == TOMBSTONE_KIND_MEDICATION) {
+                    db.medicationDao().byClientId(t.clientId)
+                        ?.takeIf { Archive.retires(it.updatedAtMs, t.updatedAt) }
+                        ?.let { m ->
+                            db.medicationIntakeDao().delete(db.medicationIntakeDao().allFor(m.id).map { it.id })
+                            db.medicationDao().delete(m.id)
+                        }
                 } else {
                     db.loggedMealDao().byClientId(t.clientId)
                         ?.takeIf { it.updatedAt <= t.updatedAt }
@@ -525,7 +533,8 @@ class ArchiveReader(private val db: AppDatabase) {
 
         // Local row wins on clientId; an intake with no medication to attach to is dropped.
         if (s.medications.isNotEmpty() || s.intakes.isNotEmpty()) {
-            val meds = if (s.medications.isEmpty()) 0 else db.medicationDao().insertIgnoreAll(s.medications).count { it != -1L }
+            val live = Archive.freshMedications(deletions(s), s.medications)
+            val meds = if (live.isEmpty()) 0 else db.medicationDao().insertIgnoreAll(live).count { it != -1L }
             val ids = db.medicationDao().all().associate { it.clientId to it.id }
             val orphans = s.intakes.count { it.first !in ids }
             val held = db.medicationIntakeDao().clientIds().toHashSet()

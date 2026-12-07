@@ -28,10 +28,10 @@ class TombstoneKindTest {
     @Test
     fun `the kinds are distinct`() {
         assertEquals(
-            6,
+            7,
             setOf(
                 TOMBSTONE_KIND_MEAL, TOMBSTONE_KIND_DOSE, TOMBSTONE_KIND_EXERCISE, TOMBSTONE_KIND_BG,
-                TOMBSTONE_KIND_MEASUREMENT, TOMBSTONE_KIND_MEDICATION_INTAKE,
+                TOMBSTONE_KIND_MEASUREMENT, TOMBSTONE_KIND_MEDICATION_INTAKE, TOMBSTONE_KIND_MEDICATION,
             ).size,
         )
     }

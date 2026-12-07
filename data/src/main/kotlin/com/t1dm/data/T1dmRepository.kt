@@ -61,6 +61,9 @@ import com.t1dm.data.db.TOMBSTONE_KIND_EXERCISE
 import com.t1dm.data.db.TOMBSTONE_KIND_MEAL
 import com.t1dm.data.db.TOMBSTONE_KIND_MEASUREMENT
 import com.t1dm.data.db.TOMBSTONE_KIND_MEDICATION_INTAKE
+import com.t1dm.data.db.TOMBSTONE_KIND_MEDICATION
+import com.t1dm.data.db.DeletedMedication
+import java.util.TimeZone
 import com.t1dm.data.db.MedicationIntakeEntity
 import com.t1dm.core.model.Medication
 import com.t1dm.core.model.MedicationIntake
@@ -1737,6 +1740,43 @@ class T1dmRepository(
             }
             if (rows.isNotEmpty()) intakes.delete(rows.map { it.id })
             rows.map { it.toIntake() }
+        }
+    }
+
+    /** The row and all its intakes go, each tombstoned so an older archive cannot restore them. */
+    suspend fun deleteMedication(id: Long, nowMs: Long): DeletedMedication? = withContext(io) {
+        inWriteTx {
+            val med = medications.byId(id) ?: return@inWriteTx null
+            val rows = intakes.allFor(id)
+            suspend fun tomb(cid: String, kind: String, ts: Long, tz: Int, rowStamp: Long) = tombstones.upsert(
+                EventTombstoneEntity(
+                    clientId = cid, kind = kind, tsMs = ts, tzOffsetMin = tz,
+                    updatedAt = maxOf(nowMs, rowStamp + 1), createdAtMs = nowMs,
+                ),
+            )
+            for (r in rows) tomb(r.clientId, TOMBSTONE_KIND_MEDICATION_INTAKE, r.atMs, r.tzOffsetMin, r.updatedAtMs)
+            val tz = TimeZone.getDefault().getOffset(nowMs) / 60_000
+            tomb(med.clientId, TOMBSTONE_KIND_MEDICATION, med.createdAtMs, tz, med.updatedAtMs)
+            if (rows.isNotEmpty()) intakes.delete(rows.map { it.id })
+            medications.delete(id)
+            DeletedMedication(med.toMedication(), rows.map { it.toIntake() })
+        }
+    }
+
+    /** Undoes [deleteMedication]: tombstones go, rows return stamped newer than them. */
+    suspend fun restoreMedication(d: DeletedMedication) = withContext(io) {
+        inWriteTx {
+            suspend fun after(cid: String, stamp: Long): Long {
+                val t = tombstones.byClientId(cid)?.updatedAt ?: Long.MIN_VALUE
+                tombstones.deleteByClientId(cid)
+                return maxOf(stamp, t + 1)
+            }
+            val m = d.medication
+            medications.insertIgnoreAll(listOf(m.copy(updatedAtMs = after(m.clientId, m.updatedAtMs)).toEntity()))
+            val id = medications.byClientId(m.clientId)?.id ?: return@inWriteTx
+            intakes.insertIgnoreAll(
+                d.intakes.map { r -> r.toEntity().copy(medicationId = id, updatedAtMs = after(r.clientId, r.updatedAtMs)) },
+            )
         }
     }
 

@@ -855,6 +855,10 @@ object Archive {
         incoming: List<MeasurementEntity>,
     ) = incoming.filter { (deletions[it.clientId] ?: Long.MIN_VALUE) < it.updatedAtMs && held.add(it.clientId) }
 
+    /** An archived medication deleted here at or after its stamp stays deleted. */
+    fun freshMedications(deletions: Map<String, Long>, incoming: List<MedicationEntity>) =
+        incoming.filter { (deletions[it.clientId] ?: Long.MIN_VALUE) < it.updatedAtMs }
+
     /** A tombstone retires the live row only if the row is not newer than the deletion. */
     fun retires(rowUpdatedAtMs: Long, tombstoneUpdatedAt: Long): Boolean = rowUpdatedAtMs <= tombstoneUpdatedAt
 

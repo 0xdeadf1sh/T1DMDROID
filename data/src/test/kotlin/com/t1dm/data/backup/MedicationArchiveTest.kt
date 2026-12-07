@@ -72,4 +72,13 @@ class MedicationArchiveTest {
         assertEquals(listOf("fresh", "undone"), fresh.map { it.clientId })
         assertTrue(fresh.all { it.medicationId == 42L })
     }
+
+    @Test
+    fun `a medication deleted here stays deleted unless the archive's copy is newer`() {
+        val older = med.copy(clientId = "gone", updatedAtMs = 1_100L)
+        val newer = med.copy(clientId = "edited", updatedAtMs = 5_000L)
+        val deletions = mapOf("gone" to 2_000L, "edited" to 2_000L)
+        val live = Archive.freshMedications(deletions, listOf(med, older, newer))
+        assertEquals(listOf("med-1", "edited"), live.map { it.clientId })
+    }
 }
