@@ -105,6 +105,8 @@ import com.t1dm.app.di.undoReceipt
 import com.t1dm.app.service.BackgroundControls
 import com.t1dm.app.service.DoseCalcService
 import com.t1dm.app.service.ExerciseService
+import com.t1dm.app.service.STEPS_PERMISSION
+import com.t1dm.app.service.stepsGranted
 import com.t1dm.calc.AdviceGate
 import com.t1dm.feature.insulin.BolusCalculatorScreen
 import com.t1dm.ui.graph.MaskControls
@@ -2478,6 +2480,10 @@ private fun T1dmNavHost(
             val systemBackup by ss.systemBackup.collectAsState(false)
             val systemBackupE2eOnly by ss.systemBackupE2eOnly.collectAsState(true)
             val medHideNames by ss.medHideNames.collectAsState(true)
+            val recordSteps by ss.recordSteps.collectAsState(false)
+            val stepsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                if (ok) container.appScope.launch { ss.setRecordSteps(true) }
+            }
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
                 value = runCatching { container.nightscoutConfigStore.current() != null }.getOrDefault(false)
@@ -2526,6 +2532,14 @@ private fun T1dmNavHost(
                 onSetSystemBackupE2eOnly = { on -> scope.launch { ss.setSystemBackupE2eOnly(on) } },
                 medHideNames = medHideNames,
                 onSetMedHideNames = { on -> scope.launch { ss.setMedHideNames(on) } },
+                recordSteps = recordSteps,
+                onSetRecordSteps = { on ->
+                    when {
+                        !on -> scope.launch { ss.setRecordSteps(false) }
+                        activity?.stepsGranted() == true -> scope.launch { ss.setRecordSteps(true) }
+                        else -> stepsLauncher.launch(STEPS_PERMISSION)
+                    }
+                },
             )
         }
         composable("settings/permissions") {

@@ -207,6 +207,16 @@ class SettingsStore(
     suspend fun setMedHideNames(on: Boolean) = put(K_MED_HIDE_NAMES, if (on) "1" else "0")
     suspend fun currentMedHideNames(): Boolean = getBool(K_MED_HIDE_NAMES, true)
 
+    // Not exportable: it follows this phone's ACTIVITY_RECOGNITION grant.
+    val recordSteps: Flow<Boolean> = boolFlow(K_RECORD_STEPS, false)
+    suspend fun setRecordSteps(on: Boolean) = put(K_RECORD_STEPS, if (on) "1" else "0")
+    suspend fun currentRecordSteps(): Boolean = getBool(K_RECORD_STEPS, false)
+
+    /** Once per install: an install that already held the grant keeps recording. */
+    suspend fun migrateRecordSteps(granted: Boolean) {
+        if (repository.getKv(K_RECORD_STEPS) == null) setRecordSteps(granted)
+    }
+
     val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
     suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
 
@@ -797,6 +807,7 @@ class SettingsStore(
         private const val K_SYSTEM_BACKUP = "privacy.system_backup"
         private const val K_SYSTEM_BACKUP_E2E = "privacy.system_backup_e2e"
         private const val K_MED_HIDE_NAMES = "privacy.med_hide_names"
+        internal const val K_RECORD_STEPS = "privacy.record_steps"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

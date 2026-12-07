@@ -138,6 +138,8 @@ class SettingsIndexTest {
         assertTop("encrypted cloud", "privacy.system_backup_e2e")
         assertTop("medication names", "privacy.med_hide_names")
         assertTop("pill", "privacy.med_hide_names")
+        assertTop("pedometer", "privacy.record_steps")
+        assertTop("record steps", "privacy.record_steps")
         assertTop("language", "display.language")
     }
 

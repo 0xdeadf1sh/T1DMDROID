@@ -377,6 +377,8 @@
     <string name="settings_privacy_recents_unavailable">Erfordert Android 13</string>
     <string name="settings_privacy_med_names_label">Medikamentennamen in Erinnerungen verbergen</string>
     <string name="settings_privacy_med_names_sub">Sperrbildschirm und Leiste zeigen nur, dass eine Einnahme fällig ist</string>
+    <string name="settings_privacy_steps_label">Schritte aufzeichnen</string>
+    <string name="settings_privacy_steps_sub">Schrittzähler des Telefons. Braucht die Berechtigung für körperliche Aktivität</string>
     <string name="settings_privacy_offline_label">Offline</string>
     <string name="settings_privacy_offline_sub">Keine Netzwerkanfragen; Nightscout wartet. BLE und Systembackup unberührt</string>
     <string name="settings_privacy_dest_sec">Wohin Daten gehen können</string>

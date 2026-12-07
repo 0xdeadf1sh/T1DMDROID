@@ -45,6 +45,8 @@ fun PrivacySettingsScreen(
     onSetSystemBackupE2eOnly: (Boolean) -> Unit,
     medHideNames: Boolean,
     onSetMedHideNames: (Boolean) -> Unit,
+    recordSteps: Boolean,
+    onSetRecordSteps: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -66,6 +68,7 @@ fun PrivacySettingsScreen(
         ToggleRow(privacyRecents, hideRecents && recentsAvailable, enabled = recentsAvailable) { onSetHideRecents(it) }
         if (!recentsAvailable) SettingsNote(R.string.settings_privacy_recents_unavailable)
         ToggleRow(privacyMedNames, medHideNames) { onSetMedHideNames(it) }
+        ToggleRow(privacyRecordSteps, recordSteps) { onSetRecordSteps(it) }
 
         SettingsSectionHeader(R.string.settings_privacy_dest_sec)
         SettingsAnchor(privacyDestinations) {
@@ -247,7 +250,19 @@ private val privacyMedNames = SettingsKnob(
     ),
 )
 
+private val privacyRecordSteps = SettingsKnob(
+    id = "privacy.record_steps",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_steps_label,
+    subtitle = R.string.settings_privacy_steps_sub,
+    synonyms = listOf(
+        "steps", "step counter", "pedometer", "walking", "activity", "physical activity",
+        "activity recognition", "motion", "sensor",
+    ),
+)
+
 internal val settingsPrivacyKnobs = listOf(
     privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyRecents, privacyMedNames,
-    privacyDestinations, privacyMapTiles, privacySystemBackup, privacySystemBackupE2e,
+    privacyRecordSteps, privacyDestinations, privacyMapTiles, privacySystemBackup, privacySystemBackupE2e,
 )

@@ -35,6 +35,7 @@ import com.t1dm.app.privacy.AppLockAuth
 import com.t1dm.app.privacy.AppLockScreen
 import com.t1dm.app.service.BackgroundControls
 import com.t1dm.app.service.CgmScanService
+import com.t1dm.app.service.stepsGranted
 import com.t1dm.app.settings.SettingsStore
 import com.t1dm.core.design.HapticStrength
 import com.t1dm.core.design.T1dmFontId
@@ -225,6 +226,12 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // Serialised and gated inside the controller; this never bypasses a §3.6 gate.
         container.reevaluateInferenceNow()
+        // A grant revoked in system settings turns Record steps off instead of leaving it idle.
+        lifecycleScope.launch {
+            val ss = container.settingsStore
+            ss.migrateRecordSteps(stepsGranted())
+            if (!stepsGranted() && ss.currentRecordSteps()) ss.setRecordSteps(false)
+        }
     }
 
     private fun requestRuntimePermissions() {
@@ -232,7 +239,6 @@ class MainActivity : AppCompatActivity() {
             add(Manifest.permission.BLUETOOTH_SCAN)
             // Granted independently of BLUETOOTH_SCAN on 12+; without it connectGatt() fails.
             add(Manifest.permission.BLUETOOTH_CONNECT)
-            add(Manifest.permission.ACTIVITY_RECOGNITION)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }

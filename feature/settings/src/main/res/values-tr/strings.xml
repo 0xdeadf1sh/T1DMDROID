@@ -377,6 +377,8 @@
     <string name="settings_privacy_recents_unavailable">Android 13 gerekli</string>
     <string name="settings_privacy_med_names_label">Hatırlatmalarda ilaç adlarını gizle</string>
     <string name="settings_privacy_med_names_sub">Kilit ekranı ve bildirim paneli yalnızca doz zamanı geldiğini gösterir</string>
+    <string name="settings_privacy_steps_label">Adımları kaydet</string>
+    <string name="settings_privacy_steps_sub">Telefonun adım sayacı. Fiziksel etkinlik izni gerekir</string>
     <string name="settings_privacy_offline_label">Çevrimdışı</string>
     <string name="settings_privacy_offline_sub">Ağ isteği yok; Nightscout kuyrukta. BLE ve sistem yedeği etkilenmez</string>
     <string name="settings_privacy_dest_sec">Verilerin gidebileceği yerler</string>

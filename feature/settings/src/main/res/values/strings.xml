@@ -395,6 +395,8 @@
     <string name="settings_privacy_recents_unavailable">Needs Android 13</string>
     <string name="settings_privacy_med_names_label">Hide medication names in reminders</string>
     <string name="settings_privacy_med_names_sub">Lock screen and shade show only that a dose is due</string>
+    <string name="settings_privacy_steps_label">Record steps</string>
+    <string name="settings_privacy_steps_sub">Phone step counter. Needs the physical activity permission</string>
     <string name="settings_privacy_offline_label">Offline</string>
     <string name="settings_privacy_offline_sub">No network requests; Nightscout queues. BLE and system backup unaffected</string>
     <string name="settings_privacy_dest_sec">Where data can go</string>

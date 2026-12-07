@@ -452,16 +452,30 @@ class CgmScanService : LifecycleService() {
             .onFailure { Timber.tag(TAG).w(it, "Failed to start connected CGM coordinator") }
     }
 
+    /** Off or ungranted: no listener registered and nothing written, exactly as a denied grant. */
     private fun startSteps() {
         val sm = getSystemService(SensorManager::class.java) ?: return
         val source = StepSource(sm)
-        if (!source.isAvailable()) {
-            Timber.tag(TAG).i("No TYPE_STEP_COUNTER; step recorder idle")
-            return
-        }
         val writer = RepositoryStepSampleWriter(container.repository)
         val recorder = StepRecorder(source, writer, container.dispatchers)
-        lifecycleScope.launch { runCatching { recorder.run() } }
+        val ss = container.settingsStore
+        lifecycleScope.launch {
+            ss.migrateRecordSteps(stepsGranted())
+            ss.recordSteps.distinctUntilChanged().collectLatest { on ->
+                if (!on || !stepsGranted()) return@collectLatest
+                if (!source.isAvailable()) {
+                    Timber.tag(TAG).i("No TYPE_STEP_COUNTER; step recorder idle")
+                    return@collectLatest
+                }
+                try {
+                    recorder.run()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.tag(TAG).w(e, "step recorder stopped")
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
