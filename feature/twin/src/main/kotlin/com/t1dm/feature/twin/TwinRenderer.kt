@@ -259,6 +259,7 @@ internal class TwinRenderer(
         glUniform1f(loc(floorProg, "uT"), t)
         glUniform3fv(loc(floorProg, "uC1"), 1, c.primary, 0)
         glUniform3fv(loc(floorProg, "uC2"), 1, c.secondary, 0)
+        glUniform2f(loc(floorProg, "uRes"), width.toFloat(), height.toFloat())
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
 
         glDepthMask(true)

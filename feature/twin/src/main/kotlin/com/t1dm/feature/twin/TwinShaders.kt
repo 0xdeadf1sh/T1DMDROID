@@ -16,10 +16,9 @@ uniform vec3 uC1;
 uniform vec3 uBg;
 out vec4 o;
 void main() {
-    float glow = exp(-pow((vUv.y - 0.32) * 4.0, 2.0)) * 0.05;
-    vec3 c = uBg + uC1 * glow;
-    float v = length(vUv - vec2(0.5, 0.45));
-    o = vec4(c * (1.0 - v * 0.7), 1.0);
+    vec2 e = smoothstep(0.0, 0.15, vUv) * smoothstep(0.0, 0.15, 1.0 - vUv);
+    float glow = exp(-pow((vUv.y - 0.32) * 4.0, 2.0)) * 0.05 * e.x * e.y;
+    o = vec4(uBg + uC1 * glow, 1.0);
 }
 """
 
@@ -41,8 +40,11 @@ in vec3 vW;
 uniform float uT;
 uniform vec3 uC1;
 uniform vec3 uC2;
+uniform vec2 uRes;
 out vec4 o;
 void main() {
+    vec2 uv = gl_FragCoord.xy / uRes;
+    vec2 e = smoothstep(0.0, 0.15, uv) * smoothstep(0.0, 0.15, 1.0 - uv);
     vec2 p = vW.xz / 2.0;
     vec2 g = abs(fract(p - 0.5) - 0.5) / fwidth(p);
     float line = 1.0 - min(min(g.x, g.y), 1.0);
@@ -51,7 +53,8 @@ void main() {
     float ring = exp(-pow(d - mod(uT * 5.0, 50.0), 2.0) * 0.1);
     float disc = exp(-d * d * 0.06);
     vec3 c = uC1 * (line * 0.5 + disc * 0.35) * fade + uC2 * ring * (0.25 + line) * 0.4 * fade;
-    float a = clamp((line * 0.8 + ring * 0.4 + disc * 0.4 + 0.08) * fade, 0.0, 1.0);
+    // Zero at the view's edges, so they meet the page behind it exactly.
+    float a = clamp((line * 0.8 + ring * 0.4 + disc * 0.4 + 0.08) * fade, 0.0, 1.0) * e.x * e.y;
     o = vec4(c, a);
 }
 """
