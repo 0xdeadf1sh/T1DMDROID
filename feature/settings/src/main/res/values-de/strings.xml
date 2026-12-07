@@ -425,7 +425,7 @@
     <string-array name="settings_biohacker_disclaimer">
         <item>Keine Alarme bei Tief, Hoch oder Signalverlust. Nachts weckt dich nichts.</item>
         <item>Nur der Alarm bei zu heißem Telefon bleibt an.</item>
-        <item>Die Dosisempfehlung verliert ihre Sicherheitsgrenzen: keine Sperre bei vorhergesagtem Tief, kein Stopp bei bestehendem Tief, keine Obergrenze für aktives Insulin, keine Bestätigung.</item>
+        <item>Die Dosisempfehlung verliert ihre Sicherheitsgrenzen: keine Sperre bei vorhergesagtem Tief, kein Stopp bei bestehendem Tief, keine Obergrenze für aktives Insulin.</item>
         <item>Warnbanner werden ausgeblendet.</item>
         <item>Die Dosisempfehlung braucht weiterhin ein funktionierendes Modell und eine gültige Prognose.</item>
     </string-array>

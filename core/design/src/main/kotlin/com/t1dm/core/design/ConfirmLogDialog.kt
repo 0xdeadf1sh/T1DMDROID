@@ -100,15 +100,6 @@ fun ConfirmLogDialog(
 ) {
     val haptics = LocalT1dmHaptics.current
 
-    // Biohacker mode fails OPEN: friction goes with the rails. The receipt and Undo still post.
-    if (LocalBiohackerMode.current) {
-        LaunchedEffect(pending) {
-            haptics.perform(HapticEvent.Confirm)
-            onConfirm()
-        }
-        return
-    }
-
     LaunchedEffect(pending) { haptics.perform(HapticEvent.Warn) }
 
     val nowMs by produceState(System.currentTimeMillis(), pending) {

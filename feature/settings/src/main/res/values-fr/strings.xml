@@ -448,7 +448,7 @@
     <string-array name="settings_biohacker_disclaimer">
         <item>Aucune alarme d\'hypo, d\'hyper ou de perte de signal. Rien ne vous réveille la nuit.</item>
         <item>Seule l\'alarme de téléphone trop chaud reste active.</item>
-        <item>Le conseil de dose perd ses limites : pas de blocage sur une hypo prévue, pas d\'arrêt en pleine hypo, pas de plafond d\'insuline active, pas de confirmation.</item>
+        <item>Le conseil de dose perd ses limites : pas de blocage sur une hypo prévue, pas d\'arrêt en pleine hypo, pas de plafond d\'insuline active.</item>
         <item>Les bandeaux d\'avertissement sont masqués.</item>
         <item>Le conseil de dose exige toujours un modèle qui fonctionne et une prévision valide.</item>
     </string-array>

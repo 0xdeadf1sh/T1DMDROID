@@ -425,7 +425,7 @@
     <string-array name="settings_biohacker_disclaimer">
         <item>Düşük, yüksek veya sinyal kaybı alarmı yok. Gece hiçbir şey seni uyandırmaz.</item>
         <item>Yalnızca telefon aşırı ısınma alarmı çalar.</item>
-        <item>Doz önerisi güvenlik sınırlarını kaybeder: tahmini düşükte engel yok, şeker zaten düşükken durdurma yok, aktif insülin sınırı yok, onay adımı yok.</item>
+        <item>Doz önerisi güvenlik sınırlarını kaybeder: tahmini düşükte engel yok, şeker zaten düşükken durdurma yok, aktif insülin sınırı yok.</item>
         <item>Uyarı bantları gizlenir.</item>
         <item>Doz önerisi yine de çalışan bir model ve geçerli bir tahmin ister.</item>
     </string-array>
