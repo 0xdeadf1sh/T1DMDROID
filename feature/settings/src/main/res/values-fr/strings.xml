@@ -388,7 +388,7 @@
     <string name="settings_privacy_screenshots_label">Bloquer les captures d\'écran</string>
     <string name="settings_privacy_screenshots_sub">Masque aussi les apps récentes ; actif si verrouillé</string>
     <string name="settings_privacy_offline_label">Hors ligne</string>
-    <string name="settings_privacy_offline_sub">Nightscout en file, carte sans tuiles. BLE non concerné</string>
+    <string name="settings_privacy_offline_sub">Aucune requête réseau ; Nightscout en file. BLE non concerné</string>
     <string name="settings_privacy_dest_sec">Où vont les données</string>
     <string name="settings_privacy_dest_label">Destinations sortantes</string>
     <string name="settings_privacy_dest_sub">Nightscout, tuiles de carte, liaison et sauvegardes, avec leur état</string>
@@ -410,6 +410,7 @@
     <string name="settings_privacy_tiles_label">Tuiles de carte</string>
     <string name="settings_privacy_tiles_sub">Carte d\'exercice ; OpenStreetMap voit quelles tuiles vous consultez</string>
     <string name="settings_privacy_tiles_offline">Désactivé tant que Hors ligne est actif</string>
+    <string name="settings_privacy_dest_nothing_else">Rien d\'autre ne quitte le téléphone</string>
     <string name="settings_perm_sec">Autorisations</string>
     <string name="settings_perm_label">Autorisations</string>
     <string name="settings_perm_sub">Chaque autorisation déclarée, accordée ou non, et pourquoi</string>

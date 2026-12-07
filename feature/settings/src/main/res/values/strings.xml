@@ -387,7 +387,7 @@
     <string name="settings_privacy_screenshots_label">Block screenshots</string>
     <string name="settings_privacy_screenshots_sub">Blanks Recents too; on while locked</string>
     <string name="settings_privacy_offline_label">Offline</string>
-    <string name="settings_privacy_offline_sub">Nightscout queues, no map tiles. BLE unaffected</string>
+    <string name="settings_privacy_offline_sub">No network requests; Nightscout queues. BLE unaffected</string>
     <string name="settings_privacy_dest_sec">Where data can go</string>
     <string name="settings_privacy_dest_label">Outbound destinations</string>
     <string name="settings_privacy_dest_sub">Nightscout, map tiles, link and backups, with their state</string>
@@ -409,6 +409,7 @@
     <string name="settings_privacy_tiles_label">Map tiles</string>
     <string name="settings_privacy_tiles_sub">Exercise map; OpenStreetMap sees which tiles you view</string>
     <string name="settings_privacy_tiles_offline">Off while Offline is on</string>
+    <string name="settings_privacy_dest_nothing_else">Nothing else leaves the phone</string>
     <string name="settings_perm_sec">Permissions</string>
     <string name="settings_perm_label">Permissions</string>
     <string name="settings_perm_sub">Each declared permission, granted or not, and why</string>

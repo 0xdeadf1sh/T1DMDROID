@@ -369,7 +369,7 @@
     <string name="settings_privacy_screenshots_label">Screenshots blockieren</string>
     <string name="settings_privacy_screenshots_sub">Leert auch „Zuletzt“; gesperrt immer an</string>
     <string name="settings_privacy_offline_label">Offline</string>
-    <string name="settings_privacy_offline_sub">Nightscout wartet, Karte ohne Kacheln. BLE unberührt</string>
+    <string name="settings_privacy_offline_sub">Keine Netzwerkanfragen; Nightscout wartet. BLE unberührt</string>
     <string name="settings_privacy_dest_sec">Wohin Daten gehen können</string>
     <string name="settings_privacy_dest_label">Ausgehende Ziele</string>
     <string name="settings_privacy_dest_sub">Nightscout, Kartenkacheln, Link und Backups mit ihrem Zustand</string>
@@ -391,6 +391,7 @@
     <string name="settings_privacy_tiles_label">Kartenkacheln</string>
     <string name="settings_privacy_tiles_sub">Trainingskarte; OpenStreetMap sieht, welche Kacheln Sie ansehen</string>
     <string name="settings_privacy_tiles_offline">Aus, solange Offline an ist</string>
+    <string name="settings_privacy_dest_nothing_else">Sonst verlässt nichts das Telefon</string>
     <string name="settings_perm_sec">Berechtigungen</string>
     <string name="settings_perm_label">Berechtigungen</string>
     <string name="settings_perm_sub">Jede deklarierte Berechtigung, erteilt oder nicht, und warum</string>

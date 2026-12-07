@@ -107,6 +107,8 @@ private fun Destinations(
         ).joinToString(" | "),
         onClick = onOpenBackup,
     )
+
+    SettingsNote(R.string.settings_privacy_dest_nothing_else)
 }
 
 /** The host alone: the path can carry a token, and the row is for recognising the server. */
