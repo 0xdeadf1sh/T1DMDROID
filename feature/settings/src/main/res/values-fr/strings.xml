@@ -22,6 +22,7 @@
     <string name="settings_crumb_backup">Sauvegarde</string>
     <string name="settings_crumb_about">À propos</string>
     <string name="settings_crumb_biohacker_mode">Mode biohacker</string>
+    <string name="settings_crumb_privacy">Confidentialité</string>
 
     <!-- Search -->
     <string name="settings_search_label">Rechercher dans les réglages</string>
@@ -74,6 +75,9 @@
     <string name="settings_hub_power_row_sub" formatted="false">Seuil % et comportement de l\'économiseur de batterie</string>
     <string name="settings_hub_background_row">Arrière-plan</string>
     <string name="settings_hub_background_row_sub">Batterie, alarmes, démarrage auto</string>
+    <string name="settings_hub_privacy">Confidentialité</string>
+    <string name="settings_hub_privacy_row">Verrouillage de l\'app</string>
+    <string name="settings_hub_privacy_row_sub">Biométrie ou verrouillage d\'écran</string>
     <string name="settings_hub_data">Données</string>
     <string name="settings_hub_data_row">Sauvegarde &amp; réinitialisation</string>
     <string name="settings_hub_data_row_sub">Exporter/importer en JSON, ou tout effacer</string>
@@ -366,6 +370,14 @@
 
     <!-- Low power -->
     <string name="settings_power_note">Suspend seulement l\'envoi à la montre</string>
+    <string name="settings_privacy_sec">Confidentialité</string>
+    <string name="settings_privacy_lock_label">Verrouillage de l\'app</string>
+    <string name="settings_privacy_lock_sub">Biométrie ou verrouillage d\'écran pour ouvrir</string>
+    <string name="settings_privacy_lock_unavailable">Nécessite un verrouillage d\'écran</string>
+    <string name="settings_privacy_timeout_label">Verrouiller après</string>
+    <string name="settings_privacy_timeout_sub">Temps en arrière-plan</string>
+    <string name="settings_privacy_timeout_now">Immédiatement</string>
+    <string name="settings_privacy_timeout_min">%1$d min</string>
     <string name="settings_power_sec">Mode économie d\'énergie</string>
     <string name="settings_power_enabled_label">Activer la suspension en économie d\'énergie</string>
     <string name="settings_power_enabled_sub">Suspend l\'envoi à la montre si la batterie est faible</string>

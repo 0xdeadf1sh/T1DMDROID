@@ -22,6 +22,7 @@ import com.t1dm.app.inference.KvSelectionStore
 import com.t1dm.app.inference.KvTelemetryStore
 import com.t1dm.app.inference.RoomBgHistoryProvider
 import com.t1dm.app.backup.BackupManager
+import com.t1dm.app.privacy.AppLock
 import com.t1dm.app.settings.ConfigBackup
 import com.t1dm.app.settings.SettingsStore
 import com.t1dm.app.BuildConfig
@@ -579,6 +580,13 @@ class AppContainer(context: Context) {
     val snoozeMin: Flow<Int> get() = settingsStore.snoozeMin
     suspend fun currentSnoozeMin(): Int = settingsStore.currentSnoozeMin()
     suspend fun setSnoozeMin(min: Int) = settingsStore.setSnoozeMin(min)
+
+    /** Gates the UI only: the service, alarms and notifications never consult it. */
+    val appLock = AppLock()
+
+    @Volatile
+    var appLockTimeoutSnapshot: Int = SettingsStore.APP_LOCK_TIMEOUTS_MIN.first()
+        private set
 
 
     /** Local midnight → now. */
@@ -1536,6 +1544,7 @@ class AppContainer(context: Context) {
             settingsStore.biohackerMode.collect { biohackerModeSnapshot = it }
         }
         appScope.launch { settingsStore.snoozeMin.collect { snoozeMinSnapshot = it } }
+        appScope.launch { settingsStore.appLockTimeoutMin.collect { appLockTimeoutSnapshot = it } }
         appScope.launch { settingsStore.forecastMode.collect { forecastModeSnapshot = it } }
     }
 

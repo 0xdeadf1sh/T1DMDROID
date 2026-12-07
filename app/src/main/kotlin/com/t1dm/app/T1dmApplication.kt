@@ -6,6 +6,7 @@ import android.os.StrictMode
 import androidx.work.WorkManager
 import com.t1dm.app.backup.AutoBackupWorker
 import com.t1dm.app.di.AppContainer
+import com.t1dm.app.privacy.UiForeground
 import com.t1dm.app.service.CgmWatchdog
 import com.t1dm.app.sync.SyncDrainWorker
 import com.t1dm.core.i18n.AppLocale
@@ -28,6 +29,12 @@ class T1dmApplication : Application() {
         }
 
         container = AppContainer(this)
+        registerActivityLifecycleCallbacks(
+            UiForeground(
+                onForeground = { container.appLock.onUiStarted(container.appLockTimeoutSnapshot) },
+                onBackground = { container.appLock.onUiStopped(container.appLockTimeoutSnapshot) },
+            ),
+        )
         RetiredThemeMigration.run(this)
         container.startInference()
         container.startBuilders() // off-main, idempotent

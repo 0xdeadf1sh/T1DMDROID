@@ -47,6 +47,7 @@
     <string name="app_crumb_background">Hintergrund</string>
     <string name="app_crumb_reset">Zurücksetzen</string>
     <string name="app_crumb_biohacker_mode">Biohacker-Modus</string>
+    <string name="app_crumb_privacy">Datenschutz</string>
 
     <string name="app_gly_stable">STABIL</string>
     <string name="app_gly_unsure">UNSICHER</string>
@@ -385,4 +386,5 @@
     <string name="app_pdf_kv_mood">Stimmung</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev-Risiko</string>
+    <string name="app_lock_unlock">Entsperren</string>
 </resources>

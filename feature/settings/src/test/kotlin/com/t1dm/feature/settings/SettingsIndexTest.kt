@@ -239,6 +239,7 @@ private val SCREEN_SOURCES = mapOf(
     SettingsScreenKey.LINK to "LinkSettingsScreen.kt",
     SettingsScreenKey.POWER to "PowerSettingsScreen.kt",
     SettingsScreenKey.BACKGROUND to "BackgroundSettingsScreen.kt",
+    SettingsScreenKey.PRIVACY to "PrivacySettingsScreen.kt",
     SettingsScreenKey.DATA to "DataSettingsScreen.kt",
     SettingsScreenKey.CGM to "CgmSettingsScreen.kt",
     SettingsScreenKey.GAMES to "GameSettingsScreen.kt",

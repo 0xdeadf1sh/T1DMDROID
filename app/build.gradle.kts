@@ -129,6 +129,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.biometric)
     implementation(libs.kotlinx.coroutines.android)
     // JsonElement only, no codegen: the backup envelope parses with the same implementation on
     // device and on the host JVM, which `org.json` and its test stand-in do not.

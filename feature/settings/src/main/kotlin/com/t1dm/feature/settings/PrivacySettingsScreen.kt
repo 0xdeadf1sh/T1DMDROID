@@ -1,0 +1,56 @@
+package com.t1dm.feature.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+
+/** The lock gates the UI only; alarms, notifications and the CGM service run regardless. */
+@Composable
+fun PrivacySettingsScreen(
+    lockAvailable: Boolean,
+    lockEnabled: Boolean,
+    timeoutMin: Int,
+    timeoutOptionsMin: List<Int>,
+    onSetLockEnabled: (Boolean) -> Unit,
+    onSetTimeoutMin: (Int) -> Unit,
+) {
+    SettingsScaffold(SettingsScreenKey.PRIVACY) {
+        ToggleRow(privacyLock, lockEnabled && lockAvailable, enabled = lockAvailable) { onSetLockEnabled(it) }
+        if (!lockAvailable) SettingsNote(R.string.settings_privacy_lock_unavailable)
+        ChipPicker(
+            privacyTimeout,
+            timeoutOptionsMin.map { m ->
+                m to if (m == 0) {
+                    stringResource(R.string.settings_privacy_timeout_now)
+                } else {
+                    stringResource(R.string.settings_privacy_timeout_min, m)
+                }
+            },
+            selected = timeoutMin,
+        ) { onSetTimeoutMin(it) }
+    }
+}
+
+private val PRIVACY_SECTION = R.string.settings_privacy_sec
+
+private val privacyLock = SettingsKnob(
+    id = "privacy.app_lock",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_lock_label,
+    subtitle = R.string.settings_privacy_lock_sub,
+    synonyms = listOf(
+        "lock", "app lock", "biometric", "fingerprint", "face", "pin", "password", "pattern",
+        "unlock", "privacy", "security",
+    ),
+)
+
+private val privacyTimeout = SettingsKnob(
+    id = "privacy.lock_timeout",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_timeout_label,
+    subtitle = R.string.settings_privacy_timeout_sub,
+    synonyms = listOf("timeout", "lock after", "background", "relock", "delay", "minutes"),
+)
+
+internal val settingsPrivacyKnobs = listOf(privacyLock, privacyTimeout)

@@ -47,6 +47,7 @@
     <string name="app_crumb_background">Background</string>
     <string name="app_crumb_reset">Reset</string>
     <string name="app_crumb_biohacker_mode">Biohacker mode</string>
+    <string name="app_crumb_privacy">Privacy</string>
 
     <!-- Glycemic status badge -->
     <string name="app_gly_stable">STABLE</string>
@@ -402,4 +403,5 @@
     <string name="app_pdf_kv_mood">Mood</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev risk</string>
+    <string name="app_lock_unlock">Unlock</string>
 </resources>

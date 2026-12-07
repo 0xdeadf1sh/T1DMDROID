@@ -252,7 +252,7 @@ fun DoubleStepper(
 }
 
 @Composable
-fun ToggleRow(knob: SettingsKnob, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun ToggleRow(knob: SettingsKnob, checked: Boolean, enabled: Boolean = true, onCheckedChange: (Boolean) -> Unit) {
     val haptics = rememberT1dmHaptics()
     Row(
         Modifier.settingsAnchor(knob.id).fillMaxWidth().padding(vertical = 4.dp),
@@ -266,7 +266,7 @@ fun ToggleRow(knob: SettingsKnob, checked: Boolean, onCheckedChange: (Boolean) -
             }
         }
         // `on` is the value being adopted; `checked` still holds the old one.
-        Switch(checked = checked, onCheckedChange = { on -> haptics.toggled(on); onCheckedChange(on) })
+        Switch(checked = checked, enabled = enabled, onCheckedChange = { on -> haptics.toggled(on); onCheckedChange(on) })
     }
 }
 

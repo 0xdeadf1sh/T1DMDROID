@@ -48,6 +48,7 @@
     <string name="app_crumb_background">Arrière-plan</string>
     <string name="app_crumb_reset">Réinitialisation</string>
     <string name="app_crumb_biohacker_mode">Mode biohacker</string>
+    <string name="app_crumb_privacy">Confidentialité</string>
 
     <!-- Glycemic status badge -->
     <string name="app_gly_stable">STABLE</string>
@@ -419,4 +420,5 @@
     <string name="app_pdf_kv_mood">Humeur</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Risque de Kovatchev</string>
+    <string name="app_lock_unlock">Déverrouiller</string>
 </resources>

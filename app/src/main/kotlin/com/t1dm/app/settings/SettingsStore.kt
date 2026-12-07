@@ -168,6 +168,14 @@ class SettingsStore(
     suspend fun batteryPromptShown(): Boolean = getBool(K_BATTERY_PROMPTED, false)
     suspend fun setBatteryPromptShown() = put(K_BATTERY_PROMPTED, "1")
 
+    // Not exportable: a lock needs this phone's screen lock, so it never travels in a config file.
+    val appLockEnabled: Flow<Boolean> = boolFlow(K_APP_LOCK, false)
+    val appLockTimeoutMin: Flow<Int> =
+        repository.observeKv(K_APP_LOCK_TIMEOUT).map(::decodeAppLockTimeoutMin)
+
+    suspend fun setAppLockEnabled(on: Boolean) = put(K_APP_LOCK, if (on) "1" else "0")
+    suspend fun setAppLockTimeoutMin(min: Int) = put(K_APP_LOCK_TIMEOUT, decodeAppLockTimeoutMin(min.toString()).toString())
+
     // ADAPTIVE re-forecasts on every CGM reading; TIMED fires on a phone-clock grid of N minutes.
 
     val forecastMode: Flow<String> =
@@ -730,6 +738,12 @@ class SettingsStore(
         private const val K_POWER_PCT = "power.low_pct"
         private const val K_POWER_OS_SAVER = "power.use_os_saver"
         private const val K_BATTERY_PROMPTED = "background.battery_prompted"
+
+        private const val K_APP_LOCK = "privacy.app_lock"
+        private const val K_APP_LOCK_TIMEOUT = "privacy.app_lock_timeout_min"
+        val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
+        internal fun decodeAppLockTimeoutMin(raw: String?): Int =
+            raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()
 
         private const val K_CALC_TARGET_LOW = "calc.target_low"
         private const val K_CALC_TARGET_HIGH = "calc.target_high"

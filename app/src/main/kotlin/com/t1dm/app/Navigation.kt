@@ -194,6 +194,8 @@ import com.t1dm.feature.settings.GraphSettingsScreen
 import com.t1dm.feature.settings.GameSettingsScreen
 import com.t1dm.feature.settings.BackgroundSettingsScreen
 import com.t1dm.feature.settings.PowerSettingsScreen
+import com.t1dm.feature.settings.PrivacySettingsScreen
+import com.t1dm.app.privacy.AppLockAuth
 import com.t1dm.feature.settings.SettingsScreen
 import com.t1dm.feature.settings.SignalSafetyScreen
 import com.t1dm.feature.settings.LinkSettingsScreen
@@ -489,6 +491,7 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "settings/link" -> settings(Crumb(R.string.app_nav_link, null))
         "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
+        "settings/privacy" -> settings(Crumb(R.string.app_crumb_privacy, null))
         "settings/data" -> settings(Crumb(R.string.app_crumb_reset, null))
         "settings/biohacker" -> settings(Crumb(R.string.app_crumb_biohacker_mode, null))
         else -> listOf(Crumb(UiText.raw(route), null))
@@ -514,6 +517,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.LINK -> "settings/link"
     SettingsScreenKey.POWER -> "settings/power"
     SettingsScreenKey.BACKGROUND -> "settings/background"
+    SettingsScreenKey.PRIVACY -> "settings/privacy"
     SettingsScreenKey.DATA -> "settings/data"
     SettingsScreenKey.BACKUP -> "backup"
     SettingsScreenKey.ABOUT -> "about"
@@ -1979,6 +1983,7 @@ private fun T1dmNavHost(
                 onOpenLink = { navController.navigate("settings/link") },
                 onOpenPower = { navController.navigate("settings/power") },
                 onOpenBackground = { navController.navigate("settings/background") },
+                onOpenPrivacy = { navController.navigate("settings/privacy") },
                 onOpenData = { navController.navigate("settings/data") },
                 onOpenAbout = { navController.navigate("about") },
                 onOpenBiohacker = { navController.navigate("settings/biohacker") },
@@ -2237,6 +2242,33 @@ private fun T1dmNavHost(
                 onSetEnabled = { on -> scope.launch { container.settingsStore.setLowPowerEnabled(on) } },
                 onSetPercent = { p -> scope.launch { container.settingsStore.setLowPowerPercent(p) } },
                 onSetUseOsSaver = { on -> scope.launch { container.settingsStore.setLowPowerUseOsSaver(on) } },
+            )
+        }
+        composable("settings/privacy") {
+            val activity = LocalContext.current.findMainActivity()
+            val scope = rememberCoroutineScope()
+            val ss = container.settingsStore
+            val lockOn by ss.appLockEnabled.collectAsState(false)
+            val timeoutMin by ss.appLockTimeoutMin.collectAsState(SettingsStore.APP_LOCK_TIMEOUTS_MIN.first())
+            var lockAvailable by remember { mutableStateOf(false) }
+            LifecycleResumeEffect(Unit) {
+                lockAvailable = activity != null && AppLockAuth.available(activity)
+                onPauseOrDispose {}
+            }
+            PrivacySettingsScreen(
+                lockAvailable = lockAvailable,
+                lockEnabled = lockOn,
+                timeoutMin = timeoutMin,
+                timeoutOptionsMin = SettingsStore.APP_LOCK_TIMEOUTS_MIN,
+                // Turning it on proves the prompt works here, so it cannot lock the user out.
+                onSetLockEnabled = { on ->
+                    if (!on) {
+                        scope.launch { ss.setAppLockEnabled(false) }
+                    } else {
+                        activity?.authenticate { ok -> if (ok) container.appScope.launch { ss.setAppLockEnabled(true) } }
+                    }
+                },
+                onSetTimeoutMin = { m -> scope.launch { ss.setAppLockTimeoutMin(m) } },
             )
         }
         composable("settings/data") {

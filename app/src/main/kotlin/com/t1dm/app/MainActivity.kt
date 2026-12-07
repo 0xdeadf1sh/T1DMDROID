@@ -10,15 +10,29 @@ import android.view.KeyEvent
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
+import com.t1dm.alerts.ActiveAlarm
+import com.t1dm.alerts.OverTemperature
+import com.t1dm.alerts.kind
 import com.t1dm.app.di.AppContainer
+import com.t1dm.app.notify.AlarmActionReceiver
+import com.t1dm.app.privacy.AppLockAuth
+import com.t1dm.app.privacy.AppLockScreen
 import com.t1dm.app.service.BackgroundControls
 import com.t1dm.app.service.CgmScanService
 import com.t1dm.app.settings.SettingsStore
@@ -60,6 +74,13 @@ class MainActivity : AppCompatActivity() {
     /** The key claimed on ACTION_DOWN, so its ACTION_UP is consumed by that same decision. */
     private var claimedKeyCode: Int? = null
 
+    private lateinit var biometricPrompt: BiometricPrompt
+    private var authResult: ((Boolean) -> Unit)? = null
+    private val deviceSecure = mutableStateOf(false)
+
+    /** True while a cover hides the content; volume keys must not navigate what is hidden. */
+    private var covered = false
+
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
             grants.forEach { (perm, granted) -> Timber.tag(TAG).i("perm %s granted=%b", perm, granted) }
@@ -71,6 +92,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         // A recreation replays the launch intent; only the first creation may navigate.
         if (savedInstanceState == null) takeRoute(intent)
+
+        deviceSecure.value = AppLockAuth.available(this)
+        biometricPrompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = finishAuth(true)
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = finishAuth(false)
+            },
+        )
 
         requestRuntimePermissions()
 
@@ -95,15 +126,78 @@ class MainActivity : AppCompatActivity() {
                 biohackerMode = biohacker,
                 hapticStrength = HapticStrength.forKey(hapticsKey),
             ) {
-                T1dmApp(container, requestedRoute.value) { requestedRoute.value = null }
+                LockGate { T1dmApp(container, requestedRoute.value) { requestedRoute.value = null } }
             }
         }
+    }
+
+    /** Content stays composed under the cover, so nav state and pending results survive a lock. */
+    @Composable
+    private fun LockGate(content: @Composable () -> Unit) {
+        val ss = container.settingsStore
+        val lockOn by ss.appLockEnabled.collectAsState<Boolean, Boolean?>(null)
+        val unlocked by container.appLock.unlocked.collectAsState()
+        val locked = lockOn == true && deviceSecure.value && !unlocked
+        val gateOn = lockOn == null || locked
+        SideEffect { covered = gateOn }
+        Box(Modifier.fillMaxSize()) {
+            Box(if (gateOn) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) { content() }
+            if (locked) {
+                val alarm by container.alarmState.collectAsState()
+                val snoozeMin by ss.snoozeMin.collectAsState(container.snoozeMinSnapshot)
+                AppLockScreen(
+                    alarm = alarm.primary?.takeIf { it !is OverTemperature },
+                    snoozeMin = snoozeMin,
+                    onUnlock = { authenticate() },
+                    onAlarmAction = ::sendAlarmAction,
+                    onBack = { moveTaskToBack(true) },
+                )
+            } else if (gateOn) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+            }
+        }
+    }
+
+    private fun sendAlarmAction(alarm: ActiveAlarm, dismiss: Boolean) {
+        val action = if (dismiss) AlarmActionReceiver.ACTION_ALARM_DISMISS else AlarmActionReceiver.ACTION_ALARM_SNOOZE
+        sendBroadcast(
+            Intent(this, AlarmActionReceiver::class.java)
+                .setAction(action)
+                .putExtra(AlarmActionReceiver.EXTRA_ALARM_KIND, alarm.kind().name),
+        )
+    }
+
+    /** [onResult] is lost if the activity is recreated mid-prompt; the lock state is not. */
+    internal fun authenticate(onResult: (Boolean) -> Unit = {}) {
+        if (!AppLockAuth.available(this)) {
+            onResult(false)
+            return
+        }
+        authResult = onResult
+        container.appLock.beginAuth()
+        biometricPrompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(getString(R.string.app_name))
+                .setAllowedAuthenticators(AppLockAuth.AUTHENTICATORS)
+                .build(),
+        )
+    }
+
+    private fun finishAuth(ok: Boolean) {
+        container.appLock.endAuth(ok)
+        authResult?.invoke(ok)
+        authResult = null
+    }
+
+    override fun onStart() {
+        super.onStart()
+        deviceSecure.value = AppLockAuth.available(this)
     }
 
     /** Volume up navigates to Meals, volume down to Insulin. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
-        if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) {
+        if (covered || code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) {
             return super.dispatchKeyEvent(event)
         }
         when (event.action) {

@@ -21,6 +21,7 @@
     <string name="settings_crumb_backup">Yedek</string>
     <string name="settings_crumb_about">Hakkında</string>
     <string name="settings_crumb_biohacker_mode">Biohacker modu</string>
+    <string name="settings_crumb_privacy">Gizlilik</string>
 
     <string name="settings_search_label">Ayarlarda ara</string>
     <string name="settings_search_recent">Son aramalar</string>
@@ -70,6 +71,9 @@
     <string name="settings_hub_power_row_sub" formatted="false">Pil tasarrufu giriş % ve davranış</string>
     <string name="settings_hub_background_row">Arka plan</string>
     <string name="settings_hub_background_row_sub">Pil, alarmlar, otomatik başlatma</string>
+    <string name="settings_hub_privacy">Gizlilik</string>
+    <string name="settings_hub_privacy_row">Uygulama kilidi</string>
+    <string name="settings_hub_privacy_row_sub">Biyometri veya ekran kilidi</string>
     <string name="settings_hub_data">Veri</string>
     <string name="settings_hub_data_row">Yedekle &amp; sıfırla</string>
     <string name="settings_hub_data_row_sub">JSON dışa/içe aktar veya her şeyi sil</string>
@@ -347,6 +351,14 @@
     <string name="settings_link_pairing_sub">Eşlenen cihazlar: eşle, SAS karşılaştır, anahtarları yenile, eşlemeyi kaldır (Güvenlik paneli)</string>
 
     <string name="settings_power_note">Yalnızca saate gönderimi duraklatır</string>
+    <string name="settings_privacy_sec">Gizlilik</string>
+    <string name="settings_privacy_lock_label">Uygulama kilidi</string>
+    <string name="settings_privacy_lock_sub">Açmak için biyometri veya ekran kilidi</string>
+    <string name="settings_privacy_lock_unavailable">Telefonda ekran kilidi gerekli</string>
+    <string name="settings_privacy_timeout_label">Kilitleme süresi</string>
+    <string name="settings_privacy_timeout_sub">Arka planda geçen süre</string>
+    <string name="settings_privacy_timeout_now">Hemen</string>
+    <string name="settings_privacy_timeout_min">%1$d dk</string>
     <string name="settings_power_sec">Düşük güç modu</string>
     <string name="settings_power_enabled_label">Düşük güç askıyı etkinleştir</string>
     <string name="settings_power_enabled_sub">Pil azalınca saate gönderimi duraklat</string>

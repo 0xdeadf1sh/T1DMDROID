@@ -36,6 +36,7 @@ enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexe
     LINK(R.string.settings_crumb_link),
     POWER(R.string.settings_crumb_power),
     BACKGROUND(R.string.settings_crumb_background),
+    PRIVACY(R.string.settings_crumb_privacy),
     DATA(R.string.settings_crumb_data),
 
     /** Rendered outside this module; indexed so a search for it still lands there. */
@@ -63,6 +64,7 @@ object SettingsIndex {
         addAll(settingsLinkKnobs)
         addAll(settingsPowerKnobs)
         addAll(settingsBackgroundKnobs)
+        addAll(settingsPrivacyKnobs)
         addAll(settingsDataKnobs)
         addAll(settingsBackupKnobs)
         addAll(settingsAboutKnobs)

@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- androidx.biometric reaches FingerprintManager only below API 29; minSdk is 31. -->
+    <uses-permission
+        android:name="android.permission.USE_FINGERPRINT"
+        tools:node="remove" />
 
     <!-- CGM: BLUETOOTH_SCAN for the brief device-discovery scan (obtain the BluetoothDevice for
          connectGatt, matched by name/serial, no location), and BLUETOOTH_CONNECT for the held GATT
