@@ -37,6 +37,7 @@ import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.TrendChart
 import com.t1dm.core.design.labelRes
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.model.MeasurementType
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
 import com.t1dm.core.model.TwinVital
@@ -78,9 +79,7 @@ val TWIN_TRAITS = listOf(
     TwinTrend("height", R.string.twin_trend_height, "cm", 1) { it[TwinTrait.HEIGHT] },
     TwinTrend("weight", R.string.twin_trend_weight, "kg", 1) { it[TwinTrait.WEIGHT] },
     TwinTrend("bmi", R.string.twin_trend_bmi, "kg/m^2", 1) { s ->
-        val h = s[TwinTrait.HEIGHT] ?: return@TwinTrend null
-        val w = s[TwinTrait.WEIGHT] ?: return@TwinTrend null
-        w / ((h / 100) * (h / 100))
+        s[TwinTrait.WEIGHT]?.let { MeasurementType.bmi(it, s[TwinTrait.HEIGHT]) }
     },
     TwinTrend("body_fat", R.string.twin_trend_body_fat, "%", 1) { it[TwinTrait.BODY_FAT] },
     TwinTrend("muscle", R.string.twin_trend_muscle, "", 2) { it[TwinTrait.MUSCLE] },

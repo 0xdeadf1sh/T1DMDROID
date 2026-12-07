@@ -140,6 +140,7 @@ import com.t1dm.feature.twin.TwinTrendsContent
 import com.t1dm.feature.health.HealthScreen
 import com.t1dm.feature.health.HealthTrackerScreen
 import com.t1dm.feature.health.labelRes
+import com.t1dm.feature.health.measurementTrends
 import com.t1dm.core.model.MeasurementType
 import com.t1dm.app.notify.BgFormat
 import com.t1dm.app.notify.BgGlanceComputer
@@ -393,6 +394,15 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
 }
 
 private fun modeRoute(diabetic: Boolean) = if (diabetic) "dashboard" else "twin"
+
+/** Stats → Vitals adds resting HR; camera pulse and respiration already chart as scan vitals. */
+private val STATS_VITAL_TYPES = listOf(MeasurementType.RESTING_HR)
+
+private val STATS_BODY_TYPES = MeasurementType.entries.filter {
+    it != MeasurementType.PULSE && it != MeasurementType.RESPIRATION && it != MeasurementType.RESTING_HR
+}
+
+private val SCAN_BODY_REPLACED = setOf("weight", "bmi")
 
 /** Null until the mode is read; a stall yields Twin. */
 @Composable
@@ -1435,8 +1445,17 @@ private fun T1dmNavHost(
                 onExportPdf = { exportStatus = null; pdfLauncher.launch("t1dm-stats-${statsState.window.wire}.pdf") },
                 exportStatus = exportStatus,
                 scanTab = { t ->
+                    val vitals = t == StatsTab.VITALS
+                    val types = if (vitals) STATS_VITAL_TYPES else STATS_BODY_TYPES
+                    val measured by remember(vitals) { container.measurements(types.map { it.key }) }
+                        .collectAsState(emptyList())
+                    val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
+                    val height by container.userHeightCm.collectAsState(null)
+                    val since = twinRange.ms?.let { System.currentTimeMillis() - it }
                     TwinTrendsContent(
-                        trends = if (t == StatsTab.VITALS) TWIN_VITALS else TWIN_TRAITS,
+                        leading = { measurementTrends(types, measured, units, height, since) },
+                        // Weight and BMI come from measurements; the scan's are mock output.
+                        trends = if (vitals) TWIN_VITALS else TWIN_TRAITS.filter { it.key !in SCAN_BODY_REPLACED },
                         scans = scans,
                         range = twinRange,
                         onRange = { twinRange = it },

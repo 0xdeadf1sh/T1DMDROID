@@ -123,6 +123,18 @@ class HealthEntryTest {
     }
 
     @Test
+    fun `BMI points follow each weight and are withheld without a height`() {
+        val w = listOf(
+            Measurement(1, "weight", 1_000L, 0, 70.0, null, null, MeasurementSource.MANUAL, 0L),
+            Measurement(2, "weight", 2_000L, 0, 77.0, null, null, MeasurementSource.MANUAL, 0L),
+        )
+        assertTrue(bmiPoints(w, null).isEmpty())
+        val pts = bmiPoints(w, 175.0)
+        assertEquals(listOf(1_000L, 2_000L), pts.map { it.first })
+        assertEquals(22.857, pts[0].second, 1e-3)
+    }
+
+    @Test
     fun `age buckets`() {
         assertEquals(0 to 0L, ageOf(now - 30_000L, now))
         assertEquals(1 to 5L, ageOf(now - 5 * 60_000L, now))
