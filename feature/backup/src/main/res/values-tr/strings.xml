@@ -40,4 +40,6 @@
     <string name="backup_passphrase_repeat">Parola ifadesini tekrarla</string>
     <string name="backup_passphrase_mismatch">Eşleşmiyor</string>
     <string name="backup_save">Kaydet</string>
+    <string name="export_route">Rotayı ekle</string>
+    <string name="export_writing">Yazılıyor...</string>
 </resources>

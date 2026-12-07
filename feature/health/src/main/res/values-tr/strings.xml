@@ -30,6 +30,7 @@
     <string name="health_abv" formatted="false">Alkol, %</string>
     <string name="health_note">Not</string>
     <string name="health_save">Kaydet</string>
+    <string name="health_export">Dışa aktar</string>
     <string name="health_cancel">İptal</string>
     <string name="health_delete">Sil</string>
     <string name="health_ok">Tamam</string>

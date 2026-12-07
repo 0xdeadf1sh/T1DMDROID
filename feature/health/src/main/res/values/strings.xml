@@ -30,6 +30,7 @@
     <string name="health_abv" formatted="false">ABV, %</string>
     <string name="health_note">Note</string>
     <string name="health_save">Save</string>
+    <string name="health_export">Export</string>
     <string name="health_cancel">Cancel</string>
     <string name="health_delete">Delete</string>
     <string name="health_ok">OK</string>

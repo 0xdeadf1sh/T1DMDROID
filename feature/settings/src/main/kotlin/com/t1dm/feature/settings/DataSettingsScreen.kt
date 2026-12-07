@@ -26,6 +26,7 @@ import com.t1dm.core.design.rememberT1dmHaptics
 fun DataSettingsScreen(
     resetting: Boolean,
     onOpenBackup: () -> Unit,
+    onOpenExport: () -> Unit,
     onReset: () -> Unit,
 ) {
     val haptics = rememberT1dmHaptics()
@@ -37,6 +38,11 @@ fun DataSettingsScreen(
             ) { Text(stringResource(dataBackup.label)) }
         }
         SettingsNote(R.string.settings_data_note_backup_first)
+        SettingsAnchor(dataExport, modifier = Modifier) {
+            OutlinedButton(
+                onClick = { haptics.perform(HapticEvent.Tap); onOpenExport() },
+            ) { Text(stringResource(dataExport.label)) }
+        }
 
         SettingsSectionHeader(dataReset.section)
         // The confirm flow's state is local, so a search hit always lands here disarmed.
@@ -152,7 +158,16 @@ private val dataReset = SettingsKnob(
     ),
 )
 
-internal val settingsDataKnobs = listOf(dataBackup, dataReset)
+private val dataExport = SettingsKnob(
+    id = "data.export",
+    screen = SettingsScreenKey.DATA,
+    section = R.string.settings_data_sec_backup,
+    label = R.string.settings_data_export_label,
+    subtitle = R.string.settings_data_export_sub,
+    synonyms = listOf("csv", "json", "spreadsheet", "export", "download", "share", "data", "table", "excel"),
+)
+
+internal val settingsDataKnobs = listOf(dataBackup, dataExport, dataReset)
 
 /** Declared here, not in `:feature:backup`: the index is this module's. */
 private val backupPassphrase = SettingsKnob(

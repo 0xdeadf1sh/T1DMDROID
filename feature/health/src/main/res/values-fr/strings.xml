@@ -30,6 +30,7 @@
     <string name="health_abv" formatted="false">Degré, %</string>
     <string name="health_note">Note</string>
     <string name="health_save">Enregistrer</string>
+    <string name="health_export">Exporter</string>
     <string name="health_cancel">Annuler</string>
     <string name="health_delete">Supprimer</string>
     <string name="health_ok">OK</string>

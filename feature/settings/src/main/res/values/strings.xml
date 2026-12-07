@@ -501,6 +501,8 @@
     <string name="settings_data_sec_backup">Backup</string>
     <string name="settings_data_backup_label">Open Backup</string>
     <string name="settings_data_backup_sub">The backup panel - archive, restore, and automatic backups</string>
+    <string name="settings_data_export_label">Export data</string>
+    <string name="settings_data_export_sub">Chosen types and dates as CSV or JSON</string>
     <string name="settings_backup_sec_manual">Manual</string>
     <string name="settings_backup_export_label">Export...</string>
     <string name="settings_backup_export_sub">Write the whole record - readings, meals, doses, drawings, settings - to one file</string>

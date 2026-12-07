@@ -40,4 +40,6 @@
     <string name="backup_passphrase_repeat">Repeat passphrase</string>
     <string name="backup_passphrase_mismatch">Does not match</string>
     <string name="backup_save">Save</string>
+    <string name="export_route">Include route</string>
+    <string name="export_writing">Writing...</string>
 </resources>

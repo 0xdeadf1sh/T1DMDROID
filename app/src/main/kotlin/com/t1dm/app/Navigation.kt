@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import com.t1dm.core.model.LoggedEntry
+import com.t1dm.core.model.ExportKind
 import com.t1dm.core.model.dailyMealTotals
 import com.t1dm.core.i18n.AppLanguage
 import com.t1dm.core.i18n.AppLocale
@@ -130,6 +131,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.t1dm.app.di.AppContainer
 import com.t1dm.app.backup.BackupRoute
+import com.t1dm.app.backup.ExportRoute
 import com.t1dm.feature.settings.NightscoutSettingsScreen
 import com.t1dm.feature.settings.BiohackerModeScreen
 import com.t1dm.feature.twin.TwinPlaceScreen
@@ -579,6 +581,7 @@ internal fun crumbsFor(
         "cgm/log/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_log, null))
         "security" -> listOf(Crumb(R.string.app_nav_link, null))
         "backup" -> listOf(Crumb(R.string.app_nav_backup, null))
+        "export", "export/{types}" -> settings(Crumb(com.t1dm.feature.settings.R.string.settings_data_export_label, null))
         "logs" -> listOf(Crumb(R.string.app_nav_logs, null))
         "settings" -> listOf(Crumb(R.string.app_nav_settings, null))
         "about" -> settings(Crumb(R.string.app_crumb_about, null))
@@ -1629,6 +1632,7 @@ private fun T1dmNavHost(
                 },
                 onOpen = { navController.navigate("meds/${it.id}") { launchSingleTop = true } },
                 onAdd = { navController.navigate("meds/0/edit") { launchSingleTop = true } },
+                onExport = { navController.navigate("export/${ExportKind.MEDICATIONS.key}") { launchSingleTop = true } },
             )
         }
         composable("meds/{id}") { entry ->
@@ -1713,6 +1717,7 @@ private fun T1dmNavHost(
                         }
                     }
                 },
+                onExport = { navController.navigate("export/${type.key}") { launchSingleTop = true } },
             )
         }
         composable("models/{modelId}/lora") { backStackEntry ->
@@ -2669,11 +2674,18 @@ private fun T1dmNavHost(
             DataSettingsScreen(
                 resetting = resetting,
                 onOpenBackup = { navController.navigate("backup") { launchSingleTop = true } },
+                onOpenExport = { navController.navigate("export") { launchSingleTop = true } },
                 onReset = container::eraseAllAndRestart,
             )
         }
         composable("backup") {
             BackupRoute(container, onNotice)
+        }
+        composable("export") {
+            ExportRoute(container, emptyList())
+        }
+        composable("export/{types}") { entry ->
+            ExportRoute(container, ExportKind.decode(entry.arguments?.getString("types").orEmpty()))
         }
         composable("settings/link") {
             val devices by container.linkDevices.collectAsState()

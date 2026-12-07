@@ -144,6 +144,8 @@ class SettingsIndexTest {
         assertTop("caffeine", "trackers.list")
         assertTop("step goal", "trackers.step_goal")
         assertTop("language", "display.language")
+        assertTop("csv", "data.export")
+        assertTop("spreadsheet", "data.export")
     }
 
     @Test

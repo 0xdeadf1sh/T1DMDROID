@@ -481,6 +481,8 @@
     <string name="settings_data_sec_backup">Backup</string>
     <string name="settings_data_backup_label">Backup öffnen</string>
     <string name="settings_data_backup_sub">Das Backup-Panel - Archiv, Wiederherstellung und automatische Backups</string>
+    <string name="settings_data_export_label">Daten exportieren</string>
+    <string name="settings_data_export_sub">Gewählte Typen und Tage als CSV oder JSON</string>
     <string name="settings_backup_sec_manual">Manuell</string>
     <string name="settings_backup_export_label">Exportieren...</string>
     <string name="settings_backup_export_sub">Den ganzen Datenbestand - Werte, Mahlzeiten, Dosen, Zeichnungen, Einstellungen - in eine Datei schreiben</string>

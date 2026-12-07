@@ -34,6 +34,7 @@
     <string name="design_delete">Löschen</string>
     <string name="design_close">Schließen</string>
     <string name="design_cancel">Abbrechen</string>
+    <string name="design_ok">OK</string>
     <string name="design_save">Speichern</string>
     <string name="design_log">Eintragen</string>
     <string name="design_edit_entry">Eintrag bearbeiten</string>

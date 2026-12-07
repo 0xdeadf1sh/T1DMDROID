@@ -66,6 +66,7 @@ fun MedicationsScreen(
     onOpen: (Medication) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    onExport: (() -> Unit)? = null,
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val now = rememberNowMs()
@@ -99,6 +100,9 @@ fun MedicationsScreen(
             Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(stringResource(R.string.meds_add))
             }
+        }
+        if (onExport != null && meds.isNotEmpty()) item {
+            TextButton(onClick = onExport) { Text(stringResource(R.string.health_export)) }
         }
         items(meds.filter { it.active }, key = { "m_${it.id}" }) { m -> MedicationRow(m, now, zone, onOpen) }
         val archived = meds.filter { !it.active }

@@ -34,6 +34,7 @@
     <string name="design_delete">Delete</string>
     <string name="design_close">Close</string>
     <string name="design_cancel">Cancel</string>
+    <string name="design_ok">OK</string>
     <string name="design_save">Save</string>
     <string name="design_log">Log</string>
     <string name="design_edit_entry">Edit entry</string>

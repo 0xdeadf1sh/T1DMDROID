@@ -30,6 +30,7 @@
     <string name="health_abv" formatted="false">Vol.-%</string>
     <string name="health_note">Notiz</string>
     <string name="health_save">Speichern</string>
+    <string name="health_export">Exportieren</string>
     <string name="health_cancel">Abbrechen</string>
     <string name="health_delete">Löschen</string>
     <string name="health_ok">OK</string>

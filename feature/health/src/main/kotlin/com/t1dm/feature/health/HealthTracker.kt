@@ -66,6 +66,7 @@ fun HealthTrackerScreen(
     onEdit: (Measurement, EntryResult.Ok) -> Unit,
     onDelete: (Measurement) -> Unit,
     modifier: Modifier = Modifier,
+    onExport: (() -> Unit)? = null,
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val unit = type.unit(unitKey)
@@ -118,6 +119,9 @@ fun HealthTrackerScreen(
         }
         item {
             TrendSection(type, unit, rows, window, { window = it }, now, heightCm)
+        }
+        if (onExport != null && rows.isNotEmpty()) item {
+            TextButton(onClick = { haptics.perform(HapticEvent.Tap); onExport() }) { Text(stringResource(R.string.health_export)) }
         }
         if (rows.isEmpty()) item {
             Text(stringResource(R.string.health_none), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)

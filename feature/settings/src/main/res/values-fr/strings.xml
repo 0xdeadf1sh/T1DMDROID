@@ -502,6 +502,8 @@
     <string name="settings_data_sec_backup">Sauvegarde</string>
     <string name="settings_data_backup_label">Ouvrir Sauvegarde</string>
     <string name="settings_data_backup_sub">Le panneau de sauvegarde - archive, restauration et sauvegardes automatiques</string>
+    <string name="settings_data_export_label">Exporter les données</string>
+    <string name="settings_data_export_sub">Types et dates choisis en CSV ou JSON</string>
     <string name="settings_backup_sec_manual">Manuel</string>
     <string name="settings_backup_export_label">Exporter...</string>
     <string name="settings_backup_export_sub">Écrit tout le dossier - lectures, repas, doses, dessins, réglages - dans un seul fichier</string>

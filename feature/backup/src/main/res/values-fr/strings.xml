@@ -40,4 +40,6 @@
     <string name="backup_passphrase_repeat">Répéter la phrase secrète</string>
     <string name="backup_passphrase_mismatch">Ne correspond pas</string>
     <string name="backup_save">Enregistrer</string>
+    <string name="export_route">Inclure le parcours</string>
+    <string name="export_writing">Écriture...</string>
 </resources>
