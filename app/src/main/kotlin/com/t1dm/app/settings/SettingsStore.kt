@@ -383,6 +383,12 @@ class SettingsStore(
     val diabeticMode: Flow<Boolean> = boolFlow(K_UI_DIABETIC_MODE, false)
     suspend fun setDiabeticMode(on: Boolean) = put(K_UI_DIABETIC_MODE, if (on) "1" else "0")
 
+    // Measurement type key -> display unit key; display-only, storage stays canonical.
+    val healthUnits: Flow<Map<String, String>> = repository.observeKv(K_UI_HEALTH_UNITS).map(::decodeHealthUnits)
+
+    suspend fun setHealthUnit(type: String, unit: String) =
+        put(K_UI_HEALTH_UNITS, encodeHealthUnits(decodeHealthUnits(repository.getKv(K_UI_HEALTH_UNITS)) + (type to unit)))
+
     // Volume up=Meals, down=Insulin; stands down during any alarm, gated at dispatch site.
     val volumeNavEnabled: Flow<Boolean> = boolFlow(K_UI_VOLUME_NAV, true)
     suspend fun setVolumeNavEnabled(on: Boolean) = put(K_UI_VOLUME_NAV, if (on) "1" else "0")
@@ -804,6 +810,17 @@ class SettingsStore(
 
         private const val K_UI_ANIMATIONS = "ui.animations"
         private const val K_UI_DIABETIC_MODE = "ui.diabetic_mode"
+        private const val K_UI_HEALTH_UNITS = "ui.health_units"
+
+        /** `type=unit;…`; a malformed pair is dropped and its type shows the default unit. */
+        internal fun decodeHealthUnits(raw: String?): Map<String, String> =
+            raw.orEmpty().split(';').mapNotNull { pair ->
+                val (k, v) = pair.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+                if (k.isBlank() || v.isBlank()) null else k to v
+            }.toMap()
+
+        internal fun encodeHealthUnits(units: Map<String, String>): String =
+            units.toSortedMap().entries.joinToString(";") { "${it.key}=${it.value}" }
         /** Never written to kv; only the export document carries it. */
         internal const val K_UI_LANGUAGE = "ui.language"
         private const val K_UI_VOLUME_NAV = "ui.volume_nav"

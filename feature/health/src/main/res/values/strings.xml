@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_weight">Weight</string>
+    <string name="health_blood_pressure">Blood pressure</string>
+    <string name="health_pulse">Pulse</string>
+    <string name="health_resting_hr">Resting HR</string>
+    <string name="health_respiration">Respiration</string>
+    <string name="health_sleep">Sleep</string>
+    <string name="health_temperature">Temperature</string>
+    <string name="health_spo2">SpO2</string>
+    <string name="health_ketone">Ketones</string>
+    <string name="health_hba1c">HbA1c</string>
+    <string name="health_chol_total">Total cholesterol</string>
+    <string name="health_ldl">LDL</string>
+    <string name="health_hdl">HDL</string>
+    <string name="health_triglycerides">Triglycerides</string>
+    <string name="health_caffeine">Caffeine</string>
+    <string name="health_alcohol">Alcohol</string>
+    <string name="health_bmi">BMI</string>
+    <string name="health_bmi_value">BMI %1$s</string>
+    <string name="health_systolic">Systolic</string>
+    <string name="health_diastolic">Diastolic</string>
+    <string name="health_bed">Bed</string>
+    <string name="health_wake">Wake</string>
+    <string name="health_volume">Volume, mL</string>
+    <string name="health_abv" formatted="false">ABV, %</string>
+    <string name="health_note">Note</string>
+    <string name="health_save">Save</string>
+    <string name="health_cancel">Cancel</string>
+    <string name="health_delete">Delete</string>
+    <string name="health_ok">OK</string>
+    <string name="health_edit">Edit entry</string>
+    <string name="health_range">Range %1$s–%2$s %3$s</string>
+    <string name="health_bp_order">Diastolic not below systolic</string>
+    <string name="health_future">Time is in the future</string>
+    <string name="health_none">No entries</string>
+    <string name="health_source_camera">Camera</string>
+    <string name="health_source_manual">Manual</string>
+    <string name="health_age_now">now</string>
+    <string name="health_age_min">%1$d min</string>
+    <string name="health_age_h">%1$d h</string>
+    <string name="health_age_d">%1$d d</string>
+    <string name="health_range_days">%1$d d</string>
+    <string name="health_range_all">All</string>
+    <string name="health_logged">%1$s logged</string>
+    <string name="health_removed">%1$s removed</string>
+</resources>

@@ -54,6 +54,9 @@ object MeasureUnits {
     val TG_MGDL = MeasureUnit("mg_dl", "mg/dL", TG_MGDL_PER_MMOL, 0.0, 0)
     val MG = MeasureUnit("mg", "mg", 1.0, 0.0, 0)
     val GRAMS = MeasureUnit("g", "g", 1.0, 0.0, 1)
+
+    /** An input only: the alcohol form's strength, turned into grams by ethanolGrams. */
+    val ABV = MeasureUnit("abv", "%", 1.0, 0.0, 1)
 }
 
 /** How a type's entry form is laid out. */

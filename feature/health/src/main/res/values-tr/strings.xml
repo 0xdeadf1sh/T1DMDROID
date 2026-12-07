@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_weight">Kilo</string>
+    <string name="health_blood_pressure">Tansiyon</string>
+    <string name="health_pulse">Nabız</string>
+    <string name="health_resting_hr">Dinlenme nabzı</string>
+    <string name="health_respiration">Solunum</string>
+    <string name="health_sleep">Uyku</string>
+    <string name="health_temperature">Ateş</string>
+    <string name="health_spo2">SpO2</string>
+    <string name="health_ketone">Keton</string>
+    <string name="health_hba1c">HbA1c</string>
+    <string name="health_chol_total">Toplam kolesterol</string>
+    <string name="health_ldl">LDL</string>
+    <string name="health_hdl">HDL</string>
+    <string name="health_triglycerides">Trigliserit</string>
+    <string name="health_caffeine">Kafein</string>
+    <string name="health_alcohol">Alkol</string>
+    <string name="health_bmi">VKİ</string>
+    <string name="health_bmi_value">VKİ %1$s</string>
+    <string name="health_systolic">Sistolik</string>
+    <string name="health_diastolic">Diyastolik</string>
+    <string name="health_bed">Yatış</string>
+    <string name="health_wake">Kalkış</string>
+    <string name="health_volume">Hacim, mL</string>
+    <string name="health_abv" formatted="false">Alkol, %</string>
+    <string name="health_note">Not</string>
+    <string name="health_save">Kaydet</string>
+    <string name="health_cancel">İptal</string>
+    <string name="health_delete">Sil</string>
+    <string name="health_ok">Tamam</string>
+    <string name="health_edit">Kaydı düzenle</string>
+    <string name="health_range">Aralık %1$s–%2$s %3$s</string>
+    <string name="health_bp_order">Diyastolik, sistolikten düşük değil</string>
+    <string name="health_future">Zaman gelecekte</string>
+    <string name="health_none">Kayıt yok</string>
+    <string name="health_source_camera">Kamera</string>
+    <string name="health_source_manual">Elle</string>
+    <string name="health_age_now">şimdi</string>
+    <string name="health_age_min">%1$d dk</string>
+    <string name="health_age_h">%1$d sa</string>
+    <string name="health_age_d">%1$d g</string>
+    <string name="health_range_days">%1$d g</string>
+    <string name="health_range_all">Tümü</string>
+    <string name="health_logged">%1$s kaydedildi</string>
+    <string name="health_removed">%1$s kaldırıldı</string>
+</resources>

@@ -119,6 +119,7 @@ dependencies {
     implementation(project(":feature:game"))
     implementation(project(":feature:backup"))
     implementation(project(":feature:twin"))
+    implementation(project(":feature:health"))
     // Not for drawing: :feature:dashboard exposes PredictedClock only via `implementation`.
     implementation(project(":ui:graph"))
 

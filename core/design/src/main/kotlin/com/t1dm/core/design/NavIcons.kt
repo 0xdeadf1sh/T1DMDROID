@@ -298,6 +298,7 @@ fun navIcon(route: String, style: IconStyle): ImageVector = when (route) {
     "dashboard" -> dashboard(style)
     "circadian" -> clock(style)
     "stats" -> stats(style)
+    "health" -> heart(style)
     "models" -> models(style)
     "meals" -> meals(style)
     "insulin" -> insulin(style)

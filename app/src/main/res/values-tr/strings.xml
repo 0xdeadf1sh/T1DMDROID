@@ -6,6 +6,7 @@
     <string name="app_nav_bg">BG</string>
     <string name="app_nav_clock">Saat</string>
     <string name="app_nav_stats">İstatistik</string>
+    <string name="app_nav_health">Sağlık</string>
     <string name="app_nav_models">Modeller</string>
     <string name="app_nav_meals">Öğünler</string>
     <string name="app_nav_insulin">İnsülin</string>

@@ -2161,6 +2161,50 @@ class AppContainer(context: Context) {
         appScope.launch { repository.stripTwinOutputs(com.t1dm.core.model.TwinTrait.KEYS, clearOverrides = true) }
     }
 
+    /** Local only: no outbound path reads the measurement table. */
+    val latestMeasurements: Flow<List<com.t1dm.core.model.Measurement>> get() = repository.observeLatestMeasurements()
+
+    fun measurements(types: List<String>): Flow<List<com.t1dm.core.model.Measurement>> =
+        repository.observeMeasurements(types)
+
+    /** The height the user set; a scanned height is mock output, so BMI never reads it. */
+    val userHeightCm: Flow<Double?> get() = twinOverrides.map { it[com.t1dm.core.model.TwinTrait.HEIGHT.key] }
+
+    /** Canonical units; returns the ids written, for an undo. A pressure's pulse is its own row. */
+    suspend fun logMeasurement(
+        type: com.t1dm.core.model.MeasurementType,
+        tsMs: Long,
+        value: Double,
+        value2: Double?,
+        note: String?,
+        pulse: Double?,
+    ): List<Long> {
+        val main = com.t1dm.core.model.Measurement(
+            id = 0, type = type.key, tsMs = tsMs, tzOffsetMin = tzOffsetMin(tsMs), value = value, value2 = value2,
+            note = note, source = com.t1dm.core.model.MeasurementSource.MANUAL, updatedAtMs = System.currentTimeMillis(),
+        )
+        val withPulse = pulse?.let {
+            main.copy(type = com.t1dm.core.model.MeasurementType.PULSE.key, value = it, value2 = null, note = null)
+        }
+        return repository.insertMeasurements(listOfNotNull(main, withPulse))
+    }
+
+    suspend fun editMeasurement(row: com.t1dm.core.model.Measurement, tsMs: Long, value: Double, value2: Double?, note: String?) =
+        repository.updateMeasurement(
+            row.copy(
+                tsMs = tsMs, tzOffsetMin = tzOffsetMin(tsMs), value = value, value2 = value2, note = note,
+                updatedAtMs = System.currentTimeMillis(),
+            ),
+        )
+
+    /** Returns the deleted rows; [restoreMeasurements] puts them back under their own ids. */
+    suspend fun deleteMeasurements(ids: List<Long>): List<com.t1dm.core.model.Measurement> =
+        repository.deleteMeasurements(ids)
+
+    suspend fun restoreMeasurements(rows: List<com.t1dm.core.model.Measurement>) {
+        repository.insertMeasurements(rows)
+    }
+
     val sensorPlacements: Flow<Map<String, com.t1dm.core.model.SensorPlacement>>
         get() = repository.observeSensorPlacements()
 

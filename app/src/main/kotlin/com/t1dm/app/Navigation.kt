@@ -137,6 +137,10 @@ import com.t1dm.feature.twin.TWIN_TRAITS
 import com.t1dm.feature.twin.TWIN_VITALS
 import com.t1dm.feature.twin.TwinRange
 import com.t1dm.feature.twin.TwinTrendsContent
+import com.t1dm.feature.health.HealthScreen
+import com.t1dm.feature.health.HealthTrackerScreen
+import com.t1dm.feature.health.labelRes
+import com.t1dm.core.model.MeasurementType
 import com.t1dm.app.notify.BgFormat
 import com.t1dm.app.notify.BgGlanceComputer
 import com.t1dm.core.model.SensitivityEstimate
@@ -269,6 +273,7 @@ internal val destinations = listOf(
     Destination("dashboard", R.string.app_nav_bg),
     Destination("circadian", R.string.app_nav_clock),
     Destination("stats", R.string.app_nav_stats),
+    Destination("health", R.string.app_nav_health),
     Destination("models", R.string.app_nav_models),
     Destination("meals", R.string.app_nav_meals),
     Destination("insulin", R.string.app_nav_insulin),
@@ -364,6 +369,19 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
                             snackbars.showSnackbar(message, duration = SnackbarDuration.Long)
                         }
                     },
+                    onUndoable = { message, undo ->
+                        receiptScope.launch {
+                            haptics.perform(HapticEvent.Commit)
+                            snackbars.currentSnackbarData?.dismiss()
+                            val result = snackbars.showSnackbar(
+                                message,
+                                actionLabel = appCtx.getString(R.string.app_log_undo),
+                                withDismissAction = true,
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) container.appScope.launch { undo() }
+                        }
+                    },
                 ) { handle ->
                     receiptScope.launch { snackbars.postLogReceipt(container, handle, haptics, appCtx) }
                 }
@@ -435,7 +453,12 @@ internal data class Crumb(val label: UiText, val route: String?) {
 }
 
 /** Most-recent last; final crumb never tappable. [editLabel] names the row an editor is open on. */
-internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = null): List<Crumb> {
+internal fun crumbsFor(
+    route: String?,
+    modelId: String?,
+    editLabel: String? = null,
+    healthType: String? = null,
+): List<Crumb> {
     fun settings(vararg tail: Crumb) = listOf(Crumb(R.string.app_nav_settings, "settings"), *tail)
     val twin = R.string.app_nav_twin
     val cgm = R.string.app_nav_cgm
@@ -453,6 +476,12 @@ internal fun crumbsFor(route: String?, modelId: String?, editLabel: String? = nu
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
         "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
         "stats" -> listOf(Crumb(R.string.app_nav_stats, null))
+        "health" -> listOf(Crumb(R.string.app_nav_health, null))
+        "health/{type}" -> listOf(
+            Crumb(R.string.app_nav_health, "health"),
+            healthType?.let(MeasurementType::forKey)?.let { Crumb(it.labelRes(), null) }
+                ?: Crumb(UiText.raw(healthType.orEmpty()), null),
+        )
         "models" -> listOf(Crumb(models, null))
         "models/{modelId}/lora" -> listOf(Crumb(models, "models"), Crumb(R.string.app_crumb_adapters, null))
         "models/{modelId}" -> listOf(
@@ -577,7 +606,8 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
         mealId = backStackEntry?.arguments?.getString("mealId")?.toLongOrNull(),
         foodId = backStackEntry?.arguments?.getString("foodId")?.toLongOrNull(),
     )
-    val crumbs = remember(route, modelId, editLabel) { crumbsFor(route, modelId, editLabel) }
+    val healthType = backStackEntry?.arguments?.getString("type")
+    val crumbs = remember(route, modelId, editLabel, healthType) { crumbsFor(route, modelId, editLabel, healthType) }
     val crumbLabels = crumbs.map { it.label.text() }
     val cs = MaterialTheme.colorScheme
     val glance by container.glanceReadings.collectAsState(GlanceReadings.EMPTY to null)
@@ -1084,6 +1114,7 @@ private fun T1dmNavHost(
     container: AppContainer,
     startRoute: String,
     onNotice: (String) -> Unit,
+    onUndoable: (String, suspend () -> Unit) -> Unit,
     onLogged: (LogHandle) -> Unit,
 ) {
     val animationsOn = LocalAnimationsEnabled.current
@@ -1415,6 +1446,52 @@ private fun T1dmNavHost(
                         },
                         onReset = if (t == StatsTab.VITALS) container::resetTwinVitals else container::resetTwinBody,
                     )
+                },
+            )
+        }
+        composable("health") {
+            val latest by container.latestMeasurements.collectAsState(emptyList())
+            val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
+            val height by container.userHeightCm.collectAsState(null)
+            HealthScreen(
+                latest = latest,
+                units = units,
+                heightCm = height,
+                onOpen = { navController.navigate("health/${it.key}") { launchSingleTop = true } },
+            )
+        }
+        composable("health/{type}") { entry ->
+            val type = entry.arguments?.getString("type")?.let(MeasurementType::forKey) ?: return@composable
+            val ctx = LocalContext.current
+            val rows by remember(type) { container.measurements(listOf(type.key)) }.collectAsState(emptyList())
+            val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
+            val height by container.userHeightCm.collectAsState(null)
+            val label = stringResource(type.labelRes())
+            HealthTrackerScreen(
+                type = type,
+                rows = rows,
+                unitKey = units[type.key],
+                onUnit = { u -> container.appScope.launch { container.settingsStore.setHealthUnit(type.key, u) } },
+                heightCm = height,
+                onLog = { ok ->
+                    container.appScope.launch {
+                        val ids = container.logMeasurement(type, ok.tsMs, ok.value, ok.value2, ok.note, ok.pulse)
+                        onUndoable(ctx.getString(com.t1dm.feature.health.R.string.health_logged, label)) {
+                            container.deleteMeasurements(ids)
+                        }
+                    }
+                },
+                onEdit = { row, ok ->
+                    container.appScope.launch { container.editMeasurement(row, ok.tsMs, ok.value, ok.value2, ok.note) }
+                },
+                onDelete = { row ->
+                    container.appScope.launch {
+                        val gone = container.deleteMeasurements(listOf(row.id))
+                        if (gone.isEmpty()) return@launch
+                        onUndoable(ctx.getString(com.t1dm.feature.health.R.string.health_removed, label)) {
+                            container.restoreMeasurements(gone)
+                        }
+                    }
                 },
             )
         }

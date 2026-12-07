@@ -7,6 +7,7 @@
     <string name="app_nav_bg">BG</string>
     <string name="app_nav_clock">Horloge</string>
     <string name="app_nav_stats">Stats</string>
+    <string name="app_nav_health">Santé</string>
     <string name="app_nav_models">Modèles</string>
     <string name="app_nav_meals">Repas</string>
     <string name="app_nav_insulin">Insuline</string>

@@ -38,6 +38,7 @@ include(
     ":feature:game",
     ":feature:backup",
     ":feature:twin",
+    ":feature:health",
 )
 
 include(":cgm", ":sensors", ":inference", ":calc", ":sync", ":link", ":alerts")
