@@ -94,6 +94,20 @@ class ContrastTest {
         }
     }
 
+    @Test fun `curve inks are their own colours and clear 3 to 1 on the panel`() {
+        for (p in BundledPalettes) {
+            assertNotEquals(p.id, p.carb, p.insulin)
+            for (taken in listOf(p.primary, p.urgentLow, p.low, p.inRange, p.high, p.urgentHigh)) {
+                assertNotEquals(p.id, taken, p.carb)
+                assertNotEquals(p.id, taken, p.insulin)
+            }
+            for (ink in listOf(p.carb, p.insulin)) {
+                val ratio = contrastRatio(ink, p.surfaceVariant)
+                assertTrue("${p.id}: curve ink on surfaceVariant was $ratio", ratio >= 3f)
+            }
+        }
+    }
+
     private fun imported(surface: Color, ink: Color) = TronPalette.copy(
         surface = surface,
         surfaceVariant = surface,

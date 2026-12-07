@@ -2,6 +2,7 @@ package com.t1dm.ui.graph
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.t1dm.core.model.ModelPrediction
@@ -214,6 +215,8 @@ internal fun emitCurveChannel(
     }
 }
 
+private val INSULIN_ROOF_DASH: PathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f))
+
 /** paths is caller-owned scratch reused per channel per frame, not fresh allocations each time. */
 internal fun DrawScope.drawCurveOverlay(
     frame: CurveOverlayFrame,
@@ -233,7 +236,7 @@ internal fun DrawScope.drawCurveOverlay(
     val lo = frame.clampedIndexAt(viewStartMs - viewSpanMs)
     val hi = frame.clampedIndexAt(viewStartMs + 2.0 * viewSpanMs)
 
-    fun drawChannel(values: FloatArray, peak: Float, color: Color) {
+    fun drawChannel(values: FloatArray, peak: Float, color: Color, roofDash: PathEffect? = null) {
         if (peak <= 0f) return
         paths.reset()
         emitCurveChannel(
@@ -241,11 +244,11 @@ internal fun DrawScope.drawCurveOverlay(
             frame.gridStartMs, frame.stepMs, absToPx, lo, hi, paths,
         )
         drawPath(paths.fill, color.copy(alpha = 0.16f))
-        drawPath(paths.roof, color.copy(alpha = 0.7f), style = Stroke(width = 1.6f))
+        drawPath(paths.roof, color.copy(alpha = 0.7f), style = Stroke(width = 1.6f, pathEffect = roofDash))
     }
 
     if (toggles.carbs) drawChannel(frame.carb, frame.carbMax, carbColor)
-    // One total-insulin curve: bolus and basal are already combined; no separate basal floor-strip.
-    if (toggles.insulin) drawChannel(frame.insulin, frame.insulinMax, insulinColor)
+    // One total-insulin curve, dashed so it parts from carbs without hue (E-Ink, colour blindness).
+    if (toggles.insulin) drawChannel(frame.insulin, frame.insulinMax, insulinColor, INSULIN_ROOF_DASH)
     if (toggles.exercise) drawChannel(frame.exercise, frame.exerciseMax, exerciseColor)
 }

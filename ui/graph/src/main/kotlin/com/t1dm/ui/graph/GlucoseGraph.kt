@@ -265,9 +265,9 @@ fun GlucoseGraph(
     val carbMarkPainter = rememberVectorPainter(logMarkerIcon(CurveKind.CARB))
     val insulinMarkPainter = rememberVectorPainter(logMarkerIcon(CurveKind.INSULIN))
     val exerciseMarkPainter = rememberVectorPainter(logMarkerIcon(CurveKind.EXERCISE))
-    // The curve overlay's own inks: a mark is the colour of the curve it stands for.
-    val carbInk = semantics.secondary
-    val insulinInk = semantics.inRange
+    // The curve overlay's own inks, never a band: a mark is the colour of the curve it stands for.
+    val carbInk = semantics.carb
+    val insulinInk = semantics.insulin
     // The one remaining chrome role. Not a glucose band, for the reason [stepsInk] gives below.
     val exerciseInk = semantics.primary
     // Deliberately not a semantic role: every role is spoken for; borrowing misreads as glucose.

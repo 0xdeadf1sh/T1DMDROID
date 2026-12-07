@@ -65,8 +65,8 @@ fun SessionScrubGraph(
     val carbMarkPainter = rememberVectorPainter(logMarkerIcon(CurveKind.CARB))
     val insulinMarkPainter = rememberVectorPainter(logMarkerIcon(CurveKind.INSULIN))
     val exerciseMarkPainter = rememberVectorPainter(logMarkerIcon(CurveKind.EXERCISE))
-    val carbTint = remember(semantics.secondary) { ColorFilter.tint(semantics.secondary) }
-    val insulinTint = remember(semantics.inRange) { ColorFilter.tint(semantics.inRange) }
+    val carbTint = remember(semantics.carb) { ColorFilter.tint(semantics.carb) }
+    val insulinTint = remember(semantics.insulin) { ColorFilter.tint(semantics.insulin) }
     val exerciseTint = remember(semantics.primary) { ColorFilter.tint(semantics.primary) }
     val carbLane = remember(logMarkers) { markerLane(logMarkers, CurveKind.CARB) }
     val insulinLane = remember(logMarkers) { markerLane(logMarkers, CurveKind.INSULIN) }

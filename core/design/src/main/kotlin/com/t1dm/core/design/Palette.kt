@@ -26,6 +26,9 @@ data class T1dmPalette(
     val inRange: Color,
     val high: Color,
     val urgentHigh: Color,
+    // Curve-overlay inks: apart from each other, the bands, and primary (the exercise ink).
+    val carb: Color,
+    val insulin: Color,
 ) {
     /** Bands map where they read best: [urgentLow] onto `error`, [inRange] onto `tertiary`. */
     fun toColorScheme(): ColorScheme {
@@ -86,6 +89,8 @@ val PolyphemusPalette = T1dmPalette(
     inRange = Color(0xFF39FF88),
     high = Color(0xFFE040FB),
     urgentHigh = Color(0xFFFF2BD6),
+    carb = Color(0xFF4DDBFF),
+    insulin = Color(0xFF704DFF),
 )
 
 val TronPalette = T1dmPalette(
@@ -107,6 +112,8 @@ val TronPalette = T1dmPalette(
     inRange = Color(0xFF00E5A8),
     high = Color(0xFFFF9E2C),
     urgentHigh = Color(0xFFFF3B30),
+    carb = Color(0xFFFF19D1),
+    insulin = Color(0xFF195EFF),
 )
 
 val UmbrellaPalette = T1dmPalette(
@@ -128,6 +135,8 @@ val UmbrellaPalette = T1dmPalette(
     inRange = Color(0xFF7ED957),
     high = Color(0xFFFFAA33),
     urgentHigh = Color(0xFFD50000),
+    carb = Color(0xFF16C5D9),
+    insulin = Color(0xFFE819FF),
 )
 
 val HelloKittyPalette = T1dmPalette(
@@ -149,6 +158,8 @@ val HelloKittyPalette = T1dmPalette(
     inRange = Color(0xFF57B85F),
     high = Color(0xFFFFA05C),
     urgentHigh = Color(0xFFFF2D6E),
+    carb = Color(0xFF8C660E),
+    insulin = Color(0xFF1414CC),
 )
 
 /** Grayscale: bands separate by lightness only; low=high, urgentLow=urgentHigh by design. */
@@ -171,6 +182,8 @@ val EInkPalette = T1dmPalette(
     inRange = Color(0xFF8A867E),
     high = Color(0xFFC9C2B6),
     urgentHigh = Color(0xFFF2EDE3),
+    carb = Color(0xFFE3DDD2),
+    insulin = Color(0xFF77736B),
 )
 
 /** Pure black; every role but the grid clears AA on surfaceVariant. */
@@ -193,6 +206,8 @@ val MatrixPalette = T1dmPalette(
     inRange = Color(0xFF00FF41),
     high = Color(0xFFFF9100),
     urgentHigh = Color(0xFFFF5040),
+    carb = Color(0xFF16C5D9),
+    insulin = Color(0xFFFF19FF),
 )
 
 /** In selector order, Polyphemus first as the default. */
