@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.t1dm.core.common.cleartextHostOf
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.KeyValueRow
 import com.t1dm.core.design.rememberHapticDetent
@@ -38,13 +39,19 @@ fun NightscoutSettingsScreen(
     lastError: String?,
     holdMin: Int,
     holdMaxMin: Int,
-    onSave: (url: String, secret: String, enabled: Boolean) -> Unit,
+    /** The host plain http is allowed to; null = https only. */
+    cleartextHost: String?,
+    onSave: (url: String, secret: String, enabled: Boolean, allowCleartext: Boolean) -> Unit,
     onTest: () -> Unit,
     onSetHoldMin: (Int) -> Unit,
 ) {
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var secret by remember { mutableStateOf("") }
     var enabled by remember(initialEnabled) { mutableStateOf(initialEnabled) }
+    // Bound to a host: editing the URL to another host turns the switch off.
+    var allowedHost by remember(cleartextHost) { mutableStateOf(cleartextHost) }
+    val urlHost = cleartextHostOf(url)
+    val allowCleartext = urlHost != null && urlHost == allowedHost
     val haptics = rememberT1dmHaptics()
 
     SettingsScaffold(SettingsScreenKey.NIGHTSCOUT) {
@@ -69,6 +76,22 @@ fun NightscoutSettingsScreen(
             )
         }
 
+        if (urlHost != null) {
+            SettingsAnchor(nsCleartext) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(nsCleartext.label), style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = allowCleartext,
+                        onCheckedChange = { on -> allowedHost = if (on) urlHost else null },
+                    )
+                }
+                SettingsNote(R.string.settings_ns_cleartext_note)
+            }
+        }
+
         SettingsAnchor(nsSecret) {
             OutlinedTextField(
                 value = secret,
@@ -86,7 +109,7 @@ fun NightscoutSettingsScreen(
                 Button(
                     onClick = {
                         haptics.perform(HapticEvent.Confirm)
-                        onSave(url.trim(), secret.trim(), enabled)
+                        onSave(url.trim(), secret.trim(), enabled, allowCleartext)
                     },
                     enabled = !busy && url.isNotBlank(),
                 ) { Text(stringResource(nsSave.label)) }
@@ -175,6 +198,15 @@ private val nsUrl = SettingsKnob(
     synonyms = listOf("url", "site", "address", "host", "endpoint", "nightscout"),
 )
 
+private val nsCleartext = SettingsKnob(
+    id = "nightscout.allow_http",
+    screen = SettingsScreenKey.NIGHTSCOUT,
+    section = NS_SECTION,
+    label = R.string.settings_ns_cleartext_label,
+    subtitle = R.string.settings_ns_cleartext_sub,
+    synonyms = listOf("http", "cleartext", "unencrypted", "plain", "insecure", "tls", "ssl", "https"),
+)
+
 private val nsSecret = SettingsKnob(
     id = "nightscout.secret",
     screen = SettingsScreenKey.NIGHTSCOUT,
@@ -217,4 +249,4 @@ private val nsHold = SettingsKnob(
     ),
 )
 
-internal val settingsNightscoutKnobs = listOf(nsEnabled, nsUrl, nsSecret, nsSave, nsTest, nsHold)
+internal val settingsNightscoutKnobs = listOf(nsEnabled, nsUrl, nsCleartext, nsSecret, nsSave, nsTest, nsHold)

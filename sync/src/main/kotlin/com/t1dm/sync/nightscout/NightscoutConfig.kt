@@ -1,18 +1,26 @@
 package com.t1dm.sync.nightscout
 
+import com.t1dm.core.common.cleartextHostOf
 import com.t1dm.sync.TokenStore
 import java.security.MessageDigest
 import kotlin.coroutines.cancellation.CancellationException
 import timber.log.Timber
 
 /** Only ever built when the bridge is enabled AND both halves are present. */
-data class NightscoutConfig(val baseUrl: String, val secretSha1: String)
+data class NightscoutConfig(
+    val baseUrl: String,
+    val secretSha1: String,
+    /** The one host plain http may reach; null = https only. */
+    val cleartextHost: String? = null,
+)
 
 /** One copy of each kv key. */
 object NightscoutKeys {
     const val URL = "ns.url"
     const val ENABLED = "ns.enabled"
     const val SECRET_ID = "nightscout"
+    const val CLEARTEXT_HOST = "ns.cleartext_host"
+    const val CLEARTEXT_MIGRATED = "ns.cleartext_migrated"
 }
 
 /** Lower-case hex; the hash Nightscout's `api-secret` header carries. */
@@ -33,16 +41,30 @@ class NightscoutConfigStore(
     private val getKv: suspend (String) -> String?,
     private val putKv: suspend (String, String, Long) -> Unit,
     private val tokens: TokenStore,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** Read per request: bridge off takes effect on the next row, not at next launch. */
     suspend fun current(): NightscoutConfig? {
         if (!enabled()) return null
         val url = url()?.takeIf { it.isNotBlank() } ?: return null
         val secret = secret() ?: return null
-        return NightscoutConfig(baseUrl = url, secretSha1 = secret)
+        return NightscoutConfig(baseUrl = url, secretSha1 = secret, cleartextHost = cleartextHost())
     }
 
     suspend fun url(): String? = getKv(NightscoutKeys.URL)
+
+    suspend fun cleartextHost(): String? {
+        migrateCleartext()
+        return getKv(NightscoutKeys.CLEARTEXT_HOST)?.takeIf { it.isNotBlank() }
+    }
+
+    /** Once: an install that already sent plain http keeps doing so to that same host. */
+    private suspend fun migrateCleartext() {
+        if (getKv(NightscoutKeys.CLEARTEXT_MIGRATED) == "1") return
+        val now = clock()
+        url()?.let(::cleartextHostOf)?.let { putKv(NightscoutKeys.CLEARTEXT_HOST, it, now) }
+        putKv(NightscoutKeys.CLEARTEXT_MIGRATED, "1", now)
+    }
 
     suspend fun enabled(): Boolean = getKv(NightscoutKeys.ENABLED) == "1"
 
@@ -62,9 +84,13 @@ class NightscoutConfigStore(
     }
 
     /** Blank secretInput KEEPS the stored secret: field is write-only, reads back blank. */
-    suspend fun save(baseUrl: String, secretInput: String, enabled: Boolean, nowMs: Long) {
-        putKv(NightscoutKeys.URL, baseUrl.trim().trimEnd('/'), nowMs)
+    suspend fun save(baseUrl: String, secretInput: String, enabled: Boolean, nowMs: Long, allowCleartext: Boolean = false) {
+        val url = baseUrl.trim().trimEnd('/')
+        putKv(NightscoutKeys.URL, url, nowMs)
         putKv(NightscoutKeys.ENABLED, if (enabled) "1" else "0", nowMs)
+        val host = if (allowCleartext) cleartextHostOf(url) else null
+        putKv(NightscoutKeys.CLEARTEXT_HOST, host.orEmpty(), nowMs)
+        putKv(NightscoutKeys.CLEARTEXT_MIGRATED, "1", nowMs)
         if (secretInput.isNotBlank()) tokens.put(NightscoutKeys.SECRET_ID, normalizeApiSecret(secretInput))
     }
 

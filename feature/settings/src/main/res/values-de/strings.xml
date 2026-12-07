@@ -334,6 +334,9 @@
     <string name="settings_ns_enabled_sub">Werte und protokollierte Ereignisse auf einen Nightscout-kompatiblen Host hochladen</string>
     <string name="settings_ns_url_label">URL</string>
     <string name="settings_ns_url_sub">Die Nightscout-URL, die der Host angegeben hat</string>
+    <string name="settings_ns_cleartext_label">Unverschlüsseltes HTTP erlauben</string>
+    <string name="settings_ns_cleartext_sub">Nur dieser Host; bei http://-URLs</string>
+    <string name="settings_ns_cleartext_note">Secret und Werte gehen im Klartext</string>
     <string name="settings_ns_secret_label">API-Secret</string>
     <string name="settings_ns_secret_sub">Im Keystore gespeichert und nie wieder angezeigt</string>
     <string name="settings_ns_save_label">Speichern</string>

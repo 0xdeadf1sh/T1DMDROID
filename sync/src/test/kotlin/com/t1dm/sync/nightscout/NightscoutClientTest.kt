@@ -22,12 +22,25 @@ class NightscoutClientTest {
     @Before fun setUp() { server = MockWebServer().also { it.start() } }
     @After fun tearDown() = server.shutdown()
 
-    private fun client(enabled: Boolean = true) = OkHttpNightscoutClient(
+    private fun client(enabled: Boolean = true, optedIn: Boolean = true) = OkHttpNightscoutClient(
         config = {
-            if (enabled) NightscoutConfig(server.url("/").toString().trimEnd('/'), "deadbeef") else null
+            val url = server.url("/")
+            val host = if (optedIn) url.host else null
+            if (enabled) NightscoutConfig(url.toString().trimEnd('/'), "deadbeef", host) else null
         },
         dispatchers = dispatchers,
     )
+
+    @Test
+    fun `plain http to a host not opted in never reaches the wire`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("[]"))
+        val refused = runCatching {
+            client(optedIn = false).execute(SyncRequest("POST", "/api/v1/entries", "[]".toByteArray()))
+        }.exceptionOrNull()
+        assertTrue(refused is NightscoutCleartextRefusedException)
+        assertEquals(0, server.requestCount)
+        assertEquals(UiText.res(R.string.sync_cleartext_refused), client(optedIn = false).probe())
+    }
 
     @Test
     fun `sends the api-secret header`() = runTest {

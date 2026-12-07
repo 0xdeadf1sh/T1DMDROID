@@ -50,6 +50,44 @@ class NightscoutConfigStoreTest {
         assertFalse(s.hasSecret())
     }
 
+    private class PlainTokenStore : TokenStore {
+        private val map = HashMap<String, String>()
+        override suspend fun get(profileId: String): String? = map[profileId]
+        override suspend fun put(profileId: String, token: String) { map[profileId] = token }
+        override suspend fun remove(profileId: String) { map.remove(profileId) }
+        override suspend fun clearAll() = map.clear()
+    }
+
+    private fun kvStore(kv: HashMap<String, String>) =
+        NightscoutConfigStore(getKv = { kv[it] }, putKv = { k, v, _ -> kv[k] = v }, tokens = PlainTokenStore(), clock = { 0L })
+
+    @Test
+    fun `an install already on plain http keeps that host, once`() = runTest {
+        val kv = hashMapOf(NightscoutKeys.URL to "http://NS.lan:1337")
+        val s = kvStore(kv)
+        assertEquals("ns.lan", s.cleartextHost())
+        s.save("http://ns.lan:1337", "", enabled = true, nowMs = 0L, allowCleartext = false)
+        assertNull(s.cleartextHost())
+    }
+
+    @Test
+    fun `a new install gets no opt-in from migration`() = runTest {
+        val kv = HashMap<String, String>()
+        val s = kvStore(kv)
+        assertNull(s.cleartextHost())
+        kv[NightscoutKeys.URL] = "http://ns.lan"
+        assertNull(s.cleartextHost())
+    }
+
+    @Test
+    fun `the opt-in is bound to the saved host`() = runTest {
+        val s = kvStore(HashMap())
+        s.save("http://ns.lan/", "hunter2hunter2", enabled = true, nowMs = 0L, allowCleartext = true)
+        assertEquals("ns.lan", s.current()?.cleartextHost)
+        s.save("https://ns.example", "", enabled = true, nowMs = 0L, allowCleartext = true)
+        assertNull(s.current()?.cleartextHost)
+    }
+
     @Test
     fun `a new secret overwrites the undecryptable one`() = runTest {
         val s = store(RestoredTokenStore())

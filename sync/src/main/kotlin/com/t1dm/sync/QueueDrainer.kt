@@ -8,6 +8,7 @@ import com.t1dm.data.db.OutboxState
 import com.t1dm.data.db.NS_ENTRY_DEDUP_PREFIX
 import com.t1dm.data.db.SampleEntity
 import com.t1dm.sync.nightscout.NightscoutClient
+import com.t1dm.sync.nightscout.NightscoutCleartextRefusedException
 import com.t1dm.sync.nightscout.NightscoutDisabledException
 import com.t1dm.sync.nightscout.NsEntryDto
 import com.t1dm.sync.nightscout.NsJson
@@ -107,6 +108,11 @@ class QueueDrainer(
             } catch (e: NightscoutDisabledException) {
                 // Switched off while the row sat queued; nothing will ever send it.
                 rows.forEach { dao.delete(it.id); dropped++ }
+                continue@loop
+            } catch (e: NightscoutCleartextRefusedException) {
+                rows.forEach { reschedule(it, now); retried++ }
+                error = UiText.res(R.string.sync_cleartext_refused)
+                unreachable = true
                 continue@loop
             } catch (e: Exception) {
                 rows.forEach { reschedule(it, now); retried++ }

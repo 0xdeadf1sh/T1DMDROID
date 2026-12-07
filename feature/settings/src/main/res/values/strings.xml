@@ -350,6 +350,9 @@
     <string name="settings_ns_enabled_sub">Upload readings and logged events to a Nightscout-compatible host</string>
     <string name="settings_ns_url_label">URL</string>
     <string name="settings_ns_url_sub">The Nightscout URL the host gave you</string>
+    <string name="settings_ns_cleartext_label">Allow unencrypted HTTP</string>
+    <string name="settings_ns_cleartext_sub">This host only; shown for http:// URLs</string>
+    <string name="settings_ns_cleartext_note">Secret and readings travel in clear text</string>
     <string name="settings_ns_secret_label">API secret</string>
     <string name="settings_ns_secret_sub">Stored in the Keystore and never shown again</string>
     <string name="settings_ns_save_label">Save</string>

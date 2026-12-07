@@ -1,0 +1,31 @@
+package com.t1dm.core.common
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CleartextTest {
+
+    @Test
+    fun `only plain http has a cleartext host`() {
+        assertEquals("ns.lan", cleartextHostOf("HTTP://NS.lan:1337/"))
+        assertEquals("192.168.1.5", cleartextHostOf(" http://192.168.1.5 "))
+        assertNull(cleartextHostOf("https://ns.example"))
+        assertNull(cleartextHostOf("ftp://ns.example"))
+        assertNull(cleartextHostOf("not a url"))
+        assertNull(cleartextHostOf(""))
+    }
+
+    @Test
+    fun `https always passes, http only to the opted-in host`() {
+        assertTrue(transportAllowed("https://ns.example", null))
+        assertTrue(transportAllowed("HTTPS://ns.example", "other"))
+        assertFalse(transportAllowed("http://ns.lan", null))
+        assertFalse(transportAllowed("http://ns.lan", "evil.lan"))
+        assertTrue(transportAllowed("http://NS.lan:80", "ns.lan"))
+        assertFalse(transportAllowed("ftp://ns.lan", "ns.lan"))
+        assertFalse(transportAllowed("garbage", "garbage"))
+    }
+}

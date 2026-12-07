@@ -1,0 +1,17 @@
+package com.t1dm.core.common
+
+import java.net.URI
+
+/** The lower-case host of a plain `http://` URL; null for https, other schemes, or garbage. */
+fun cleartextHostOf(url: String): String? {
+    val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
+    if (!uri.scheme.equals("http", ignoreCase = true)) return null
+    return uri.host?.takeIf { it.isNotBlank() }?.lowercase()
+}
+
+/** Encrypted, or plain http to the one host the user opted in. Anything else is refused. */
+fun transportAllowed(url: String, cleartextHost: String?): Boolean {
+    if (url.trim().startsWith("https://", ignoreCase = true)) return true
+    val host = cleartextHostOf(url) ?: return false
+    return host == cleartextHost
+}

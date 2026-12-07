@@ -1,6 +1,7 @@
 package com.t1dm.sync.nightscout
 
 import com.t1dm.core.common.T1dmDispatchers
+import com.t1dm.core.common.transportAllowed
 import com.t1dm.core.model.UiText
 import com.t1dm.sync.R
 import com.t1dm.sync.SyncRequest
@@ -13,6 +14,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -20,6 +22,13 @@ import java.util.concurrent.TimeUnit
 
 /** The drainer drops the row: nothing will ever send it. */
 class NightscoutDisabledException : IllegalStateException("nightscout bridge off / unconfigured")
+
+/** Plain http to a host not opted in. Thrown before any byte leaves; the row is kept. */
+class NightscoutCleartextRefusedException : IOException("plain http to a host not opted in")
+
+private fun requireTransport(cfg: NightscoutConfig) {
+    if (!transportAllowed(cfg.baseUrl, cfg.cleartextHost)) throw NightscoutCleartextRefusedException()
+}
 
 @Serializable
 private data class NsStatusDto(val status: String = "", val name: String = "", val version: String = "")
@@ -54,6 +63,7 @@ class OkHttpNightscoutClient(
 
     override suspend fun execute(request: SyncRequest): SyncResponse = withContext(dispatchers.io) {
         val cfg = config() ?: throw NightscoutDisabledException()
+        requireTransport(cfg)
         val builder = Request.Builder()
             .url(cfg.baseUrl + request.path)
             .header("api-secret", cfg.secretSha1)
@@ -79,7 +89,13 @@ class OkHttpNightscoutClient(
             else -> UiText.res(R.string.sync_http, r.code)
         }
     }.getOrElse {
-        UiText.res(if (it is NightscoutDisabledException) R.string.sync_probe_off else R.string.sync_probe_unreachable)
+        UiText.res(
+            when (it) {
+                is NightscoutDisabledException -> R.string.sync_probe_off
+                is NightscoutCleartextRefusedException -> R.string.sync_cleartext_refused
+                else -> R.string.sync_probe_unreachable
+            },
+        )
     }
 
     /** Two ways to recognise a treatment: client_id in notes, else (type, timestamp, amount). */
@@ -104,6 +120,7 @@ class OkHttpNightscoutClient(
     private suspend fun fetchTreatments(from: OffsetDateTime, to: OffsetDateTime): List<NsTreatmentDto> =
         withContext(dispatchers.io) {
             val cfg = config() ?: throw NightscoutDisabledException()
+            requireTransport(cfg)
             val url = (cfg.baseUrl + "/api/v1/treatments.json").toHttpUrl().newBuilder()
                 .addQueryParameter("find[created_at][\$gte]", from.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
                 .addQueryParameter("find[created_at][\$lte]", to.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))

@@ -1585,8 +1585,8 @@ class AppContainer(context: Context) {
     }
 
     /** Returns what the host said to a probe. */
-    suspend fun saveNightscoutBridge(url: String, secret: String, enabled: Boolean): String {
-        nightscoutConfigStore.save(url, secret, enabled, System.currentTimeMillis())
+    suspend fun saveNightscoutBridge(url: String, secret: String, enabled: Boolean, allowCleartext: Boolean): String {
+        nightscoutConfigStore.save(url, secret, enabled, System.currentTimeMillis(), allowCleartext)
         refreshNightscoutEnabled()
         return if (enabled) {
             nightscoutClient.probe().resolve(appContext)

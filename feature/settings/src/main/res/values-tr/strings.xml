@@ -334,6 +334,9 @@
     <string name="settings_ns_enabled_sub">Okumaları ve kaydedilen olayları Nightscout uyumlu bir sunucuya yükle</string>
     <string name="settings_ns_url_label">URL</string>
     <string name="settings_ns_url_sub">Sunucunun verdiği Nightscout URL</string>
+    <string name="settings_ns_cleartext_label">Şifresiz HTTP\'ye izin ver</string>
+    <string name="settings_ns_cleartext_sub">Yalnızca bu sunucu; http:// URL\'lerde</string>
+    <string name="settings_ns_cleartext_note">Secret ve ölçümler açık metin gider</string>
     <string name="settings_ns_secret_label">API gizli anahtarı</string>
     <string name="settings_ns_secret_sub">Keystore içinde saklanır ve bir daha gösterilmez</string>
     <string name="settings_ns_save_label">Kaydet</string>

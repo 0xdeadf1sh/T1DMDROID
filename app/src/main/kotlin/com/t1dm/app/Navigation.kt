@@ -2350,7 +2350,9 @@ private fun T1dmNavHost(
             val lastError by container.nightscoutError.collectAsState()
             // Read once: the field below is uncontrolled after first composition anyway.
             var initial by remember { mutableStateOf<Triple<String, Boolean, Boolean>?>(null) }
+            var cleartextHost by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(Unit) {
+                cleartextHost = container.nightscoutConfigStore.cleartextHost()
                 initial = Triple(
                     container.nightscoutConfigStore.url() ?: "",
                     container.nightscoutConfigStore.hasSecret(),
@@ -2369,10 +2371,12 @@ private fun T1dmNavHost(
                     lastError = lastError?.text(),
                     holdMin = holdMin,
                     holdMaxMin = SettingsStore.MAX_PUSH_HOLD_MIN,
-                    onSave = { url, secret, enabled ->
+                    cleartextHost = cleartextHost,
+                    onSave = { url, secret, enabled, allowCleartext ->
                         scope.launch {
                             busy = true
-                            status = container.saveNightscoutBridge(url, secret, enabled)
+                            status = container.saveNightscoutBridge(url, secret, enabled, allowCleartext)
+                            cleartextHost = container.nightscoutConfigStore.cleartextHost()
                             initial = Triple(url, loaded.second || secret.isNotBlank(), enabled)
                             busy = false
                         }

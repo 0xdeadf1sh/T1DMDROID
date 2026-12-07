@@ -351,6 +351,9 @@
     <string name="settings_ns_enabled_sub">Envoie lectures et événements enregistrés vers un hôte compatible Nightscout</string>
     <string name="settings_ns_url_label">URL</string>
     <string name="settings_ns_url_sub">L\'URL Nightscout fournie par l\'hôte</string>
+    <string name="settings_ns_cleartext_label">Autoriser HTTP non chiffré</string>
+    <string name="settings_ns_cleartext_sub">Cet hôte seulement ; pour les URL http://</string>
+    <string name="settings_ns_cleartext_note">Secret et mesures circulent en clair</string>
     <string name="settings_ns_secret_label">Secret API</string>
     <string name="settings_ns_secret_sub">Stocké dans le Keystore et jamais réaffiché</string>
     <string name="settings_ns_save_label">Enregistrer</string>
