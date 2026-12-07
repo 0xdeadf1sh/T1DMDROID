@@ -812,6 +812,42 @@ object MigrationRunner {
         }
     }
 
+    internal const val SQL_39_40_CREATE_MEDICATION =
+        "CREATE TABLE IF NOT EXISTS `medication` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`clientId` TEXT NOT NULL, `name` TEXT NOT NULL, `dose` TEXT, `note` TEXT, `timesMin` TEXT NOT NULL, " +
+            "`weekdays` INTEGER NOT NULL, `active` INTEGER NOT NULL, `remind` INTEGER NOT NULL, " +
+            "`scheduleFromMs` INTEGER NOT NULL, `createdAtMs` INTEGER NOT NULL, `updatedAtMs` INTEGER NOT NULL)"
+
+    internal const val SQL_39_40_INDEX_MEDICATION_CLIENT_ID =
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_medication_clientId` ON `medication` (`clientId`)"
+
+    internal const val SQL_39_40_CREATE_INTAKE =
+        "CREATE TABLE IF NOT EXISTS `medication_intake` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`clientId` TEXT NOT NULL, `medicationId` INTEGER NOT NULL, `scheduledMs` INTEGER, " +
+            "`atMs` INTEGER NOT NULL, `tzOffsetMin` INTEGER NOT NULL, `status` TEXT NOT NULL, `note` TEXT, " +
+            "`updatedAtMs` INTEGER NOT NULL)"
+
+    internal const val SQL_39_40_INDEX_INTAKE_CLIENT_ID =
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_medication_intake_clientId` ON `medication_intake` (`clientId`)"
+
+    internal const val SQL_39_40_INDEX_INTAKE_SLOT =
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_medication_intake_medicationId_scheduledMs` " +
+            "ON `medication_intake` (`medicationId`, `scheduledMs`)"
+
+    internal const val SQL_39_40_INDEX_INTAKE_AT =
+        "CREATE INDEX IF NOT EXISTS `index_medication_intake_atMs` ON `medication_intake` (`atMs`)"
+
+    val MIGRATION_39_40 = object : Migration(39, 40) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(SQL_39_40_CREATE_MEDICATION)
+            connection.execSQL(SQL_39_40_INDEX_MEDICATION_CLIENT_ID)
+            connection.execSQL(SQL_39_40_CREATE_INTAKE)
+            connection.execSQL(SQL_39_40_INDEX_INTAKE_CLIENT_ID)
+            connection.execSQL(SQL_39_40_INDEX_INTAKE_SLOT)
+            connection.execSQL(SQL_39_40_INDEX_INTAKE_AT)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -851,6 +887,7 @@ object MigrationRunner {
         MIGRATION_36_37,
         MIGRATION_37_38,
         MIGRATION_38_39,
+        MIGRATION_39_40,
     )
 
     fun <T : RoomDatabase> configure(builder: RoomDatabase.Builder<T>): RoomDatabase.Builder<T> =

@@ -136,6 +136,21 @@
             android:name=".notify.AlarmActionReceiver"
             android:exported="false" />
 
+        <!-- Medication reminders: their own ring and actions, nothing shared with the glucose alarms. -->
+        <receiver
+            android:name=".medication.MedicationReminderReceiver"
+            android:exported="false" />
+
+        <!-- Both are protected system broadcasts; local dose times move with the clock and zone. -->
+        <receiver
+            android:name=".medication.MedicationClockReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- AppCompat persists the per-app locale on API 31-32 and hands it to the framework on 33+. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

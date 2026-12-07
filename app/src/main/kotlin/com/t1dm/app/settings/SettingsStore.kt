@@ -202,6 +202,11 @@ class SettingsStore(
     val systemBackupE2eOnly: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP_E2E, true)
     suspend fun setSystemBackupE2eOnly(on: Boolean) = put(K_SYSTEM_BACKUP_E2E, if (on) "1" else "0")
 
+    // Not exportable: what this phone's lock screen and shade may show.
+    val medHideNames: Flow<Boolean> = boolFlow(K_MED_HIDE_NAMES, true)
+    suspend fun setMedHideNames(on: Boolean) = put(K_MED_HIDE_NAMES, if (on) "1" else "0")
+    suspend fun currentMedHideNames(): Boolean = getBool(K_MED_HIDE_NAMES, true)
+
     val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
     suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
 
@@ -791,6 +796,7 @@ class SettingsStore(
         private const val K_MAP_TILES = "privacy.map_tiles"
         private const val K_SYSTEM_BACKUP = "privacy.system_backup"
         private const val K_SYSTEM_BACKUP_E2E = "privacy.system_backup_e2e"
+        private const val K_MED_HIDE_NAMES = "privacy.med_hide_names"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

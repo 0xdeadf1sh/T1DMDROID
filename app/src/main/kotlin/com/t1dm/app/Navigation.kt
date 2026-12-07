@@ -143,6 +143,10 @@ import com.t1dm.feature.health.labelRes
 import com.t1dm.feature.health.measurementTrends
 import com.t1dm.feature.health.measurementTrendsOf
 import com.t1dm.core.model.MeasurementType
+import com.t1dm.core.model.IntakeStatus
+import com.t1dm.feature.health.MedicationDetailScreen
+import com.t1dm.feature.health.MedicationEditScreen
+import com.t1dm.feature.health.MedicationsScreen
 import com.t1dm.app.notify.BgFormat
 import com.t1dm.app.notify.BgGlanceComputer
 import com.t1dm.core.model.SensitivityEstimate
@@ -403,6 +407,11 @@ private val STATS_BODY_TYPES = MeasurementType.entries.filter {
     it != MeasurementType.PULSE && it != MeasurementType.RESPIRATION && it != MeasurementType.RESTING_HR
 }
 
+private val HEALTH_MEDS = com.t1dm.feature.health.R.string.health_meds
+
+private fun startOfToday(): Long =
+    java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
 /** Null until the mode is read; a stall yields Twin. */
 @Composable
 private fun rememberStartRoute(container: AppContainer): String? {
@@ -490,6 +499,17 @@ internal fun crumbsFor(
             Crumb(R.string.app_nav_health, "health"),
             healthType?.let(MeasurementType::forKey)?.let { Crumb(it.labelRes(), null) }
                 ?: Crumb(UiText.raw(healthType.orEmpty()), null),
+        )
+        "meds" -> listOf(Crumb(R.string.app_nav_health, "health"), Crumb(HEALTH_MEDS, null))
+        "meds/{id}" -> listOf(
+            Crumb(R.string.app_nav_health, "health"),
+            Crumb(HEALTH_MEDS, "meds"),
+            editLabel?.let { Crumb(UiText.raw(it), null) } ?: Crumb(HEALTH_MEDS, null),
+        )
+        "meds/{id}/edit" -> listOf(
+            Crumb(R.string.app_nav_health, "health"),
+            Crumb(HEALTH_MEDS, "meds"),
+            Crumb(edit(com.t1dm.feature.health.R.string.meds_add), null),
         )
         "models" -> listOf(Crumb(models, null))
         "models/{modelId}/lora" -> listOf(Crumb(models, "models"), Crumb(R.string.app_crumb_adapters, null))
@@ -592,6 +612,7 @@ private fun editedRowName(
     route: String?,
     mealId: Long?,
     foodId: Long?,
+    medId: Long?,
 ): String? = when {
     route == "meals/builder/meal/{mealId}" && mealId != null -> {
         val meals by container.savedMeals.collectAsState(emptyList())
@@ -600,6 +621,10 @@ private fun editedRowName(
     route == "meals/builder/food/{foodId}" && foodId != null -> {
         val foods by container.customFoods.collectAsState(emptyList())
         foods.firstOrNull { it.id == foodId }?.name
+    }
+    (route == "meds/{id}" || route == "meds/{id}/edit") && medId != null -> {
+        val meds by container.medications.collectAsState(emptyList())
+        meds.firstOrNull { it.id == medId }?.name
     }
     else -> null
 }
@@ -614,6 +639,7 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
         route = route,
         mealId = backStackEntry?.arguments?.getString("mealId")?.toLongOrNull(),
         foodId = backStackEntry?.arguments?.getString("foodId")?.toLongOrNull(),
+        medId = backStackEntry?.arguments?.getString("id")?.toLongOrNull(),
     )
     val healthType = backStackEntry?.arguments?.getString("type")
     val crumbs = remember(route, modelId, editLabel, healthType) { crumbsFor(route, modelId, editLabel, healthType) }
@@ -1485,11 +1511,77 @@ private fun T1dmNavHost(
             val latest by container.latestMeasurements.collectAsState(emptyList())
             val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
             val height by container.userHeightCm.collectAsState(null)
+            val meds by container.medications.collectAsState(emptyList())
             HealthScreen(
                 latest = latest,
                 units = units,
                 heightCm = height,
+                meds = meds,
                 onOpen = { navController.navigate("health/${it.key}") { launchSingleTop = true } },
+                onOpenMeds = { navController.navigate("meds") { launchSingleTop = true } },
+            )
+        }
+        composable("meds") {
+            val ctx = LocalContext.current
+            val meds by container.medications.collectAsState(emptyList())
+            val midnight = remember { startOfToday() }
+            val today by remember(midnight) { container.intakesSince(midnight) }.collectAsState(emptyList())
+            MedicationsScreen(
+                meds = meds,
+                today = today,
+                onMark = { m, slot, status ->
+                    container.appScope.launch {
+                        val (id, before) = container.recordIntake(m.id, slot, status)
+                        val res = if (status == IntakeStatus.TAKEN) {
+                            com.t1dm.feature.health.R.string.meds_logged_taken
+                        } else {
+                            com.t1dm.feature.health.R.string.meds_logged_skipped
+                        }
+                        onUndoable(ctx.getString(res, m.name)) { container.undoIntake(id, before) }
+                    }
+                },
+                onOpen = { navController.navigate("meds/${it.id}") { launchSingleTop = true } },
+                onAdd = { navController.navigate("meds/0/edit") { launchSingleTop = true } },
+            )
+        }
+        composable("meds/{id}") { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
+            val ctx = LocalContext.current
+            val meds by container.medications.collectAsState(null)
+            val med = meds?.firstOrNull { it.id == id } ?: return@composable
+            val intakes by remember(id) { container.intakesFor(id) }.collectAsState(emptyList())
+            MedicationDetailScreen(
+                med = med,
+                intakes = intakes,
+                onEdit = { navController.navigate("meds/$id/edit") { launchSingleTop = true } },
+                onEditIntake = { row, at, status, note -> container.appScope.launch { container.editIntake(row, at, status, note) } },
+                onDeleteIntake = { row ->
+                    container.appScope.launch {
+                        val gone = container.deleteIntakes(listOf(row.id))
+                        if (gone.isEmpty()) return@launch
+                        onUndoable(ctx.getString(com.t1dm.feature.health.R.string.meds_removed)) {
+                            container.restoreIntakes(gone)
+                        }
+                    }
+                },
+            )
+        }
+        composable("meds/{id}/edit") { entry ->
+            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
+            val meds by container.medications.collectAsState(null)
+            val all = meds ?: return@composable
+            val med = all.firstOrNull { it.id == id }
+            if (id != 0L && med == null) return@composable
+            MedicationEditScreen(
+                initial = med,
+                onSave = { m ->
+                    container.appScope.launch { container.saveMedication(m) }
+                    navController.popBackStack()
+                },
+                onSetActive = { m, active ->
+                    container.appScope.launch { container.saveMedication(m.copy(active = active)) }
+                    navController.popBackStack()
+                },
             )
         }
         composable("health/{type}") { entry ->
@@ -2385,6 +2477,7 @@ private fun T1dmNavHost(
             val mapTiles by ss.mapTiles.collectAsState(true)
             val systemBackup by ss.systemBackup.collectAsState(false)
             val systemBackupE2eOnly by ss.systemBackupE2eOnly.collectAsState(true)
+            val medHideNames by ss.medHideNames.collectAsState(true)
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
                 value = runCatching { container.nightscoutConfigStore.current() != null }.getOrDefault(false)
@@ -2431,6 +2524,8 @@ private fun T1dmNavHost(
                 onSetSystemBackup = { on -> scope.launch { ss.setSystemBackup(on) } },
                 systemBackupE2eOnly = systemBackupE2eOnly,
                 onSetSystemBackupE2eOnly = { on -> scope.launch { ss.setSystemBackupE2eOnly(on) } },
+                medHideNames = medHideNames,
+                onSetMedHideNames = { on -> scope.launch { ss.setMedHideNames(on) } },
             )
         }
         composable("settings/permissions") {

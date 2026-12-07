@@ -58,6 +58,12 @@ import com.t1dm.data.db.TOMBSTONE_KIND_DOSE
 import com.t1dm.data.db.TOMBSTONE_KIND_EXERCISE
 import com.t1dm.data.db.TOMBSTONE_KIND_MEAL
 import com.t1dm.data.db.TOMBSTONE_KIND_MEASUREMENT
+import com.t1dm.data.db.TOMBSTONE_KIND_MEDICATION_INTAKE
+import com.t1dm.data.db.MedicationIntakeEntity
+import com.t1dm.core.model.Medication
+import com.t1dm.core.model.MedicationIntake
+import com.t1dm.data.db.toIntake
+import com.t1dm.data.db.toMedication
 import com.t1dm.data.db.actingUntilMs
 import com.t1dm.data.db.bgTombstoneId
 import com.t1dm.data.db.toModel as infillToModel
@@ -157,6 +163,8 @@ class T1dmRepository(
     private val twinOverrides get() = db.twinOverrideDao()
     private val placements get() = db.sensorPlacementDao()
     private val measurements get() = db.measurementDao()
+    private val medications get() = db.medicationDao()
+    private val intakes get() = db.medicationIntakeDao()
 
     /** BEGIN IMMEDIATE on the writer connection; every DAO call in body joins this transaction. */
     private suspend fun <R> inWriteTx(body: suspend () -> R): R =
@@ -1644,6 +1652,98 @@ class T1dmRepository(
 
     private fun Measurement.withClientId() = if (clientId.isEmpty()) copy(clientId = newClientId()) else this
 
+    /** Active first, by name. Local only: nothing outbound reads either medication table. */
+    fun observeMedications(): Flow<List<Medication>> =
+        medications.observeAll().map { rows -> rows.map { it.toMedication() } }
+
+    suspend fun medications(): List<Medication> = withContext(io) { medications.all().map { it.toMedication() } }
+
+    /** id 0 inserts under a new clientId. A changed schedule restarts reminders and adherence. */
+    suspend fun saveMedication(m: Medication, nowMs: Long): Long = withContext(io) {
+        inWriteTx {
+            if (m.id == 0L) {
+                val row = m.copy(clientId = newClientId(), scheduleFromMs = nowMs, createdAtMs = nowMs, updatedAtMs = nowMs)
+                return@inWriteTx medications.insert(row.toEntity())
+            }
+            val old = medications.byId(m.id)?.toMedication() ?: return@inWriteTx 0L
+            val from = if (old.schedule == m.schedule) old.scheduleFromMs else nowMs
+            val row = m.copy(clientId = old.clientId, scheduleFromMs = from, createdAtMs = old.createdAtMs, updatedAtMs = nowMs)
+            medications.update(row.toEntity())
+            m.id
+        }
+    }
+
+    fun observeIntakes(medicationId: Long): Flow<List<MedicationIntake>> =
+        intakes.observeFor(medicationId).map { rows -> rows.map { it.toIntake() } }
+
+    fun observeIntakesSince(fromMs: Long): Flow<List<MedicationIntake>> =
+        intakes.observeSince(fromMs).map { rows -> rows.map { it.toIntake() } }
+
+    suspend fun intakeForSlot(medicationId: Long, scheduledMs: Long): MedicationIntake? =
+        withContext(io) { intakes.bySlot(medicationId, scheduledMs)?.toIntake() }
+
+    /** A slot keeps one answer, so a second tap restates it; as-needed doses each add a row. */
+    suspend fun recordIntake(
+        medicationId: Long,
+        scheduledMs: Long?,
+        atMs: Long,
+        tzOffsetMin: Int,
+        status: String,
+        nowMs: Long,
+    ): Long = withContext(io) {
+        inWriteTx {
+            val held = scheduledMs?.let { intakes.bySlot(medicationId, it) }
+            if (held != null) {
+                intakes.update(held.copy(atMs = atMs, tzOffsetMin = tzOffsetMin, status = status, updatedAtMs = nowMs))
+                held.id
+            } else {
+                intakes.insert(
+                    MedicationIntakeEntity(
+                        clientId = newClientId(), medicationId = medicationId, scheduledMs = scheduledMs, atMs = atMs,
+                        tzOffsetMin = tzOffsetMin, status = status, note = null, updatedAtMs = nowMs,
+                    ),
+                )
+            }
+        }
+    }
+
+    suspend fun updateIntake(row: MedicationIntake, nowMs: Long) = withContext(io) {
+        intakes.update(row.copy(updatedAtMs = maxOf(nowMs, row.updatedAtMs + 1)).toEntity())
+    }
+
+    /** Tombstoned like a measurement; returns what it deleted, for an undo. */
+    suspend fun deleteIntakes(ids: List<Long>, nowMs: Long): List<MedicationIntake> = withContext(io) {
+        inWriteTx {
+            val rows = intakes.byIds(ids)
+            for (r in rows) {
+                tombstones.upsert(
+                    EventTombstoneEntity(
+                        clientId = r.clientId,
+                        kind = TOMBSTONE_KIND_MEDICATION_INTAKE,
+                        tsMs = r.atMs,
+                        tzOffsetMin = r.tzOffsetMin,
+                        updatedAt = maxOf(nowMs, r.updatedAtMs + 1),
+                        createdAtMs = nowMs,
+                    ),
+                )
+            }
+            if (rows.isNotEmpty()) intakes.delete(rows.map { it.id })
+            rows.map { it.toIntake() }
+        }
+    }
+
+    /** Undoes [deleteIntakes] as [restoreMeasurements] does a measurement delete. */
+    suspend fun restoreIntakes(rows: List<MedicationIntake>) = withContext(io) {
+        inWriteTx {
+            val back = rows.map { r ->
+                val stamp = tombstones.byClientId(r.clientId)?.updatedAt ?: Long.MIN_VALUE
+                tombstones.deleteByClientId(r.clientId)
+                r.toEntity().copy(updatedAtMs = maxOf(r.updatedAtMs, stamp + 1))
+            }
+            intakes.insertIgnoreAll(back)
+        }
+    }
+
     /** One transaction, so a scan never lands without the readings taken during it. */
     suspend fun insertTwinScan(
         atMs: Long,
@@ -1723,6 +1823,8 @@ class T1dmRepository(
             twinOverrides.deleteAll()
             placements.deleteAll()
             measurements.deleteAll()
+            intakes.deleteAll()
+            medications.deleteAll()
             // kv LAST: it holds the link nonce ceilings + pairing bits + every setting.
             kv.deleteAll()
         }

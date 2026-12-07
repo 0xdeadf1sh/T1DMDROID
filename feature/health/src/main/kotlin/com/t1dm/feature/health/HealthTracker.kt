@@ -332,7 +332,7 @@ private val TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateButton(date: LocalDate, onPick: (LocalDate) -> Unit) {
+internal fun DateButton(date: LocalDate, onPick: (LocalDate) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     TextButton(onClick = { picking = true }) { Text(date.format(DATE_FMT)) }
     if (!picking) return
@@ -352,7 +352,7 @@ private fun DateButton(date: LocalDate, onPick: (LocalDate) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeButton(time: LocalTime, onPick: (LocalTime) -> Unit) {
+internal fun TimeButton(time: LocalTime, onPick: (LocalTime) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     TextButton(onClick = { picking = true }) { Text(time.format(TIME_FMT)) }
     if (!picking) return

@@ -27,7 +27,10 @@ import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.hapticClickable
 import com.t1dm.core.model.Measurement
 import com.t1dm.core.model.MeasurementType
+import com.t1dm.core.model.Medication
+import com.t1dm.core.model.MedicationPlan
 import kotlinx.coroutines.delay
+import java.time.ZoneId
 
 @StringRes
 fun MeasurementType.labelRes(): Int = when (this) {
@@ -87,23 +90,46 @@ internal fun bmiText(weightKg: Double, heightCm: Double?): String? =
 
 internal fun fmtBmi(v: Double): String = "%.1f".format(java.util.Locale.ROOT, v)
 
-/** One row per tracker; [units] maps a type key to its chosen display unit key. */
+/** One row per tracker, medications first; [units] maps a type key to its display unit key. */
 @Composable
 fun HealthScreen(
     latest: List<Measurement>,
     units: Map<String, String>,
     heightCm: Double?,
+    meds: List<Medication>,
     onOpen: (MeasurementType) -> Unit,
+    onOpenMeds: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val byType = remember(latest) { latest.associateBy { it.type } }
     val now = rememberNowMs()
     val cs = MaterialTheme.colorScheme
+    val zone = remember { ZoneId.systemDefault() }
+    val next = meds.mapNotNull { MedicationPlan.nextDue(it, now, zone) }.minByOrNull { it.atMs }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item(key = "meds") {
+            Row(
+                Modifier.hapticClickable(HapticEvent.NavSwitch, onClick = onOpenMeds).healthCard(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.health_meds),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = cs.onSurface,
+                )
+                Text(
+                    next?.let { stringResource(R.string.meds_next, it.local.format(DAY_TIME)) }
+                        ?: stringResource(R.string.health_none).takeIf { meds.none { it.active } }.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
         items(MeasurementType.entries, key = { it.key }) { type ->
             val row = byType[type.key]
             val unit = type.unit(units[type.key])

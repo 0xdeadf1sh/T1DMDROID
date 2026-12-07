@@ -138,8 +138,24 @@ class MigrationConstantsTest {
     }
 
     @Test
+    fun `the v40 medication DDL is exactly what Room generates`() {
+        val text = schemaText(40)
+        assertEquals(createSqlOf(text, "medication"), MigrationRunner.SQL_39_40_CREATE_MEDICATION)
+        assertEquals(createSqlOf(text, "medication_intake"), MigrationRunner.SQL_39_40_CREATE_INTAKE)
+        for ((table, sql) in listOf(
+            "medication" to MigrationRunner.SQL_39_40_INDEX_MEDICATION_CLIENT_ID,
+            "medication_intake" to MigrationRunner.SQL_39_40_INDEX_INTAKE_CLIENT_ID,
+            "medication_intake" to MigrationRunner.SQL_39_40_INDEX_INTAKE_SLOT,
+            "medication_intake" to MigrationRunner.SQL_39_40_INDEX_INTAKE_AT,
+        )) {
+            val index = sql.replace("`$table`", "`\${TABLE_NAME}`").replace("\"", "\\\"")
+            assertTrue("an index DDL is not the one Room expects: $index", text.contains(index))
+        }
+    }
+
+    @Test
     fun `the schema version, the last migration and the newest exported schema agree`() {
-        assertEquals(39, AppDatabase.SCHEMA_VERSION)
+        assertEquals(40, AppDatabase.SCHEMA_VERSION)
         assertEquals(AppDatabase.SCHEMA_VERSION, MigrationRunner.ALL.last().endVersion)
         schemaText(AppDatabase.SCHEMA_VERSION)
     }

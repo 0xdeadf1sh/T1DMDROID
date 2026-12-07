@@ -19,6 +19,8 @@ import com.t1dm.data.db.InsulinTypeEntity
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
+import com.t1dm.data.db.MedicationEntity
+import com.t1dm.data.db.MedicationIntakeEntity
 import com.t1dm.data.db.MigrationRunner
 import com.t1dm.data.db.PaintStrokeBlob
 import com.t1dm.data.db.PaintStrokeEntity
@@ -81,6 +83,10 @@ object Archive {
 
     /** Manual and camera health readings; absent from archives written before v39. */
     const val T_MEASUREMENT = "measurement"
+
+    /** Medication list and its taken/skipped log; absent from archives written before v40. */
+    const val T_MEDICATION = "medication"
+    const val T_MEDICATION_INTAKE = "medicationIntake"
     const val T_END = "end"
 
     /** Rows per statement: a page of readings is a few hundred KB rather than a few tens of MB. */
@@ -836,6 +842,78 @@ object Archive {
 
     /** A tombstone retires the live row only if the row is not newer than the deletion. */
     fun retires(rowUpdatedAtMs: Long, tombstoneUpdatedAt: Long): Boolean = rowUpdatedAtMs <= tombstoneUpdatedAt
+
+    /** No id: cid is the merge key and the key an intake names its medication by. */
+    fun write(w: RecordWriter, r: MedicationEntity) {
+        w.open(T_MEDICATION)
+        w.put("cid", r.clientId)
+        w.put("nm", r.name)
+        w.putOrSkip("ds", r.dose)
+        w.putOrSkip("n", r.note)
+        w.put("tm", r.timesMin)
+        w.put("wd", r.weekdays)
+        w.put("ac", r.active)
+        w.put("rm", r.remind)
+        w.put("sf", r.scheduleFromMs)
+        w.put("ca", r.createdAtMs)
+        w.put("ua", r.updatedAtMs)
+        w.close()
+    }
+
+    fun readMedication(o: JsonObject) = MedicationEntity(
+        clientId = o.str("cid") ?: err("medication", "cid"),
+        name = o.str("nm") ?: err("medication", "nm"),
+        dose = o.str("ds"),
+        note = o.str("n"),
+        timesMin = o.str("tm") ?: err("medication", "tm"),
+        weekdays = o.int("wd") ?: err("medication", "wd"),
+        active = o.bool("ac") ?: err("medication", "ac"),
+        remind = o.bool("rm") ?: err("medication", "rm"),
+        scheduleFromMs = o.long("sf") ?: err("medication", "sf"),
+        createdAtMs = o.long("ca") ?: err("medication", "ca"),
+        updatedAtMs = o.long("ua") ?: err("medication", "ua"),
+    )
+
+    /** [medicationCid] stands in for the per-device rowid. */
+    fun write(w: RecordWriter, r: MedicationIntakeEntity, medicationCid: String) {
+        w.open(T_MEDICATION_INTAKE)
+        w.put("cid", r.clientId)
+        w.put("mcid", medicationCid)
+        w.putOrSkip("sch", r.scheduledMs)
+        w.put("at", r.atMs)
+        w.put("tz", r.tzOffsetMin)
+        w.put("st", r.status)
+        w.putOrSkip("n", r.note)
+        w.put("ua", r.updatedAtMs)
+        w.close()
+    }
+
+    /** medicationId is a placeholder; the reader resolves the medication's cid to a local id. */
+    fun readMedicationIntake(o: JsonObject): Pair<String, MedicationIntakeEntity> {
+        val mcid = o.str("mcid") ?: err("medicationIntake", "mcid")
+        return mcid to MedicationIntakeEntity(
+            clientId = o.str("cid") ?: err("medicationIntake", "cid"),
+            medicationId = 0L,
+            scheduledMs = o.long("sch"),
+            atMs = o.long("at") ?: err("medicationIntake", "at"),
+            tzOffsetMin = o.int("tz") ?: err("medicationIntake", "tz"),
+            status = o.str("st") ?: err("medicationIntake", "st"),
+            note = o.str("n"),
+            updatedAtMs = o.long("ua") ?: err("medicationIntake", "ua"),
+        )
+    }
+
+    /** Resolvable to a local medication, not deleted here since, and not already held. */
+    fun freshIntakes(
+        medicationIds: Map<String, Long>,
+        held: MutableSet<String>,
+        deletions: Map<String, Long>,
+        incoming: List<Pair<String, MedicationIntakeEntity>>,
+    ): List<MedicationIntakeEntity> = incoming.mapNotNull { (mcid, r) ->
+        val id = medicationIds[mcid] ?: return@mapNotNull null
+        if ((deletions[r.clientId] ?: Long.MIN_VALUE) >= r.updatedAtMs || !held.add(r.clientId)) return@mapNotNull null
+        r.copy(medicationId = id)
+    }
 
     private fun err(record: String, field: String): Nothing =
         throw IllegalArgumentException("$record record has no $field")

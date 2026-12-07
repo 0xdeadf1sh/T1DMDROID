@@ -394,6 +394,8 @@
     <string name="settings_privacy_recents_label">Masquer dans les apps récentes</string>
     <string name="settings_privacy_recents_sub">Carte vide dans les apps récentes ; captures toujours permises</string>
     <string name="settings_privacy_recents_unavailable">Nécessite Android 13</string>
+    <string name="settings_privacy_med_names_label">Masquer les noms des médicaments dans les rappels</string>
+    <string name="settings_privacy_med_names_sub">L\'écran de verrouillage et le volet indiquent seulement qu\'une prise est prévue</string>
     <string name="settings_privacy_offline_label">Hors ligne</string>
     <string name="settings_privacy_offline_sub">Aucune requête réseau ; Nightscout en file. BLE et sauvegarde système non concernés</string>
     <string name="settings_privacy_dest_sec">Où vont les données</string>

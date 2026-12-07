@@ -22,6 +22,19 @@ class HealthRouteTest {
     }
 
     @Test
+    fun `medications climb back through Health`() {
+        fun trail(route: String, label: String?) =
+            crumbsFor(route, null, label).map { EnglishStrings.resolve(it.label) to it.route }
+        assertEquals(listOf("Health" to "health", "Medications" to null), trail("meds", null))
+        assertEquals(
+            listOf("Health" to "health", "Medications" to "meds", "Metformin" to null),
+            trail("meds/{id}", "Metformin"),
+        )
+        assertEquals("Edit \"Metformin\"" to null, trail("meds/{id}/edit", "Metformin").last())
+        assertEquals("Add medication" to null, trail("meds/{id}/edit", null).last())
+    }
+
+    @Test
     fun `an unknown tracker key still yields a trail rather than a crash`() {
         val trail = crumbsFor("health/{type}", null, healthType = "vo2max")
         assertEquals("vo2max", EnglishStrings.resolve(trail[1].label))

@@ -397,4 +397,10 @@
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev-Risiko</string>
     <string name="app_lock_unlock">Entsperren</string>
+    <string name="app_med_channel">Medikamenten-Erinnerungen</string>
+    <string name="app_med_channel_desc">Geplante Einnahmen; keine Glukosealarme</string>
+    <string name="app_med_due">Einnahme fällig</string>
+    <string name="app_med_taken">Genommen</string>
+    <string name="app_med_skip">Auslassen</string>
+    <string name="app_med_snooze">Pause %1$d min</string>
 </resources>

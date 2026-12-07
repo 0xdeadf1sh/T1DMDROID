@@ -22,6 +22,9 @@ import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
 import com.t1dm.data.db.TOMBSTONE_KIND_MEASUREMENT
+import com.t1dm.data.db.TOMBSTONE_KIND_MEDICATION_INTAKE
+import com.t1dm.data.db.MedicationEntity
+import com.t1dm.data.db.MedicationIntakeEntity
 import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SampleEntity
 import com.t1dm.data.db.SavedMealEntity
@@ -162,6 +165,15 @@ class ArchiveReader(private val db: AppDatabase) {
                 s.measurements.add(r)
                 if (s.measurements.size >= Archive.BATCH) flushMeasurements(s)
             }
+            // Buffered whole: an intake needs its medication's local id, known once both are in.
+            Archive.T_MEDICATION -> {
+                val r = runCatching { Archive.readMedication(o) }.getOrNull()
+                if (r == null) s.skip() else s.medications.add(r)
+            }
+            Archive.T_MEDICATION_INTAKE -> {
+                val r = runCatching { Archive.readMedicationIntake(o) }.getOrNull()
+                if (r == null) s.skip() else s.intakes.add(r)
+            }
             Archive.T_STROKE -> {
                 val r = runCatching { Archive.readStroke(o) }.getOrNull() ?: return s.skip()
                 s.strokes.add(r)
@@ -292,6 +304,10 @@ class ArchiveReader(private val db: AppDatabase) {
                     db.measurementDao().byClientId(t.clientId)
                         ?.takeIf { Archive.retires(it.updatedAtMs, t.updatedAt) }
                         ?.let { db.measurementDao().delete(listOf(it.id)) }
+                } else if (t.kind == TOMBSTONE_KIND_MEDICATION_INTAKE) {
+                    db.medicationIntakeDao().byClientId(t.clientId)
+                        ?.takeIf { Archive.retires(it.updatedAtMs, t.updatedAt) }
+                        ?.let { db.medicationIntakeDao().delete(listOf(it.id)) }
                 } else {
                     db.loggedMealDao().byClientId(t.clientId)
                         ?.takeIf { it.updatedAt <= t.updatedAt }
@@ -503,6 +519,19 @@ class ArchiveReader(private val db: AppDatabase) {
             s.applied = s.applied.copy(loras = fresh.size)
             s.duplicates += s.loras.size - fresh.size
         }
+
+        // Local row wins on clientId; an intake with no medication to attach to is dropped.
+        if (s.medications.isNotEmpty() || s.intakes.isNotEmpty()) {
+            val meds = if (s.medications.isEmpty()) 0 else db.medicationDao().insertIgnoreAll(s.medications).count { it != -1L }
+            val ids = db.medicationDao().all().associate { it.clientId to it.id }
+            val orphans = s.intakes.count { it.first !in ids }
+            val held = db.medicationIntakeDao().clientIds().toHashSet()
+            val fresh = Archive.freshIntakes(ids, held, deletions(s), s.intakes)
+            val intakes = if (fresh.isEmpty()) 0 else db.medicationIntakeDao().insertIgnoreAll(fresh).count { it != -1L }
+            s.applied = s.applied.copy(medications = meds, medicationIntakes = intakes)
+            s.skipped += orphans
+            s.duplicates += (s.medications.size - meds) + (s.intakes.size - orphans - intakes)
+        }
     }
 
     private suspend fun <R> tx(body: suspend () -> R): R =
@@ -557,6 +586,10 @@ class ArchiveReader(private val db: AppDatabase) {
         var strokeKeys: HashSet<Long>? = null
         val measurements = ArrayList<MeasurementEntity>(Archive.BATCH)
         var measurementIds: HashSet<String>? = null
+        val medications = ArrayList<MedicationEntity>()
+
+        /** Archived medication cid paired with the intake. */
+        val intakes = ArrayList<Pair<String, MedicationIntakeEntity>>()
 
         /** `clientId` → the newest deletion stamp; loaded on first use, then kept current. */
         var deletions: HashMap<String, Long>? = null

@@ -32,11 +32,14 @@ data class ArchiveCounts(
     val tombstones: Int = 0,
     val infills: Int = 0,
     val measurements: Int = 0,
+    val medications: Int = 0,
+    val medicationIntakes: Int = 0,
 ) {
     val total: Int
         get() = readings + samples + doses + meals + basal + foods + savedMeals +
             savedItems + insulinTypes + strokes + sources + conformal +
-            loras + exerciseSessions + loggedExercise + exerciseFixes + tombstones + infills + measurements
+            loras + exerciseSessions + loggedExercise + exerciseFixes + tombstones + infills + measurements +
+            medications + medicationIntakes
 }
 
 /** Excludes retention-bounded cgm_sample_raw; carries exercise_fix GPS — never auto-upload. */
@@ -215,6 +218,27 @@ class ArchiveWriter(private val db: AppDatabase) {
         }
         counts = counts.copy(measurements = measurements)
 
+        val medications = db.medicationDao().all()
+        for (r in medications) Archive.write(rw, r)
+        val medicationCids = medications.associate { it.id to it.clientId }
+        var intakes = 0
+        var intakeMed = Long.MIN_VALUE
+        var intakeId = Long.MIN_VALUE
+        while (true) {
+            val page = db.medicationIntakeDao().pageFrom(intakeMed, intakeId, Archive.BATCH)
+            if (page.isEmpty()) break
+            for (r in page) {
+                // An intake whose medication row is gone has nothing to name it by.
+                val cid = medicationCids[r.medicationId] ?: continue
+                Archive.write(rw, r, cid)
+                intakes++
+            }
+            intakeMed = page.last().medicationId
+            intakeId = page.last().id
+            if (page.size < Archive.BATCH) break
+        }
+        counts = counts.copy(medications = medications.size, medicationIntakes = intakes)
+
         val basal = db.basalScheduleDao().all()
         for (r in basal) Archive.write(rw, r)
 
@@ -288,6 +312,8 @@ class ArchiveWriter(private val db: AppDatabase) {
         rw.put(Archive.T_TOMBSTONE, c.tombstones)
         rw.put(Archive.T_INFILL, c.infills)
         rw.put(Archive.T_MEASUREMENT, c.measurements)
+        rw.put(Archive.T_MEDICATION, c.medications)
+        rw.put(Archive.T_MEDICATION_INTAKE, c.medicationIntakes)
         rw.close()
     }
 

@@ -908,6 +908,24 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate39To40_theMedicationTablesArriveEmptyAndOneSlotTakesOneAnswer() {
+        helper.createDatabase(39).close()
+        val db = helper.runMigrationsAndValidate(40, listOf(MigrationRunner.MIGRATION_39_40))
+        assertEquals(1, countTables(db, "medication"))
+        assertEquals(1, countTables(db, "medication_intake"))
+        assertEquals(0, countRows(db, "SELECT COUNT(*) FROM `medication_intake`"))
+        val cols = "clientId, medicationId, scheduledMs, atMs, tzOffsetMin, status, updatedAtMs"
+        db.execSQL("INSERT INTO `medication_intake` ($cols) VALUES ('a', 1, 100, 100, 0, 'taken', 1)")
+        db.execSQL("INSERT INTO `medication_intake` ($cols) VALUES ('b', 1, NULL, 200, 0, 'taken', 1)")
+        db.execSQL("INSERT INTO `medication_intake` ($cols) VALUES ('c', 1, NULL, 300, 0, 'taken', 1)")
+        val dup = runCatching {
+            db.execSQL("INSERT INTO `medication_intake` ($cols) VALUES ('d', 1, 100, 400, 0, 'skipped', 1)")
+        }
+        assertTrue("a slot holds one answer", dup.isFailure)
+        db.close()
+    }
+
+    @Test
     fun migrate1To33_fullChain() {
         helper.createDatabase(1).close()
         helper.runMigrationsAndValidate(

@@ -397,4 +397,10 @@
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev riski</string>
     <string name="app_lock_unlock">Kilidi aç</string>
+    <string name="app_med_channel">İlaç hatırlatmaları</string>
+    <string name="app_med_channel_desc">Planlı dozlar; glukoz alarmı değil</string>
+    <string name="app_med_due">Doz zamanı</string>
+    <string name="app_med_taken">Alındı</string>
+    <string name="app_med_skip">Atla</string>
+    <string name="app_med_snooze">%1$d dk ertele</string>
 </resources>

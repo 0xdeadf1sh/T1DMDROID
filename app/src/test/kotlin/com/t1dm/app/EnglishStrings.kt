@@ -11,6 +11,7 @@ object EnglishStrings {
     private val SOURCES = listOf(
         "com.t1dm.app.R" to "src/main/res/values/strings.xml",
         "com.t1dm.feature.settings.R" to "../feature/settings/src/main/res/values/strings.xml",
+        "com.t1dm.feature.health.R" to "../feature/health/src/main/res/values/strings.xml",
     )
 
     private val strings = HashMap<Int, String>()

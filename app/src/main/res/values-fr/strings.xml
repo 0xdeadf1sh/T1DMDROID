@@ -431,4 +431,10 @@
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Risque de Kovatchev</string>
     <string name="app_lock_unlock">Déverrouiller</string>
+    <string name="app_med_channel">Rappels de médicaments</string>
+    <string name="app_med_channel_desc">Prises planifiées ; pas des alarmes glycémiques</string>
+    <string name="app_med_due">Prise prévue</string>
+    <string name="app_med_taken">Pris</string>
+    <string name="app_med_skip">Ignorer</string>
+    <string name="app_med_snooze">Reporter %1$d min</string>
 </resources>

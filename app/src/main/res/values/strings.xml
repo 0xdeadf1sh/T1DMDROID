@@ -414,4 +414,10 @@
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev risk</string>
     <string name="app_lock_unlock">Unlock</string>
+    <string name="app_med_channel">Medication reminders</string>
+    <string name="app_med_channel_desc">Scheduled doses; not glucose alarms</string>
+    <string name="app_med_due">Dose due</string>
+    <string name="app_med_taken">Taken</string>
+    <string name="app_med_skip">Skip</string>
+    <string name="app_med_snooze">Snooze %1$dm</string>
 </resources>

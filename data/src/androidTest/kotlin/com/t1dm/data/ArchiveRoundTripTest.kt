@@ -518,6 +518,53 @@ class ArchiveRoundTripTest {
         assertEquals(2, measurementsOf(target).size)
     }
 
+    private fun medication() = com.t1dm.core.model.Medication(
+        id = 0, clientId = "", name = "Metformin", dose = "500 mg", note = null,
+        schedule = com.t1dm.core.model.MedicationSchedule.of(listOf(480), 0x7F), active = true, remind = true,
+        scheduleFromMs = 0, createdAtMs = 0, updatedAtMs = 0,
+    )
+
+    @Test
+    fun medicationsAndTheirIntakesComeBackOnceUnderLocalIds() = runTest {
+        val repo = T1dmRepository(source, dispatchers)
+        val medId = repo.saveMedication(medication(), NOW)
+        repo.recordIntake(medId, NOW, NOW + 60_000, 0, "taken", NOW)
+        repo.recordIntake(medId, null, NOW + 120_000, 0, "taken", NOW)
+        target.medicationDao().insert(
+            com.t1dm.data.db.MedicationEntity(
+                clientId = "local", name = "Other", dose = null, note = null, timesMin = "", weekdays = 0x7F,
+                active = true, remind = false, scheduleFromMs = 0, createdAtMs = 0, updatedAtMs = 0,
+            ),
+        )
+        val bytes = archiveOf(source)
+        val first = restoreInto(target, bytes)
+        val second = restoreInto(target, bytes)
+        assertEquals(1, first.applied.medications)
+        assertEquals(2, first.applied.medicationIntakes)
+        assertEquals(0, second.applied.medications)
+        assertEquals(0, second.applied.medicationIntakes)
+        val restored = target.medicationDao().all().single { it.name == "Metformin" }
+        val rows = target.medicationIntakeDao().pageFrom(Long.MIN_VALUE, Long.MIN_VALUE, 100)
+        assertEquals(2, rows.size)
+        assertTrue(rows.all { it.medicationId == restored.id })
+    }
+
+    @Test
+    fun aDeletedIntakeStaysDeletedAndAnUndoneOneSurvivesARestore() = runTest {
+        val repo = T1dmRepository(source, dispatchers)
+        val medId = repo.saveMedication(medication(), NOW)
+        val a = repo.recordIntake(medId, NOW, NOW, 0, "taken", NOW)
+        val b = repo.recordIntake(medId, NOW + 86_400_000, NOW + 86_400_000, 0, "skipped", NOW)
+        val old = archiveOf(source)
+        repo.deleteIntakes(listOf(a), NOW + 10)
+        val gone = repo.deleteIntakes(listOf(b), NOW + 10)
+        val mid = archiveOf(source)
+        repo.restoreIntakes(gone)
+        restoreInto(source, old)
+        restoreInto(source, mid)
+        assertEquals(listOf(b), source.medicationIntakeDao().pageFrom(Long.MIN_VALUE, Long.MIN_VALUE, 100).map { it.id })
+    }
+
     /** A file written before cid: the id is derived, so a second read cannot duplicate. */
     @Test
     fun aMeasurementWithoutCidRestoresOnce() = runTest {

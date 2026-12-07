@@ -2239,6 +2239,57 @@ class AppContainer(context: Context) {
         repository.restoreMeasurements(rows)
     }
 
+    /** Record and reminder only: reads and writes its two tables, nothing of dosing or alarms. */
+    val medicationReminders: com.t1dm.app.medication.MedicationReminders by lazy {
+        com.t1dm.app.medication.MedicationReminders(appContext, repository, { settingsStore.currentMedHideNames() })
+    }
+
+    val medications: Flow<List<com.t1dm.core.model.Medication>> get() = repository.observeMedications()
+
+    fun intakesFor(medicationId: Long): Flow<List<com.t1dm.core.model.MedicationIntake>> =
+        repository.observeIntakes(medicationId)
+
+    fun intakesSince(fromMs: Long): Flow<List<com.t1dm.core.model.MedicationIntake>> =
+        repository.observeIntakesSince(fromMs)
+
+    suspend fun saveMedication(m: com.t1dm.core.model.Medication): Long {
+        val id = repository.saveMedication(m, System.currentTimeMillis())
+        if (!m.active || !m.remind) medicationReminders.answered(id)
+        medicationReminders.sync()
+        return id
+    }
+
+    /** Returns the row written and the answer it replaced, so an undo can put that back. */
+    suspend fun recordIntake(
+        medicationId: Long,
+        slotMs: Long?,
+        status: String,
+    ): Pair<Long, com.t1dm.core.model.MedicationIntake?> {
+        val now = System.currentTimeMillis()
+        val before = slotMs?.let { repository.intakeForSlot(medicationId, it) }
+        val id = repository.recordIntake(medicationId, slotMs, now, tzOffsetMin(now), status, now)
+        if (slotMs != null) medicationReminders.answered(medicationId)
+        return id to before
+    }
+
+    suspend fun undoIntake(id: Long, before: com.t1dm.core.model.MedicationIntake?) {
+        if (before != null) repository.updateIntake(before, System.currentTimeMillis())
+        else repository.deleteIntakes(listOf(id), System.currentTimeMillis())
+    }
+
+    suspend fun editIntake(row: com.t1dm.core.model.MedicationIntake, atMs: Long, status: String, note: String?) =
+        repository.updateIntake(
+            row.copy(atMs = atMs, tzOffsetMin = tzOffsetMin(atMs), status = status, note = note),
+            System.currentTimeMillis(),
+        )
+
+    suspend fun deleteIntakes(ids: List<Long>): List<com.t1dm.core.model.MedicationIntake> =
+        repository.deleteIntakes(ids, System.currentTimeMillis())
+
+    suspend fun restoreIntakes(rows: List<com.t1dm.core.model.MedicationIntake>) {
+        repository.restoreIntakes(rows)
+    }
+
     val sensorPlacements: Flow<Map<String, com.t1dm.core.model.SensorPlacement>>
         get() = repository.observeSensorPlacements()
 

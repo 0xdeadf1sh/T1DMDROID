@@ -42,8 +42,10 @@ import kotlinx.coroutines.Dispatchers
         TwinOverrideEntity::class,
         SensorPlacementEntity::class,
         MeasurementEntity::class,
+        MedicationEntity::class,
+        MedicationIntakeEntity::class,
     ],
-    version = 39,
+    version = 40,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -77,12 +79,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun twinOverrideDao(): TwinOverrideDao
     abstract fun sensorPlacementDao(): SensorPlacementDao
     abstract fun measurementDao(): MeasurementDao
+    abstract fun medicationDao(): MedicationDao
+    abstract fun medicationIntakeDao(): MedicationIntakeDao
 
     companion object {
         const val NAME = "t1dm.db"
 
         /** Must equal `@Database(version)`; a bump lands on every branch, sharing one db file. */
-        const val SCHEMA_VERSION = 39
+        const val SCHEMA_VERSION = 40
 
         /** [FoodFts] isn't a Room entity: fresh installs create it, upgrades via MIGRATION_4_5. */
         fun build(context: Context): AppDatabase =

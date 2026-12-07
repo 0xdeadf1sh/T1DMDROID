@@ -48,19 +48,25 @@ import timber.log.Timber
 fun bgIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_BG)
 
+/** A medication reminder's tap opens the medication list. */
+fun medsIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_MEDS)
+
 private const val EXTRA_ROUTE = "com.t1dm.app.ROUTE"
 private const val ROUTE_BG = "dashboard"
+private const val ROUTE_MEDS = "meds"
+private val OPENABLE_ROUTES = setOf(ROUTE_BG, ROUTE_MEDS)
 
 /** AppCompat, not ComponentActivity: setApplicationLocales reaches only AppCompat delegates. */
 class MainActivity : AppCompatActivity() {
 
     private val container: AppContainer get() = (application as T1dmApplication).container
 
-    /** Exported activity: only [ROUTE_BG] is honoured, whatever a caller puts in the extra. */
+    /** Exported activity: only [OPENABLE_ROUTES] are honoured, whatever the extra says. */
     private val requestedRoute = mutableStateOf<String?>(null)
 
     private fun takeRoute(intent: Intent?) {
-        if (intent?.getStringExtra(EXTRA_ROUTE) == ROUTE_BG) requestedRoute.value = ROUTE_BG
+        intent?.getStringExtra(EXTRA_ROUTE)?.takeIf { it in OPENABLE_ROUTES }?.let { requestedRoute.value = it }
     }
 
     override fun onNewIntent(intent: Intent) {

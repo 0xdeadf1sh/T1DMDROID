@@ -43,6 +43,8 @@ fun PrivacySettingsScreen(
     onSetSystemBackup: (Boolean) -> Unit,
     systemBackupE2eOnly: Boolean,
     onSetSystemBackupE2eOnly: (Boolean) -> Unit,
+    medHideNames: Boolean,
+    onSetMedHideNames: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -63,6 +65,7 @@ fun PrivacySettingsScreen(
         val recentsAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         ToggleRow(privacyRecents, hideRecents && recentsAvailable, enabled = recentsAvailable) { onSetHideRecents(it) }
         if (!recentsAvailable) SettingsNote(R.string.settings_privacy_recents_unavailable)
+        ToggleRow(privacyMedNames, medHideNames) { onSetMedHideNames(it) }
 
         SettingsSectionHeader(R.string.settings_privacy_dest_sec)
         SettingsAnchor(privacyDestinations) {
@@ -232,7 +235,19 @@ private val privacySystemBackupE2e = SettingsKnob(
     ),
 )
 
+private val privacyMedNames = SettingsKnob(
+    id = "privacy.med_hide_names",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_med_names_label,
+    subtitle = R.string.settings_privacy_med_names_sub,
+    synonyms = listOf(
+        "medication", "medicine", "pill", "drug", "reminder", "notification", "lock screen", "shade",
+        "hide name",
+    ),
+)
+
 internal val settingsPrivacyKnobs = listOf(
-    privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyRecents, privacyDestinations,
-    privacyMapTiles, privacySystemBackup, privacySystemBackupE2e,
+    privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyRecents, privacyMedNames,
+    privacyDestinations, privacyMapTiles, privacySystemBackup, privacySystemBackupE2e,
 )
