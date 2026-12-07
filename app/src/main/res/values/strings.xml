@@ -50,6 +50,7 @@
     <string name="app_crumb_biohacker_mode">Biohacker mode</string>
     <string name="app_crumb_privacy">Privacy</string>
     <string name="app_crumb_permissions">Permissions</string>
+    <string name="app_crumb_trackers">Trackers</string>
 
     <!-- Glycemic status badge -->
     <string name="app_gly_stable">STABLE</string>

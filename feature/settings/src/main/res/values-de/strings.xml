@@ -22,6 +22,12 @@
     <string name="settings_crumb_about">Info</string>
     <string name="settings_crumb_biohacker_mode">Biohacker-Modus</string>
     <string name="settings_crumb_privacy">Datenschutz</string>
+    <string name="settings_crumb_trackers">Tracker</string>
+    <string name="settings_hub_trackers_row">Tracker</string>
+    <string name="settings_hub_trackers_row_sub">Welche Gesundheitstracker es gibt</string>
+    <string name="settings_trackers_sec">Tracker</string>
+    <string name="settings_trackers_list_label">Gesundheitstracker</string>
+    <string name="settings_trackers_note">Aus blendet einen Tracker aus und stoppt seine Erinnerungen. Einträge bleiben gespeichert</string>
     <string name="settings_crumb_permissions">Berechtigungen</string>
 
     <string name="settings_search_label">Einstellungen suchen</string>

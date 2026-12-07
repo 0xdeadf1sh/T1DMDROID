@@ -23,6 +23,12 @@
     <string name="settings_crumb_about">À propos</string>
     <string name="settings_crumb_biohacker_mode">Mode biohacker</string>
     <string name="settings_crumb_privacy">Confidentialité</string>
+    <string name="settings_crumb_trackers">Suivis</string>
+    <string name="settings_hub_trackers_row">Suivis</string>
+    <string name="settings_hub_trackers_row_sub">Quels suivis de santé existent</string>
+    <string name="settings_trackers_sec">Suivis</string>
+    <string name="settings_trackers_list_label">Suivis de santé</string>
+    <string name="settings_trackers_note">Désactivé masque un suivi et arrête ses rappels. Les entrées restent enregistrées</string>
     <string name="settings_crumb_permissions">Autorisations</string>
 
     <!-- Search -->

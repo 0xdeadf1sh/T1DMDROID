@@ -50,6 +50,7 @@
     <string name="app_crumb_biohacker_mode">Biohacker modu</string>
     <string name="app_crumb_privacy">Gizlilik</string>
     <string name="app_crumb_permissions">İzinler</string>
+    <string name="app_crumb_trackers">Takipçiler</string>
 
     <string name="app_gly_stable">KARARLI</string>
     <string name="app_gly_unsure">BELİRSİZ</string>

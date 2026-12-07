@@ -33,6 +33,8 @@
     <string name="health_cancel">Cancel</string>
     <string name="health_delete">Delete</string>
     <string name="health_ok">OK</string>
+    <string name="health_trackers_title">Trackers</string>
+    <string name="health_steps">Steps</string>
     <string name="health_edit">Edit entry</string>
     <string name="health_range">Range %1$s–%2$s %3$s</string>
     <string name="health_bp_order">Diastolic not below systolic</string>

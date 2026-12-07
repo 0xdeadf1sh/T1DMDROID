@@ -37,6 +37,7 @@ enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexe
     POWER(R.string.settings_crumb_power),
     BACKGROUND(R.string.settings_crumb_background),
     PRIVACY(R.string.settings_crumb_privacy),
+    TRACKERS(R.string.settings_crumb_trackers),
     PERMISSIONS(R.string.settings_crumb_permissions),
     DATA(R.string.settings_crumb_data),
 
@@ -66,6 +67,7 @@ object SettingsIndex {
         addAll(settingsPowerKnobs)
         addAll(settingsBackgroundKnobs)
         addAll(settingsPrivacyKnobs)
+        addAll(settingsTrackersKnobs)
         addAll(settingsPermissionsKnobs)
         addAll(settingsDataKnobs)
         addAll(settingsBackupKnobs)

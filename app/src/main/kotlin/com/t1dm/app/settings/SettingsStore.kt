@@ -17,6 +17,7 @@ import com.t1dm.core.design.normalizeThemeId
 import com.t1dm.core.i18n.AppLanguage
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.GamePropDensity
+import com.t1dm.core.model.Trackers
 import com.t1dm.data.T1dmRepository
 import com.t1dm.data.curve.ExerciseDisposal
 import com.t1dm.feature.cgm.CGM_LOG_FONT_SP_DEFAULT
@@ -216,6 +217,19 @@ class SettingsStore(
     suspend fun migrateRecordSteps(granted: Boolean) {
         if (repository.getKv(K_RECORD_STEPS) == null) setRecordSteps(granted)
     }
+
+    /** Null until [migrateTrackers] has run once. */
+    val trackers: Flow<Set<String>?> = repository.observeKv(K_TRACKERS).map { it?.let(Trackers::decode) }
+    suspend fun currentTrackers(): Set<String> = repository.getKv(K_TRACKERS)?.let(Trackers::decode) ?: Trackers.NEW_INSTALL
+    suspend fun setTracker(id: String, on: Boolean) =
+        put(K_TRACKERS, Trackers.encode(if (on) currentTrackers() + id else currentTrackers() - id))
+
+    suspend fun migrateTrackers(initial: suspend () -> Set<String>) {
+        if (repository.getKv(K_TRACKERS) == null) put(K_TRACKERS, Trackers.encode(initial()))
+    }
+
+    val trackerChooserSeen: Flow<Boolean> = boolFlow(K_TRACKERS_SEEN, false)
+    suspend fun setTrackerChooserSeen() = put(K_TRACKERS_SEEN, "1")
 
     val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
     suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
@@ -808,6 +822,8 @@ class SettingsStore(
         private const val K_SYSTEM_BACKUP_E2E = "privacy.system_backup_e2e"
         private const val K_MED_HIDE_NAMES = "privacy.med_hide_names"
         internal const val K_RECORD_STEPS = "privacy.record_steps"
+        internal const val K_TRACKERS = "health.trackers"
+        private const val K_TRACKERS_SEEN = "health.trackers_seen"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

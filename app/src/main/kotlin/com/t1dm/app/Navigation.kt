@@ -141,6 +141,11 @@ import com.t1dm.feature.twin.TWIN_VITALS
 import com.t1dm.feature.twin.TwinRange
 import com.t1dm.feature.twin.TwinTrendsContent
 import com.t1dm.feature.health.HealthScreen
+import com.t1dm.feature.health.TrackerChoice
+import com.t1dm.feature.health.TrackerChooser
+import com.t1dm.feature.settings.TrackerRow
+import com.t1dm.feature.settings.TrackersSettingsScreen
+import com.t1dm.core.model.Trackers
 import com.t1dm.feature.health.HealthTrackerScreen
 import com.t1dm.feature.health.labelRes
 import com.t1dm.feature.health.measurementTrends
@@ -418,6 +423,33 @@ private val HEALTH_MEDS = com.t1dm.feature.health.R.string.health_meds
 /** Meals → Daily totals: the last week of local days. */
 private const val MEAL_TOTAL_DAYS = 7
 
+/** The chooser's steps row; it sets Record steps, which owns the sensor. */
+private const val STEPS_CHOICE = "steps"
+
+/** Every tracker but steps, in Health screen order, with its label. */
+private fun trackerRows(): List<Pair<String, Int>> =
+    listOf(Trackers.MEDICATIONS to HEALTH_MEDS) + MeasurementType.entries.map { it.key to it.labelRes() }
+
+/** The tracker filter for Health, Stats and the PDF; null (unresolved) shows nothing extra. */
+private fun List<MeasurementType>.tracked(on: Set<String>?): List<MeasurementType> = filter { on != null && it.key in on }
+
+/** Turning Record steps on asks for the activity grant first; a refusal leaves it off. */
+@Composable
+private fun rememberRecordStepsSetter(container: AppContainer): (Boolean) -> Unit {
+    val ctx = LocalContext.current
+    val ss = container.settingsStore
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) container.appScope.launch { ss.setRecordSteps(true) }
+    }
+    return { on ->
+        when {
+            !on -> container.appScope.launch { ss.setRecordSteps(false) }
+            ctx.stepsGranted() -> container.appScope.launch { ss.setRecordSteps(true) }
+            else -> launcher.launch(STEPS_PERMISSION)
+        }
+    }
+}
+
 private fun startOfToday(): Long =
     java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
@@ -567,6 +599,7 @@ internal fun crumbsFor(
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
         "settings/privacy" -> settings(Crumb(R.string.app_crumb_privacy, null))
         "settings/permissions" -> settings(Crumb(R.string.app_crumb_permissions, null))
+        "settings/trackers" -> settings(Crumb(R.string.app_crumb_trackers, null))
         "settings/data" -> settings(Crumb(R.string.app_crumb_reset, null))
         "settings/biohacker" -> settings(Crumb(R.string.app_crumb_biohacker_mode, null))
         else -> listOf(Crumb(UiText.raw(route), null))
@@ -594,6 +627,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.BACKGROUND -> "settings/background"
     SettingsScreenKey.PRIVACY -> "settings/privacy"
     SettingsScreenKey.PERMISSIONS -> "settings/permissions"
+    SettingsScreenKey.TRACKERS -> "settings/trackers"
     SettingsScreenKey.DATA -> "settings/data"
     SettingsScreenKey.BACKUP -> "backup"
     SettingsScreenKey.ABOUT -> "about"
@@ -1438,7 +1472,12 @@ private fun T1dmNavHost(
         composable("stats") {
             val statsState by container.statsViewModel.state.collectAsState()
             val scans by container.twinScans.collectAsState(emptyList())
-            val vitalSeries by container.cameraVitalSeries.collectAsState(emptyMap())
+            val trackOn by container.trackers.collectAsState(null)
+            val allVitalSeries by container.cameraVitalSeries.collectAsState(emptyMap())
+            val vitalSeries = allVitalSeries.filterKeys { k ->
+                com.t1dm.core.model.TwinVital.MEASURED.none { (v, type) -> v.key == k && trackOn?.contains(type.key) != true }
+            }
+            val bodyTypes = STATS_BODY_TYPES.tracked(trackOn)
             val bodyRows by remember { container.measurements(STATS_BODY_TYPES.map { it.key }) }.collectAsState(emptyList())
             val healthUnits by container.settingsStore.healthUnits.collectAsState(emptyMap())
             val heightCm by container.userHeightCm.collectAsState(null)
@@ -1454,7 +1493,7 @@ private fun T1dmNavHost(
                     val composite = container.statsViewModel.fresh()
                     val glucose = composite?.takeUnless { it.local.isEmpty }
                     val since = twinRange.ms?.let { System.currentTimeMillis() - it }
-                    val body = measurementTrendsOf(STATS_BODY_TYPES, bodyRows, healthUnits, heightCm, since)
+                    val body = measurementTrendsOf(bodyTypes, bodyRows, healthUnits, heightCm, since)
                     val empty = glucose == null && scans.isEmpty() && body.isEmpty()
                     exportStatus = if (empty) ctx.getString(R.string.app_export_no_stats) else runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
@@ -1500,7 +1539,7 @@ private fun T1dmNavHost(
                     val mealTrends = remember(intake) { mealTotalTrends(dailyMealTotals(intake)) }
                     TwinTrendsContent(
                         leading = {
-                            measurementTrends(types, measured, units, height, since)
+                            measurementTrends(types.tracked(trackOn), measured, units, height, since)
                             trendCards(mealTrends)
                         },
                         // Weight and BMI come from measurements; the scan's are mock output.
@@ -1528,6 +1567,24 @@ private fun T1dmNavHost(
             val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
             val height by container.userHeightCm.collectAsState(null)
             val meds by container.medications.collectAsState(emptyList())
+            val on by container.trackers.collectAsState(null)
+            val seen by container.settingsStore.trackerChooserSeen.collectAsState(null)
+            val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
+            val setRecordSteps = rememberRecordStepsSetter(container)
+            val chosen = on ?: return@composable
+            if (seen == false) {
+                val stepsLabel = stringResource(com.t1dm.feature.health.R.string.health_steps)
+                TrackerChooser(
+                    choices = trackerRows().map { (id, label) -> TrackerChoice(id, stringResource(label), id in chosen) } +
+                        TrackerChoice(STEPS_CHOICE, stepsLabel, recordSteps),
+                    onSet = { id, v ->
+                        if (id == STEPS_CHOICE) setRecordSteps(v) else container.appScope.launch { container.setTracker(id, v) }
+                    },
+                    onDone = { container.appScope.launch { container.settingsStore.setTrackerChooserSeen() } },
+                )
+                return@composable
+            }
+            if (seen == null) return@composable
             HealthScreen(
                 latest = latest,
                 units = units,
@@ -1535,6 +1592,8 @@ private fun T1dmNavHost(
                 meds = meds,
                 onOpen = { navController.navigate("health/${it.key}") { launchSingleTop = true } },
                 onOpenMeds = { navController.navigate("meds") { launchSingleTop = true } },
+                types = MeasurementType.entries.tracked(chosen),
+                showMeds = Trackers.MEDICATIONS in chosen,
             )
         }
         composable("meds") {
@@ -2227,6 +2286,7 @@ private fun T1dmNavHost(
                 onOpenBackground = { navController.navigate("settings/background") },
                 onOpenPrivacy = { navController.navigate("settings/privacy") },
                 onOpenPermissions = { navController.navigate("settings/permissions") },
+                onOpenTrackers = { navController.navigate("settings/trackers") },
                 onOpenData = { navController.navigate("settings/data") },
                 onOpenAbout = { navController.navigate("about") },
                 onOpenBiohacker = { navController.navigate("settings/biohacker") },
@@ -2508,9 +2568,7 @@ private fun T1dmNavHost(
             val systemBackupE2eOnly by ss.systemBackupE2eOnly.collectAsState(true)
             val medHideNames by ss.medHideNames.collectAsState(true)
             val recordSteps by ss.recordSteps.collectAsState(false)
-            val stepsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-                if (ok) container.appScope.launch { ss.setRecordSteps(true) }
-            }
+            val setRecordSteps = rememberRecordStepsSetter(container)
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
                 value = runCatching { container.nightscoutConfigStore.current() != null }.getOrDefault(false)
@@ -2560,13 +2618,19 @@ private fun T1dmNavHost(
                 medHideNames = medHideNames,
                 onSetMedHideNames = { on -> scope.launch { ss.setMedHideNames(on) } },
                 recordSteps = recordSteps,
-                onSetRecordSteps = { on ->
-                    when {
-                        !on -> scope.launch { ss.setRecordSteps(false) }
-                        activity?.stepsGranted() == true -> scope.launch { ss.setRecordSteps(true) }
-                        else -> stepsLauncher.launch(STEPS_PERMISSION)
-                    }
-                },
+                onSetRecordSteps = setRecordSteps,
+            )
+        }
+        composable("settings/trackers") {
+            val on by container.trackers.collectAsState(null)
+            val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
+            val setRecordSteps = rememberRecordStepsSetter(container)
+            val chosen = on ?: return@composable
+            TrackersSettingsScreen(
+                rows = trackerRows().map { (id, label) -> TrackerRow(id, stringResource(label), id in chosen) },
+                onSet = { id, v -> container.appScope.launch { container.setTracker(id, v) } },
+                recordSteps = recordSteps,
+                onSetRecordSteps = setRecordSteps,
             )
         }
         composable("settings/permissions") {

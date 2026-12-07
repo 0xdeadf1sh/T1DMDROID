@@ -140,6 +140,8 @@ class SettingsIndexTest {
         assertTop("pill", "privacy.med_hide_names")
         assertTop("pedometer", "privacy.record_steps")
         assertTop("record steps", "privacy.record_steps")
+        assertTop("trackers", "trackers.list")
+        assertTop("caffeine", "trackers.list")
         assertTop("language", "display.language")
     }
 
@@ -247,6 +249,7 @@ private val SCREEN_SOURCES = mapOf(
     SettingsScreenKey.POWER to "PowerSettingsScreen.kt",
     SettingsScreenKey.BACKGROUND to "BackgroundSettingsScreen.kt",
     SettingsScreenKey.PRIVACY to "PrivacySettingsScreen.kt",
+    SettingsScreenKey.TRACKERS to "TrackersSettingsScreen.kt",
     SettingsScreenKey.DATA to "DataSettingsScreen.kt",
     SettingsScreenKey.CGM to "CgmSettingsScreen.kt",
     SettingsScreenKey.GAMES to "GameSettingsScreen.kt",

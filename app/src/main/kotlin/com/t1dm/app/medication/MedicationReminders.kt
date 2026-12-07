@@ -33,6 +33,8 @@ class MedicationReminders(
     private val hideNames: suspend () -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    /** The Medications tracker; off rings and posts nothing. */
+    private val enabled: suspend () -> Boolean = { true },
 ) {
     private val app = context.applicationContext
     private val am = app.getSystemService(AlarmManager::class.java)
@@ -45,6 +47,14 @@ class MedicationReminders(
         val z = zone()
         val meds = repository.medications()
         val nowLocal = MedicationPlan.localOf(now, z)
+        if (!enabled()) {
+            // Switched back on, nothing missed while off is owed a reminder.
+            meds.forEach { cancel(it.id) }
+            repository.putKv(K_HANDLED, encodeHandled(nowLocal), now)
+            repository.putKv(K_SNOOZES, encodeSnoozes(emptyList()), now)
+            arm(null)
+            return@withLock
+        }
         // First run: nothing before now is owed a reminder.
         val handled = decodeHandled(repository.getKv(K_HANDLED)) ?: nowLocal
         val (ripe, waiting) = decodeSnoozes(repository.getKv(K_SNOOZES)).partition { it.untilMs <= now }

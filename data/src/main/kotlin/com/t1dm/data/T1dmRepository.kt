@@ -1669,6 +1669,8 @@ class T1dmRepository(
 
     suspend fun medications(): List<Medication> = withContext(io) { medications.all().map { it.toMedication() } }
 
+    suspend fun measurementTypesPresent(): Set<String> = withContext(io) { measurements.types().toSet() }
+
     /** id 0 inserts under a new clientId. A changed schedule restarts reminders and adherence. */
     suspend fun saveMedication(m: Medication, nowMs: Long): Long = withContext(io) {
         inWriteTx {

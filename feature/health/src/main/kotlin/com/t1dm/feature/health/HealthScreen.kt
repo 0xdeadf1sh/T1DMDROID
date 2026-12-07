@@ -100,6 +100,8 @@ fun HealthScreen(
     onOpen: (MeasurementType) -> Unit,
     onOpenMeds: () -> Unit,
     modifier: Modifier = Modifier,
+    types: List<MeasurementType> = MeasurementType.entries,
+    showMeds: Boolean = true,
 ) {
     val byType = remember(latest) { latest.associateBy { it.type } }
     val now = rememberNowMs()
@@ -111,7 +113,7 @@ fun HealthScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "meds") {
+        if (showMeds) item(key = "meds") {
             Row(
                 Modifier.hapticClickable(HapticEvent.NavSwitch, onClick = onOpenMeds).healthCard(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +132,7 @@ fun HealthScreen(
                 )
             }
         }
-        items(MeasurementType.entries, key = { it.key }) { type ->
+        items(types, key = { it.key }) { type ->
             val row = byType[type.key]
             val unit = type.unit(units[type.key])
             Row(

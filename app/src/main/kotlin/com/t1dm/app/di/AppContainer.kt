@@ -2247,7 +2247,22 @@ class AppContainer(context: Context) {
 
     /** Record and reminder only: reads and writes its two tables, nothing of dosing or alarms. */
     val medicationReminders: com.t1dm.app.medication.MedicationReminders by lazy {
-        com.t1dm.app.medication.MedicationReminders(appContext, repository, { settingsStore.currentMedHideNames() })
+        com.t1dm.app.medication.MedicationReminders(
+            appContext, repository, { settingsStore.currentMedHideNames() },
+            enabled = { com.t1dm.core.model.Trackers.MEDICATIONS in settingsStore.currentTrackers() },
+        )
+    }
+
+    /** Resolved once per install; null only before [migrateTrackers] first runs. */
+    val trackers: Flow<Set<String>?> get() = settingsStore.trackers
+
+    suspend fun migrateTrackers() = settingsStore.migrateTrackers {
+        com.t1dm.core.model.Trackers.initial(repository.measurementTypesPresent(), repository.medications().isNotEmpty())
+    }
+
+    suspend fun setTracker(id: String, on: Boolean) {
+        settingsStore.setTracker(id, on)
+        if (id == com.t1dm.core.model.Trackers.MEDICATIONS) medicationReminders.sync()
     }
 
     val medications: Flow<List<com.t1dm.core.model.Medication>> get() = repository.observeMedications()

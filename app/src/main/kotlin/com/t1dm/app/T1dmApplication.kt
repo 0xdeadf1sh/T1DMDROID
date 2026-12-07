@@ -65,7 +65,10 @@ class T1dmApplication : Application() {
         container.startInference()
         container.startBuilders() // off-main, idempotent
         // Boot, update and any cold start land here; an alarm dies with a force-stop.
-        container.appScope.launch { container.medicationReminders.sync() }
+        container.appScope.launch {
+            container.migrateTrackers()
+            container.medicationReminders.sync()
+        }
         CgmWatchdog.enqueue(this)
         SyncDrainWorker.enqueue(this) // fallback; the FGS drains opportunistically
         // Installs from before the widget's removal still hold its periodic job.

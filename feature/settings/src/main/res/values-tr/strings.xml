@@ -22,6 +22,12 @@
     <string name="settings_crumb_about">Hakkında</string>
     <string name="settings_crumb_biohacker_mode">Biohacker modu</string>
     <string name="settings_crumb_privacy">Gizlilik</string>
+    <string name="settings_crumb_trackers">Takipçiler</string>
+    <string name="settings_hub_trackers_row">Takipçiler</string>
+    <string name="settings_hub_trackers_row_sub">Hangi sağlık takipçileri var</string>
+    <string name="settings_trackers_sec">Takipçiler</string>
+    <string name="settings_trackers_list_label">Sağlık takipçileri</string>
+    <string name="settings_trackers_note">Kapalı bir takipçiyi gizler ve hatırlatmalarını durdurur. Kayıtlar saklanır</string>
     <string name="settings_crumb_permissions">İzinler</string>
 
     <string name="settings_search_label">Ayarlarda ara</string>
