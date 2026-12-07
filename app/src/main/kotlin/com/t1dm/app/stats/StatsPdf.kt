@@ -78,6 +78,7 @@ object StatsPdf {
         val traits = TWIN_TRAITS.filter { it.key !in SCAN_BODY_REPLACED }
         p.scans(r, R.string.app_pdf_sec_body, traits, shown, range, measured = body)
         p.scans(r, R.string.app_pdf_sec_vitals, TWIN_VITALS, shown, range, shownSeries)
+        p.disclaimer(r)
         p.finish(out)
     }
 
@@ -115,7 +116,13 @@ object StatsPdf {
             p.section(r.getString(HealthR.string.health_steps))
             p.kv(r.getString(R.string.app_report_per_day), dayMean(r, d(it.mean, 0), it.days))
         }
+        p.disclaimer(r)
         p.finish(out)
+    }
+
+    private fun PdfPager.disclaimer(r: Resources) {
+        gap(12f)
+        caption(r.getString(R.string.app_pdf_disclaimer))
     }
 
     private fun dayMean(r: Resources, value: String, days: Int): String =
