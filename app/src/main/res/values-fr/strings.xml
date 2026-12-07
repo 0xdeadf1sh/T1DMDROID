@@ -431,6 +431,27 @@
     <string name="app_pdf_kv_mood">Humeur</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Risque de Kovatchev</string>
+    <string name="app_report_title">Rapport de santé</string>
+    <string name="app_report_range">%1$s - %2$s</string>
+    <string name="app_report_generated">Généré le %1$s</string>
+    <string name="app_report_sec_glucose">Glucose</string>
+    <string name="app_report_col_n">n</string>
+    <string name="app_report_col_min">Min</string>
+    <string name="app_report_col_max">Max</string>
+    <string name="app_report_col_mean">Moyenne</string>
+    <string name="app_report_col_first">Première</string>
+    <string name="app_report_col_last">Dernière</string>
+    <string name="app_report_col_taken">Pris / prévus</string>
+    <string name="app_report_per_day">Par jour</string>
+    <string name="app_report_protein">Protéines / jour</string>
+    <string name="app_report_fat">Lipides / jour</string>
+    <string name="app_report_kcal">Énergie / jour</string>
+    <plurals name="app_report_mean_days">
+        <item quantity="one">%1$s (%2$d jour)</item>
+        <item quantity="many">%1$s (%2$d jours)</item>
+        <item quantity="other">%1$s (%2$d jours)</item>
+    </plurals>
+    <string name="app_report_empty">Rien sur la période</string>
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_med_channel">Rappels de médicaments</string>
     <string name="app_med_channel_desc">Prises planifiées ; pas des alarmes glycémiques</string>

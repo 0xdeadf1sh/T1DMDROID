@@ -146,6 +146,8 @@ class SettingsIndexTest {
         assertTop("language", "display.language")
         assertTop("csv", "data.export")
         assertTop("spreadsheet", "data.export")
+        assertTop("clinician", "data.report")
+        assertTop("health report", "data.report")
     }
 
     @Test

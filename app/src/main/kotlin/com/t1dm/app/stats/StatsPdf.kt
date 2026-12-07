@@ -10,6 +10,7 @@ import android.graphics.Path
 import com.t1dm.core.design.PdfPager
 import com.t1dm.core.design.PdfPager.Companion.M
 import com.t1dm.core.design.PdfPager.Companion.W
+import com.t1dm.core.design.TableColumn
 import com.t1dm.core.model.AdvancedStats
 import com.t1dm.core.model.AgpBin
 import com.t1dm.core.model.ClinicalCuts
@@ -39,10 +40,14 @@ import com.t1dm.feature.twin.TwinRange
 import com.t1dm.feature.twin.TwinTrend
 import java.io.OutputStream
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
+import com.t1dm.feature.health.R as HealthR
 import com.t1dm.feature.stats.R as StatsR
 import com.t1dm.feature.twin.R as TwinR
 
@@ -66,7 +71,7 @@ object StatsPdf {
         val p = PdfPager(r)
 
         p.title(r.getString(R.string.app_pdf_title))
-        if (c != null) p.glucose(r, c, cuts)
+        if (c != null) p.glucose(r, c.local, c.targetRange, c.unitSpace, c.window.wire, cuts)
         val now = System.currentTimeMillis()
         val shown = range.of(scans, now)
         val shownSeries = range.ms?.let { span -> series.mapValues { (_, v) -> v.filter { it.first >= now - span } } } ?: series
@@ -76,22 +81,118 @@ object StatsPdf {
         p.finish(out)
     }
 
-    private fun PdfPager.glucose(r: Resources, c: StatsComposite, cuts: ClinicalCuts) {
+    /** Numbers and plots of what [report] holds; [name] is printed as typed, never stored. */
+    fun writeReport(
+        context: Context,
+        out: OutputStream,
+        report: HealthReport,
+        target: TargetRange,
+        unitSpace: UnitSpace,
+        cuts: ClinicalCuts,
+        name: String?,
+        today: LocalDate,
+    ) {
+        val r = context.localized().resources
+        val p = PdfPager(r)
+        val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(r.configuration.locales[0])
+        val span = r.getString(
+            R.string.app_report_range,
+            LocalDate.ofEpochDay(report.fromDay).format(dates),
+            LocalDate.ofEpochDay(report.toDay).format(dates),
+        )
+        p.title(r.getString(R.string.app_report_title))
+        if (!name.isNullOrBlank()) p.body(name.trim())
+        p.body(span)
+        p.caption(r.getString(R.string.app_report_generated, today.format(dates)))
+        report.glucose?.let {
+            p.section(r.getString(R.string.app_report_sec_glucose))
+            p.glucose(r, it, target, unitSpace, span, cuts)
+        }
+        report.measures.forEach { p.measure(r, it) }
+        if (report.meds.isNotEmpty()) p.meds(r, report.meds)
+        report.meals?.let { p.meals(r, it) }
+        report.steps?.let {
+            p.section(r.getString(HealthR.string.health_steps))
+            p.kv(r.getString(R.string.app_report_per_day), dayMean(r, d(it.mean, 0), it.days))
+        }
+        p.finish(out)
+    }
+
+    private fun dayMean(r: Resources, value: String, days: Int): String =
+        r.getQuantityString(R.plurals.app_report_mean_days, days, value, days)
+
+    private fun withUnit(v: String, unit: String) = if (unit.isEmpty()) v else "$v $unit"
+
+    private fun PdfPager.measure(r: Resources, m: ReportMeasure) {
+        val rows = m.series.mapNotNull { s ->
+            val sum = s.summary ?: return@mapNotNull null
+            val label = withUnit(r.getString(s.labelRes), s.unit.takeIf { it.isNotEmpty() }?.let { "($it)" }.orEmpty())
+            listOf(label, "${sum.count}") + listOf(sum.min, sum.max, sum.mean, sum.first, sum.last).map { d(it, s.decimals) }
+        }
+        if (rows.isEmpty()) return
+        val num = { id: Int -> TableColumn(r.getString(id), 1f, numeric = true) }
+        val cols = listOf(
+            TableColumn("", 2.6f),
+            num(R.string.app_report_col_n),
+            num(R.string.app_report_col_min),
+            num(R.string.app_report_col_max),
+            num(R.string.app_report_col_mean),
+            num(R.string.app_report_col_first),
+            num(R.string.app_report_col_last),
+        )
+        section(r.getString(m.titleRes), keepWith = 11f * (rows.size + 1) + 8f)
+        table(cols, rows)
+        m.series.forEach { s ->
+            val sum = s.summary ?: return@forEach
+            if (s.points.size >= 2) trendRow(r, r.getString(s.labelRes), withUnit(d(sum.last, s.decimals), s.unit), s.points, null)
+        }
+    }
+
+    private fun PdfPager.meds(r: Resources, meds: List<ReportMed>) {
+        val cols = listOf(
+            TableColumn(r.getString(HealthR.string.meds_name), 3f),
+            TableColumn(r.getString(HealthR.string.meds_dose), 2f),
+            TableColumn(r.getString(R.string.app_report_col_taken), 2f, numeric = true),
+        )
+        val rows = meds.map { m ->
+            val scheduled = m.scheduled?.toString() ?: r.getString(HealthR.string.meds_as_needed)
+            listOf(m.name, m.dose.orEmpty(), "${m.taken} / $scheduled")
+        }
+        section(r.getString(HealthR.string.health_meds), keepWith = 11f * (rows.size + 1) + 8f)
+        table(cols, rows)
+    }
+
+    private fun PdfPager.meals(r: Resources, m: ReportMeals) {
+        section(r.getString(R.string.app_nav_meals))
+        kv(r.getString(R.string.app_pdf_kv_carbs), dayMean(r, "${d(m.carbsG, 0)} g", m.days))
+        m.proteinG?.let { kv(r.getString(R.string.app_report_protein), dayMean(r, "${d(it.mean, 0)} g", it.days)) }
+        m.fatG?.let { kv(r.getString(R.string.app_report_fat), dayMean(r, "${d(it.mean, 0)} g", it.days)) }
+        m.kcal?.let { kv(r.getString(R.string.app_report_kcal), dayMean(r, "${d(it.mean, 0)} kcal", it.days)) }
+    }
+
+    /** [window] names the span in the header: a stats window, or a report's date range. */
+    private fun PdfPager.glucose(
+        r: Resources,
+        s: AdvancedStats,
+        target: TargetRange,
+        unitSpace: UnitSpace,
+        window: String,
+        cuts: ClinicalCuts,
+    ) {
         val p = this
-        val s = c.local
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
         p.body(
             r.getString(
                 R.string.app_pdf_header,
-                c.window.wire,
-                "${c.targetRange.lowMgdl}",
-                "${c.targetRange.highMgdl}",
-                unitName(r, c.unitSpace),
+                window,
+                "${target.lowMgdl}",
+                "${target.highMgdl}",
+                unitName(r, unitSpace),
                 stamp,
             ),
         )
         if (s.isEmpty) {
-            p.body(r.getString(StatsR.string.stats_not_enough_history, c.window.wire))
+            p.body(r.getString(StatsR.string.stats_not_enough_history, window))
             return
         }
         p.body(r.getQuantityString(R.plurals.app_pdf_summary, s.nSamples, "${s.nSamples}", d(s.spanMs / 86_400_000.0, 1)))
@@ -120,7 +221,7 @@ object StatsPdf {
         if (s.agp.isNotEmpty()) {
             p.section(r.getString(R.string.app_pdf_sec_agp))
             p.caption(r.getString(R.string.app_pdf_cap_agp))
-            p.agpChart(r, s.agp, c.targetRange)
+            p.agpChart(r, s.agp, target)
         }
 
         if (s.tod.any { it.n > 0 }) {
@@ -155,12 +256,12 @@ object StatsPdf {
         if (s.histogram.any { it.count > 0 }) {
             p.section(r.getString(R.string.app_pdf_sec_hist))
             p.caption(r.getString(R.string.app_pdf_cap_hist))
-            p.histogram(s, c.targetRange)
+            p.histogram(s, target)
         }
 
         p.section(r.getString(R.string.app_pdf_sec_episodes))
-        p.episode(r, r.getString(R.string.app_pdf_ep_hypo, "${c.targetRange.lowMgdl}"), s.hypoEpisodes, isHypo = true)
-        p.episode(r, r.getString(R.string.app_pdf_ep_hyper, "${c.targetRange.highMgdl}"), s.hyperEpisodes, isHypo = false)
+        p.episode(r, r.getString(R.string.app_pdf_ep_hypo, "${target.lowMgdl}"), s.hypoEpisodes, isHypo = true)
+        p.episode(r, r.getString(R.string.app_pdf_ep_hyper, "${target.highMgdl}"), s.hyperEpisodes, isHypo = false)
         if (s.hypoEpisodes.count == 0 && s.hyperEpisodes.count == 0) {
             p.caption(r.getString(R.string.app_pdf_cap_no_episodes))
         }

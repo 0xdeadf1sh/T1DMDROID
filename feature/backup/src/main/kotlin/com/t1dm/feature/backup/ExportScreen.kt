@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -19,13 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.t1dm.core.design.CheckboxRow
 import com.t1dm.core.design.DateRangeField
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.fadingEdges
-import com.t1dm.core.design.hapticClickable
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.ExportFormat
 
@@ -81,9 +78,9 @@ fun ExportScreen(
         }
         items(state.choices, key = { it.key }) { c ->
             val on = c.key in state.selected
-            CheckRow(c.label, on, enabled) { onToggle(c.key, !on) }
+            CheckboxRow(c.label, on, enabled) { onToggle(c.key, !on) }
             if (c.key == state.routeKey && on) {
-                CheckRow(stringResource(R.string.export_route), state.includeRoute, enabled, Modifier.padding(start = 32.dp)) {
+                CheckboxRow(stringResource(R.string.export_route), state.includeRoute, enabled, Modifier.padding(start = 32.dp)) {
                     onIncludeRoute(!state.includeRoute)
                 }
             }
@@ -108,16 +105,5 @@ fun ExportScreen(
         state.status?.let { s ->
             item { Text(s, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
         }
-    }
-}
-
-@Composable
-private fun CheckRow(label: String, checked: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.fillMaxWidth().hapticClickable(enabled = enabled, role = Role.Checkbox, onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Normal)
     }
 }

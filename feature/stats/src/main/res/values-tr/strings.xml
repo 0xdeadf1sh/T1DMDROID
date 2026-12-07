@@ -14,6 +14,10 @@
     <string name="stats_recomputing">Yeniden hesaplanıyor...</string>
     <string name="stats_recompute">Yeniden hesapla</string>
     <string name="stats_export_pdf">PDF dışa aktar</string>
+    <string name="stats_report_name">Rapordaki ad</string>
+    <string name="stats_report_name_note">Kaydedilmez</string>
+    <string name="stats_report_create">PDF oluştur...</string>
+    <string name="stats_report_writing">Yazılıyor...</string>
     <string name="stats_tab_summary">Özet</string>
     <string name="stats_tab_profile">Profil</string>
     <string name="stats_tab_spread">Yayılım</string>

@@ -88,7 +88,9 @@ internal fun Modifier.healthCard(): Modifier {
 internal fun bmiText(weightKg: Double, heightCm: Double?): String? =
     MeasurementType.bmi(weightKg, heightCm)?.let { stringResource(R.string.health_bmi_value, fmtBmi(it)) }
 
-internal fun fmtBmi(v: Double): String = "%.1f".format(java.util.Locale.ROOT, v)
+const val BMI_DECIMALS = 1
+
+internal fun fmtBmi(v: Double): String = "%.${BMI_DECIMALS}f".format(java.util.Locale.ROOT, v)
 
 /** One row per tracker, medications first; [units] maps a type key to its display unit key. */
 @Composable

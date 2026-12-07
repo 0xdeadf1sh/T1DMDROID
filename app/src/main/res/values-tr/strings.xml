@@ -397,6 +397,26 @@
     <string name="app_pdf_kv_mood">Ruh hali</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev riski</string>
+    <string name="app_report_title">Sağlık raporu</string>
+    <string name="app_report_range">%1$s - %2$s</string>
+    <string name="app_report_generated">Oluşturuldu %1$s</string>
+    <string name="app_report_sec_glucose">Glukoz</string>
+    <string name="app_report_col_n">n</string>
+    <string name="app_report_col_min">Min</string>
+    <string name="app_report_col_max">Maks</string>
+    <string name="app_report_col_mean">Ortalama</string>
+    <string name="app_report_col_first">İlk</string>
+    <string name="app_report_col_last">Son</string>
+    <string name="app_report_col_taken">Alınan / planlanan</string>
+    <string name="app_report_per_day">Günlük</string>
+    <string name="app_report_protein">Protein / gün</string>
+    <string name="app_report_fat">Yağ / gün</string>
+    <string name="app_report_kcal">Enerji / gün</string>
+    <plurals name="app_report_mean_days">
+        <item quantity="one">%1$s (%2$d gün)</item>
+        <item quantity="other">%1$s (%2$d gün)</item>
+    </plurals>
+    <string name="app_report_empty">Aralıkta veri yok</string>
     <string name="app_lock_unlock">Kilidi aç</string>
     <string name="app_med_channel">İlaç hatırlatmaları</string>
     <string name="app_med_channel_desc">Planlı dozlar; glukoz alarmı değil</string>

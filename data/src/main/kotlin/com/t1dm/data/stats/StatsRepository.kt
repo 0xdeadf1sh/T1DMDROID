@@ -69,6 +69,15 @@ class StatsRepository(
         }
     }
 
+    /** AdvancedStats over [fromMs, toMs] at the current target; unmemoized, a report asks once. */
+    suspend fun rangeStats(fromMs: Long, toMs: Long, agpBins: Int = DEFAULT_AGP_BINS): AdvancedStats {
+        val target = currentTargetRange()
+        val rows = repository.samplesInRange(fromMs, toMs)
+        return withContext(dispatchers.default) {
+            native.advancedStats(rows.map { it.toStatSample() }, target.lowMgdl, target.highMgdl, agpBins)
+        }
+    }
+
     /** Everything the reduction is a function of; equal to this = equal SampleWindowFingerprint. */
     private data class CacheKey(
         val window: StatsWindow,

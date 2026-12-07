@@ -414,6 +414,26 @@
     <string name="app_pdf_kv_mood">Mood</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev risk</string>
+    <string name="app_report_title">Health report</string>
+    <string name="app_report_range">%1$s - %2$s</string>
+    <string name="app_report_generated">Generated %1$s</string>
+    <string name="app_report_sec_glucose">Glucose</string>
+    <string name="app_report_col_n">n</string>
+    <string name="app_report_col_min">Min</string>
+    <string name="app_report_col_max">Max</string>
+    <string name="app_report_col_mean">Mean</string>
+    <string name="app_report_col_first">First</string>
+    <string name="app_report_col_last">Last</string>
+    <string name="app_report_col_taken">Taken / scheduled</string>
+    <string name="app_report_per_day">Per day</string>
+    <string name="app_report_protein">Protein / day</string>
+    <string name="app_report_fat">Fat / day</string>
+    <string name="app_report_kcal">Energy / day</string>
+    <plurals name="app_report_mean_days">
+        <item quantity="one">%1$s (%2$d day)</item>
+        <item quantity="other">%1$s (%2$d days)</item>
+    </plurals>
+    <string name="app_report_empty">Nothing in range</string>
     <string name="app_lock_unlock">Unlock</string>
     <string name="app_med_channel">Medication reminders</string>
     <string name="app_med_channel_desc">Scheduled doses; not glucose alarms</string>

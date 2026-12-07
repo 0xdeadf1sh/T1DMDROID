@@ -582,6 +582,7 @@ internal fun crumbsFor(
         "security" -> listOf(Crumb(R.string.app_nav_link, null))
         "backup" -> listOf(Crumb(R.string.app_nav_backup, null))
         "export", "export/{types}" -> settings(Crumb(com.t1dm.feature.settings.R.string.settings_data_export_label, null))
+        "report" -> settings(Crumb(com.t1dm.feature.settings.R.string.settings_data_report_label, null))
         "logs" -> listOf(Crumb(R.string.app_nav_logs, null))
         "settings" -> listOf(Crumb(R.string.app_nav_settings, null))
         "about" -> settings(Crumb(R.string.app_crumb_about, null))
@@ -2675,6 +2676,7 @@ private fun T1dmNavHost(
                 resetting = resetting,
                 onOpenBackup = { navController.navigate("backup") { launchSingleTop = true } },
                 onOpenExport = { navController.navigate("export") { launchSingleTop = true } },
+                onOpenReport = { navController.navigate("report") { launchSingleTop = true } },
                 onReset = container::eraseAllAndRestart,
             )
         }
@@ -2686,6 +2688,9 @@ private fun T1dmNavHost(
         }
         composable("export/{types}") { entry ->
             ExportRoute(container, ExportKind.decode(entry.arguments?.getString("types").orEmpty()))
+        }
+        composable("report") {
+            com.t1dm.app.stats.HealthReportRoute(container)
         }
         composable("settings/link") {
             val devices by container.linkDevices.collectAsState()

@@ -397,6 +397,26 @@
     <string name="app_pdf_kv_mood">Stimmung</string>
     <string name="app_pdf_mood">%1$s (n=%2$s)</string>
     <string name="app_pdf_unit_kovatchev">Kovatchev-Risiko</string>
+    <string name="app_report_title">Gesundheitsbericht</string>
+    <string name="app_report_range">%1$s - %2$s</string>
+    <string name="app_report_generated">Erstellt %1$s</string>
+    <string name="app_report_sec_glucose">Glukose</string>
+    <string name="app_report_col_n">n</string>
+    <string name="app_report_col_min">Min</string>
+    <string name="app_report_col_max">Max</string>
+    <string name="app_report_col_mean">Mittel</string>
+    <string name="app_report_col_first">Erster</string>
+    <string name="app_report_col_last">Letzter</string>
+    <string name="app_report_col_taken">Genommen / geplant</string>
+    <string name="app_report_per_day">Pro Tag</string>
+    <string name="app_report_protein">Eiweiß / Tag</string>
+    <string name="app_report_fat">Fett / Tag</string>
+    <string name="app_report_kcal">Energie / Tag</string>
+    <plurals name="app_report_mean_days">
+        <item quantity="one">%1$s (%2$d Tag)</item>
+        <item quantity="other">%1$s (%2$d Tage)</item>
+    </plurals>
+    <string name="app_report_empty">Nichts im Zeitraum</string>
     <string name="app_lock_unlock">Entsperren</string>
     <string name="app_med_channel">Medikamenten-Erinnerungen</string>
     <string name="app_med_channel_desc">Geplante Einnahmen; keine Glukosealarme</string>

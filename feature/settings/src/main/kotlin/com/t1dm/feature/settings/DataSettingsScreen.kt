@@ -27,6 +27,7 @@ fun DataSettingsScreen(
     resetting: Boolean,
     onOpenBackup: () -> Unit,
     onOpenExport: () -> Unit,
+    onOpenReport: () -> Unit,
     onReset: () -> Unit,
 ) {
     val haptics = rememberT1dmHaptics()
@@ -42,6 +43,11 @@ fun DataSettingsScreen(
             OutlinedButton(
                 onClick = { haptics.perform(HapticEvent.Tap); onOpenExport() },
             ) { Text(stringResource(dataExport.label)) }
+        }
+        SettingsAnchor(dataReport, modifier = Modifier) {
+            OutlinedButton(
+                onClick = { haptics.perform(HapticEvent.Tap); onOpenReport() },
+            ) { Text(stringResource(dataReport.label)) }
         }
 
         SettingsSectionHeader(dataReset.section)
@@ -167,7 +173,16 @@ private val dataExport = SettingsKnob(
     synonyms = listOf("csv", "json", "spreadsheet", "export", "download", "share", "data", "table", "excel"),
 )
 
-internal val settingsDataKnobs = listOf(dataBackup, dataExport, dataReset)
+private val dataReport = SettingsKnob(
+    id = "data.report",
+    screen = SettingsScreenKey.DATA,
+    section = R.string.settings_data_sec_backup,
+    label = R.string.settings_data_report_label,
+    subtitle = R.string.settings_data_report_sub,
+    synonyms = listOf("pdf", "report", "doctor", "clinician", "summary", "print", "health report"),
+)
+
+internal val settingsDataKnobs = listOf(dataBackup, dataExport, dataReport, dataReset)
 
 /** Declared here, not in `:feature:backup`: the index is this module's. */
 private val backupPassphrase = SettingsKnob(

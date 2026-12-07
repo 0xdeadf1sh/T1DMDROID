@@ -483,6 +483,8 @@
     <string name="settings_data_backup_sub">Yedek paneli - arşiv, geri yükleme ve otomatik yedekler</string>
     <string name="settings_data_export_label">Verileri dışa aktar</string>
     <string name="settings_data_export_sub">Seçilen türler ve tarihler, CSV veya JSON</string>
+    <string name="settings_data_report_label">Sağlık raporu</string>
+    <string name="settings_data_report_sub">Seçilen bölümler ve tarihler, PDF</string>
     <string name="settings_backup_sec_manual">Elle</string>
     <string name="settings_backup_export_label">Dışa aktar...</string>
     <string name="settings_backup_export_sub">Tüm kaydı - okumalar, öğünler, dozlar, çizimler, ayarlar - tek dosyaya yaz</string>
