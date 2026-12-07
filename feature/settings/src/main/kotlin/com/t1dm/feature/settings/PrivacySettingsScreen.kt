@@ -1,16 +1,9 @@
 package com.t1dm.feature.settings
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import java.net.URI
 
 /** Each place data can leave the phone, as it stands now. */
@@ -41,6 +34,8 @@ fun PrivacySettingsScreen(
     onOpenNightscout: () -> Unit,
     onOpenLink: () -> Unit,
     onOpenBackup: () -> Unit,
+    mapTiles: Boolean,
+    onSetMapTiles: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -60,7 +55,12 @@ fun PrivacySettingsScreen(
         ToggleRow(privacyScreenshots, blockScreenshots) { onSetBlockScreenshots(it) }
 
         SettingsSectionHeader(R.string.settings_privacy_dest_sec)
-        SettingsAnchor(privacyDestinations) { Destinations(destinations, offline, onOpenNightscout, onOpenLink, onOpenBackup) }
+        SettingsAnchor(privacyDestinations) {
+            Destinations(destinations, offline, onOpenNightscout, onOpenLink, onOpenBackup) {
+                ToggleRow(privacyMapTiles, mapTiles && !offline, enabled = !offline) { onSetMapTiles(it) }
+                if (offline) SettingsNote(R.string.settings_privacy_tiles_offline)
+            }
+        }
     }
 }
 
@@ -71,6 +71,7 @@ private fun Destinations(
     onOpenNightscout: () -> Unit,
     onOpenLink: () -> Unit,
     onOpenBackup: () -> Unit,
+    mapTilesRow: @Composable () -> Unit,
 ) {
     val on = stringResource(R.string.settings_privacy_dest_on)
     val off = stringResource(R.string.settings_privacy_dest_off)
@@ -90,10 +91,7 @@ private fun Destinations(
         onClick = onOpenNightscout,
     )
 
-    DestinationLine(
-        stringResource(R.string.settings_privacy_tiles_label),
-        stringResource(R.string.settings_privacy_tiles_sub) + " | " + if (offline) offlineText else on,
-    )
+    mapTilesRow()
 
     SettingsNavRow(
         stringResource(R.string.settings_privacy_dest_link),
@@ -109,14 +107,6 @@ private fun Destinations(
         ).joinToString(" | "),
         onClick = onOpenBackup,
     )
-}
-
-@Composable
-private fun DestinationLine(label: String, subtitle: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }
 
 /** The host alone: the path can carry a token, and the row is for recognising the server. */
@@ -170,6 +160,17 @@ private val privacyOffline = SettingsKnob(
     ),
 )
 
+private val privacyMapTiles = SettingsKnob(
+    id = "privacy.map_tiles",
+    screen = SettingsScreenKey.PRIVACY,
+    section = R.string.settings_privacy_dest_sec,
+    label = R.string.settings_privacy_tiles_label,
+    subtitle = R.string.settings_privacy_tiles_sub,
+    synonyms = listOf(
+        "map", "tiles", "openstreetmap", "osm", "basemap", "exercise map", "route", "gps", "offline map",
+    ),
+)
+
 private val privacyDestinations = SettingsKnob(
     id = "privacy.destinations",
     screen = SettingsScreenKey.PRIVACY,
@@ -183,4 +184,4 @@ private val privacyDestinations = SettingsKnob(
 )
 
 internal val settingsPrivacyKnobs =
-    listOf(privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyDestinations)
+    listOf(privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyDestinations, privacyMapTiles)

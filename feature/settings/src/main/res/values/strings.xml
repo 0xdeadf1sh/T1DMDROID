@@ -408,6 +408,7 @@
     </plurals>
     <string name="settings_privacy_tiles_label">Map tiles</string>
     <string name="settings_privacy_tiles_sub">Exercise map; OpenStreetMap sees which tiles you view</string>
+    <string name="settings_privacy_tiles_offline">Off while Offline is on</string>
     <string name="settings_perm_sec">Permissions</string>
     <string name="settings_perm_label">Permissions</string>
     <string name="settings_perm_sub">Each declared permission, granted or not, and why</string>

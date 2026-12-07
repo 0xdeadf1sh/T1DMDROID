@@ -2272,6 +2272,7 @@ private fun T1dmNavHost(
             val backupFolderUri by ss.backupFolderUri.collectAsState(null)
             val backupFolder by ss.backupFolderLabel.collectAsState(null)
             val backupEncrypted by ss.backupEncrypted.collectAsState(false)
+            val mapTiles by ss.mapTiles.collectAsState(true)
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
                 value = runCatching { container.nightscoutConfigStore.current() != null }.getOrDefault(false)
@@ -2310,6 +2311,8 @@ private fun T1dmNavHost(
                 onOpenNightscout = { navController.navigate("settings/nightscout") },
                 onOpenLink = { navController.navigate("security") },
                 onOpenBackup = { navController.navigate("backup") { launchSingleTop = true } },
+                mapTiles = mapTiles,
+                onSetMapTiles = { on -> scope.launch { ss.setMapTiles(on) } },
             )
         }
         composable("settings/permissions") {

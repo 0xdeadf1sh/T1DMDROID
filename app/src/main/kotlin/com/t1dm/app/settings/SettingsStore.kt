@@ -24,6 +24,7 @@ import com.t1dm.feature.cgm.clampCgmLogFontSp
 import com.t1dm.inference.InferenceControllerDefaults
 import com.t1dm.sync.nightscout.NightscoutKeys
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.json.JSONObject
@@ -190,8 +191,11 @@ class SettingsStore(
     suspend fun currentOffline(): Boolean = getBool(K_OFFLINE, false)
     suspend fun setOffline(on: Boolean) = put(K_OFFLINE, if (on) "1" else "0")
 
-    /** The exercise map's only network switch. */
-    val mapTilesAllowed: Flow<Boolean> = offline.map { !it }
+    val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
+    suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
+
+    /** The exercise map's only network switch: its own setting, forced off by Offline. */
+    val mapTilesAllowed: Flow<Boolean> = combine(mapTiles, offline) { tiles, off -> tiles && !off }
 
     // Read-only views of the bridge's own keys, for the outbound-destinations list.
     val nightscoutUrl: Flow<String?> = repository.observeKv(NightscoutKeys.URL).map { it?.ifBlank { null } }
@@ -766,6 +770,7 @@ class SettingsStore(
         private const val K_BLOCK_SCREENSHOTS = "privacy.block_screenshots"
         private const val K_BACKUP_ENCRYPTED = "privacy.backup_encrypted"
         private const val K_OFFLINE = "privacy.offline"
+        private const val K_MAP_TILES = "privacy.map_tiles"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

@@ -409,6 +409,7 @@
     </plurals>
     <string name="settings_privacy_tiles_label">Tuiles de carte</string>
     <string name="settings_privacy_tiles_sub">Carte d\'exercice ; OpenStreetMap voit quelles tuiles vous consultez</string>
+    <string name="settings_privacy_tiles_offline">Désactivé tant que Hors ligne est actif</string>
     <string name="settings_perm_sec">Autorisations</string>
     <string name="settings_perm_label">Autorisations</string>
     <string name="settings_perm_sub">Chaque autorisation déclarée, accordée ou non, et pourquoi</string>

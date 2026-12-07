@@ -390,6 +390,7 @@
     </plurals>
     <string name="settings_privacy_tiles_label">Kartenkacheln</string>
     <string name="settings_privacy_tiles_sub">Trainingskarte; OpenStreetMap sieht, welche Kacheln Sie ansehen</string>
+    <string name="settings_privacy_tiles_offline">Aus, solange Offline an ist</string>
     <string name="settings_perm_sec">Berechtigungen</string>
     <string name="settings_perm_label">Berechtigungen</string>
     <string name="settings_perm_sub">Jede deklarierte Berechtigung, erteilt oder nicht, und warum</string>
