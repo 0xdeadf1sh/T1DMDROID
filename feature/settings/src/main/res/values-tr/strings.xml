@@ -369,7 +369,7 @@
     <string name="settings_privacy_screenshots_label">Ekran görüntüsünü engelle</string>
     <string name="settings_privacy_screenshots_sub">Son uygulamaları da gizler; kilitliyken açık</string>
     <string name="settings_privacy_offline_label">Çevrimdışı</string>
-    <string name="settings_privacy_offline_sub">Ağ isteği yok; Nightscout kuyrukta. BLE etkilenmez</string>
+    <string name="settings_privacy_offline_sub">Ağ isteği yok; Nightscout kuyrukta. BLE ve sistem yedeği etkilenmez</string>
     <string name="settings_privacy_dest_sec">Verilerin gidebileceği yerler</string>
     <string name="settings_privacy_dest_label">Giden hedefler</string>
     <string name="settings_privacy_dest_sub">Nightscout, harita döşemeleri, bağlantı ve yedekler, durumlarıyla</string>
@@ -392,6 +392,8 @@
     <string name="settings_privacy_tiles_sub">Egzersiz haritası; OpenStreetMap hangi döşemeleri gördüğünüzü görür</string>
     <string name="settings_privacy_tiles_offline">Çevrimdışı açıkken kapalı</string>
     <string name="settings_privacy_dest_nothing_else">Telefondan başka hiçbir şey çıkmaz</string>
+    <string name="settings_privacy_sysbackup_label">Sistem yedeği</string>
+    <string name="settings_privacy_sysbackup_sub">Google veya üretici yedeği ve telefon aktarımı sağlık kaydının bir kopyasını alır</string>
     <string name="settings_perm_sec">İzinler</string>
     <string name="settings_perm_label">İzinler</string>
     <string name="settings_perm_sub">Bildirilen her izin, verilip verilmediği ve nedeni</string>

@@ -36,6 +36,8 @@ fun PrivacySettingsScreen(
     onOpenBackup: () -> Unit,
     mapTiles: Boolean,
     onSetMapTiles: (Boolean) -> Unit,
+    systemBackup: Boolean,
+    onSetSystemBackup: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -61,6 +63,8 @@ fun PrivacySettingsScreen(
                 if (offline) SettingsNote(R.string.settings_privacy_tiles_offline)
             }
         }
+        ToggleRow(privacySystemBackup, systemBackup) { onSetSystemBackup(it) }
+        SettingsNote(R.string.settings_privacy_dest_nothing_else)
     }
 }
 
@@ -107,8 +111,6 @@ private fun Destinations(
         ).joinToString(" | "),
         onClick = onOpenBackup,
     )
-
-    SettingsNote(R.string.settings_privacy_dest_nothing_else)
 }
 
 /** The host alone: the path can carry a token, and the row is for recognising the server. */
@@ -185,5 +187,19 @@ private val privacyDestinations = SettingsKnob(
     ),
 )
 
-internal val settingsPrivacyKnobs =
-    listOf(privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyDestinations, privacyMapTiles)
+private val privacySystemBackup = SettingsKnob(
+    id = "privacy.system_backup",
+    screen = SettingsScreenKey.PRIVACY,
+    section = R.string.settings_privacy_dest_sec,
+    label = R.string.settings_privacy_sysbackup_label,
+    subtitle = R.string.settings_privacy_sysbackup_sub,
+    synonyms = listOf(
+        "system backup", "cloud backup", "google backup", "google drive", "auto backup", "device transfer",
+        "phone transfer", "new phone", "android backup", "allowbackup",
+    ),
+)
+
+internal val settingsPrivacyKnobs = listOf(
+    privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyDestinations, privacyMapTiles,
+    privacySystemBackup,
+)

@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Read only while System backup is on. Cache and no_backup are never copied. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
+        <!-- Keystore-wrapped: unreadable on any other install. -->
+        <exclude domain="sharedpref" path="t1dm_server_tokens.xml" />
+        <!-- Re-created at every start. -->
+        <exclude domain="database" path="androidx.work.workdb" />
+        <exclude domain="database" path="androidx.work.workdb-wal" />
+        <exclude domain="database" path="androidx.work.workdb-shm" />
+        <exclude domain="database" path="com.google.android.datatransport.events" />
+        <exclude domain="database" path="com.google.android.datatransport.events-journal" />
+        <!-- Pushed models, tables and exported adapters: large, and not the record. -->
         <exclude domain="external" path="." />
-        <exclude domain="device_root" path="." />
-        <exclude domain="device_file" path="." />
-        <exclude domain="device_database" path="." />
-        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="t1dm_server_tokens.xml" />
+        <exclude domain="database" path="androidx.work.workdb" />
+        <exclude domain="database" path="androidx.work.workdb-wal" />
+        <exclude domain="database" path="androidx.work.workdb-shm" />
+        <exclude domain="database" path="com.google.android.datatransport.events" />
+        <exclude domain="database" path="com.google.android.datatransport.events-journal" />
         <exclude domain="external" path="." />
-        <exclude domain="device_root" path="." />
-        <exclude domain="device_file" path="." />
-        <exclude domain="device_database" path="." />
-        <exclude domain="device_sharedpref" path="." />
     </device-transfer>
 </data-extraction-rules>

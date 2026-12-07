@@ -191,6 +191,10 @@ class SettingsStore(
     suspend fun currentOffline(): Boolean = getBool(K_OFFLINE, false)
     suspend fun setOffline(on: Boolean) = put(K_OFFLINE, if (on) "1" else "0")
 
+    // Not exportable: whether this phone's OS backup may copy the record is this phone's choice.
+    val systemBackup: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP, false)
+    suspend fun setSystemBackup(on: Boolean) = put(K_SYSTEM_BACKUP, if (on) "1" else "0")
+
     val mapTiles: Flow<Boolean> = boolFlow(K_MAP_TILES, true)
     suspend fun setMapTiles(on: Boolean) = put(K_MAP_TILES, if (on) "1" else "0")
 
@@ -771,6 +775,7 @@ class SettingsStore(
         private const val K_BACKUP_ENCRYPTED = "privacy.backup_encrypted"
         private const val K_OFFLINE = "privacy.offline"
         private const val K_MAP_TILES = "privacy.map_tiles"
+        private const val K_SYSTEM_BACKUP = "privacy.system_backup"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

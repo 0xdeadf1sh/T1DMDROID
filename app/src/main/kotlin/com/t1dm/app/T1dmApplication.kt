@@ -8,6 +8,7 @@ import com.t1dm.app.backup.AutoBackupWorker
 import com.t1dm.app.di.AppContainer
 import com.t1dm.app.privacy.AppLockAuth
 import com.t1dm.app.privacy.SecureWindows
+import com.t1dm.app.privacy.SystemBackupMirror
 import com.t1dm.app.privacy.UiForeground
 import com.t1dm.app.service.CgmWatchdog
 import com.t1dm.app.sync.SyncDrainWorker
@@ -48,6 +49,9 @@ class T1dmApplication : Application() {
                 val locked = lock && !unlocked && AppLockAuth.available(this@T1dmApplication)
                 (block || locked) to lock
             }.distinctUntilChanged().collect { (secure, lock) -> secureWindows.update(secure, hideRecents = lock) }
+        }
+        container.appScope.launch(Dispatchers.IO) {
+            ss.systemBackup.distinctUntilChanged().collect { SystemBackupMirror.write(this@T1dmApplication, it) }
         }
         RetiredThemeMigration.run(this)
         container.startInference()
