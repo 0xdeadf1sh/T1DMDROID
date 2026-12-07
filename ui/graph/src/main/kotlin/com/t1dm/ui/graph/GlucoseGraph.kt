@@ -53,8 +53,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1063,11 +1065,16 @@ fun GlucoseGraph(
                         if (i < sm.size - 1 && sm.breakAfter[i]) flush()
                     }
                     flush()
-                    val leg = measurer.measure(graphText.legendSmoothed, traceLegendStyle)
-                    drawText(leg, topLeft = Offset((plotRight - leg.size.width - 4f).coerceAtLeast(plotLeft), plotTop + 2f))
-                } else if (smoothable || (smoothed != null && !smoothed.isEmpty)) {
-                    // Label the raw trace, so the toggle's state is legible.
-                    val leg = measurer.measure(graphText.legendRaw, traceLegendStyle)
+                }
+                // Label the trace, so the toggle's state is legible, and name the fan drawn.
+                if (swapToSmoothed || smoothable || (smoothed != null && !smoothed.isEmpty)) {
+                    val trace = if (swapToSmoothed) graphText.legendSmoothed else graphText.legendRaw
+                    val label = predictions.firstOrNull { it.selected }?.let { "$trace - ${it.modelId}" } ?: trace
+                    val leg = measurer.measure(
+                        label, traceLegendStyle,
+                        overflow = TextOverflow.Ellipsis, maxLines = 1,
+                        constraints = Constraints(maxWidth = ((plotRight - plotLeft) / 2f).toInt().coerceAtLeast(1)),
+                    )
                     drawText(leg, topLeft = Offset((plotRight - leg.size.width - 4f).coerceAtLeast(plotLeft), plotTop + 2f))
                 }
 
