@@ -201,7 +201,8 @@ fun GlucoseGraph(
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val haptics = LocalT1dmHaptics.current
 
-    val leftPx = with(density) { GraphInsets.Left.toPx() }
+    val leftDp = GraphInsets.left()
+    val leftPx = with(density) { leftDp.toPx() }
     val rightPx = with(density) { GraphInsets.Right.toPx() }
     val topPx = with(density) { GraphInsets.top(predictedClock != null).toPx() }
     val bottomPx = with(density) { GraphInsets.Bottom.toPx() }
@@ -1281,6 +1282,14 @@ internal fun fixedYRange(
     return yMin to yMax
 }
 
+/** Centred on its tick, clamped into the plot; null where it would start left of [rowFrom]. */
+internal fun rowLabelX(tickPx: Float, width: Float, plotLeft: Float, plotRight: Float, rowFrom: Float): Float? {
+    val x = (tickPx - width / 2f).coerceIn(plotLeft, (plotRight - width).coerceAtLeast(plotLeft))
+    return x.takeIf { it >= rowFrom }
+}
+
+private const val TAG_PAD_PX = 2f
+
 private fun tzLabel(tzOffsetMin: Int): String {
     val sign = if (tzOffsetMin < 0) "-" else "+"
     val a = kotlin.math.abs(tzOffsetMin)
@@ -1478,7 +1487,7 @@ fun DrawScope.drawGraphFurniture(
     val gridColor = cs.onSurface.copy(alpha = 0.10f)
     val axisColor = cs.onSurface.copy(alpha = 0.30f)
     val labelColor = cs.onSurface.copy(alpha = 0.65f)
-    val labelStyle = TextStyle(color = labelColor, fontSize = 10.sp, fontFamily = font)
+    val labelStyle = TextStyle(color = labelColor, fontSize = AXIS_LABEL_SP, fontFamily = font)
 
         thresholds?.let {
             drawBands(it, unit, kovatchevF, plotLeft, plotRight, ::yToPx, yMin, yMax, cs.error, cs.secondary)
@@ -1492,7 +1501,7 @@ fun DrawScope.drawGraphFurniture(
                 drawLine(gridColor, Offset(plotLeft, py), Offset(plotRight, py), 1f)
                 val vf = vy.toFloat()
                 val label = measurer.measure(labels.value(vf, unit.ordinal) { formatValue(vf, unit) }, labelStyle)
-                drawText(label, topLeft = Offset(plotLeft - 6f - label.size.width, py - label.size.height / 2f))
+                drawText(label, topLeft = Offset(plotLeft - Y_LABEL_GAP_PX - label.size.width, py - label.size.height / 2f))
             }
             vy += vStep
         }
@@ -1507,20 +1516,29 @@ fun DrawScope.drawGraphFurniture(
         val modelStyle = TextStyle(color = modelLabelColor, fontSize = 10.sp, fontFamily = font)
         // Labels are sp-scaled, reservation isn't; past ~1.15 scale a label outgrows its strip.
         val modelTopPx = plotTop - GraphInsets.ModelAxis.toPx()
+        // Each tag heads its own axis row; a tick label it would overlap is dropped, never shifted.
+        val tagX = plotLeft + TAG_PAD_PX
+        val tagGap = 4.dp.toPx()
+        val tzCap = measurer.measure(tzLabel(tzOffsetMin), TextStyle(color = axisColor, fontSize = 8.sp, fontFamily = font))
+        val timeRowFrom = tagX + tzCap.size.width + tagGap
+        val modelTag = predictedClock?.let {
+            measurer.measure(text.modelTag, TextStyle(color = modelLabelColor, fontSize = 8.sp, fontFamily = font))
+        }
+        val modelRowFrom = if (modelTag != null) tagX + modelTag.size.width + tagGap else plotLeft
         while (tick <= endMs) {
             val px = (plotLeft + (tick - viewStartMs) * ppm).toFloat()
             drawLine(gridColor, Offset(px, plotTop), Offset(px, plotBottom), 1f)
             val tms = tick.toLong()
             val label = measurer.measure(labels.time(tms, tzOffsetMin, tStepMs) { formatTime(tms, tzOffsetMin, tStepMs) }, labelStyle)
-            var lx = px - label.size.width / 2f
-            lx = lx.coerceIn(plotLeft, plotRight - label.size.width)
-            drawText(label, topLeft = Offset(lx, plotBottom + 3f))
+            rowLabelX(px, label.size.width.toFloat(), plotLeft, plotRight, timeRowFrom)?.let { lx ->
+                drawText(label, topLeft = Offset(lx, plotBottom + 3f))
+            }
             if (predictedClock != null) {
                 val cms = tick.toLong()
                 val mlbl = measurer.measure(labels.clock(cms, predictedClock) { predictedClockLabel(cms, predictedClock) }, modelStyle)
-                var mlx = px - mlbl.size.width / 2f
-                mlx = mlx.coerceIn(plotLeft, plotRight - mlbl.size.width)
-                drawText(mlbl, topLeft = Offset(mlx, (plotTop - mlbl.size.height - 2f).coerceAtLeast(modelTopPx)))
+                rowLabelX(px, mlbl.size.width.toFloat(), plotLeft, plotRight, modelRowFrom)?.let { mlx ->
+                    drawText(mlbl, topLeft = Offset(mlx, (plotTop - mlbl.size.height - 2f).coerceAtLeast(modelTopPx)))
+                }
             }
             tick += tStepMs
         }
@@ -1548,11 +1566,9 @@ fun DrawScope.drawGraphFurniture(
             }
         }
 
-        val tzCap = measurer.measure(tzLabel(tzOffsetMin), TextStyle(color = axisColor, fontSize = 8.sp, fontFamily = font))
-        drawText(tzCap, topLeft = Offset(2f, plotBottom + 3f))
-        if (predictedClock != null) {
-            val tag = measurer.measure(text.modelTag, TextStyle(color = modelLabelColor, fontSize = 8.sp, fontFamily = font))
-            drawText(tag, topLeft = Offset(2f, (plotTop - tag.size.height - 2f).coerceAtLeast(0f)))
+        drawText(tzCap, topLeft = Offset(tagX, plotBottom + 3f))
+        if (modelTag != null) {
+            drawText(modelTag, topLeft = Offset(tagX, (plotTop - modelTag.size.height - 2f).coerceAtLeast(modelTopPx)))
         } else {
             val na = measurer.measure(text.modelNa, TextStyle(color = axisColor, fontSize = 9.sp, fontFamily = font))
             drawText(na, topLeft = Offset(plotLeft + 4f, plotTop + 2f))

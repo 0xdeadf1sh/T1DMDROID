@@ -712,7 +712,7 @@ fun DashboardScreen(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(
-                            start = GraphInsets.Left,
+                            start = GraphInsets.left(),
                             top = GraphInsets.top(predictedClock != null),
                             bottom = GraphInsets.Bottom,
                         ),
@@ -1467,12 +1467,13 @@ private fun BoxScope.TapToPlace(
 ) {
     val haptics = rememberT1dmHaptics()
     val density = LocalDensity.current
-    val leftInset = with(density) { GraphInsets.Left.toPx() }
+    val leftDp = GraphInsets.left()
+    val leftInset = with(density) { leftDp.toPx() }
     val rightInset = with(density) { GraphInsets.Right.toPx() }
     Box(
         Modifier
             .matchParentSize()
-            .pointerInput(viewStartMs, viewSpanMs) {
+            .pointerInput(viewStartMs, viewSpanMs, leftInset) {
                 detectTapGestures { pos ->
                     if (viewSpanMs <= 0.0) return@detectTapGestures
                     val w = (size.width - leftInset - rightInset).coerceAtLeast(1f)

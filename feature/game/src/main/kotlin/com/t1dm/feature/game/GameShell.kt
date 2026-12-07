@@ -170,7 +170,8 @@ internal fun <T : WorldFrame> GameShell(
     // In composition, never in the draw lambda: sixty density lookups a second for a constant.
     val density = LocalDensity.current
     val hasClock = chrome.predictedClock != null
-    val leftInsetPx = with(density) { GraphInsets.Left.toPx() }
+    val leftInsetDp = GraphInsets.left()
+    val leftInsetPx = with(density) { leftInsetDp.toPx() }
     val rightInsetPx = with(density) { GraphInsets.Right.toPx() }
     val topInsetPx = with(density) { GraphInsets.top(hasClock).toPx() }
     val bottomInsetPx = with(density) { GraphInsets.Bottom.toPx() }

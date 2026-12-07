@@ -76,7 +76,8 @@ fun SessionScrubGraph(
     val traceStroke = remember { Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round) }
 
     // From [GraphInsets], never transcribed, so both panels sit on the same axis.
-    val leftPx = with(density) { GraphInsets.Left.toPx() }
+    val leftDp = GraphInsets.left()
+    val leftPx = with(density) { leftDp.toPx() }
     val rightPx = with(density) { GraphInsets.Right.toPx() }
     val topPx = with(density) { GraphInsets.top(false).toPx() }
     val bottomPx = with(density) { GraphInsets.Bottom.toPx() }
