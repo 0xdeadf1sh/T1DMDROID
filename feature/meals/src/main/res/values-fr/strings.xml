@@ -2,6 +2,11 @@
 <resources>
     <string name="meals_carbs_g">Glucides (g)</string>
     <string name="meals_recent">Repas récents</string>
+    <string name="meals_daily_totals">Totaux par jour</string>
+    <string name="meals_col_carbs">Glucides g</string>
+    <string name="meals_col_protein">Protéines g</string>
+    <string name="meals_col_fat">Lipides g</string>
+    <string name="meals_per_100g">Pour 100 g, facultatif</string>
     <string name="meals_gi_juice">Jus / glucose</string>
     <string name="meals_gi_white_bread">Pain blanc</string>
     <string name="meals_gi_rice">Riz / pomme de terre</string>

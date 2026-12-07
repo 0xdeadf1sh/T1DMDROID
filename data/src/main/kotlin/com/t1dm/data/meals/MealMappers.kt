@@ -21,6 +21,9 @@ internal fun FoodEntity.toModel(): Food = Food(
     source = source,
     custom = custom,
     customCurve = customCurve?.toDoubleList(),
+    proteinPer100g = proteinPer100g,
+    fatPer100g = fatPer100g,
+    kcalPer100g = kcalPer100g,
 )
 
 internal fun Food.toCustomEntity(nowMs: Long): FoodEntity = FoodEntity(
@@ -34,6 +37,9 @@ internal fun Food.toCustomEntity(nowMs: Long): FoodEntity = FoodEntity(
     custom = true,
     customCurve = customCurve?.toBlob(),
     updatedAt = nowMs,
+    proteinPer100g = proteinPer100g,
+    fatPer100g = fatPer100g,
+    kcalPer100g = kcalPer100g,
 )
 
 internal fun Food.toComponent(grams: Double): MealComponent = MealComponent(
@@ -43,6 +49,9 @@ internal fun Food.toComponent(grams: Double): MealComponent = MealComponent(
     carbsPer100g = carbsPer100g,
     giOrNull = giOrNull,
     customCurve = customCurve,
+    proteinPer100g = proteinPer100g,
+    fatPer100g = fatPer100g,
+    kcalPer100g = kcalPer100g,
 )
 
 internal fun SavedMealItemEntity.toComponent(): MealComponent = MealComponent(
@@ -52,6 +61,9 @@ internal fun SavedMealItemEntity.toComponent(): MealComponent = MealComponent(
     carbsPer100g = carbsPer100g,
     giOrNull = gi,
     customCurve = customCurve?.toDoubleList(),
+    proteinPer100g = proteinPer100g,
+    fatPer100g = fatPer100g,
+    kcalPer100g = kcalPer100g,
 )
 
 internal fun MealComponent.toItemEntity(mealId: Long): SavedMealItemEntity = SavedMealItemEntity(
@@ -62,6 +74,9 @@ internal fun MealComponent.toItemEntity(mealId: Long): SavedMealItemEntity = Sav
     carbsPer100g = carbsPer100g,
     gi = giOrNull,
     customCurve = customCurve?.toBlob(),
+    proteinPer100g = proteinPer100g,
+    fatPer100g = fatPer100g,
+    kcalPer100g = kcalPer100g,
 )
 
 internal fun InsulinTypeEntity.toModel(): InsulinType = InsulinType(

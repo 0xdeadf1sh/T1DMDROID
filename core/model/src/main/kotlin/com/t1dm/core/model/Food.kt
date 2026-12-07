@@ -13,4 +13,8 @@ data class Food(
     val source: String,
     val custom: Boolean,
     val customCurve: List<Double>? = null,
+    /** Record-only; see [MealMacros]. */
+    val proteinPer100g: Double? = null,
+    val fatPer100g: Double? = null,
+    val kcalPer100g: Double? = null,
 )

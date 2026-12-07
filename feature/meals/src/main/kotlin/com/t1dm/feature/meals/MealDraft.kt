@@ -114,6 +114,9 @@ internal val MealDraftSaver: Saver<MealDraft, Any> = listSaver(
             ArrayList(c.map { it.carbsPer100g }),
             ArrayList(c.map { it.giOrNull ?: Double.NaN }),
             ArrayList(c.map { it.customCurve?.joinToString(",") ?: "" }),
+            ArrayList(c.map { it.proteinPer100g ?: Double.NaN }),
+            ArrayList(c.map { it.fatPer100g ?: Double.NaN }),
+            ArrayList(c.map { it.kcalPer100g ?: Double.NaN }),
         )
     },
     restore = { saved ->
@@ -129,6 +132,8 @@ internal val MealDraftSaver: Saver<MealDraft, Any> = listSaver(
         val gi = saved[4] as List<Double>
         @Suppress("UNCHECKED_CAST")
         val curves = saved[5] as List<String>
+        @Suppress("UNCHECKED_CAST")
+        val macros = (6..8).map { saved[it] as List<Double> }
         MealDraft(
             names.indices.map { i ->
                 MealComponent(
@@ -139,6 +144,9 @@ internal val MealDraftSaver: Saver<MealDraft, Any> = listSaver(
                     giOrNull = gi[i].takeIf { !it.isNaN() },
                     customCurve = curves[i].takeIf { it.isNotEmpty() }
                         ?.split(",")?.mapNotNull { it.toDoubleOrNull() },
+                    proteinPer100g = macros[0][i].takeIf { !it.isNaN() },
+                    fatPer100g = macros[1][i].takeIf { !it.isNaN() },
+                    kcalPer100g = macros[2][i].takeIf { !it.isNaN() },
                 )
             },
         )
@@ -348,4 +356,7 @@ internal fun Food.toComponentUi(grams: Double): MealComponent = MealComponent(
     carbsPer100g = carbsPer100g,
     giOrNull = giOrNull,
     customCurve = customCurve,
+    proteinPer100g = proteinPer100g,
+    fatPer100g = fatPer100g,
+    kcalPer100g = kcalPer100g,
 )

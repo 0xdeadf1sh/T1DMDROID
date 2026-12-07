@@ -2,6 +2,11 @@
 <resources>
     <string name="meals_carbs_g">Carbs (g)</string>
     <string name="meals_recent">Recent meals</string>
+    <string name="meals_daily_totals">Daily totals</string>
+    <string name="meals_col_carbs">Carbs g</string>
+    <string name="meals_col_protein">Protein g</string>
+    <string name="meals_col_fat">Fat g</string>
+    <string name="meals_per_100g">Per 100 g, optional</string>
     <string name="meals_gi_juice">Juice / glucose</string>
     <string name="meals_gi_white_bread">White bread</string>
     <string name="meals_gi_rice">Rice / potato</string>

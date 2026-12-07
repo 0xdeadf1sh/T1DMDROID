@@ -8,9 +8,15 @@ data class MealComponent(
     val carbsPer100g: Double,
     val giOrNull: Double?,
     val customCurve: List<Double>? = null,
+    val proteinPer100g: Double? = null,
+    val fatPer100g: Double? = null,
+    val kcalPer100g: Double? = null,
 ) {
     /** Grams of carbohydrate in this portion. */
     val carbs: Double get() = carbsPer100g * grams / 100.0
+    val protein: Double? get() = proteinPer100g?.let { it * grams / 100.0 }
+    val fat: Double? get() = fatPer100g?.let { it * grams / 100.0 }
+    val kcal: Double? get() = kcalPer100g?.let { it * grams / 100.0 }
 }
 
 data class SavedMeal(

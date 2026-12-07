@@ -45,7 +45,7 @@ import kotlinx.coroutines.Dispatchers
         MedicationEntity::class,
         MedicationIntakeEntity::class,
     ],
-    version = 40,
+    version = 41,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -86,7 +86,7 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "t1dm.db"
 
         /** Must equal `@Database(version)`; a bump lands on every branch, sharing one db file. */
-        const val SCHEMA_VERSION = 40
+        const val SCHEMA_VERSION = 41
 
         /** [FoodFts] isn't a Room entity: fresh installs create it, upgrades via MIGRATION_4_5. */
         fun build(context: Context): AppDatabase =

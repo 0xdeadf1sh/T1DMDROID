@@ -848,6 +848,19 @@ object MigrationRunner {
         }
     }
 
+    /** Every macro column added at v41, nullable, no backfill: a missing macro is not zero. */
+    internal val SQL_40_41_MACROS: List<String> = listOf(
+        "logged_meal" to listOf("proteinG", "fatG", "kcal"),
+        "food" to listOf("proteinPer100g", "fatPer100g", "kcalPer100g"),
+        "saved_meal_item" to listOf("proteinPer100g", "fatPer100g", "kcalPer100g"),
+    ).flatMap { (table, cols) -> cols.map { "ALTER TABLE `$table` ADD COLUMN `$it` REAL" } }
+
+    val MIGRATION_40_41 = object : Migration(40, 41) {
+        override fun migrate(connection: SQLiteConnection) {
+            SQL_40_41_MACROS.forEach(connection::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -888,6 +901,7 @@ object MigrationRunner {
         MIGRATION_37_38,
         MIGRATION_38_39,
         MIGRATION_39_40,
+        MIGRATION_40_41,
     )
 
     fun <T : RoomDatabase> configure(builder: RoomDatabase.Builder<T>): RoomDatabase.Builder<T> =

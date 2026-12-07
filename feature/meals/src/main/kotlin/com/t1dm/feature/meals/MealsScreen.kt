@@ -45,8 +45,13 @@ import com.t1dm.core.design.hapticClickable
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.verticalScrollbar
+import androidx.compose.runtime.mutableIntStateOf
+import com.t1dm.core.design.MacroFields
+import com.t1dm.core.design.rememberMacroDraft
+import com.t1dm.core.model.DailyMealTotal
 import com.t1dm.core.model.Food
 import com.t1dm.core.model.GiChip
+import com.t1dm.core.model.MealMacros
 import com.t1dm.core.model.IobCobReadout
 import com.t1dm.core.model.RecentMeal
 import com.t1dm.core.model.SensitivityEstimate
@@ -110,7 +115,8 @@ fun MealsScreen(
     recentMeals: List<RecentMeal> = emptyList(),
     previewCurve: (suspend (grams: Double, gi: Double) -> DoubleArray)? = null,
     onSearchFoods: (suspend (String) -> List<Food>)? = null,
-    onLogMeal: (grams: Double, gi: Double, note: String?) -> Unit = { _, _, _ -> },
+    onLogMeal: (grams: Double, gi: Double, note: String?, macros: MealMacros) -> Unit = { _, _, _, _ -> },
+    dailyTotals: List<DailyMealTotal> = emptyList(),
     onAnalyzePhoto: (suspend (Uri) -> MealPhotoResult)? = null,
     newPhotoUri: () -> Uri = { Uri.EMPTY },
     onReleasePhotoModels: () -> Unit = {},
@@ -122,6 +128,9 @@ fun MealsScreen(
     val grams = gramsText.toDoubleOrNull()
     val scroll = rememberScrollState()
     var pending by remember { mutableStateOf<PendingLog.Meal?>(null) }
+    var pendingMacros by remember { mutableStateOf(MealMacros.NONE) }
+    var macroKey by remember { mutableIntStateOf(0) }
+    val macros = rememberMacroDraft(key = macroKey)
     val haptics = rememberT1dmHaptics()
     // Keyed on the 5 g stop from the drag alone; on `grams` it would buzz once per keystroke.
     val gramsDetent = rememberHapticDetent()
@@ -239,11 +248,13 @@ fun MealsScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )
+        MacroFields(macros, grams, Modifier.padding(top = 8.dp))
 
         Button(
             onClick = {
                 haptics.perform(HapticEvent.Tap)
                 grams?.let {
+                    pendingMacros = macros.value(it)
                     pending = PendingLog.Meal(
                         grams = it,
                         gi = gi.toDouble(),
@@ -251,9 +262,11 @@ fun MealsScreen(
                     )
                 }
             },
-            enabled = grams != null && grams > 0.0,
+            enabled = grams != null && grams > 0.0 && macros.valid(grams),
             modifier = Modifier.padding(top = 16.dp),
         ) { Text(stringResource(R.string.meals_log_meal)) }
+
+        if (dailyTotals.isNotEmpty()) DailyTotals(dailyTotals)
 
         footer()
     }
@@ -262,9 +275,10 @@ fun MealsScreen(
         ConfirmLogDialog(
             pending = p,
             onConfirm = {
-                onLogMeal(p.grams, p.gi ?: GiChip.MIXED.gi, p.note)
+                onLogMeal(p.grams, p.gi ?: GiChip.MIXED.gi, p.note, pendingMacros)
                 gramsText = ""
                 noteText = ""
+                macroKey++
                 pending = null
             },
             onDismiss = { pending = null },

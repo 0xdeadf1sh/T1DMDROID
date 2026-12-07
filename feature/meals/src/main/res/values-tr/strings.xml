@@ -2,6 +2,11 @@
 <resources>
     <string name="meals_carbs_g">Karbonhidrat (g)</string>
     <string name="meals_recent">Son öğünler</string>
+    <string name="meals_daily_totals">Günlük toplamlar</string>
+    <string name="meals_col_carbs">KH g</string>
+    <string name="meals_col_protein">Protein g</string>
+    <string name="meals_col_fat">Yağ g</string>
+    <string name="meals_per_100g">100 g başına, isteğe bağlı</string>
     <string name="meals_gi_juice">Meyve suyu / glukoz</string>
     <string name="meals_gi_white_bread">Beyaz ekmek</string>
     <string name="meals_gi_rice">Pirinç / patates</string>

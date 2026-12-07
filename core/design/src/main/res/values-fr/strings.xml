@@ -21,6 +21,9 @@
 
     <string name="design_field_gi">Indice glycémique</string>
     <string name="design_field_note">Note</string>
+    <string name="design_field_protein">Protéines g</string>
+    <string name="design_field_fat">Lipides g</string>
+    <string name="design_field_kcal">kcal</string>
     <string name="design_field_time">Heure</string>
     <string name="design_field_edited">Modifié</string>
     <string name="design_field_carbs">Glucides</string>

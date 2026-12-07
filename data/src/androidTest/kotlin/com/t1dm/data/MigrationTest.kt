@@ -926,6 +926,25 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate40To41_aMealKeepsItsCarbsAndGainsNullMacros() {
+        helper.createDatabase(40).use { db ->
+            db.execSQL(
+                "INSERT INTO `logged_meal` (clientId, tsMs, grams, gi, k, theta, durationMin, customCurve, " +
+                    "tzOffsetMin, note, updatedAt, loggedAtMs) VALUES ('m', 300000, 45.0, 55.0, NULL, NULL, " +
+                    "240.0, NULL, 0, NULL, 1, 1)",
+            )
+        }
+        val db = helper.runMigrationsAndValidate(41, listOf(MigrationRunner.MIGRATION_40_41))
+        db.query("SELECT grams, gi, proteinG, fatG, kcal FROM `logged_meal` WHERE clientId = 'm'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(45.0, c.getDouble(0), 0.0)
+            assertEquals(55.0, c.getDouble(1), 0.0)
+            assertTrue(c.isNull(2) && c.isNull(3) && c.isNull(4))
+        }
+        db.close()
+    }
+
+    @Test
     fun migrate1To33_fullChain() {
         helper.createDatabase(1).close()
         helper.runMigrationsAndValidate(

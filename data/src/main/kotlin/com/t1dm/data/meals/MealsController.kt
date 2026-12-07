@@ -5,6 +5,7 @@ import com.t1dm.core.model.Food
 import com.t1dm.core.model.MealComponent
 import com.t1dm.core.model.ResolvedMealCurve
 import com.t1dm.core.model.SavedMeal
+import com.t1dm.core.model.mealMacrosOf
 import com.t1dm.data.T1dmRepository
 import com.t1dm.data.curve.CurveEngine
 import com.t1dm.data.curve.MealCurveResolver
@@ -90,6 +91,7 @@ class MealsController(
             val gridTs = Math.floorDiv(tsMs + CurveEngine.STEP_MS / 2, CurveEngine.STEP_MS) * CurveEngine.STEP_MS
             val resolved = resolver.resolveCombined(components, gridTs)
             val tz = TimeZone.getDefault().getOffset(gridTs) / 60_000
+            val macros = mealMacrosOf(components)
             repository.logMeal(
                 LoggedMealEntity(
                     clientId = "",
@@ -103,6 +105,9 @@ class MealsController(
                     tzOffsetMin = tz,
                     note = null,
                     updatedAt = now(),
+                    proteinG = macros.proteinG,
+                    fatG = macros.fatG,
+                    kcal = macros.kcal,
                 ),
             )
         }

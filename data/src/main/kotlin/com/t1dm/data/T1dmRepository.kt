@@ -4,6 +4,8 @@ import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.model.BandCalibration
+import com.t1dm.core.model.MealIntakeRow
+import com.t1dm.core.model.MealMacros
 import com.t1dm.core.model.CgmRawSample
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.CgmSourceDescriptor
@@ -573,6 +575,12 @@ class T1dmRepository(
 
     fun observeLoggedMealsInRange(fromMs: Long, toMs: Long): Flow<List<LoggedMealEntity>> =
         loggedMeals.observeRange(fromMs, toMs)
+
+    /** Record-only intake rows for daily totals, oldest first. */
+    fun observeMealIntake(fromMs: Long): Flow<List<MealIntakeRow>> =
+        loggedMeals.observeRange(fromMs, Long.MAX_VALUE).map { rows ->
+            rows.map { MealIntakeRow(it.tsMs, it.tzOffsetMin, it.grams, MealMacros(it.proteinG, it.fatG, it.kcal)) }
+        }
 
     /** Newest first; entities, not the domain type. */
     fun observeRecentLoggedMeals(limit: Int): Flow<List<LoggedMealEntity>> =

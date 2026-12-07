@@ -20,6 +20,9 @@
 
     <string name="design_field_gi">Glykämischer Index</string>
     <string name="design_field_note">Notiz</string>
+    <string name="design_field_protein">Eiweiß g</string>
+    <string name="design_field_fat">Fett g</string>
+    <string name="design_field_kcal">kcal</string>
     <string name="design_field_time">Zeit</string>
     <string name="design_field_edited">Bearbeitet</string>
     <string name="design_field_carbs">KH</string>

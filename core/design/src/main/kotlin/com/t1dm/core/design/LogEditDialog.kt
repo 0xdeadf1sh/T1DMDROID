@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.CurveKind
 import com.t1dm.core.model.InsulinChoice
 import com.t1dm.core.model.LoggedEntry
+import com.t1dm.core.model.MealMacros
 
 /** unit varies by kind; gi null clears index; insulin null keeps curve; note is CARB-only. */
 data class LogEdit(
@@ -31,6 +32,8 @@ data class LogEdit(
     val insulin: InsulinChoice?,
     val tsMs: Long,
     val note: String? = null,
+    /** CARB: replaces all three; null keeps the row's. */
+    val macros: MealMacros? = null,
 )
 
 /** 0..100; `CurveEngine.Presets.carbGammaForGi` clamps to it, so a value outside is a typo. */
@@ -66,6 +69,8 @@ fun EditLogDialog(
     var shiftText by remember(entry.clientId) { mutableStateOf("0") }
     // Null until a chip is tapped, so opening the dialog cannot silently re-resolve the curve.
     var picked by remember(entry.clientId) { mutableStateOf<InsulinChoice?>(null) }
+    val macros = rememberMacroDraft(entry.macros, entry.clientId)
+    val carb = entry.kind == CurveKind.CARB
     val offered = offeredInsulins(entry, insulins)
     val loggedIndex = loggedInsulinIndex(entry, offered)
 
@@ -75,7 +80,7 @@ fun EditLogDialog(
     val gi = giFieldOrNull(giText)
     val giValid = giFieldValid(giText)
     val shiftMin = shiftText.toLongOrNull()
-    val valid = amount != null && amount > 0.0 && shiftMin != null && giValid
+    val valid = amount != null && amount > 0.0 && shiftMin != null && giValid && (!carb || macros.valid(amount))
 
     AlertDialog(
         onDismissRequest = { haptics.perform(HapticEvent.Reject); onDismiss() },
@@ -111,6 +116,7 @@ fun EditLogDialog(
                         label = { Text(stringResource(R.string.design_field_note)) },
                         singleLine = true,
                     )
+                    MacroFields(macros, amount)
                 }
                 if (entry.kind == CurveKind.INSULIN && offered.isNotEmpty()) {
                     val pickedChoice = picked
@@ -156,6 +162,7 @@ fun EditLogDialog(
                             insulin = picked,
                             tsMs = entry.tsMs + shiftMin!! * 60_000L,
                             note = noteText.trim().takeIf { it.isNotEmpty() },
+                            macros = if (carb) macros.value(amount) else null,
                         ),
                     )
                 },

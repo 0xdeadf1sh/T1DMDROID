@@ -17,6 +17,10 @@
     <string name="health_caffeine">Koffein</string>
     <string name="health_alcohol">Alkohol</string>
     <string name="health_bmi">BMI</string>
+    <string name="health_meal_carbs">Kohlenhydrate pro Tag</string>
+    <string name="health_meal_protein">Eiweiß pro Tag</string>
+    <string name="health_meal_fat">Fett pro Tag</string>
+    <string name="health_meal_kcal">Energie pro Tag</string>
     <string name="health_bmi_value">BMI %1$s</string>
     <string name="health_systolic">Systolisch</string>
     <string name="health_diastolic">Diastolisch</string>

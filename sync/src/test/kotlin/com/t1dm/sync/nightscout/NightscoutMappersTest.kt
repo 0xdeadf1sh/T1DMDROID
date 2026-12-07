@@ -11,6 +11,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.serialization.encodeToString
 
 class NightscoutMappersTest {
 
@@ -223,6 +224,15 @@ class NightscoutMappersTest {
         assertEquals("cid", clientIdMarker(noteWithClientId("pizza", "cid")))
         assertNull(clientIdMarker(null))
         assertNull(clientIdMarker("  "))
+    }
+
+    @Test
+    fun `a meal's protein, fat and kcal never reach the treatment`() {
+        val plain = meal(45.0)
+        val withMacros = plain.copy(proteinG = 30.0, fatG = 12.0, kcal = 420.0)
+        assertEquals(plain.toNsTreatment(), withMacros.toNsTreatment())
+        val json = NsJson.encodeToString(listOf(withMacros.toNsTreatment()))
+        assertTrue(json, listOf("protein", "fat", "kcal").none { json.contains(it) })
     }
 
     private companion object {

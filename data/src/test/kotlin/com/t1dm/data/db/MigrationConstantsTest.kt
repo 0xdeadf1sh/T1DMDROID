@@ -155,7 +155,7 @@ class MigrationConstantsTest {
 
     @Test
     fun `the schema version, the last migration and the newest exported schema agree`() {
-        assertEquals(40, AppDatabase.SCHEMA_VERSION)
+        assertEquals(41, AppDatabase.SCHEMA_VERSION)
         assertEquals(AppDatabase.SCHEMA_VERSION, MigrationRunner.ALL.last().endVersion)
         schemaText(AppDatabase.SCHEMA_VERSION)
     }
@@ -466,5 +466,21 @@ class MigrationConstantsTest {
             .filterNot { it.isSynthetic || it.name.startsWith('$') }
             .map { it.name }
             .toSet()
+    }
+
+    @Test
+    fun `the v41 macro columns are nullable REAL in each table's Room DDL`() {
+        val sql = MigrationRunner.SQL_40_41_MACROS
+        assertEquals(9, sql.size)
+        val re = Regex("^ALTER TABLE `(\\w+)` ADD COLUMN `(\\w+)` REAL$")
+        for (s in sql) {
+            val m = re.matchEntire(s)
+            assertTrue("unexpected statement: $s", m != null)
+            val (table, col) = m!!.destructured
+            val ddl = createSqlOf(schemaText(41), table)
+            assertTrue("$table lacks `$col` REAL: $ddl", Regex("`$col` REAL[,)]").containsMatchIn(ddl))
+            assertFalse("$table.$col must stay nullable", ddl.contains("`$col` REAL NOT NULL"))
+            assertFalse("$table.$col is absent before v41", createSqlOf(schemaText(40), table).contains("`$col`"))
+        }
     }
 }

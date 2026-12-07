@@ -311,6 +311,9 @@ object Archive {
         w.put("ua", r.updatedAt)
         w.put("lat", r.loggedAtMs)
         w.putOrSkip("mut", r.mutatedAtMs)
+        w.putOrSkip("pg", r.proteinG)
+        w.putOrSkip("fg", r.fatG)
+        w.putOrSkip("kc", r.kcal)
         w.close()
     }
 
@@ -329,6 +332,9 @@ object Archive {
         /** See [readDose]. */
         loggedAtMs = o.long("lat") ?: o.long("ua") ?: 0L,
         mutatedAtMs = o.long("mut"),
+        proteinG = o.dbl("pg"),
+        fatG = o.dbl("fg"),
+        kcal = o.dbl("kc"),
     )
 
     fun write(w: RecordWriter, r: BgInfillEntity) {
@@ -436,6 +442,9 @@ object Archive {
         w.put("src", r.source)
         w.putBlobOrSkip("cc", r.customCurve)
         w.put("ua", r.updatedAt)
+        w.putOrSkip("p100", r.proteinPer100g)
+        w.putOrSkip("f100", r.fatPer100g)
+        w.putOrSkip("k100", r.kcalPer100g)
         w.close()
     }
 
@@ -450,6 +459,9 @@ object Archive {
         custom = true,
         customCurve = o.blob("cc"),
         updatedAt = o.long("ua") ?: err("food", "ua"),
+        proteinPer100g = o.dbl("p100"),
+        fatPer100g = o.dbl("f100"),
+        kcalPer100g = o.dbl("k100"),
     )
 
     fun write(w: RecordWriter, r: SavedMealEntity, index: Int) {
@@ -469,6 +481,9 @@ object Archive {
         w.put("c100", r.carbsPer100g)
         w.putOrSkip("gi", r.gi)
         w.putBlobOrSkip("cc", r.customCurve)
+        w.putOrSkip("p100", r.proteinPer100g)
+        w.putOrSkip("f100", r.fatPer100g)
+        w.putOrSkip("k100", r.kcalPer100g)
         w.close()
     }
 

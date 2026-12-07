@@ -2,6 +2,11 @@
 <resources>
     <string name="meals_carbs_g">KH (g)</string>
     <string name="meals_recent">Letzte Mahlzeiten</string>
+    <string name="meals_daily_totals">Tagessummen</string>
+    <string name="meals_col_carbs">KH g</string>
+    <string name="meals_col_protein">Eiweiß g</string>
+    <string name="meals_col_fat">Fett g</string>
+    <string name="meals_per_100g">Pro 100 g, optional</string>
     <string name="meals_gi_juice">Saft / Glukose</string>
     <string name="meals_gi_white_bread">Weißbrot</string>
     <string name="meals_gi_rice">Reis / Kartoffel</string>

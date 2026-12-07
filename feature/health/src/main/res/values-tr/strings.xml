@@ -17,6 +17,10 @@
     <string name="health_caffeine">Kafein</string>
     <string name="health_alcohol">Alkol</string>
     <string name="health_bmi">VKİ</string>
+    <string name="health_meal_carbs">Günlük karbonhidrat</string>
+    <string name="health_meal_protein">Günlük protein</string>
+    <string name="health_meal_fat">Günlük yağ</string>
+    <string name="health_meal_kcal">Günlük enerji</string>
     <string name="health_bmi_value">VKİ %1$s</string>
     <string name="health_systolic">Sistolik</string>
     <string name="health_diastolic">Diyastolik</string>

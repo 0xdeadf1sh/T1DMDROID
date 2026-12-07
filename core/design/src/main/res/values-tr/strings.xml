@@ -20,6 +20,9 @@
 
     <string name="design_field_gi">Glisemik indeks</string>
     <string name="design_field_note">Not</string>
+    <string name="design_field_protein">Protein g</string>
+    <string name="design_field_fat">Yağ g</string>
+    <string name="design_field_kcal">kcal</string>
     <string name="design_field_time">Saat</string>
     <string name="design_field_edited">Düzenlendi</string>
     <string name="design_field_carbs">Karbonhidrat</string>

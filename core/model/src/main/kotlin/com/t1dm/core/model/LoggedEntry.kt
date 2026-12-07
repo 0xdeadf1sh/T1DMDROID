@@ -19,6 +19,8 @@ data class LoggedEntry(
     val detail: String?,
     val updatedAtMs: Long,
     val mutatedAtMs: Long?,
+    /** CARB only. */
+    val macros: MealMacros = MealMacros.NONE,
 ) {
     val edited: Boolean get() = mutatedAtMs != null
 

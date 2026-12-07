@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import com.t1dm.core.model.LoggedEntry
+import com.t1dm.core.model.dailyMealTotals
 import com.t1dm.core.i18n.AppLanguage
 import com.t1dm.core.i18n.AppLocale
 import kotlinx.coroutines.flow.catch
@@ -144,6 +145,9 @@ import com.t1dm.feature.health.HealthTrackerScreen
 import com.t1dm.feature.health.labelRes
 import com.t1dm.feature.health.measurementTrends
 import com.t1dm.feature.health.measurementTrendsOf
+import com.t1dm.feature.health.mealTotalTrends
+import com.t1dm.feature.health.trendCards
+import kotlinx.coroutines.flow.flowOf
 import com.t1dm.core.model.MeasurementType
 import com.t1dm.core.model.IntakeStatus
 import com.t1dm.feature.health.MedicationDetailScreen
@@ -410,6 +414,9 @@ private val STATS_BODY_TYPES = MeasurementType.entries.filter {
 }
 
 private val HEALTH_MEDS = com.t1dm.feature.health.R.string.health_meds
+
+/** Meals → Daily totals: the last week of local days. */
+private const val MEAL_TOTAL_DAYS = 7
 
 private fun startOfToday(): Long =
     java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -1487,8 +1494,15 @@ private fun T1dmNavHost(
                     val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
                     val height by container.userHeightCm.collectAsState(null)
                     val since = twinRange.ms?.let { System.currentTimeMillis() - it }
+                    val intake by remember(vitals, twinRange) {
+                        if (vitals) flowOf(emptyList()) else container.mealIntakeSince(since ?: 0L)
+                    }.collectAsState(emptyList())
+                    val mealTrends = remember(intake) { mealTotalTrends(dailyMealTotals(intake)) }
                     TwinTrendsContent(
-                        leading = { measurementTrends(types, measured, units, height, since) },
+                        leading = {
+                            measurementTrends(types, measured, units, height, since)
+                            trendCards(mealTrends)
+                        },
                         // Weight and BMI come from measurements; the scan's are mock output.
                         trends = if (vitals) {
                             TWIN_VITALS
@@ -1783,6 +1797,9 @@ private fun T1dmNavHost(
             val sensitivity = rememberSensitivity(container)
             val glucoseUnit by container.statsRepository.unitSpace.collectAsState(UnitSpace.MgDl)
             val recent by container.recentMeals.collectAsState(emptyList())
+            val intake by remember { container.mealIntakeSince(System.currentTimeMillis() - MEAL_TOTAL_DAYS * 86_400_000L) }
+                .collectAsState(emptyList())
+            val totals = remember(intake) { dailyMealTotals(intake).takeLast(MEAL_TOTAL_DAYS) }
 
             MealsScreen(
                 iobCob = iobCob,
@@ -1791,9 +1808,10 @@ private fun T1dmNavHost(
                 recentMeals = recent,
                 previewCurve = container.previewCarbCurve,
                 onSearchFoods = { q -> container.mealsController.searchGiFoods(q) },
-                onLogMeal = { grams, gi, note ->
-                    container.appScope.launch { onLogged(container.logCarb(grams, gi, note)) }
+                onLogMeal = { grams, gi, note, macros ->
+                    container.appScope.launch { onLogged(container.logCarb(grams, gi, note, macros)) }
                 },
+                dailyTotals = totals,
                 onAnalyzePhoto = { uri -> container.analyzeMealPhoto(uri) },
                 newPhotoUri = { container.newMealPhotoUri() },
                 onReleasePhotoModels = { container.appScope.launch { container.mealVision.release() } },

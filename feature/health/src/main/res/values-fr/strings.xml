@@ -17,6 +17,10 @@
     <string name="health_caffeine">Caféine</string>
     <string name="health_alcohol">Alcool</string>
     <string name="health_bmi">IMC</string>
+    <string name="health_meal_carbs">Glucides par jour</string>
+    <string name="health_meal_protein">Protéines par jour</string>
+    <string name="health_meal_fat">Lipides par jour</string>
+    <string name="health_meal_kcal">Énergie par jour</string>
     <string name="health_bmi_value">IMC %1$s</string>
     <string name="health_systolic">Systolique</string>
     <string name="health_diastolic">Diastolique</string>

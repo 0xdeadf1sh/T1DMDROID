@@ -57,6 +57,8 @@ import com.t1dm.core.common.T1dmDispatchers
 import com.t1dm.core.i18n.AppLocale
 import com.t1dm.core.i18n.localized
 import com.t1dm.core.i18n.resolve
+import com.t1dm.core.model.MealIntakeRow
+import com.t1dm.core.model.MealMacros
 import com.t1dm.core.model.UiText
 import com.t1dm.core.model.UiTextException
 import com.t1dm.app.R
@@ -2101,6 +2103,8 @@ class AppContainer(context: Context) {
 
     /** The last 3 distinct GI-bearing logged meals. */
     val recentMeals: Flow<List<RecentMeal>> get() = repository.observeRecentMeals(3)
+
+    fun mealIntakeSince(fromMs: Long): Flow<List<MealIntakeRow>> = repository.observeMealIntake(fromMs)
     val insulinTypes: Flow<List<InsulinType>> get() = insulinController.types
 
     /** Everything a dose could be written against: Insulin catalogue, then builder rows. */
@@ -2684,7 +2688,7 @@ class AppContainer(context: Context) {
         settingsStore.currentPushHoldMin().toLong() * 60_000L
 
     /** Repository grid-snaps `ts`, mints `client_id`; the mirror reads the persisted row. */
-    suspend fun logCarb(grams: Double, gi: Double, note: String? = null): LogHandle {
+    suspend fun logCarb(grams: Double, gi: Double, note: String? = null, macros: MealMacros = MealMacros.NONE): LogHandle {
         val now = System.currentTimeMillis()
         val tz = tzOffsetMin(now)
         val (k, theta, dur) = CurveEngine.Presets.carbGammaForGi(gi)
@@ -2693,6 +2697,7 @@ class AppContainer(context: Context) {
                 clientId = "", tsMs = now, grams = grams, gi = gi, k = k, theta = theta,
                 durationMin = dur, customCurve = null, tzOffsetMin = tz,
                 note = note?.trim()?.takeIf { it.isNotEmpty() }, updatedAt = now,
+                proteinG = macros.proteinG, fatG = macros.fatG, kcal = macros.kcal,
             ),
         )
         mirrorToNightscout { nightscoutEnqueuer.enqueueMeal(meal, now, holdMs = pushHoldMs()) }
@@ -2901,14 +2906,21 @@ class AppContainer(context: Context) {
     /** One entry point for every editing surface; a bout carries no amount of its own. */
     suspend fun applyLogEdit(entry: LoggedEntry, edit: LogEdit) {
         when (entry.kind) {
-            CurveKind.CARB -> editLoggedMeal(entry, edit.amount, edit.gi, edit.note, edit.tsMs)
+            CurveKind.CARB -> editLoggedMeal(entry, edit.amount, edit.gi, edit.note, edit.tsMs, edit.macros)
             CurveKind.INSULIN -> editLoggedDose(entry, edit.amount, edit.insulin, edit.tsMs)
             CurveKind.EXERCISE -> shiftLoggedExercise(entry, edit.tsMs)
         }
     }
 
     /** Keeps the row identity; re-mirrors only if the queued copy was still recallable. */
-    suspend fun editLoggedMeal(entry: LoggedEntry, grams: Double, gi: Double?, note: String?, tsMs: Long) {
+    suspend fun editLoggedMeal(
+        entry: LoggedEntry,
+        grams: Double,
+        gi: Double?,
+        note: String?,
+        tsMs: Long,
+        macros: MealMacros? = null,
+    ) {
         val now = System.currentTimeMillis()
         val old = repository.loggedMealById(entry.rowId) ?: return
         val shape = gi?.let { GiToGamma.paramsForGi(it) }
@@ -2921,9 +2933,14 @@ class AppContainer(context: Context) {
                 theta = shape?.theta ?: old.theta,
                 durationMin = shape?.durationMin ?: old.durationMin,
                 note = note,
+                proteinG = if (macros != null) macros.proteinG else old.proteinG,
+                fatG = if (macros != null) macros.fatG else old.fatG,
+                kcal = if (macros != null) macros.kcal else old.kcal,
             ),
             now,
         ) ?: return
+        // Macros alone reach neither the bridge nor a forecast.
+        if (edited.tsMs == old.tsMs && edited.grams == old.grams && edited.gi == old.gi && edited.note == old.note) return
         remirrorEditedTreatment(edited.clientId) {
             nightscoutEnqueuer.enqueueMeal(edited, now, holdMs = pushHoldMs())
         }
@@ -2987,6 +3004,7 @@ class AppContainer(context: Context) {
         detail = note,
         updatedAtMs = updatedAt,
         mutatedAtMs = mutatedAtMs,
+        macros = MealMacros(proteinG, fatG, kcal),
     )
 
     /** [LoggedEntry.amount] is minutes here, [LoggedEntry.detail] the bout kind. */

@@ -251,6 +251,9 @@ class ArchiveReader(private val db: AppDatabase) {
             carbsPer100g = o.dbl("c100") ?: throw IllegalArgumentException("savedItem record has no c100"),
             gi = o.dbl("gi"),
             customCurve = o.blob("cc"),
+            proteinPer100g = o.dbl("p100"),
+            fatPer100g = o.dbl("f100"),
+            kcalPer100g = o.dbl("k100"),
         )
     }
 

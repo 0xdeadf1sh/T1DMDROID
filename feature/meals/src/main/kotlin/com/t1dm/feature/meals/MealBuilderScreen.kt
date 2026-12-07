@@ -43,6 +43,10 @@ import com.t1dm.core.model.MealComponent
 import com.t1dm.core.model.BezierCurve
 import com.t1dm.core.model.ResolvedMealCurve
 import com.t1dm.core.model.SavedMeal
+import com.t1dm.core.model.mealMacrosOf
+import com.t1dm.core.design.MacroFields
+import com.t1dm.core.design.rememberMacroDraft
+import androidx.compose.runtime.mutableIntStateOf
 import com.t1dm.ui.graph.CurveEditor
 
 @Composable
@@ -120,6 +124,7 @@ private fun BuilderSummary(
 
     ComponentRows(draft)
     ResolvedCurveSummary(resolved)
+    MacroSummary(mealMacrosOf(draft.components))
 
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
@@ -230,6 +235,8 @@ private fun FoodBuilder(
     var curve by rememberSaveable(stateSaver = BezierCurveSaver) {
         mutableStateOf(BezierCurve.default(180.0))
     }
+    var macroKey by rememberSaveable { mutableIntStateOf(0) }
+    val macros = rememberMacroDraft(key = macroKey)
     val haptics = rememberT1dmHaptics()
 
     Text(stringResource(R.string.meals_add_custom_food), style = MaterialTheme.typography.titleMedium)
@@ -253,6 +260,8 @@ private fun FoodBuilder(
             singleLine = true, modifier = Modifier.weight(1f),
         )
     }
+    Text(stringResource(R.string.meals_per_100g), style = MaterialTheme.typography.labelSmall)
+    MacroFields(macros, carbsText.toDoubleOrNull())
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = useCustomCurve, onCheckedChange = { on -> haptics.toggled(on); useCustomCurve = on })
         Text(
@@ -278,18 +287,21 @@ private fun FoodBuilder(
             haptics.perform(HapticEvent.Confirm)
             val carbs = carbsText.toDoubleOrNull()
             if (name.isNotBlank() && carbs != null) {
+                val m = macros.value(carbs)
                 onSaveFood(
                     Food(
                         id = 0L, name = name.trim(), brand = null, carbsPer100g = carbs,
                         giOrNull = giText.toDoubleOrNull(), category = "Custom", source = "user",
                         custom = true,
                         customCurve = if (useCustomCurve) curve.sampleNormalized(1.0) else null,
+                        proteinPer100g = m.proteinG, fatPer100g = m.fatG, kcalPer100g = m.kcal,
                     ),
                 )
-                name = ""; carbsText = ""; giText = ""; useCustomCurve = false
+                name = ""; carbsText = ""; giText = ""; useCustomCurve = false; macroKey++
             }
         },
-        enabled = name.isNotBlank() && carbsText.toDoubleOrNull() != null && !curveDegenerate,
+        enabled = name.isNotBlank() && carbsText.toDoubleOrNull() != null && !curveDegenerate &&
+            macros.valid(carbsText.toDoubleOrNull()),
     ) { Text(stringResource(R.string.meals_save_food)) }
 
     if (customFoods.isNotEmpty()) {

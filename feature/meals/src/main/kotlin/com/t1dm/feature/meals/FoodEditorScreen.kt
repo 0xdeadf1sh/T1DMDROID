@@ -38,6 +38,9 @@ import com.t1dm.core.model.Food
 import com.t1dm.ui.graph.CurveEditor
 import com.t1dm.ui.graph.CurvePreview
 import java.util.Locale
+import com.t1dm.core.design.MacroFields
+import com.t1dm.core.design.rememberMacroDraft
+import com.t1dm.core.model.MealMacros
 
 /** Edits the dictionary row only; a stored curve is kept verbatim or redrawn, never nudged. */
 @Composable
@@ -57,6 +60,7 @@ fun FoodEditorScreen(
     var drawn by remember(food.id) {
         mutableStateOf(if (food.customCurve == null) BezierCurve.default(180.0) else null)
     }
+    val macros = rememberMacroDraft(MealMacros(food.proteinPer100g, food.fatPer100g, food.kcalPer100g), food.id)
     val haptics = rememberT1dmHaptics()
     val scroll = rememberScrollState()
 
@@ -94,6 +98,8 @@ fun FoodEditorScreen(
                 singleLine = true, modifier = Modifier.weight(1f),
             )
         }
+        Text(stringResource(R.string.meals_per_100g), style = MaterialTheme.typography.labelSmall)
+        MacroFields(macros, carbs)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = useCurve, onCheckedChange = { on -> haptics.toggled(on); useCurve = on })
             Text(
@@ -131,6 +137,7 @@ fun FoodEditorScreen(
                 onClick = {
                     haptics.perform(HapticEvent.Commit)
                     val shape = drawn
+                    val m = macros.value(carbs)
                     onSave(
                         food.copy(
                             name = name.trim(),
@@ -141,10 +148,13 @@ fun FoodEditorScreen(
                                 shape != null -> shape.sampleNormalized(1.0)
                                 else -> food.customCurve
                             },
+                            proteinPer100g = m.proteinG,
+                            fatPer100g = m.fatG,
+                            kcalPer100g = m.kcal,
                         ),
                     )
                 },
-                enabled = name.isNotBlank() && carbs != null && !degenerate,
+                enabled = name.isNotBlank() && carbs != null && !degenerate && macros.valid(carbs),
             ) { Text(stringResource(R.string.meals_save)) }
             OutlinedButton(
                 onClick = { haptics.perform(HapticEvent.Reject); onCancel() },

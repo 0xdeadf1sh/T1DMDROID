@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.TrendChart
+import com.t1dm.core.model.DailyMealTotal
+import com.t1dm.core.model.PartialSum
 import com.t1dm.core.model.Measurement
 import com.t1dm.core.model.MeasurementType
 import java.util.Locale
@@ -71,7 +73,29 @@ fun LazyListScope.measurementTrends(
     heightCm: Double?,
     sinceMs: Long?,
 ) {
-    for (t in measurementTrendsOf(types, rows, units, heightCm, sinceMs)) {
+    trendCards(measurementTrendsOf(types, rows, units, heightCm, sinceMs))
+}
+
+/** Carbs per local day, then each macro on days every meal carried it; a partial sum would dip. */
+fun mealTotalTrends(totals: List<DailyMealTotal>): List<MeasurementTrend> {
+    fun at(day: Long) = day * 86_400_000L + 43_200_000L
+    fun trend(key: String, @StringRes label: Int, unit: String, pts: List<Pair<Long, Double>>): MeasurementTrend? {
+        if (pts.isEmpty()) return null
+        val fmt = { v: Double -> "%.0f %s".format(Locale.ROOT, v, unit) }
+        return MeasurementTrend(key, label, fmt(pts.last().second), pts, emptyList(), fmt)
+    }
+    fun complete(f: (DailyMealTotal) -> PartialSum?) =
+        totals.mapNotNull { t -> f(t)?.takeIf { it.complete }?.let { at(t.epochDay) to it.sum } }
+    return listOfNotNull(
+        trend("meal_carbs", R.string.health_meal_carbs, "g", totals.map { at(it.epochDay) to it.carbsG }),
+        trend("meal_protein", R.string.health_meal_protein, "g", complete { it.proteinG }),
+        trend("meal_fat", R.string.health_meal_fat, "g", complete { it.fatG }),
+        trend("meal_kcal", R.string.health_meal_kcal, "kcal", complete { it.kcal }),
+    )
+}
+
+fun LazyListScope.trendCards(trends: List<MeasurementTrend>) {
+    for (t in trends) {
         item(key = "m_${t.key}") {
             TrendCardFrame(stringResource(t.labelRes), t.latest) {
                 if (t.points.size >= 2) TrendChart(t.points, t.format, Modifier.fillMaxWidth().height(120.dp), t.second)

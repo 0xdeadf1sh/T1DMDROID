@@ -212,6 +212,10 @@ data class LoggedMealEntity(
     @ColumnInfo(defaultValue = "0") val loggedAtMs: Long = 0L,
     /** See [LoggedDoseEntity.mutatedAtMs]. */
     val mutatedAtMs: Long? = null,
+    // Record-only; never read by a curve, calculator, forecast or the Nightscout bridge.
+    val proteinG: Double? = null,
+    val fatG: Double? = null,
+    val kcal: Double? = null,
 )
 
 /** Survives its event: updatedAt stops a restore resurrecting it. */
@@ -257,6 +261,9 @@ data class FoodEntity(
     val custom: Boolean,
     @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val customCurve: ByteArray?,
     val updatedAt: Long,
+    val proteinPer100g: Double? = null,
+    val fatPer100g: Double? = null,
+    val kcalPer100g: Double? = null,
 )
 
 /** Header; its portions are [SavedMealItemEntity] rows. */
@@ -278,6 +285,9 @@ data class SavedMealItemEntity(
     val carbsPer100g: Double,
     val gi: Double?,
     @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val customCurve: ByteArray?,
+    val proteinPer100g: Double? = null,
+    val fatPer100g: Double? = null,
+    val kcalPer100g: Double? = null,
 )
 
 /** Like LoggedDoseEntity: BOLUS k/theta, BASAL kaPerHour/kePerHour; customCurve overrides. */
