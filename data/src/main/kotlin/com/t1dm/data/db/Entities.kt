@@ -597,6 +597,9 @@ const val TOMBSTONE_KIND_BG = "bg"
 
 fun bgTombstoneId(ts: Long): String = "bg:$ts"
 
+/** A deleted `measurement` row; clientId is the row's own. Never decoded into a curve channel. */
+const val TOMBSTONE_KIND_MEASUREMENT = "measurement"
+
 fun EventTombstoneEntity.toModel(): EventTombstone = EventTombstone(
     clientId = clientId,
     kind = when (kind) {

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Update
@@ -11,9 +12,14 @@ import com.t1dm.core.model.Measurement
 import kotlinx.coroutines.flow.Flow
 
 /** Off the grid: [tsMs] is the wall instant as entered; units per MeasurementType. */
-@Entity(tableName = "measurement", indices = [Index(value = ["type", "tsMs"])])
+@Entity(
+    tableName = "measurement",
+    indices = [Index(value = ["type", "tsMs"]), Index(value = ["clientId"], unique = true)],
+)
 data class MeasurementEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    // The archive's merge key and the tombstone's; survives an edit of the instant.
+    val clientId: String,
     val type: String,
     val tsMs: Long,
     val tzOffsetMin: Int,
@@ -24,19 +30,22 @@ data class MeasurementEntity(
     val updatedAtMs: Long,
 )
 
-/** The archive's merge key: two rows of one type at one instant are one measurement. */
-data class MeasurementKey(val type: String, val tsMs: Long)
-
 @Dao
 interface MeasurementDao {
     @Insert suspend fun insert(row: MeasurementEntity): Long
 
     @Insert suspend fun insertAll(rows: List<MeasurementEntity>): List<Long>
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnoreAll(rows: List<MeasurementEntity>): List<Long>
+
     @Update suspend fun update(row: MeasurementEntity)
 
     @Query("SELECT * FROM measurement WHERE id IN (:ids)")
     suspend fun byIds(ids: List<Long>): List<MeasurementEntity>
+
+    @Query("SELECT * FROM measurement WHERE clientId = :clientId")
+    suspend fun byClientId(clientId: String): MeasurementEntity?
 
     @Query("DELETE FROM measurement WHERE id IN (:ids)")
     suspend fun delete(ids: List<Long>)
@@ -56,17 +65,18 @@ interface MeasurementDao {
     )
     suspend fun pageFrom(afterTs: Long, afterId: Long, limit: Int): List<MeasurementEntity>
 
-    @Query("SELECT type, tsMs FROM measurement")
-    suspend fun keys(): List<MeasurementKey>
+    @Query("SELECT clientId FROM measurement")
+    suspend fun clientIds(): List<String>
 
-    @Query("DELETE FROM measurement WHERE type IN (:types) AND source = :source")
-    suspend fun deleteBySource(types: List<String>, source: String)
+    @Query("SELECT * FROM measurement WHERE type IN (:types) AND source = :source")
+    suspend fun bySource(types: List<String>, source: String): List<MeasurementEntity>
 
     @Query("DELETE FROM measurement")
     suspend fun deleteAll()
 }
 
 fun MeasurementEntity.toMeasurement() =
-    Measurement(id, type, tsMs, tzOffsetMin, value, value2, note, source, updatedAtMs)
+    Measurement(id, type, tsMs, tzOffsetMin, value, value2, note, source, updatedAtMs, clientId)
 
-fun Measurement.toEntity() = MeasurementEntity(id, type, tsMs, tzOffsetMin, value, value2, note, source, updatedAtMs)
+fun Measurement.toEntity() =
+    MeasurementEntity(id, clientId, type, tsMs, tzOffsetMin, value, value2, note, source, updatedAtMs)

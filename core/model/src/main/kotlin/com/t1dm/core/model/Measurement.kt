@@ -157,7 +157,7 @@ object MeasurementSource {
     const val CAMERA = "camera"
 }
 
-/** [type] is raw, so a row of a type a newer build adds survives a restore unread. */
+/** [type] is raw, so a newer build's type survives a restore. Blank [clientId]: minted on insert */
 data class Measurement(
     val id: Long,
     val type: String,
@@ -168,6 +168,7 @@ data class Measurement(
     val note: String?,
     val source: String,
     val updatedAtMs: Long,
+    val clientId: String = "",
 ) {
     val kind: MeasurementType? get() = MeasurementType.forKey(type)
 }

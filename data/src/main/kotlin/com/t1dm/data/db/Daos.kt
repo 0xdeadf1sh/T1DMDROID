@@ -1072,7 +1072,7 @@ interface EventTombstoneDao {
     @Query("SELECT * FROM event_tombstone WHERE clientId = :clientId")
     suspend fun byClientId(clientId: String): EventTombstoneEntity?
 
-    /** Undo of a BG cut only: the rows it retired are going back. */
+    /** Undo of a BG cut or a health-log delete only: the rows it retired are going back. */
     @Query("DELETE FROM event_tombstone WHERE clientId = :clientId")
     suspend fun deleteByClientId(clientId: String)
 

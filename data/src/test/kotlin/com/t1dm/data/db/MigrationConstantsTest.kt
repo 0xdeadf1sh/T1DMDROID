@@ -131,6 +131,10 @@ class MigrationConstantsTest {
             .replace("`measurement`", "`\${TABLE_NAME}`")
             .replace("\"", "\\\"")
         assertTrue("the measurement index DDL is not the one Room expects: $index", text.contains(index))
+        val unique = MigrationRunner.SQL_38_39_INDEX_MEASUREMENT_CLIENT_ID
+            .replace("`measurement`", "`\${TABLE_NAME}`")
+            .replace("\"", "\\\"")
+        assertTrue("the measurement clientId index DDL is not the one Room expects: $unique", text.contains(unique))
     }
 
     @Test

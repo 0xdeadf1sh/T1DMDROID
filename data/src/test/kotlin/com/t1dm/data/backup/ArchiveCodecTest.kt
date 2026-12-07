@@ -17,7 +17,6 @@ import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.LoraEntity
 import com.t1dm.data.db.MeasurementEntity
-import com.t1dm.data.db.MeasurementKey
 import com.t1dm.data.db.PaintStrokeBlob
 import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SampleEntity
@@ -334,12 +333,24 @@ class ArchiveCodecTest {
 
     @Test
     fun `restore keeps the local row and collapses a repeat within the file`() {
-        val held = hashSetOf(MeasurementKey("blood_pressure", 1_000L))
-        val clash = measurement().copy(tsMs = 1_000L, value = 150.0)
-        val other = measurement().copy(tsMs = 2_000L)
-        val pulse = measurement().copy(type = "pulse", tsMs = 1_000L, value = 64.0, value2 = null)
-        val fresh = Archive.freshMeasurements(held, listOf(clash, other, other.copy(value = 999.0), pulse))
-        assertEquals(listOf(other, pulse), fresh)
+        val held = hashSetOf("held")
+        val clash = measurement().copy(clientId = "held", value = 150.0)
+        val other = measurement().copy(clientId = "b")
+        val sameInstant = measurement().copy(clientId = "c", value = 64.0)
+        val fresh = Archive.freshMeasurements(
+            held, emptyMap(), listOf(clash, other, other.copy(value = 999.0), sameInstant),
+        )
+        assertEquals(listOf(other, sameInstant), fresh)
+    }
+
+    @Test
+    fun `a measurement written before cid derives the same id every time`() {
+        val line = render { Archive.write(it, measurement()) }.replace(Regex("\"cid\":\"[^\"]*\","), "")
+        assertFalse(line.contains("\"cid\""))
+        val a = Archive.readMeasurement(parse(line))
+        val b = Archive.readMeasurement(parse(line))
+        assertEquals(Archive.legacyMeasurementId(a.type, a.tsMs), a.clientId)
+        assertEquals(a, b)
     }
 
     @Test
@@ -494,7 +505,7 @@ class ArchiveCodecTest {
     )
 
     private fun measurement() = MeasurementEntity(
-        type = "blood_pressure", tsMs = 1_712_345_678_901L, tzOffsetMin = -300, value = 128.0, value2 = 84.0,
+        clientId = "0f6c1c3e-2b7e-4c55-9d1e-8f1a2b3c4d5e", type = "blood_pressure", tsMs = 1_712_345_678_901L, tzOffsetMin = -300, value = 128.0, value2 = 84.0,
         note = "left arm, \"seated\"", source = "manual", updatedAtMs = 1_712_345_700_000L,
     )
 

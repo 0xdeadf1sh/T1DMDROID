@@ -57,6 +57,7 @@ import com.t1dm.data.db.TOMBSTONE_KIND_BG
 import com.t1dm.data.db.TOMBSTONE_KIND_DOSE
 import com.t1dm.data.db.TOMBSTONE_KIND_EXERCISE
 import com.t1dm.data.db.TOMBSTONE_KIND_MEAL
+import com.t1dm.data.db.TOMBSTONE_KIND_MEASUREMENT
 import com.t1dm.data.db.actingUntilMs
 import com.t1dm.data.db.bgTombstoneId
 import com.t1dm.data.db.toModel as infillToModel
@@ -1595,25 +1596,53 @@ class T1dmRepository(
         rows.groupBy { it.type }.values.map { g -> g.maxBy { it.id }.toMeasurement() }
     }
 
-    /** A row with an id keeps it, so an undone delete comes back as itself. */
+    /** New rows only; a blank clientId is minted here. */
     suspend fun insertMeasurements(rows: List<Measurement>): List<Long> = withContext(io) {
-        inWriteTx { measurements.insertAll(rows.map { it.toEntity() }) }
+        inWriteTx { measurements.insertAll(rows.map { it.withClientId().toEntity() }) }
     }
 
+    /** Keeps the row's clientId, so an archived copy at the old instant stays the same row. */
     suspend fun updateMeasurement(row: Measurement) = withContext(io) { measurements.update(row.toEntity()) }
 
-    /** Returns what it deleted, for an undo. */
-    suspend fun deleteMeasurements(ids: List<Long>): List<Measurement> = withContext(io) {
+    /** Tombstoned so a restore cannot bring them back; returns what it deleted, for an undo. */
+    suspend fun deleteMeasurements(ids: List<Long>, nowMs: Long): List<Measurement> = withContext(io) {
+        inWriteTx { retireMeasurementsInTx(measurements.byIds(ids), nowMs) }
+    }
+
+    /** Undoes [deleteMeasurements]; restamped past the tombstone an archive may already hold. */
+    suspend fun restoreMeasurements(rows: List<Measurement>) = withContext(io) {
         inWriteTx {
-            val rows = measurements.byIds(ids)
-            measurements.delete(ids)
-            rows.map { it.toMeasurement() }
+            val back = rows.map { r ->
+                val stamp = tombstones.byClientId(r.clientId)?.updatedAt ?: Long.MIN_VALUE
+                tombstones.deleteByClientId(r.clientId)
+                r.toEntity().copy(updatedAtMs = maxOf(r.updatedAtMs, stamp + 1))
+            }
+            measurements.insertIgnoreAll(back)
         }
     }
 
-    suspend fun deleteMeasurementsBySource(types: List<String>, source: String) = withContext(io) {
-        measurements.deleteBySource(types, source)
+    suspend fun deleteMeasurementsBySource(types: List<String>, source: String, nowMs: Long) = withContext(io) {
+        inWriteTx { retireMeasurementsInTx(measurements.bySource(types, source), nowMs) }
     }
+
+    private suspend fun retireMeasurementsInTx(rows: List<MeasurementEntity>, nowMs: Long): List<Measurement> {
+        for (r in rows) {
+            tombstones.upsert(
+                EventTombstoneEntity(
+                    clientId = r.clientId,
+                    kind = TOMBSTONE_KIND_MEASUREMENT,
+                    tsMs = r.tsMs,
+                    tzOffsetMin = r.tzOffsetMin,
+                    updatedAt = maxOf(nowMs, r.updatedAtMs + 1),
+                    createdAtMs = nowMs,
+                ),
+            )
+        }
+        if (rows.isNotEmpty()) measurements.delete(rows.map { it.id })
+        return rows.map { it.toMeasurement() }
+    }
+
+    private fun Measurement.withClientId() = if (clientId.isEmpty()) copy(clientId = newClientId()) else this
 
     /** One transaction, so a scan never lands without the readings taken during it. */
     suspend fun insertTwinScan(
@@ -1623,7 +1652,7 @@ class T1dmRepository(
         readings: List<Measurement>,
     ): Long = withContext(io) {
         inWriteTx {
-            if (readings.isNotEmpty()) measurements.insertAll(readings.map { it.toEntity() })
+            if (readings.isNotEmpty()) measurements.insertAll(readings.map { it.withClientId().toEntity() })
             twinScans.insert(TwinScanEntity(atMs = atMs, source = source, outputsJson = encodeTwinOutputs(outputs)))
         }
     }
@@ -1647,7 +1676,7 @@ class T1dmRepository(
                     val v = outputs.getValue(k)
                     if (type.refusal(v, null) != null) return@mapNotNull null
                     MeasurementEntity(
-                        type = type.key, tsMs = row.atMs, tzOffsetMin = tzOffsetMin(row.atMs), value = v,
+                        clientId = newClientId(), type = type.key, tsMs = row.atMs, tzOffsetMin = tzOffsetMin(row.atMs), value = v,
                         value2 = null, note = null, source = source, updatedAtMs = nowMs,
                     )
                 }

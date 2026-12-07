@@ -794,16 +794,21 @@ object MigrationRunner {
 
     internal const val SQL_38_39_CREATE_MEASUREMENT =
         "CREATE TABLE IF NOT EXISTS `measurement` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-            "`type` TEXT NOT NULL, `tsMs` INTEGER NOT NULL, `tzOffsetMin` INTEGER NOT NULL, `value` REAL NOT NULL, " +
-            "`value2` REAL, `note` TEXT, `source` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL)"
+            "`clientId` TEXT NOT NULL, `type` TEXT NOT NULL, `tsMs` INTEGER NOT NULL, " +
+            "`tzOffsetMin` INTEGER NOT NULL, `value` REAL NOT NULL, `value2` REAL, `note` TEXT, " +
+            "`source` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL)"
 
     internal const val SQL_38_39_INDEX_MEASUREMENT =
         "CREATE INDEX IF NOT EXISTS `index_measurement_type_tsMs` ON `measurement` (`type`, `tsMs`)"
+
+    internal const val SQL_38_39_INDEX_MEASUREMENT_CLIENT_ID =
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_measurement_clientId` ON `measurement` (`clientId`)"
 
     val MIGRATION_38_39 = object : Migration(38, 39) {
         override fun migrate(connection: SQLiteConnection) {
             connection.execSQL(SQL_38_39_CREATE_MEASUREMENT)
             connection.execSQL(SQL_38_39_INDEX_MEASUREMENT)
+            connection.execSQL(SQL_38_39_INDEX_MEASUREMENT_CLIENT_ID)
         }
     }
 

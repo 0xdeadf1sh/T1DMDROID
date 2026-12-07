@@ -29,6 +29,7 @@ import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SavedMealEntity
 import com.t1dm.data.db.SavedMealItemEntity
 import com.t1dm.data.db.bgTombstoneId
+import com.t1dm.data.db.toMeasurement
 import com.t1dm.data.db.toBlob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -447,10 +448,10 @@ class ArchiveRoundTripTest {
     @Test
     fun measurementsComeBackOnceAndTheLocalRowWins() = runTest {
         val bp = MeasurementEntity(
-            type = "blood_pressure", tsMs = NOW, tzOffsetMin = 240, value = 121.0, value2 = 79.0,
+            clientId = "bp-1", type = "blood_pressure", tsMs = NOW, tzOffsetMin = 240, value = 121.0, value2 = 79.0,
             note = "seated", source = "manual", updatedAtMs = NOW,
         )
-        val pulse = bp.copy(type = "pulse", value = 63.0, value2 = null, note = null, source = "camera")
+        val pulse = bp.copy(clientId = "p-1", type = "pulse", value = 63.0, value2 = null, note = null, source = "camera")
         source.measurementDao().insertAll(listOf(bp, pulse))
         target.measurementDao().insert(bp.copy(value = 130.0))
         val bytes = archiveOf(source)
@@ -462,6 +463,72 @@ class ArchiveRoundTripTest {
         assertEquals(0, second.applied.measurements)
         assertEquals(listOf(130.0, 63.0), rows.sortedBy { it.type }.map { it.value })
         assertEquals("camera", rows.single { it.type == "pulse" }.source)
+    }
+
+    private fun weight(ts: Long, v: Double) = com.t1dm.core.model.Measurement(
+        id = 0, type = "weight", tsMs = ts, tzOffsetMin = 0, value = v, value2 = null, note = null,
+        source = "manual", updatedAtMs = ts,
+    )
+
+    private suspend fun measurementsOf(db: AppDatabase) =
+        db.measurementDao().pageFrom(Long.MIN_VALUE, Long.MIN_VALUE, 1_000)
+
+    @Test
+    fun aDeletedMeasurementStaysDeletedWhenAnOlderArchiveIsRestored() = runTest {
+        val repo = T1dmRepository(source, dispatchers)
+        val ids = repo.insertMeasurements(listOf(weight(NOW, 70.0), weight(NOW + 1, 71.0)))
+        val old = archiveOf(source)
+        repo.deleteMeasurements(listOf(ids[0]), NOW + 10)
+        restoreInto(source, old)
+        assertEquals(listOf(71.0), measurementsOf(source).map { it.value })
+    }
+
+    @Test
+    fun aMeasurementMovedInTimeIsNotReAddedAtItsOldInstant() = runTest {
+        val repo = T1dmRepository(source, dispatchers)
+        val id = repo.insertMeasurements(listOf(weight(NOW, 70.0))).single()
+        val old = archiveOf(source)
+        val row = measurementsOf(source).single()
+        repo.updateMeasurement(row.toMeasurement().copy(tsMs = NOW + 3_600_000, updatedAtMs = NOW + 10))
+        restoreInto(source, old)
+        val rows = measurementsOf(source)
+        assertEquals(1, rows.size)
+        assertEquals(id, rows.single().id)
+        assertEquals(NOW + 3_600_000, rows.single().tsMs)
+    }
+
+    @Test
+    fun anUndoneDeleteDropsItsTombstoneAndOutlivesAnArchiveHoldingIt() = runTest {
+        val repo = T1dmRepository(source, dispatchers)
+        val id = repo.insertMeasurements(listOf(weight(NOW, 70.0))).single()
+        val gone = repo.deleteMeasurements(listOf(id), NOW + 10)
+        val mid = archiveOf(source)
+        repo.restoreMeasurements(gone)
+        assertNull(source.eventTombstoneDao().byClientId(gone.single().clientId))
+        restoreInto(source, mid)
+        assertEquals(listOf(id), measurementsOf(source).map { it.id })
+    }
+
+    @Test
+    fun aMeasurementArchiveRestoredTwiceAddsNothingTheSecondTime() = runTest {
+        T1dmRepository(source, dispatchers).insertMeasurements(listOf(weight(NOW, 70.0), weight(NOW + 1, 71.0)))
+        val bytes = archiveOf(source)
+        assertEquals(2, restoreInto(target, bytes).applied.measurements)
+        assertEquals(0, restoreInto(target, bytes).applied.measurements)
+        assertEquals(2, measurementsOf(target).size)
+    }
+
+    /** A file written before cid: the id is derived, so a second read cannot duplicate. */
+    @Test
+    fun aMeasurementWithoutCidRestoresOnce() = runTest {
+        val text = """
+            {"format":"t1dm.archive","version":1,"createdAtMs":$NOW,"schema":39,"app":"0.99.92"}
+            {"t":"measurement","ty":"weight","ts":$NOW,"tz":0,"v":70.0,"src":"manual","ua":$NOW}
+            {"t":"end","measurement":1}
+        """.trimIndent().toByteArray()
+        assertEquals(1, restoreInto(target, text).applied.measurements)
+        assertEquals(0, restoreInto(target, text).applied.measurements)
+        assertEquals(Archive.legacyMeasurementId("weight", NOW), measurementsOf(target).single().clientId)
     }
 
     /** Verbatim v38 shape: no measurement record and no measurement count in `end`. */
@@ -478,7 +545,7 @@ class ArchiveRoundTripTest {
         assertEquals(38, result.schemaVersion)
         assertEquals(1, result.applied.meals)
         assertEquals(0, result.applied.measurements)
-        assertTrue(target.measurementDao().keys().isEmpty())
+        assertTrue(target.measurementDao().clientIds().isEmpty())
     }
 
     @Test

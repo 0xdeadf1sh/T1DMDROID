@@ -21,7 +21,7 @@ import com.t1dm.data.db.bgTombstoneId
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
-import com.t1dm.data.db.MeasurementKey
+import com.t1dm.data.db.TOMBSTONE_KIND_MEASUREMENT
 import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SampleEntity
 import com.t1dm.data.db.SavedMealEntity
@@ -247,24 +247,24 @@ class ArchiveReader(private val db: AppDatabase) {
         flushSamples(s)
         flushDoses(s)
         flushMeals(s)
+        flushMeasurements(s)
         // File order is not guaranteed, so re-apply the file's own deletions now both are in.
         applyTombstones(s)
         flushStrokes(s)
         flushExerciseFixes(s)
         flushLoggedExercise(s)
-        flushMeasurements(s)
     }
 
-    /** No clientId or tombstone: a row deleted after the file was written comes back. */
+    /** Merges on clientId, local row wins; a row deleted here since the file stays gone. */
     private suspend fun flushMeasurements(s: MergeState) {
         if (s.measurements.isEmpty()) return
         val rows = s.measurements.toList()
         s.measurements.clear()
-        val held = s.measurementKeys ?: db.measurementDao().keys().toHashSet().also { s.measurementKeys = it }
-        val fresh = Archive.freshMeasurements(held, rows)
-        if (fresh.isNotEmpty()) tx { db.measurementDao().insertAll(fresh) }
-        s.applied = s.applied.copy(measurements = s.applied.measurements + fresh.size)
-        s.duplicates += rows.size - fresh.size
+        val held = s.measurementIds ?: db.measurementDao().clientIds().toHashSet().also { s.measurementIds = it }
+        val fresh = Archive.freshMeasurements(held, deletions(s), rows)
+        val added = if (fresh.isEmpty()) 0 else tx { db.measurementDao().insertIgnoreAll(fresh).count { it != -1L } }
+        s.applied = s.applied.copy(measurements = s.applied.measurements + added)
+        s.duplicates += rows.size - added
     }
 
     /** clientId -> stamp. Mark is a MAX, never rewinds. */
@@ -288,6 +288,10 @@ class ArchiveReader(private val db: AppDatabase) {
                         ?.let { db.loggedDoseDao().delete(it.id) }
                 } else if (t.kind == TOMBSTONE_KIND_BG) {
                     recut(t)
+                } else if (t.kind == TOMBSTONE_KIND_MEASUREMENT) {
+                    db.measurementDao().byClientId(t.clientId)
+                        ?.takeIf { Archive.retires(it.updatedAtMs, t.updatedAt) }
+                        ?.let { db.measurementDao().delete(listOf(it.id)) }
                 } else {
                     db.loggedMealDao().byClientId(t.clientId)
                         ?.takeIf { it.updatedAt <= t.updatedAt }
@@ -552,7 +556,7 @@ class ArchiveReader(private val db: AppDatabase) {
 
         var strokeKeys: HashSet<Long>? = null
         val measurements = ArrayList<MeasurementEntity>(Archive.BATCH)
-        var measurementKeys: HashSet<MeasurementKey>? = null
+        var measurementIds: HashSet<String>? = null
 
         /** `clientId` → the newest deletion stamp; loaded on first use, then kept current. */
         var deletions: HashMap<String, Long>? = null

@@ -893,6 +893,17 @@ class MigrationTest {
         val db = helper.runMigrationsAndValidate(39, listOf(MigrationRunner.MIGRATION_38_39))
         assertEquals(1, countTables(db, "measurement"))
         assertEquals(0, countRows(db, "SELECT COUNT(*) FROM `measurement`"))
+        db.execSQL(
+            "INSERT INTO `measurement` (clientId, type, tsMs, tzOffsetMin, value, source, updatedAtMs) " +
+                "VALUES ('c', 'weight', 1, 0, 70.0, 'manual', 1)",
+        )
+        val dup = runCatching {
+            db.execSQL(
+                "INSERT INTO `measurement` (clientId, type, tsMs, tzOffsetMin, value, source, updatedAtMs) " +
+                    "VALUES ('c', 'weight', 2, 0, 71.0, 'manual', 2)",
+            )
+        }
+        assertTrue("clientId must be unique", dup.isFailure)
         db.close()
     }
 

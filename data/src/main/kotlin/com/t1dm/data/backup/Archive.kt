@@ -19,7 +19,6 @@ import com.t1dm.data.db.InsulinTypeEntity
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.MeasurementEntity
-import com.t1dm.data.db.MeasurementKey
 import com.t1dm.data.db.MigrationRunner
 import com.t1dm.data.db.PaintStrokeBlob
 import com.t1dm.data.db.PaintStrokeEntity
@@ -794,9 +793,10 @@ object Archive {
         )
     }
 
-    /** No id: a rowid is per-device, (type, ts) is the merge key; ty stays raw for a newer type. */
+    /** No id: a rowid is per-device, cid is the merge key; ty stays raw for a newer type. */
     fun write(w: RecordWriter, r: MeasurementEntity) {
         w.open(T_MEASUREMENT)
+        w.put("cid", r.clientId)
         w.put("ty", r.type)
         w.put("ts", r.tsMs)
         w.put("tz", r.tzOffsetMin)
@@ -808,20 +808,34 @@ object Archive {
         w.close()
     }
 
-    fun readMeasurement(o: JsonObject) = MeasurementEntity(
-        type = o.str("ty") ?: err("measurement", "ty"),
-        tsMs = o.long("ts") ?: err("measurement", "ts"),
-        tzOffsetMin = o.int("tz") ?: err("measurement", "tz"),
-        value = o.dbl("v") ?: err("measurement", "v"),
-        value2 = o.dbl("v2"),
-        note = o.str("n"),
-        source = o.str("src") ?: err("measurement", "src"),
-        updatedAtMs = o.long("ua") ?: err("measurement", "ua"),
-    )
+    fun readMeasurement(o: JsonObject): MeasurementEntity {
+        val type = o.str("ty") ?: err("measurement", "ty")
+        val ts = o.long("ts") ?: err("measurement", "ts")
+        return MeasurementEntity(
+            clientId = o.str("cid") ?: legacyMeasurementId(type, ts),
+            type = type,
+            tsMs = ts,
+            tzOffsetMin = o.int("tz") ?: err("measurement", "tz"),
+            value = o.dbl("v") ?: err("measurement", "v"),
+            value2 = o.dbl("v2"),
+            note = o.str("n"),
+            source = o.str("src") ?: err("measurement", "src"),
+            updatedAtMs = o.long("ua") ?: err("measurement", "ua"),
+        )
+    }
 
-    /** Rows whose (type, ts) is neither held locally nor earlier in the file; local wins. */
-    fun freshMeasurements(held: MutableSet<MeasurementKey>, incoming: List<MeasurementEntity>) =
-        incoming.filter { held.add(MeasurementKey(it.type, it.tsMs)) }
+    /** A file written before cid: the same row gets the same id on every restore. */
+    fun legacyMeasurementId(type: String, tsMs: Long): String = "m:$type:$tsMs"
+
+    /** Not deleted at or after its stamp; not held under its cid locally or earlier in the file. */
+    fun freshMeasurements(
+        held: MutableSet<String>,
+        deletions: Map<String, Long>,
+        incoming: List<MeasurementEntity>,
+    ) = incoming.filter { (deletions[it.clientId] ?: Long.MIN_VALUE) < it.updatedAtMs && held.add(it.clientId) }
+
+    /** A tombstone retires the live row only if the row is not newer than the deletion. */
+    fun retires(rowUpdatedAtMs: Long, tombstoneUpdatedAt: Long): Boolean = rowUpdatedAtMs <= tombstoneUpdatedAt
 
     private fun err(record: String, field: String): Nothing =
         throw IllegalArgumentException("$record record has no $field")

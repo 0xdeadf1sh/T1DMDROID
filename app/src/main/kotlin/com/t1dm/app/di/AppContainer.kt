@@ -2186,6 +2186,7 @@ class AppContainer(context: Context) {
             repository.deleteMeasurementsBySource(
                 com.t1dm.core.model.TwinVital.MEASURED.values.map { it.key },
                 com.t1dm.core.model.MeasurementSource.CAMERA,
+                System.currentTimeMillis(),
             )
         }
     }
@@ -2232,10 +2233,10 @@ class AppContainer(context: Context) {
 
     /** Returns the deleted rows; [restoreMeasurements] puts them back under their own ids. */
     suspend fun deleteMeasurements(ids: List<Long>): List<com.t1dm.core.model.Measurement> =
-        repository.deleteMeasurements(ids)
+        repository.deleteMeasurements(ids, System.currentTimeMillis())
 
     suspend fun restoreMeasurements(rows: List<com.t1dm.core.model.Measurement>) {
-        repository.insertMeasurements(rows)
+        repository.restoreMeasurements(rows)
     }
 
     val sensorPlacements: Flow<Map<String, com.t1dm.core.model.SensorPlacement>>

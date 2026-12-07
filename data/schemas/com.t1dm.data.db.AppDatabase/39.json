@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 39,
-    "identityHash": "8144441d1de70b65e2e1e7454cdc502b",
+    "identityHash": "02e31a77fbaf2d3061671231f235867e",
     "entities": [
       {
         "tableName": "cgm_source",
@@ -2407,12 +2407,18 @@
       },
       {
         "tableName": "measurement",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `tsMs` INTEGER NOT NULL, `tzOffsetMin` INTEGER NOT NULL, `value` REAL NOT NULL, `value2` REAL, `note` TEXT, `source` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `clientId` TEXT NOT NULL, `type` TEXT NOT NULL, `tsMs` INTEGER NOT NULL, `tzOffsetMin` INTEGER NOT NULL, `value` REAL NOT NULL, `value2` REAL, `note` TEXT, `source` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clientId",
+            "columnName": "clientId",
+            "affinity": "TEXT",
             "notNull": true
           },
           {
@@ -2478,13 +2484,22 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_measurement_type_tsMs` ON `${TABLE_NAME}` (`type`, `tsMs`)"
+          },
+          {
+            "name": "index_measurement_clientId",
+            "unique": true,
+            "columnNames": [
+              "clientId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_measurement_clientId` ON `${TABLE_NAME}` (`clientId`)"
           }
         ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8144441d1de70b65e2e1e7454cdc502b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '02e31a77fbaf2d3061671231f235867e')"
     ]
   }
 }
