@@ -181,6 +181,9 @@ class SettingsStore(
     val blockScreenshots: Flow<Boolean> = boolFlow(K_BLOCK_SCREENSHOTS, false)
     suspend fun setBlockScreenshots(on: Boolean) = put(K_BLOCK_SCREENSHOTS, if (on) "1" else "0")
 
+    val hideRecents: Flow<Boolean> = boolFlow(K_HIDE_RECENTS, false)
+    suspend fun setHideRecents(on: Boolean) = put(K_HIDE_RECENTS, if (on) "1" else "0")
+
     // Outlives a lost key on purpose: a backup then fails rather than falling back to plaintext.
     val backupEncrypted: Flow<Boolean> = boolFlow(K_BACKUP_ENCRYPTED, false)
     suspend fun currentBackupEncrypted(): Boolean = getBool(K_BACKUP_ENCRYPTED, false)
@@ -772,6 +775,7 @@ class SettingsStore(
         private const val K_APP_LOCK = "privacy.app_lock"
         private const val K_APP_LOCK_TIMEOUT = "privacy.app_lock_timeout_min"
         private const val K_BLOCK_SCREENSHOTS = "privacy.block_screenshots"
+        private const val K_HIDE_RECENTS = "privacy.hide_recents"
         private const val K_BACKUP_ENCRYPTED = "privacy.backup_encrypted"
         private const val K_OFFLINE = "privacy.offline"
         private const val K_MAP_TILES = "privacy.map_tiles"

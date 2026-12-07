@@ -2264,6 +2264,7 @@ private fun T1dmNavHost(
             val lockOn by ss.appLockEnabled.collectAsState(false)
             val timeoutMin by ss.appLockTimeoutMin.collectAsState(SettingsStore.APP_LOCK_TIMEOUTS_MIN.first())
             val blockScreenshots by ss.blockScreenshots.collectAsState(false)
+            val hideRecents by ss.hideRecents.collectAsState(false)
             val offline by ss.offline.collectAsState(false)
             val nsUrl by ss.nightscoutUrl.collectAsState(null)
             val nsSwitch by ss.nightscoutSwitch.collectAsState(false)
@@ -2299,6 +2300,8 @@ private fun T1dmNavHost(
                 onSetTimeoutMin = { m -> scope.launch { ss.setAppLockTimeoutMin(m) } },
                 blockScreenshots = blockScreenshots,
                 onSetBlockScreenshots = { on -> scope.launch { ss.setBlockScreenshots(on) } },
+                hideRecents = hideRecents,
+                onSetHideRecents = { on -> scope.launch { ss.setHideRecents(on) } },
                 offline = offline,
                 onSetOffline = { on -> scope.launch { ss.setOffline(on) } },
                 destinations = OutboundDestinations(

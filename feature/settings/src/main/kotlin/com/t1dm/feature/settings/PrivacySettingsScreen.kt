@@ -1,5 +1,6 @@
 package com.t1dm.feature.settings
 
+import android.os.Build
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
@@ -28,6 +29,8 @@ fun PrivacySettingsScreen(
     onSetTimeoutMin: (Int) -> Unit,
     blockScreenshots: Boolean,
     onSetBlockScreenshots: (Boolean) -> Unit,
+    hideRecents: Boolean,
+    onSetHideRecents: (Boolean) -> Unit,
     offline: Boolean,
     onSetOffline: (Boolean) -> Unit,
     destinations: OutboundDestinations,
@@ -55,6 +58,9 @@ fun PrivacySettingsScreen(
             selected = timeoutMin,
         ) { onSetTimeoutMin(it) }
         ToggleRow(privacyScreenshots, blockScreenshots) { onSetBlockScreenshots(it) }
+        val recentsAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ToggleRow(privacyRecents, hideRecents && recentsAvailable, enabled = recentsAvailable) { onSetHideRecents(it) }
+        if (!recentsAvailable) SettingsNote(R.string.settings_privacy_recents_unavailable)
 
         SettingsSectionHeader(R.string.settings_privacy_dest_sec)
         SettingsAnchor(privacyDestinations) {
@@ -152,6 +158,18 @@ private val privacyScreenshots = SettingsKnob(
     ),
 )
 
+private val privacyRecents = SettingsKnob(
+    id = "privacy.hide_recents",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_recents_label,
+    subtitle = R.string.settings_privacy_recents_sub,
+    synonyms = listOf(
+        "hide in recents", "recent apps", "overview", "app switcher", "task switcher", "multitasking",
+        "recents thumbnail", "preview",
+    ),
+)
+
 private val privacyOffline = SettingsKnob(
     id = "privacy.offline",
     screen = SettingsScreenKey.PRIVACY,
@@ -200,6 +218,6 @@ private val privacySystemBackup = SettingsKnob(
 )
 
 internal val settingsPrivacyKnobs = listOf(
-    privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyDestinations, privacyMapTiles,
-    privacySystemBackup,
+    privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyRecents, privacyDestinations,
+    privacyMapTiles, privacySystemBackup,
 )

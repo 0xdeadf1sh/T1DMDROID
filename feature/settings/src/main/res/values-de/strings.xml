@@ -368,6 +368,9 @@
     <string name="settings_privacy_timeout_min">%1$d Min.</string>
     <string name="settings_privacy_screenshots_label">Screenshots blockieren</string>
     <string name="settings_privacy_screenshots_sub">Leert auch „Zuletzt“; gesperrt immer an</string>
+    <string name="settings_privacy_recents_label">In „Zuletzt“ ausblenden</string>
+    <string name="settings_privacy_recents_sub">Leere Karte in „Zuletzt“; Screenshots bleiben erlaubt</string>
+    <string name="settings_privacy_recents_unavailable">Erfordert Android 13</string>
     <string name="settings_privacy_offline_label">Offline</string>
     <string name="settings_privacy_offline_sub">Keine Netzwerkanfragen; Nightscout wartet. BLE und Systembackup unberührt</string>
     <string name="settings_privacy_dest_sec">Wohin Daten gehen können</string>

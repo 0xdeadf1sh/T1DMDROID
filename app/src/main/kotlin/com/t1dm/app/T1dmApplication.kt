@@ -45,10 +45,15 @@ class T1dmApplication : Application() {
         registerActivityLifecycleCallbacks(secureWindows)
         val ss = container.settingsStore
         container.appScope.launch(Dispatchers.Main) {
-            combine(ss.blockScreenshots, ss.appLockEnabled, container.appLock.unlocked) { block, lock, unlocked ->
+            combine(
+                ss.blockScreenshots,
+                ss.hideRecents,
+                ss.appLockEnabled,
+                container.appLock.unlocked,
+            ) { block, hide, lock, unlocked ->
                 val locked = lock && !unlocked && AppLockAuth.available(this@T1dmApplication)
-                (block || locked) to lock
-            }.distinctUntilChanged().collect { (secure, lock) -> secureWindows.update(secure, hideRecents = lock) }
+                (block || locked) to hide
+            }.distinctUntilChanged().collect { (secure, hide) -> secureWindows.update(secure, hideRecents = hide) }
         }
         container.appScope.launch(Dispatchers.IO) {
             ss.systemBackup.distinctUntilChanged().collect { SystemBackupMirror.write(this@T1dmApplication, it) }

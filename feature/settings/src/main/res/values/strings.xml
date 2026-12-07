@@ -386,6 +386,9 @@
     <string name="settings_privacy_timeout_min">%1$d min</string>
     <string name="settings_privacy_screenshots_label">Block screenshots</string>
     <string name="settings_privacy_screenshots_sub">Blanks Recents too; on while locked</string>
+    <string name="settings_privacy_recents_label">Hide in Recents</string>
+    <string name="settings_privacy_recents_sub">Blank card in Recents; screenshots still allowed</string>
+    <string name="settings_privacy_recents_unavailable">Needs Android 13</string>
     <string name="settings_privacy_offline_label">Offline</string>
     <string name="settings_privacy_offline_sub">No network requests; Nightscout queues. BLE and system backup unaffected</string>
     <string name="settings_privacy_dest_sec">Where data can go</string>

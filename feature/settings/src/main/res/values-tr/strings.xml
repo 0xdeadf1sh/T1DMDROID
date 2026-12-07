@@ -368,6 +368,9 @@
     <string name="settings_privacy_timeout_min">%1$d dk</string>
     <string name="settings_privacy_screenshots_label">Ekran görüntüsünü engelle</string>
     <string name="settings_privacy_screenshots_sub">Son uygulamaları da gizler; kilitliyken açık</string>
+    <string name="settings_privacy_recents_label">Son uygulamalarda gizle</string>
+    <string name="settings_privacy_recents_sub">Son uygulamalarda boş kart; ekran görüntüsü serbest</string>
+    <string name="settings_privacy_recents_unavailable">Android 13 gerekli</string>
     <string name="settings_privacy_offline_label">Çevrimdışı</string>
     <string name="settings_privacy_offline_sub">Ağ isteği yok; Nightscout kuyrukta. BLE ve sistem yedeği etkilenmez</string>
     <string name="settings_privacy_dest_sec">Verilerin gidebileceği yerler</string>
