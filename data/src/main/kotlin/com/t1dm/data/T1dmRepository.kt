@@ -48,6 +48,8 @@ import com.t1dm.data.db.encodeTwinOutputs
 import com.t1dm.data.db.toTwinScan
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.Measurement
+import com.t1dm.core.model.MeasurementType
+import com.t1dm.data.db.MeasurementEntity
 import com.t1dm.data.db.toEntity
 import com.t1dm.data.db.toMeasurement
 import com.t1dm.data.db.LoggedDoseEntity
@@ -1550,10 +1552,6 @@ class T1dmRepository(
 
     suspend fun latestTwinScan(): TwinScan? = withContext(io) { twinScans.latest()?.toTwinScan() }
 
-    suspend fun insertTwinScan(atMs: Long, source: String, outputs: Map<String, Double>): Long = withContext(io) {
-        twinScans.insert(TwinScanEntity(atMs = atMs, source = source, outputsJson = encodeTwinOutputs(outputs)))
-    }
-
     fun observeTwinOverrides(): Flow<Map<String, Double>> =
         twinOverrides.observeAll().map { rows -> rows.associate { it.key to it.value } }
 
@@ -1615,6 +1613,53 @@ class T1dmRepository(
 
     suspend fun deleteMeasurementsBySource(types: List<String>, source: String) = withContext(io) {
         measurements.deleteBySource(types, source)
+    }
+
+    /** One transaction, so a scan never lands without the readings taken during it. */
+    suspend fun insertTwinScan(
+        atMs: Long,
+        source: String,
+        outputs: Map<String, Double>,
+        readings: List<Measurement>,
+    ): Long = withContext(io) {
+        inWriteTx {
+            if (readings.isNotEmpty()) measurements.insertAll(readings.map { it.toEntity() })
+            twinScans.insert(TwinScanEntity(atMs = atMs, source = source, outputsJson = encodeTwinOutputs(outputs)))
+        }
+    }
+
+    /** Moves [moved] scan outputs into measurement rows at the scan instant; idempotent. */
+    suspend fun moveScanOutputsToMeasurements(
+        moved: Map<String, MeasurementType>,
+        confKey: (String) -> String,
+        source: String,
+        tzOffsetMin: (Long) -> Int,
+        nowMs: Long,
+    ): Int = withContext(io) {
+        inWriteTx {
+            var count = 0
+            for (row in twinScans.all()) {
+                val outputs = decodeTwinOutputs(row.outputsJson)
+                val hits = outputs.keys.filter { it in moved }
+                if (hits.isEmpty()) continue
+                val rows = hits.mapNotNull { k ->
+                    val type = moved.getValue(k)
+                    val v = outputs.getValue(k)
+                    if (type.refusal(v, null) != null) return@mapNotNull null
+                    MeasurementEntity(
+                        type = type.key, tsMs = row.atMs, tzOffsetMin = tzOffsetMin(row.atMs), value = v,
+                        value2 = null, note = null, source = source, updatedAtMs = nowMs,
+                    )
+                }
+                if (rows.isNotEmpty()) measurements.insertAll(rows)
+                // A pre-confidence scan read as full (1); keep that once its value leaves.
+                val left = outputs - hits.toSet() + hits.map(confKey).filter { it !in outputs }.associateWith { 1.0 }
+                if (left.isEmpty()) twinScans.delete(row.id)
+                else twinScans.update(row.copy(outputsJson = encodeTwinOutputs(left)))
+                count += rows.size
+            }
+            count
+        }
     }
 
     /** Row-only wipe, never drop/recreate; preserveCgmSources keeps the live binding on reset. */

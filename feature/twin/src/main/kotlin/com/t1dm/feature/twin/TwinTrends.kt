@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -90,7 +91,7 @@ val TWIN_VITALS = TwinVital.entries.map { v ->
     TwinTrend(v.key, v.labelRes(), v.unit, v.digits, conf = { it.confidence(v) }) { it[v] }
 }
 
-/** Scans only, oldest first; manual edits are not history. */
+/** Oldest first; [series] replaces a trend's scan points by key; [leading] follows the chips. */
 @Composable
 fun TwinTrendsContent(
     trends: List<TwinTrend>,
@@ -100,10 +101,17 @@ fun TwinTrendsContent(
     @StringRes resetTitleRes: Int,
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
+    series: Map<String, List<Pair<Long, Double>>> = emptyMap(),
+    leading: LazyListScope.() -> Unit = {},
 ) {
-    val now = remember(scans) { System.currentTimeMillis() }
+    val now = remember(scans, series) { System.currentTimeMillis() }
     val shown = remember(scans, range) { range.of(scans, now) }
-    val hasData = remember(scans, trends) { trends.any { t -> scans.any { t.of(it) != null } } }
+    val shownSeries = remember(series, range, now) {
+        range.ms?.let { span -> series.mapValues { (_, pts) -> pts.filter { it.first >= now - span } } } ?: series
+    }
+    val hasData = remember(scans, trends, series) {
+        trends.any { t -> series[t.key]?.isNotEmpty() ?: scans.any { t.of(it) != null } }
+    }
     var confirmReset by remember { mutableStateOf(false) }
     val haptics = rememberT1dmHaptics()
     if (confirmReset) {
@@ -136,10 +144,11 @@ fun TwinTrendsContent(
                 }
             }
         }
+        leading()
         if (shown.isEmpty()) {
             item { NeedsScansCard() }
         } else {
-            items(trends, key = { it.key }) { TrendCard(it, shown) }
+            items(trends, key = { it.key }) { TrendCard(it, shown, shownSeries[it.key]) }
         }
         if (hasData) {
             item {
@@ -169,9 +178,9 @@ private fun NeedsScansCard() {
 }
 
 @Composable
-private fun TrendCard(trend: TwinTrend, scans: List<TwinScan>) {
+private fun TrendCard(trend: TwinTrend, scans: List<TwinScan>, series: List<Pair<Long, Double>>?) {
     val cs = MaterialTheme.colorScheme
-    val points = remember(scans, trend) { trend.points(scans) }
+    val points = remember(scans, trend, series) { series ?: trend.points(scans) }
     val label = stringResource(trend.labelRes).uppercase(LocalContext.current.resources.configuration.locales[0])
     val unit = trend.unitRes?.let { stringResource(it) } ?: trend.unit
     Column(
@@ -185,7 +194,11 @@ private fun TrendCard(trend: TwinTrend, scans: List<TwinScan>) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             points.lastOrNull()?.let { (_, v) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val conf = trend.conf?.let { c -> scans.lastOrNull { trend.of(it) != null }?.let(c) }
+                    // A series value shares its instant with the scan that holds its confidence.
+                    val at = points.last().first
+                    val conf = trend.conf?.let { c ->
+                        (if (series != null) scans.lastOrNull { it.atMs == at } else scans.lastOrNull { trend.of(it) != null })?.let(c)
+                    }
                     if (conf != null) ConfidenceIcon(null, label, conf.toFloat(), cs.primary, 16.dp)
                     Text(fmt(v, trend, unit), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 }

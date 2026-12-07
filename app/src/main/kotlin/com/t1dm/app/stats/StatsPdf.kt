@@ -55,15 +55,18 @@ object StatsPdf {
         cuts: ClinicalCuts,
         scans: List<TwinScan>,
         range: TwinRange,
+        series: Map<String, List<Pair<Long, Double>>> = emptyMap(),
     ) {
         val r = context.localized().resources
         val p = PdfPager(r)
 
         p.title(r.getString(R.string.app_pdf_title))
         if (c != null) p.glucose(r, c, cuts)
-        val shown = range.of(scans, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val shown = range.of(scans, now)
+        val shownSeries = range.ms?.let { span -> series.mapValues { (_, v) -> v.filter { it.first >= now - span } } } ?: series
         p.scans(r, R.string.app_pdf_sec_body, TWIN_TRAITS, shown, range)
-        p.scans(r, R.string.app_pdf_sec_vitals, TWIN_VITALS, shown, range)
+        p.scans(r, R.string.app_pdf_sec_vitals, TWIN_VITALS, shown, range, shownSeries)
         p.finish(out)
     }
 
@@ -167,7 +170,14 @@ object StatsPdf {
         }
     }
 
-    private fun PdfPager.scans(r: Resources, @StringRes title: Int, trends: List<TwinTrend>, scans: List<TwinScan>, range: TwinRange) {
+    private fun PdfPager.scans(
+        r: Resources,
+        @StringRes title: Int,
+        trends: List<TwinTrend>,
+        scans: List<TwinScan>,
+        range: TwinRange,
+        series: Map<String, List<Pair<Long, Double>>> = emptyMap(),
+    ) {
         section(r.getString(title))
         val rangeLabel = range.days?.let { r.getString(TwinR.string.twin_range_days, it) } ?: r.getString(TwinR.string.twin_range_all)
         caption(r.getString(R.string.app_pdf_scans, rangeLabel, scans.size))
@@ -176,7 +186,7 @@ object StatsPdf {
             return
         }
         trends.forEach { t ->
-            val pts = t.points(scans)
+            val pts = series[t.key] ?: t.points(scans)
             if (pts.isNotEmpty()) trendRow(r, t, pts)
         }
     }

@@ -1394,6 +1394,7 @@ private fun T1dmNavHost(
         composable("stats") {
             val statsState by container.statsViewModel.state.collectAsState()
             val scans by container.twinScans.collectAsState(emptyList())
+            val vitalSeries by container.cameraVitalSeries.collectAsState(emptyMap())
             val diabetic by container.settingsStore.diabeticMode.collectAsState(null)
             val ctx = LocalContext.current
             val scope = rememberCoroutineScope()
@@ -1407,7 +1408,7 @@ private fun T1dmNavHost(
                     val glucose = composite?.takeUnless { it.local.isEmpty }
                     exportStatus = if (glucose == null && scans.isEmpty()) ctx.getString(R.string.app_export_no_stats) else runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
-                            com.t1dm.app.stats.StatsPdf.write(ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange)
+                            com.t1dm.app.stats.StatsPdf.write(ctx, it, composite, container.nativeCore.clinicalCuts(), scans, twinRange, vitalSeries)
                         } ?: refuse(R.string.app_could_not_open_file)
                         ctx.getString(R.string.app_export_report_done)
                     }.getOrElse { ctx.getString(R.string.app_export_failed, it.detail(ctx)) }
@@ -1445,6 +1446,7 @@ private fun T1dmNavHost(
                             com.t1dm.feature.twin.R.string.twin_reset_body_title
                         },
                         onReset = if (t == StatsTab.VITALS) container::resetTwinVitals else container::resetTwinBody,
+                        series = if (t == StatsTab.VITALS) vitalSeries else emptyMap(),
                     )
                 },
             )

@@ -34,6 +34,12 @@ enum class TwinVital(val key: String, val label: String, val unit: String, val d
 
     companion object {
         val KEYS: Set<String> = entries.flatMapTo(HashSet()) { listOf(it.key, it.confKey) }
+
+        /** Stored as camera measurement rows; the scan keeps only their confidence. */
+        val MEASURED: Map<TwinVital, MeasurementType> = mapOf(
+            HEART_RATE to MeasurementType.PULSE,
+            RESP_RATE to MeasurementType.RESPIRATION,
+        )
     }
 }
 

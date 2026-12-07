@@ -2115,6 +2115,14 @@ class AppContainer(context: Context) {
             mealsController.seedIfEmpty()
             insulinController.syncBuiltins()
             exerciseController.reconcileOpenSessions(System.currentTimeMillis())
+            // Scans before v39 held pulse and respiration themselves; idempotent once moved.
+            repository.moveScanOutputsToMeasurements(
+                com.t1dm.core.model.TwinVital.MEASURED.entries.associate { (v, t) -> v.key to t },
+                { k -> com.t1dm.core.model.TwinVital.entries.first { it.key == k }.confKey },
+                com.t1dm.core.model.MeasurementSource.CAMERA,
+                ::tzOffsetMin,
+                System.currentTimeMillis(),
+            )
         }
     }
 
@@ -2135,9 +2143,28 @@ class AppContainer(context: Context) {
     fun mockTwinScan(vitals: Map<String, Double> = emptyMap()) {
         appScope.launch {
             val outputs = com.t1dm.feature.twin.MockTwin.next(repository.latestTwinScan(), kotlin.random.Random.Default)
-            repository.insertTwinScan(System.currentTimeMillis(), com.t1dm.core.model.TwinSource.MOCK, outputs + vitals)
+            val now = System.currentTimeMillis()
+            val readings = com.t1dm.core.model.TwinVital.MEASURED.mapNotNull { (vital, type) ->
+                val v = vitals[vital.key]?.takeIf { type.refusal(it, null) == null } ?: return@mapNotNull null
+                com.t1dm.core.model.Measurement(
+                    id = 0, type = type.key, tsMs = now, tzOffsetMin = tzOffsetMin(now), value = v, value2 = null,
+                    note = null, source = com.t1dm.core.model.MeasurementSource.CAMERA, updatedAtMs = now,
+                )
+            }
+            val kept = vitals - com.t1dm.core.model.TwinVital.MEASURED.keys.map { it.key }.toSet()
+            repository.insertTwinScan(now, com.t1dm.core.model.TwinSource.MOCK, outputs + kept, readings)
         }
     }
+
+    /** Camera pulse and respiration by [com.t1dm.core.model.TwinVital.key], oldest first. */
+    val cameraVitalSeries: Flow<Map<String, List<Pair<Long, Double>>>>
+        get() = repository.observeMeasurements(com.t1dm.core.model.TwinVital.MEASURED.values.map { it.key })
+            .map { rows ->
+                com.t1dm.core.model.TwinVital.MEASURED.entries.associate { (vital, type) ->
+                    vital.key to rows.filter { it.type == type.key && it.source == com.t1dm.core.model.MeasurementSource.CAMERA }
+                        .map { it.tsMs to it.value }
+                }
+            }
 
     val twinOverrides: Flow<Map<String, Double>> get() = repository.observeTwinOverrides()
 
@@ -2154,7 +2181,13 @@ class AppContainer(context: Context) {
     }
 
     fun resetTwinVitals() {
-        appScope.launch { repository.stripTwinOutputs(com.t1dm.core.model.TwinVital.KEYS, clearOverrides = false) }
+        appScope.launch {
+            repository.stripTwinOutputs(com.t1dm.core.model.TwinVital.KEYS, clearOverrides = false)
+            repository.deleteMeasurementsBySource(
+                com.t1dm.core.model.TwinVital.MEASURED.values.map { it.key },
+                com.t1dm.core.model.MeasurementSource.CAMERA,
+            )
+        }
     }
 
     fun resetTwinBody() {
