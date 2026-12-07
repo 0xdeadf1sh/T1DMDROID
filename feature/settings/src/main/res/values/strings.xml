@@ -28,6 +28,8 @@
     <string name="settings_hub_trackers_row_sub">Which Health trackers exist</string>
     <string name="settings_trackers_sec">Trackers</string>
     <string name="settings_trackers_list_label">Health trackers</string>
+    <string name="settings_trackers_step_goal_label">Daily step goal</string>
+    <string name="settings_trackers_step_goal_note">0 = off; shown on Twin</string>
     <string name="settings_trackers_note">Off hides a tracker and stops its reminders. Entries stay stored</string>
     <string name="settings_crumb_permissions">Permissions</string>
 

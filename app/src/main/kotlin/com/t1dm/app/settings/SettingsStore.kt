@@ -218,6 +218,10 @@ class SettingsStore(
         if (repository.getKv(K_RECORD_STEPS) == null) setRecordSteps(granted)
     }
 
+    /** Steps per day; 0 is off. */
+    val stepGoal: Flow<Int> = intFlow(K_STEP_GOAL, 0).map { it.coerceAtLeast(0) }
+    suspend fun setStepGoal(steps: Int) = put(K_STEP_GOAL, steps.coerceAtLeast(0).toString())
+
     /** Null until [migrateTrackers] has run once. */
     val trackers: Flow<Set<String>?> = repository.observeKv(K_TRACKERS).map { it?.let(Trackers::decode) }
     suspend fun currentTrackers(): Set<String> = repository.getKv(K_TRACKERS)?.let(Trackers::decode) ?: Trackers.NEW_INSTALL
@@ -823,6 +827,7 @@ class SettingsStore(
         private const val K_MED_HIDE_NAMES = "privacy.med_hide_names"
         internal const val K_RECORD_STEPS = "privacy.record_steps"
         internal const val K_TRACKERS = "health.trackers"
+        private const val K_STEP_GOAL = "ui.step_goal"
         private const val K_TRACKERS_SEEN = "health.trackers_seen"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =

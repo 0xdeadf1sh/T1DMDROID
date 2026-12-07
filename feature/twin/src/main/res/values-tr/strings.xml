@@ -4,6 +4,7 @@
     <string name="twin_action_scan_eye">Göz Tara</string>
     <string name="twin_action_scan_skin">Cilt Tara</string>
     <string name="twin_trait_muscle">Kas: %1$s</string>
+    <string name="twin_steps_today">Bugünkü adımlar</string>
     <string name="twin_reset">Sıfırla</string>
     <string name="twin_cancel">İptal</string>
     <string name="twin_delete">Sil</string>

@@ -5,6 +5,7 @@
     <string name="twin_action_scan_eye">Scan Eye</string>
     <string name="twin_action_scan_skin">Scan Skin</string>
     <string name="twin_trait_muscle">%1$s muscle</string>
+    <string name="twin_steps_today">Steps today</string>
     <string name="twin_reset">Reset</string>
     <string name="twin_cancel">Cancel</string>
     <string name="twin_delete">Delete</string>

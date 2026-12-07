@@ -35,6 +35,9 @@ fun TwinScreen(
     modifier: Modifier = Modifier,
     sensors: List<TwinSensor> = emptyList(),
     staleAfterMs: Long = Long.MAX_VALUE,
+    /** Null hides the tile: Record steps off, or not read yet. */
+    stepsToday: Int? = null,
+    stepGoal: Int = 0,
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -82,6 +85,7 @@ fun TwinScreen(
                     },
                 )
             } else {
+                stepsToday?.let { TwinStepsTile(it, stepGoal) }
                 val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
                 TwinToolbar(
                     listOf(

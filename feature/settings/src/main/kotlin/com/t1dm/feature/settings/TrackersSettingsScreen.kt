@@ -22,6 +22,8 @@ fun TrackersSettingsScreen(
     onSet: (id: String, on: Boolean) -> Unit,
     recordSteps: Boolean,
     onSetRecordSteps: (Boolean) -> Unit,
+    stepGoal: Int,
+    onSetStepGoal: (Int) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.TRACKERS) {
         SettingsNote(R.string.settings_trackers_note)
@@ -29,8 +31,12 @@ fun TrackersSettingsScreen(
             rows.forEach { r -> TrackerSwitch(r.label, r.on) { onSet(r.id, it) } }
         }
         ToggleRow(trackersSteps, recordSteps) { onSetRecordSteps(it) }
+        IntStepper(trackersStepGoal, stepGoal, step = STEP_GOAL_STEP, min = 0) { onSetStepGoal(it) }
+        SettingsNote(R.string.settings_trackers_step_goal_note)
     }
 }
+
+private const val STEP_GOAL_STEP = 500
 
 @Composable
 private fun TrackerSwitch(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
@@ -64,4 +70,13 @@ private val trackersSteps = SettingsKnob(
     synonyms = listOf("steps", "step counter", "pedometer"),
 )
 
-internal val settingsTrackersKnobs = listOf(trackersList, trackersSteps)
+private val trackersStepGoal = SettingsKnob(
+    id = "trackers.step_goal",
+    screen = SettingsScreenKey.TRACKERS,
+    section = TRACKERS_SECTION,
+    label = R.string.settings_trackers_step_goal_label,
+    subtitle = R.string.settings_trackers_step_goal_note,
+    synonyms = listOf("step goal", "daily steps", "goal", "target", "steps per day"),
+)
+
+internal val settingsTrackersKnobs = listOf(trackersList, trackersSteps, trackersStepGoal)

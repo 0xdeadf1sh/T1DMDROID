@@ -142,6 +142,7 @@ class SettingsIndexTest {
         assertTop("record steps", "privacy.record_steps")
         assertTop("trackers", "trackers.list")
         assertTop("caffeine", "trackers.list")
+        assertTop("step goal", "trackers.step_goal")
         assertTop("language", "display.language")
     }
 

@@ -27,6 +27,8 @@
     <string name="settings_hub_trackers_row_sub">Welche Gesundheitstracker es gibt</string>
     <string name="settings_trackers_sec">Tracker</string>
     <string name="settings_trackers_list_label">Gesundheitstracker</string>
+    <string name="settings_trackers_step_goal_label">Tägliches Schrittziel</string>
+    <string name="settings_trackers_step_goal_note">0 = aus; gezeigt auf Twin</string>
     <string name="settings_trackers_note">Aus blendet einen Tracker aus und stoppt seine Erinnerungen. Einträge bleiben gespeichert</string>
     <string name="settings_crumb_permissions">Berechtigungen</string>
 

@@ -1412,11 +1412,22 @@ private fun T1dmNavHost(
             val overrides by container.twinOverrides.collectAsState(null)
             val sensors by container.twinSensors.collectAsState(emptyList())
             val lossMin by container.settingsStore.lossMin.collectAsState(20)
+            val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
+            val stepGoal by container.settingsStore.stepGoal.collectAsState(0)
+            val stepsToday by produceState<Int?>(null, recordSteps) {
+                value = null
+                while (recordSteps) {
+                    value = withContext(container.dispatchers.io) { runCatching { container.stepsToday() }.getOrNull() }
+                    kotlinx.coroutines.delay(30_000)
+                }
+            }
             // Unloaded would read as no scan, and the body would morph in from neutral.
             val loaded = scans ?: return@composable
             TwinScreen(
                 sensors = sensors,
                 staleAfterMs = lossMin * 60_000L,
+                stepsToday = stepsToday.takeIf { recordSteps },
+                stepGoal = stepGoal,
                 latest = loaded.lastOrNull(),
                 overrides = overrides ?: return@composable,
                 onScan = { navController.navigate("twin/scan") { launchSingleTop = true } },
@@ -2624,6 +2635,7 @@ private fun T1dmNavHost(
         composable("settings/trackers") {
             val on by container.trackers.collectAsState(null)
             val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
+            val stepGoal by container.settingsStore.stepGoal.collectAsState(0)
             val setRecordSteps = rememberRecordStepsSetter(container)
             val chosen = on ?: return@composable
             TrackersSettingsScreen(
@@ -2631,6 +2643,8 @@ private fun T1dmNavHost(
                 onSet = { id, v -> container.appScope.launch { container.setTracker(id, v) } },
                 recordSteps = recordSteps,
                 onSetRecordSteps = setRecordSteps,
+                stepGoal = stepGoal,
+                onSetStepGoal = { g -> container.appScope.launch { container.settingsStore.setStepGoal(g) } },
             )
         }
         composable("settings/permissions") {
