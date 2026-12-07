@@ -8,7 +8,7 @@ enum class TempUnit(val key: String, val label: String) {
 
     fun format(celsius: Double): String = when (this) {
         CELSIUS -> "%.1fC".format(celsius)
-        FAHRENHEIT -> "%.1fF".format(celsius * 9.0 / 5.0 + 32.0)
+        FAHRENHEIT -> "%.1fF".format(MeasureUnits.FAHRENHEIT.fromCanonical(celsius))
         KELVIN -> "%.1fK".format(celsius + 273.15)
     }
 

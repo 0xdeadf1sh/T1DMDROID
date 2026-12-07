@@ -16,6 +16,8 @@ import com.t1dm.data.db.InsulinTypeEntity
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
 import com.t1dm.data.db.LoraEntity
+import com.t1dm.data.db.MeasurementEntity
+import com.t1dm.data.db.MeasurementKey
 import com.t1dm.data.db.PaintStrokeBlob
 import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SampleEntity
@@ -302,6 +304,45 @@ class ArchiveCodecTest {
     }
 
     @Test
+    fun `a measurement round-trips whole except its rowid`() {
+        val m = measurement().copy(id = 77L)
+        val line = render { Archive.write(it, m) }
+        assertTrue(line.startsWith("{\"t\":\"measurement\""))
+        assertEquals(m.copy(id = 0L), Archive.readMeasurement(parse(line)))
+    }
+
+    @Test
+    fun `null measurement columns are omitted and decode back as null`() {
+        val m = measurement().copy(type = "weight", value2 = null, note = null)
+        val line = render { Archive.write(it, m) }
+        assertFalse(line.contains("\"v2\""))
+        assertFalse(line.contains("\"n\""))
+        assertEquals(m, Archive.readMeasurement(parse(line)))
+    }
+
+    @Test
+    fun `a measurement type a later build adds still restores`() {
+        val m = measurement().copy(type = "vo2max", source = "watch")
+        assertEquals(m, Archive.readMeasurement(parse(render { Archive.write(it, m) })))
+    }
+
+    @Test
+    fun `a measurement missing a required field is refused`() {
+        val line = render { Archive.write(it, measurement()) }.replace(",\"src\":\"manual\"", "")
+        assertTrue(runCatching { Archive.readMeasurement(parse(line)) }.isFailure)
+    }
+
+    @Test
+    fun `restore keeps the local row and collapses a repeat within the file`() {
+        val held = hashSetOf(MeasurementKey("blood_pressure", 1_000L))
+        val clash = measurement().copy(tsMs = 1_000L, value = 150.0)
+        val other = measurement().copy(tsMs = 2_000L)
+        val pulse = measurement().copy(type = "pulse", tsMs = 1_000L, value = 64.0, value2 = null)
+        val fresh = Archive.freshMeasurements(held, listOf(clash, other, other.copy(value = 999.0), pulse))
+        assertEquals(listOf(other, pulse), fresh)
+    }
+
+    @Test
     fun `a replay round-trips with the curve it laid down`() {
         // The shape columns are the whole point: an unwind re-derives from them, so a restore that
         // rounded or dropped one would leave grams in the samples nothing could take back out.
@@ -450,6 +491,11 @@ class ArchiveCodecTest {
         minTsMs = 0L,
         maxTsMs = 0L,
         points = points ?: PaintStrokeBlob.encode(longArrayOf(1L, 2L), floatArrayOf(0.1f, 0.9f)),
+    )
+
+    private fun measurement() = MeasurementEntity(
+        type = "blood_pressure", tsMs = 1_712_345_678_901L, tzOffsetMin = -300, value = 128.0, value2 = 84.0,
+        note = "left arm, \"seated\"", source = "manual", updatedAtMs = 1_712_345_700_000L,
     )
 
     private fun food() = FoodEntity(

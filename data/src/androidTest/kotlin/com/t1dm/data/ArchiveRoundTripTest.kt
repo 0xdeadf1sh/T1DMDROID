@@ -23,6 +23,7 @@ import com.t1dm.data.db.FoodEntity
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedExerciseEntity
 import com.t1dm.data.db.LoggedMealEntity
+import com.t1dm.data.db.MeasurementEntity
 import com.t1dm.data.db.PaintStrokeBlob
 import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SavedMealEntity
@@ -441,6 +442,43 @@ class ArchiveRoundTripTest {
         }.exceptionOrNull()
         assertTrue("a foreign file must be distinguishable", thrown is NotAnArchiveException)
         assertTrue(runCatching { restoreInto(target, ByteArray(0)) }.exceptionOrNull() is NotAnArchiveException)
+    }
+
+    @Test
+    fun measurementsComeBackOnceAndTheLocalRowWins() = runTest {
+        val bp = MeasurementEntity(
+            type = "blood_pressure", tsMs = NOW, tzOffsetMin = 240, value = 121.0, value2 = 79.0,
+            note = "seated", source = "manual", updatedAtMs = NOW,
+        )
+        val pulse = bp.copy(type = "pulse", value = 63.0, value2 = null, note = null, source = "camera")
+        source.measurementDao().insertAll(listOf(bp, pulse))
+        target.measurementDao().insert(bp.copy(value = 130.0))
+        val bytes = archiveOf(source)
+
+        val first = restoreInto(target, bytes)
+        val second = restoreInto(target, bytes)
+        val rows = target.measurementDao().pageFrom(Long.MIN_VALUE, Long.MIN_VALUE, 100)
+        assertEquals(1, first.applied.measurements)
+        assertEquals(0, second.applied.measurements)
+        assertEquals(listOf(130.0, 63.0), rows.sortedBy { it.type }.map { it.value })
+        assertEquals("camera", rows.single { it.type == "pulse" }.source)
+    }
+
+    /** Verbatim v38 shape: no measurement record and no measurement count in `end`. */
+    @Test
+    fun anArchiveWrittenBeforeMeasurementsStillRestores() = runTest {
+        val text = """
+            {"format":"t1dm.archive","version":1,"createdAtMs":$NOW,"schema":38,"app":"0.99.70"}
+            {"t":"meal","cid":"m-1","ts":$NOW,"g":40.0,"dm":180.0,"tz":0,"ua":$NOW,"lat":$NOW}
+            {"t":"end","reading":0,"sample":0,"dose":0,"meal":1,"basal":0,"food":0,"savedMeal":0,"savedItem":0,"insulinType":0,"stroke":0,"source":0,"conformal":0,"lora":0,"exercise":0,"loggedExercise":0,"exerciseFix":0,"tombstone":0,"infill":0}
+        """.trimIndent()
+        val result = restoreInto(target, text.toByteArray())
+        assertFalse(result.truncated)
+        assertEquals(0, result.skipped)
+        assertEquals(38, result.schemaVersion)
+        assertEquals(1, result.applied.meals)
+        assertEquals(0, result.applied.measurements)
+        assertTrue(target.measurementDao().keys().isEmpty())
     }
 
     @Test

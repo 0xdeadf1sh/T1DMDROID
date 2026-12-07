@@ -31,11 +31,12 @@ data class ArchiveCounts(
     val exerciseFixes: Int = 0,
     val tombstones: Int = 0,
     val infills: Int = 0,
+    val measurements: Int = 0,
 ) {
     val total: Int
         get() = readings + samples + doses + meals + basal + foods + savedMeals +
             savedItems + insulinTypes + strokes + sources + conformal +
-            loras + exerciseSessions + loggedExercise + exerciseFixes + tombstones + infills
+            loras + exerciseSessions + loggedExercise + exerciseFixes + tombstones + infills + measurements
 }
 
 /** Excludes retention-bounded cgm_sample_raw; carries exercise_fix GPS — never auto-upload. */
@@ -200,6 +201,20 @@ class ArchiveWriter(private val db: AppDatabase) {
         }
         counts = counts.copy(loggedExercise = loggedExercise)
 
+        var measurements = 0
+        var measurementTs = Long.MIN_VALUE
+        var measurementId = Long.MIN_VALUE
+        while (true) {
+            val page = db.measurementDao().pageFrom(measurementTs, measurementId, Archive.BATCH)
+            if (page.isEmpty()) break
+            for (r in page) Archive.write(rw, r)
+            measurements += page.size
+            measurementTs = page.last().tsMs
+            measurementId = page.last().id
+            if (page.size < Archive.BATCH) break
+        }
+        counts = counts.copy(measurements = measurements)
+
         val basal = db.basalScheduleDao().all()
         for (r in basal) Archive.write(rw, r)
 
@@ -272,6 +287,7 @@ class ArchiveWriter(private val db: AppDatabase) {
         rw.put(Archive.T_EXERCISE_FIX, c.exerciseFixes)
         rw.put(Archive.T_TOMBSTONE, c.tombstones)
         rw.put(Archive.T_INFILL, c.infills)
+        rw.put(Archive.T_MEASUREMENT, c.measurements)
         rw.close()
     }
 

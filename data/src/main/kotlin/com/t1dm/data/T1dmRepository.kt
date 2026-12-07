@@ -47,6 +47,9 @@ import com.t1dm.data.db.decodeTwinOutputs
 import com.t1dm.data.db.encodeTwinOutputs
 import com.t1dm.data.db.toTwinScan
 import com.t1dm.core.model.TwinScan
+import com.t1dm.core.model.Measurement
+import com.t1dm.data.db.toEntity
+import com.t1dm.data.db.toMeasurement
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.TOMBSTONE_KIND_BG
 import com.t1dm.data.db.TOMBSTONE_KIND_DOSE
@@ -150,6 +153,7 @@ class T1dmRepository(
     private val twinScans get() = db.twinScanDao()
     private val twinOverrides get() = db.twinOverrideDao()
     private val placements get() = db.sensorPlacementDao()
+    private val measurements get() = db.measurementDao()
 
     /** BEGIN IMMEDIATE on the writer connection; every DAO call in body joins this transaction. */
     private suspend fun <R> inWriteTx(body: suspend () -> R): R =
@@ -1584,6 +1588,35 @@ class T1dmRepository(
 
     suspend fun clearSensorPlacement(sensorId: String) = withContext(io) { placements.delete(sensorId) }
 
+    /** Oldest first. */
+    fun observeMeasurements(types: List<String>): Flow<List<Measurement>> =
+        measurements.observeTypes(types).map { rows -> rows.map { it.toMeasurement() } }
+
+    /** One row per type; a tie on the instant goes to the later insert. */
+    fun observeLatestMeasurements(): Flow<List<Measurement>> = measurements.observeLatest().map { rows ->
+        rows.groupBy { it.type }.values.map { g -> g.maxBy { it.id }.toMeasurement() }
+    }
+
+    /** A row with an id keeps it, so an undone delete comes back as itself. */
+    suspend fun insertMeasurements(rows: List<Measurement>): List<Long> = withContext(io) {
+        inWriteTx { measurements.insertAll(rows.map { it.toEntity() }) }
+    }
+
+    suspend fun updateMeasurement(row: Measurement) = withContext(io) { measurements.update(row.toEntity()) }
+
+    /** Returns what it deleted, for an undo. */
+    suspend fun deleteMeasurements(ids: List<Long>): List<Measurement> = withContext(io) {
+        inWriteTx {
+            val rows = measurements.byIds(ids)
+            measurements.delete(ids)
+            rows.map { it.toMeasurement() }
+        }
+    }
+
+    suspend fun deleteMeasurementsBySource(types: List<String>, source: String) = withContext(io) {
+        measurements.deleteBySource(types, source)
+    }
+
     /** Row-only wipe, never drop/recreate; preserveCgmSources keeps the live binding on reset. */
     suspend fun wipeAllData(preserveCgmSources: Boolean = false) = withContext(io) {
         inWriteTx {
@@ -1615,6 +1648,7 @@ class T1dmRepository(
             twinScans.deleteAll()
             twinOverrides.deleteAll()
             placements.deleteAll()
+            measurements.deleteAll()
             // kv LAST: it holds the link nonce ceilings + pairing bits + every setting.
             kv.deleteAll()
         }

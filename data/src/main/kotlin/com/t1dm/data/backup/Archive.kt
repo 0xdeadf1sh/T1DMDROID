@@ -18,6 +18,8 @@ import com.t1dm.data.db.FoodEntity
 import com.t1dm.data.db.InsulinTypeEntity
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
+import com.t1dm.data.db.MeasurementEntity
+import com.t1dm.data.db.MeasurementKey
 import com.t1dm.data.db.MigrationRunner
 import com.t1dm.data.db.PaintStrokeBlob
 import com.t1dm.data.db.PaintStrokeEntity
@@ -77,6 +79,9 @@ object Archive {
 
     /** The only copy of a promoted reconstruction's 90% band. */
     const val T_INFILL = "infill"
+
+    /** Manual and camera health readings; absent from archives written before v39. */
+    const val T_MEASUREMENT = "measurement"
     const val T_END = "end"
 
     /** Rows per statement: a page of readings is a few hundred KB rather than a few tens of MB. */
@@ -788,6 +793,35 @@ object Archive {
             speedMps = o.dbl("sp")?.toFloat(),
         )
     }
+
+    /** No id: a rowid is per-device, (type, ts) is the merge key; ty stays raw for a newer type. */
+    fun write(w: RecordWriter, r: MeasurementEntity) {
+        w.open(T_MEASUREMENT)
+        w.put("ty", r.type)
+        w.put("ts", r.tsMs)
+        w.put("tz", r.tzOffsetMin)
+        w.put("v", r.value)
+        w.putOrSkip("v2", r.value2)
+        w.putOrSkip("n", r.note)
+        w.put("src", r.source)
+        w.put("ua", r.updatedAtMs)
+        w.close()
+    }
+
+    fun readMeasurement(o: JsonObject) = MeasurementEntity(
+        type = o.str("ty") ?: err("measurement", "ty"),
+        tsMs = o.long("ts") ?: err("measurement", "ts"),
+        tzOffsetMin = o.int("tz") ?: err("measurement", "tz"),
+        value = o.dbl("v") ?: err("measurement", "v"),
+        value2 = o.dbl("v2"),
+        note = o.str("n"),
+        source = o.str("src") ?: err("measurement", "src"),
+        updatedAtMs = o.long("ua") ?: err("measurement", "ua"),
+    )
+
+    /** Rows whose (type, ts) is neither held locally nor earlier in the file; local wins. */
+    fun freshMeasurements(held: MutableSet<MeasurementKey>, incoming: List<MeasurementEntity>) =
+        incoming.filter { held.add(MeasurementKey(it.type, it.tsMs)) }
 
     private fun err(record: String, field: String): Nothing =
         throw IllegalArgumentException("$record record has no $field")

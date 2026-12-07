@@ -124,6 +124,23 @@ class MigrationConstantsTest {
     }
 
     @Test
+    fun `the v39 measurement DDL is exactly what Room generates`() {
+        val text = schemaText(39)
+        assertEquals(createSqlOf(text, "measurement"), MigrationRunner.SQL_38_39_CREATE_MEASUREMENT)
+        val index = MigrationRunner.SQL_38_39_INDEX_MEASUREMENT
+            .replace("`measurement`", "`\${TABLE_NAME}`")
+            .replace("\"", "\\\"")
+        assertTrue("the measurement index DDL is not the one Room expects: $index", text.contains(index))
+    }
+
+    @Test
+    fun `the schema version, the last migration and the newest exported schema agree`() {
+        assertEquals(39, AppDatabase.SCHEMA_VERSION)
+        assertEquals(AppDatabase.SCHEMA_VERSION, MigrationRunner.ALL.last().endVersion)
+        schemaText(AppDatabase.SCHEMA_VERSION)
+    }
+
+    @Test
     fun `v37 drops the face table and nothing Room still declares`() {
         assertEquals("DROP TABLE IF EXISTS `twin_face`", MigrationRunner.SQL_36_37_DROP_TWIN_FACE)
         assertFalse(schemaText(37).contains("\"tableName\": \"twin_face\""))

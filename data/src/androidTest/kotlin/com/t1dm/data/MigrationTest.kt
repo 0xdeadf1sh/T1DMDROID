@@ -888,6 +888,15 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate38To39_theMeasurementTableArrivesEmpty() {
+        helper.createDatabase(38).close()
+        val db = helper.runMigrationsAndValidate(39, listOf(MigrationRunner.MIGRATION_38_39))
+        assertEquals(1, countTables(db, "measurement"))
+        assertEquals(0, countRows(db, "SELECT COUNT(*) FROM `measurement`"))
+        db.close()
+    }
+
+    @Test
     fun migrate1To33_fullChain() {
         helper.createDatabase(1).close()
         helper.runMigrationsAndValidate(

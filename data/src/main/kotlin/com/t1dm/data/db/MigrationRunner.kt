@@ -792,6 +792,21 @@ object MigrationRunner {
         }
     }
 
+    internal const val SQL_38_39_CREATE_MEASUREMENT =
+        "CREATE TABLE IF NOT EXISTS `measurement` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`type` TEXT NOT NULL, `tsMs` INTEGER NOT NULL, `tzOffsetMin` INTEGER NOT NULL, `value` REAL NOT NULL, " +
+            "`value2` REAL, `note` TEXT, `source` TEXT NOT NULL, `updatedAtMs` INTEGER NOT NULL)"
+
+    internal const val SQL_38_39_INDEX_MEASUREMENT =
+        "CREATE INDEX IF NOT EXISTS `index_measurement_type_tsMs` ON `measurement` (`type`, `tsMs`)"
+
+    val MIGRATION_38_39 = object : Migration(38, 39) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(SQL_38_39_CREATE_MEASUREMENT)
+            connection.execSQL(SQL_38_39_INDEX_MEASUREMENT)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -830,6 +845,7 @@ object MigrationRunner {
         MIGRATION_35_36,
         MIGRATION_36_37,
         MIGRATION_37_38,
+        MIGRATION_38_39,
     )
 
     fun <T : RoomDatabase> configure(builder: RoomDatabase.Builder<T>): RoomDatabase.Builder<T> =

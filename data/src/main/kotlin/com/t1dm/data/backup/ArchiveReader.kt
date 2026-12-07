@@ -20,6 +20,8 @@ import com.t1dm.data.db.TOMBSTONE_KIND_DOSE
 import com.t1dm.data.db.bgTombstoneId
 import com.t1dm.data.db.LoggedDoseEntity
 import com.t1dm.data.db.LoggedMealEntity
+import com.t1dm.data.db.MeasurementEntity
+import com.t1dm.data.db.MeasurementKey
 import com.t1dm.data.db.PaintStrokeEntity
 import com.t1dm.data.db.SampleEntity
 import com.t1dm.data.db.SavedMealEntity
@@ -155,6 +157,11 @@ class ArchiveReader(private val db: AppDatabase) {
                 tx { db.bgInfillDao().insertIgnoreAll(listOf(r)) }
                 s.applied = s.applied.copy(infills = s.applied.infills + 1)
             }
+            Archive.T_MEASUREMENT -> {
+                val r = runCatching { Archive.readMeasurement(o) }.getOrNull() ?: return s.skip()
+                s.measurements.add(r)
+                if (s.measurements.size >= Archive.BATCH) flushMeasurements(s)
+            }
             Archive.T_STROKE -> {
                 val r = runCatching { Archive.readStroke(o) }.getOrNull() ?: return s.skip()
                 s.strokes.add(r)
@@ -245,6 +252,19 @@ class ArchiveReader(private val db: AppDatabase) {
         flushStrokes(s)
         flushExerciseFixes(s)
         flushLoggedExercise(s)
+        flushMeasurements(s)
+    }
+
+    /** No clientId or tombstone: a row deleted after the file was written comes back. */
+    private suspend fun flushMeasurements(s: MergeState) {
+        if (s.measurements.isEmpty()) return
+        val rows = s.measurements.toList()
+        s.measurements.clear()
+        val held = s.measurementKeys ?: db.measurementDao().keys().toHashSet().also { s.measurementKeys = it }
+        val fresh = Archive.freshMeasurements(held, rows)
+        if (fresh.isNotEmpty()) tx { db.measurementDao().insertAll(fresh) }
+        s.applied = s.applied.copy(measurements = s.applied.measurements + fresh.size)
+        s.duplicates += rows.size - fresh.size
     }
 
     /** clientId -> stamp. Mark is a MAX, never rewinds. */
@@ -531,6 +551,8 @@ class ArchiveReader(private val db: AppDatabase) {
         val savedItems = ArrayList<Pair<Int, SavedMealItemEntity>>()
 
         var strokeKeys: HashSet<Long>? = null
+        val measurements = ArrayList<MeasurementEntity>(Archive.BATCH)
+        var measurementKeys: HashSet<MeasurementKey>? = null
 
         /** `clientId` → the newest deletion stamp; loaded on first use, then kept current. */
         var deletions: HashMap<String, Long>? = null
