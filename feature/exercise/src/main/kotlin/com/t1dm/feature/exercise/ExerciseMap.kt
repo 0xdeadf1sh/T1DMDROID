@@ -36,6 +36,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.Projection
 import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.ScaleBarOverlay
 import java.io.File
 
 /** MapView is an opaque self-drawing ViewGroup holding a tile thread; onDetach is not optional. */
@@ -44,17 +45,24 @@ fun ExerciseMap(
     track: List<TrackPoint>,
     modifier: Modifier = Modifier,
     cursor: TrackFix? = null,
+    /** False: no tile request at all; tiles already cached still draw, the rest is plain. */
+    tiles: Boolean = false,
 ) {
     val context = LocalContext.current
     // Composable-only getters, unreachable from `update`; the Int is what crosses.
     val ink = MaterialTheme.colorScheme.primary.toArgb()
     // Not the track's ink: a puck the colour of the line under it vanishes into it.
     val puckInk = LocalT1dmSemantics.current.secondary.toArgb()
+    val plainArgb = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
+    val gridArgb = MaterialTheme.colorScheme.outlineVariant.toArgb()
+    val labelArgb = MaterialTheme.colorScheme.onSurface.toArgb()
     val dpPx = LocalDensity.current.density
 
     val host = remember(context) { MapHost(context) }
+    val tilesNow by rememberUpdatedState(tiles)
     DisposableEffect(host) { onDispose { host.release() } }
-    LaunchedEffect(host) { host.open() }
+    // Read at open: the provider must know before the MapView's first draw asks for a tile.
+    LaunchedEffect(host) { host.open(tilesNow) }
 
     val points = remember(track) { track.map { GeoPoint(it.lat, it.lon) } }
     val map = host.map
@@ -73,6 +81,20 @@ fun ExerciseMap(
 
     // After the polyline, so the dot draws over it.
     val dot = remember(map) { CursorOverlay().also { map.overlays.add(it) } }
+
+    val scale = remember(map) { ScaleBarOverlay(map).apply { setAlignBottom(true) } }
+    val loading = remember(map) { map.overlayManager.tilesOverlay.let { it.loadingBackgroundColor to it.loadingLineColor } }
+    LaunchedEffect(map, tiles, plainArgb, gridArgb, labelArgb) {
+        map.setUseDataConnection(tiles)
+        // osmdroid's loading pattern is a tile grid; recoloured, it is the plain backdrop.
+        map.overlayManager.tilesOverlay.loadingBackgroundColor = if (tiles) loading.first else plainArgb
+        map.overlayManager.tilesOverlay.loadingLineColor = if (tiles) loading.second else gridArgb
+        scale.barPaint.color = labelArgb
+        scale.textPaint.color = labelArgb
+        map.overlays.remove(scale)
+        if (!tiles) map.overlays.add(scale)
+        map.invalidate()
+    }
     val cursorPoint = remember(cursor) { cursor?.let { GeoPoint(it.lat, it.lon) } }
 
     // Fitting before measurement lands on a zero-sized viewport; registered once, not from update.
@@ -178,8 +200,8 @@ private class MapHost(private val context: Context) {
     private var provider: MapTileProviderBasic? = null
     private var released = false
 
-    suspend fun open() {
-        withContext(Dispatchers.IO) { adopt(newTileProvider(context.applicationContext)) }
+    suspend fun open(tiles: Boolean) {
+        withContext(Dispatchers.IO) { adopt(newTileProvider(context.applicationContext, tiles)) }
         // Under the lock too, so this and [release] cannot both detach the same provider.
         synchronized(this) {
             val tiles = provider ?: return
@@ -213,14 +235,15 @@ private class MapHost(private val context: Context) {
 }
 
 /** Mandatory user agent: the OSM tile servers refuse an unnamed client. */
-private fun newTileProvider(app: Context): MapTileProviderBasic {
+private fun newTileProvider(app: Context, tiles: Boolean): MapTileProviderBasic {
     Configuration.getInstance().apply {
         userAgentValue = app.packageName
         val base = File(app.cacheDir, "osmdroid")
         osmdroidBasePath = base
         osmdroidTileCache = File(base, "tiles").also { it.mkdirs() }
     }
-    return MapTileProviderBasic(app, TileSourceFactory.MAPNIK)
+    // Off skips the downloader module outright; the cache modules still answer.
+    return MapTileProviderBasic(app, TileSourceFactory.MAPNIK).apply { setUseDataConnection(tiles) }
 }
 
 /** The tile source rides on the provider; setting it again here clears a cache never filled. */

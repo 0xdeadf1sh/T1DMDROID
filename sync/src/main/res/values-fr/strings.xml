@@ -7,4 +7,5 @@
     <string name="sync_probe_off">désactivé - définir une URL et un secret</string>
     <string name="sync_probe_unreachable">injoignable</string>
     <string name="sync_cleartext_refused">refusé - HTTP non chiffré non autorisé</string>
+    <string name="sync_probe_offline">hors ligne - les envois restent en file</string>
 </resources>

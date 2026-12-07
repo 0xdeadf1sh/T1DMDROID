@@ -1853,6 +1853,8 @@ private fun T1dmNavHost(
                     .collect { value = it }
             }
             val insulins by container.insulinChoices.collectAsState(emptyList())
+            // Initial true would let the first frame fetch before the stored value arrives.
+            val mapTiles by container.settingsStore.mapTilesAllowed.collectAsState(false)
             ExerciseSessionScreen(
                 session = session,
                 gridMs = T1dmRepository.GRID_MS,
@@ -1872,6 +1874,7 @@ private fun T1dmNavHost(
                 thresholds = container.alarmConfig.thresholds,
                 rangeMinMgdl = range.minMgdl,
                 rangeMaxMgdl = range.maxMgdl,
+                mapTiles = mapTiles,
             )
         }
         composable("cgm") {
@@ -2260,6 +2263,7 @@ private fun T1dmNavHost(
             val lockOn by ss.appLockEnabled.collectAsState(false)
             val timeoutMin by ss.appLockTimeoutMin.collectAsState(SettingsStore.APP_LOCK_TIMEOUTS_MIN.first())
             val blockScreenshots by ss.blockScreenshots.collectAsState(false)
+            val offline by ss.offline.collectAsState(false)
             var lockAvailable by remember { mutableStateOf(false) }
             LifecycleResumeEffect(Unit) {
                 lockAvailable = activity != null && AppLockAuth.available(activity)
@@ -2281,6 +2285,8 @@ private fun T1dmNavHost(
                 onSetTimeoutMin = { m -> scope.launch { ss.setAppLockTimeoutMin(m) } },
                 blockScreenshots = blockScreenshots,
                 onSetBlockScreenshots = { on -> scope.launch { ss.setBlockScreenshots(on) } },
+                offline = offline,
+                onSetOffline = { on -> scope.launch { ss.setOffline(on) } },
             )
         }
         composable("settings/permissions") {
@@ -2385,6 +2391,7 @@ private fun T1dmNavHost(
                 )
             }
             val holdMin by container.pushHoldMin.collectAsState(SettingsStore.DEFAULT_PUSH_HOLD_MIN)
+            val offline by container.settingsStore.offline.collectAsState(false)
             val loaded = initial
             if (loaded != null) {
                 NightscoutSettingsScreen(
@@ -2397,6 +2404,7 @@ private fun T1dmNavHost(
                     holdMin = holdMin,
                     holdMaxMin = SettingsStore.MAX_PUSH_HOLD_MIN,
                     cleartextHost = cleartextHost,
+                    offline = offline,
                     onSave = { url, secret, enabled, allowCleartext ->
                         scope.launch {
                             busy = true

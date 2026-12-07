@@ -26,6 +26,9 @@ class NightscoutDisabledException : IllegalStateException("nightscout bridge off
 /** Plain http to a host not opted in. Thrown before any byte leaves; the row is kept. */
 class NightscoutCleartextRefusedException : IOException("plain http to a host not opted in")
 
+/** The user's Offline switch. Thrown before any byte leaves; the row is kept. */
+class NightscoutOfflineException : IOException("offline mode")
+
 private fun requireTransport(cfg: NightscoutConfig) {
     if (!transportAllowed(cfg.baseUrl, cfg.cleartextHost)) throw NightscoutCleartextRefusedException()
 }
@@ -59,9 +62,16 @@ class OkHttpNightscoutClient(
         .followRedirects(false)
         .followSslRedirects(false)
         .build(),
+    /** Read per request, before the config: every call this client makes passes here. */
+    private val offline: suspend () -> Boolean = { false },
 ) : NightscoutClient {
 
+    private suspend fun requireOnline() {
+        if (offline()) throw NightscoutOfflineException()
+    }
+
     override suspend fun execute(request: SyncRequest): SyncResponse = withContext(dispatchers.io) {
+        requireOnline()
         val cfg = config() ?: throw NightscoutDisabledException()
         requireTransport(cfg)
         val builder = Request.Builder()
@@ -93,6 +103,7 @@ class OkHttpNightscoutClient(
             when (it) {
                 is NightscoutDisabledException -> R.string.sync_probe_off
                 is NightscoutCleartextRefusedException -> R.string.sync_cleartext_refused
+                is NightscoutOfflineException -> R.string.sync_probe_offline
                 else -> R.string.sync_probe_unreachable
             },
         )
@@ -119,9 +130,10 @@ class OkHttpNightscoutClient(
 
     private suspend fun fetchTreatments(from: OffsetDateTime, to: OffsetDateTime): List<NsTreatmentDto> =
         withContext(dispatchers.io) {
+            requireOnline()
             val cfg = config() ?: throw NightscoutDisabledException()
             requireTransport(cfg)
-            val url = (cfg.baseUrl + "/api/v1/treatments.json").toHttpUrl().newBuilder()
+            val url =(cfg.baseUrl + "/api/v1/treatments.json").toHttpUrl().newBuilder()
                 .addQueryParameter("find[created_at][\$gte]", from.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
                 .addQueryParameter("find[created_at][\$lte]", to.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
                 .addQueryParameter("count", "200")

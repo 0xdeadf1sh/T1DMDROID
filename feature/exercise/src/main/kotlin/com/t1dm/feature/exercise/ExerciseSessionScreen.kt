@@ -64,6 +64,8 @@ fun ExerciseSessionScreen(
     onDeleteLog: ((LoggedEntry) -> Unit)? = null,
     rangeMinMgdl: Int? = null,
     rangeMaxMgdl: Int? = null,
+    /** Whether the map may fetch basemap tiles from the network. */
+    mapTiles: Boolean = false,
 ) {
     if (session == null) {
         Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -115,6 +117,7 @@ fun ExerciseSessionScreen(
                     track,
                     Modifier.fillMaxWidth().height(MAP_HEIGHT),
                     cursor = trackPositionAt(track, trackMs),
+                    tiles = mapTiles,
                 )
             }
         }

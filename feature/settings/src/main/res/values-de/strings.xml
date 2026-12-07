@@ -328,6 +328,7 @@
     <string name="settings_ns_note_secret">Token oder sein SHA-1 - beides geht</string>
     <string name="settings_ns_testing">teste...</string>
     <string name="settings_ns_status">Status</string>
+    <string name="settings_ns_offline">Offline-Modus - nichts gesendet, Einträge bleiben in der Warteschlange</string>
     <string name="settings_ns_upload_error">Upload-Fehler</string>
     <string name="settings_ns_note_hold">Ein Rückgängig im Fenster ruft die Kopie ungesendet zurück</string>
     <string name="settings_ns_hold_off">aus</string>
@@ -367,6 +368,8 @@
     <string name="settings_privacy_timeout_min">%1$d Min.</string>
     <string name="settings_privacy_screenshots_label">Screenshots blockieren</string>
     <string name="settings_privacy_screenshots_sub">Leert auch „Zuletzt“; gesperrt immer an</string>
+    <string name="settings_privacy_offline_label">Offline</string>
+    <string name="settings_privacy_offline_sub">Nightscout wartet, Karte ohne Kacheln. BLE unberührt</string>
     <string name="settings_perm_sec">Berechtigungen</string>
     <string name="settings_perm_label">Berechtigungen</string>
     <string name="settings_perm_sub">Jede deklarierte Berechtigung, erteilt oder nicht, und warum</string>

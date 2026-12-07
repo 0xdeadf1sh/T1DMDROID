@@ -1569,6 +1569,7 @@ class AppContainer(context: Context) {
         OkHttpNightscoutClient(
             config = { nightscoutConfigStore.current() },
             dispatchers = dispatchers,
+            offline = { settingsStore.currentOffline() },
         )
     }
 
@@ -1607,6 +1608,7 @@ class AppContainer(context: Context) {
             dispatchers = dispatchers,
             nightscout = nightscoutClient,
             trendAt = repository::authoritativeTrendAt,
+            offline = { settingsStore.currentOffline() },
         )
     }
 

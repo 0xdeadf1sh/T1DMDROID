@@ -41,7 +41,9 @@ fun NightscoutSettingsScreen(
     holdMaxMin: Int,
     /** The host plain http is allowed to; null = https only. */
     cleartextHost: String?,
-    onSave: (url: String, secret: String, enabled: Boolean, allowCleartext: Boolean) -> Unit,
+    /** Privacy › Offline: nothing is sent and rows stay queued. */
+    offline: Boolean,
+    onSave:(url: String, secret: String, enabled: Boolean, allowCleartext: Boolean) -> Unit,
     onTest: () -> Unit,
     onSetHoldMin: (Int) -> Unit,
 ) {
@@ -122,17 +124,18 @@ fun NightscoutSettingsScreen(
             }
         }
 
-        if (status != null) {
+        val shown = if (offline) stringResource(R.string.settings_ns_offline) else status
+        if (shown != null) {
             KeyValueRow(
                 label = stringResource(R.string.settings_ns_status),
-                value = status,
+                value = shown,
                 labelStyle = MaterialTheme.typography.bodyMedium,
                 valueStyle = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
 
-        if (initialEnabled && lastError != null) {
+        if (initialEnabled && !offline && lastError != null) {
             KeyValueRow(
                 label = stringResource(R.string.settings_ns_upload_error),
                 value = lastError,

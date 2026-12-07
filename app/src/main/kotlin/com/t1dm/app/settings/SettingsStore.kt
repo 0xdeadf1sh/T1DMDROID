@@ -184,6 +184,14 @@ class SettingsStore(
     suspend fun currentBackupEncrypted(): Boolean = getBool(K_BACKUP_ENCRYPTED, false)
     suspend fun setBackupEncrypted(on: Boolean) = put(K_BACKUP_ENCRYPTED, if (on) "1" else "0")
 
+    // Not exportable: a restored file must not silently cut this phone off, or reconnect it.
+    val offline: Flow<Boolean> = boolFlow(K_OFFLINE, false)
+    suspend fun currentOffline(): Boolean = getBool(K_OFFLINE, false)
+    suspend fun setOffline(on: Boolean) = put(K_OFFLINE, if (on) "1" else "0")
+
+    /** The exercise map's only network switch. */
+    val mapTilesAllowed: Flow<Boolean> = offline.map { !it }
+
     // ADAPTIVE re-forecasts on every CGM reading; TIMED fires on a phone-clock grid of N minutes.
 
     val forecastMode: Flow<String> =
@@ -751,6 +759,7 @@ class SettingsStore(
         private const val K_APP_LOCK_TIMEOUT = "privacy.app_lock_timeout_min"
         private const val K_BLOCK_SCREENSHOTS = "privacy.block_screenshots"
         private const val K_BACKUP_ENCRYPTED = "privacy.backup_encrypted"
+        private const val K_OFFLINE = "privacy.offline"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

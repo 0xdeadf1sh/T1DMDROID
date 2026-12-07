@@ -7,4 +7,5 @@
     <string name="sync_probe_off">off - set a URL and secret</string>
     <string name="sync_probe_unreachable">unreachable</string>
     <string name="sync_cleartext_refused">refused - unencrypted HTTP not allowed</string>
+    <string name="sync_probe_offline">offline - rows stay queued</string>
 </resources>

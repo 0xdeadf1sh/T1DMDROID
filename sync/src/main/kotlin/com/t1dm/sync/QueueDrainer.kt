@@ -10,6 +10,7 @@ import com.t1dm.data.db.SampleEntity
 import com.t1dm.sync.nightscout.NightscoutClient
 import com.t1dm.sync.nightscout.NightscoutCleartextRefusedException
 import com.t1dm.sync.nightscout.NightscoutDisabledException
+import com.t1dm.sync.nightscout.NightscoutOfflineException
 import com.t1dm.sync.nightscout.NsEntryDto
 import com.t1dm.sync.nightscout.NsJson
 import com.t1dm.sync.nightscout.toNsEntry
@@ -42,6 +43,8 @@ class QueueDrainer(
     private val nightscout: NightscoutClient? = null,
     /** Tenths of mg/dL per minute. */
     private val trendAt: suspend (Long) -> Int? = { null },
+    /** True: no pass runs, so nothing is sent, backed off or evicted. */
+    private val offline: suspend () -> Boolean = { false },
 ) {
     private val mutex = Mutex()
 
@@ -58,6 +61,7 @@ class QueueDrainer(
 
     suspend fun drainOnce(): DrainResult = mutex.withLock {
         withContext(dispatchers.io) {
+            if (offline()) return@withContext DrainResult(remaining = dao.count())
             // Empty queue is the steady state; the four table ops below all no-op over it.
             if (dao.count() == 0) return@withContext DrainResult()
             // Bumps attempts: a row that died mid-POST reaches alreadyPosted in any later pass.
@@ -109,6 +113,10 @@ class QueueDrainer(
                 // Switched off while the row sat queued; nothing will ever send it.
                 rows.forEach { dao.delete(it.id); dropped++ }
                 continue@loop
+            } catch (e: NightscoutOfflineException) {
+                // Switched on mid-pass: released untouched, no attempt counted.
+                rows.forEach { dao.claim(it.id, OutboxState.INFLIGHT, OutboxState.PENDING) }
+                break@loop
             } catch (e: NightscoutCleartextRefusedException) {
                 rows.forEach { reschedule(it, now); retried++ }
                 error = UiText.res(R.string.sync_cleartext_refused)

@@ -344,6 +344,7 @@
     <string name="settings_ns_note_secret">Token or its SHA-1 - either works</string>
     <string name="settings_ns_testing">testing...</string>
     <string name="settings_ns_status">status</string>
+    <string name="settings_ns_offline">Offline mode - nothing sent, rows stay queued</string>
     <string name="settings_ns_upload_error">upload error</string>
     <string name="settings_ns_note_hold">An undo inside the window recalls the copy unsent</string>
     <string name="settings_ns_hold_off">off</string>
@@ -385,6 +386,8 @@
     <string name="settings_privacy_timeout_min">%1$d min</string>
     <string name="settings_privacy_screenshots_label">Block screenshots</string>
     <string name="settings_privacy_screenshots_sub">Blanks Recents too; on while locked</string>
+    <string name="settings_privacy_offline_label">Offline</string>
+    <string name="settings_privacy_offline_sub">Nightscout queues, no map tiles. BLE unaffected</string>
     <string name="settings_perm_sec">Permissions</string>
     <string name="settings_perm_label">Permissions</string>
     <string name="settings_perm_sub">Each declared permission, granted or not, and why</string>

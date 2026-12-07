@@ -14,8 +14,11 @@ fun PrivacySettingsScreen(
     onSetTimeoutMin: (Int) -> Unit,
     blockScreenshots: Boolean,
     onSetBlockScreenshots: (Boolean) -> Unit,
+    offline: Boolean,
+    onSetOffline: (Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
+        ToggleRow(privacyOffline, offline) { onSetOffline(it) }
         ToggleRow(privacyLock, lockEnabled && lockAvailable, enabled = lockAvailable) { onSetLockEnabled(it) }
         if (!lockAvailable) SettingsNote(R.string.settings_privacy_lock_unavailable)
         ChipPicker(
@@ -68,4 +71,16 @@ private val privacyScreenshots = SettingsKnob(
     ),
 )
 
-internal val settingsPrivacyKnobs = listOf(privacyLock, privacyTimeout, privacyScreenshots)
+private val privacyOffline = SettingsKnob(
+    id = "privacy.offline",
+    screen = SettingsScreenKey.PRIVACY,
+    section = PRIVACY_SECTION,
+    label = R.string.settings_privacy_offline_label,
+    subtitle = R.string.settings_privacy_offline_sub,
+    synonyms = listOf(
+        "offline", "airplane", "no network", "internet", "network", "disconnect", "air gap",
+        "no internet", "block network", "nightscout", "sync",
+    ),
+)
+
+internal val settingsPrivacyKnobs = listOf(privacyOffline, privacyLock, privacyTimeout, privacyScreenshots)

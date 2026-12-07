@@ -345,6 +345,7 @@
     <string name="settings_ns_note_secret">Jeton ou son SHA-1 - les deux marchent</string>
     <string name="settings_ns_testing">test...</string>
     <string name="settings_ns_status">état</string>
+    <string name="settings_ns_offline">Mode hors ligne - rien n\'est envoyé, les envois restent en file</string>
     <string name="settings_ns_upload_error">erreur d\'envoi</string>
     <string name="settings_ns_note_hold">Une annulation dans la fenêtre rappelle la copie non envoyée</string>
     <string name="settings_ns_hold_off">désactivé</string>
@@ -386,6 +387,8 @@
     <string name="settings_privacy_timeout_min">%1$d min</string>
     <string name="settings_privacy_screenshots_label">Bloquer les captures d\'écran</string>
     <string name="settings_privacy_screenshots_sub">Masque aussi les apps récentes ; actif si verrouillé</string>
+    <string name="settings_privacy_offline_label">Hors ligne</string>
+    <string name="settings_privacy_offline_sub">Nightscout en file, carte sans tuiles. BLE non concerné</string>
     <string name="settings_perm_sec">Autorisations</string>
     <string name="settings_perm_label">Autorisations</string>
     <string name="settings_perm_sub">Chaque autorisation déclarée, accordée ou non, et pourquoi</string>

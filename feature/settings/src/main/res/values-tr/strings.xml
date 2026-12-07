@@ -328,6 +328,7 @@
     <string name="settings_ns_note_secret">Token veya SHA-1 değeri - ikisi de olur</string>
     <string name="settings_ns_testing">test ediliyor...</string>
     <string name="settings_ns_status">durum</string>
+    <string name="settings_ns_offline">Çevrimdışı mod - hiçbir şey gönderilmez, kayıtlar kuyrukta bekler</string>
     <string name="settings_ns_upload_error">yükleme hatası</string>
     <string name="settings_ns_note_hold">Pencere içinde geri alma, kopyayı gönderilmeden geri çeker</string>
     <string name="settings_ns_hold_off">kapalı</string>
@@ -367,6 +368,8 @@
     <string name="settings_privacy_timeout_min">%1$d dk</string>
     <string name="settings_privacy_screenshots_label">Ekran görüntüsünü engelle</string>
     <string name="settings_privacy_screenshots_sub">Son uygulamaları da gizler; kilitliyken açık</string>
+    <string name="settings_privacy_offline_label">Çevrimdışı</string>
+    <string name="settings_privacy_offline_sub">Nightscout kuyrukta, harita döşemesiz. BLE etkilenmez</string>
     <string name="settings_perm_sec">İzinler</string>
     <string name="settings_perm_label">İzinler</string>
     <string name="settings_perm_sub">Bildirilen her izin, verilip verilmediği ve nedeni</string>

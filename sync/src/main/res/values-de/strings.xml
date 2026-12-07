@@ -7,4 +7,5 @@
     <string name="sync_probe_off">aus - URL und Secret setzen</string>
     <string name="sync_probe_unreachable">nicht erreichbar</string>
     <string name="sync_cleartext_refused">abgelehnt - unverschlüsseltes HTTP nicht erlaubt</string>
+    <string name="sync_probe_offline">offline - Einträge bleiben in der Warteschlange</string>
 </resources>
