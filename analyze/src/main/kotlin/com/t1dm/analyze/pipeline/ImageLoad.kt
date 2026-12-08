@@ -25,6 +25,31 @@ object ImageLoad {
     }
 
     fun fromBytes(bytes: ByteArray): Photo {
+        val raw = decodeCapped(bytes)
+        val exif = runCatching { ExifInterface(bytes.inputStream()) }.getOrNull()
+        val oriented = orient(raw, exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL))
+        return Photo(consume(oriented), captureDate(exif))
+    }
+
+    /** A CameraX JPEG, turned upright by CameraX's [rotationDegrees] (not EXIF); taken now. */
+    fun fromCameraJpeg(bytes: ByteArray, rotationDegrees: Int, capture: CaptureDate): Photo =
+        Photo(consume(rotate(decodeCapped(bytes), rotationDegrees)), capture)
+
+    /** A non-JPEG camera frame; scaled to [MAX_SIDE] like a picked photo, then turned upright. */
+    fun fromCamera(bitmap: Bitmap, rotationDegrees: Int, capture: CaptureDate): Photo {
+        val longer = maxOf(bitmap.width, bitmap.height)
+        val capped = if (longer <= MAX_SIDE) {
+            bitmap
+        } else {
+            val f = MAX_SIDE.toDouble() / longer
+            Bitmap.createScaledBitmap(bitmap, maxOf(1, (bitmap.width * f).toInt()), maxOf(1, (bitmap.height * f).toInt()), true)
+                .also { bitmap.recycle() }
+        }
+        return Photo(consume(rotate(capped, rotationDegrees)), capture)
+    }
+
+    /** Power-of-two subsample so the longer side is at most [MAX_SIDE]. */
+    private fun decodeCapped(bytes: ByteArray): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         require(bounds.outWidth > 0 && bounds.outHeight > 0) { "not a decodable image" }
@@ -34,18 +59,17 @@ object ImageLoad {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: error("not a decodable image")
-        val exif = runCatching { ExifInterface(bytes.inputStream()) }.getOrNull()
-        val oriented = orient(raw, exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL))
-        return Photo(toImg(oriented), captureDate(exif))
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: error("not a decodable image")
     }
 
-    /** A camera frame already rotated upright by the caller; it was taken now. */
-    fun fromCamera(bitmap: Bitmap, rotationDegrees: Int, capture: CaptureDate): Photo {
-        val m = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
-        val up = if (rotationDegrees % 360 == 0) bitmap else Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
-        return Photo(toImg(up), capture)
+    private fun rotate(src: Bitmap, degrees: Int): Bitmap {
+        if (degrees % 360 == 0) return src
+        val m = Matrix().apply { postRotate(degrees.toFloat()) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true).also { if (it !== src) src.recycle() }
     }
+
+    /** [toImg], then frees the bitmap, so at most one bitmap and one pixel array are alive. */
+    private fun consume(b: Bitmap): Img = toImg(b).also { b.recycle() }
 
     fun orient(src: Bitmap, orientation: Int?): Bitmap {
         val m = Matrix()
@@ -59,7 +83,7 @@ object ImageLoad {
             ExifInterface.ORIENTATION_ROTATE_270 -> m.setRotate(-90f)
             else -> return src
         }
-        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true).also { if (it !== src) src.recycle() }
     }
 
     /** Alpha is composited onto opaque black (contract_specialists.md §3 step 1). */
@@ -71,9 +95,12 @@ object ImageLoad {
         } else {
             b
         }
-        val px = IntArray(opaque.width * opaque.height)
-        opaque.getPixels(px, 0, opaque.width, 0, 0, opaque.width, opaque.height)
-        return Img(opaque.width, opaque.height, px)
+        val w = opaque.width
+        val h = opaque.height
+        val px = IntArray(w * h)
+        opaque.getPixels(px, 0, w, 0, 0, w, h)
+        if (opaque !== b) opaque.recycle()
+        return Img(w, h, px)
     }
 
     fun toBitmap(img: Img): Bitmap = Bitmap.createBitmap(img.px, img.w, img.h, Bitmap.Config.ARGB_8888)

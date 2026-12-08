@@ -3,13 +3,15 @@ package com.t1dm.analyze
 import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.specialist.TaskResult
 
-enum class Step { DOWNLOAD, KEYGEN, UPLOAD, COMMIT, EMBED, ENCRYPT, QUEUED, EVALUATING, DECRYPTING }
+enum class Step { CONNECTING, WAIT_WIFI, DOWNLOAD, KEYGEN, UPLOAD, COMMIT, EMBED, ENCRYPT, QUEUED, EVALUATING, DECRYPTING }
 
-data class Progress(val step: Step, val done: Long = 0, val total: Long = 0, val part: String? = null)
+/** [part] is the key part index (1-based) during UPLOAD. */
+data class Progress(val step: Step, val done: Long = 0, val total: Long = 0, val part: Int = 0)
 
 enum class Fail {
-    OFF, OFFLINE, NO_SERVER, CLEARTEXT, METERED, SIGNED_OUT, BAD_CODE, RATE_LIMITED, NO_JOBS, TOO_MANY,
-    NO_KEYS, NO_FACE, FACE_SMALL, EMBEDDER_MISMATCH, PACK, UNAVAILABLE, SERVER, NETWORK, JOB_FAILED, INTERNAL,
+    OFF, OFFLINE, NO_SERVER, CLEARTEXT, SIGNED_OUT, BAD_CODE, RATE_LIMITED, NO_JOBS, TOO_MANY,
+    BUSY, SLOW, NO_KEYS, KEYS_LOST, PENDING, NO_FACE, FACE_SMALL, EMBEDDER_MISMATCH, PACK, UNAVAILABLE, NO_FHE,
+    SERVER, NETWORK, JOB_FAILED, JOB_GONE, INTERNAL,
 }
 
 data class Failure(val kind: Fail, val detail: String = "")
@@ -18,7 +20,7 @@ data class Failure(val kind: Fail, val detail: String = "")
 enum class Keys { NONE, LOCAL, READY }
 
 /** [reason] null and [available] true: runnable once keys are ready. */
-data class ModelState(val id: String, val available: Boolean, val reason: Fail?)
+data class ModelState(val id: String, val available: Boolean, val reason: Fail?, val detail: String = "")
 
 sealed interface Outcome {
     data class Face(val result: FaceResult) : Outcome
@@ -26,6 +28,8 @@ sealed interface Outcome {
 }
 
 data class AnalyzeState(
+    /** False when this build has no FHE library. */
+    val supported: Boolean = true,
     val signedIn: Boolean = false,
     val jobsLeft: Int? = null,
     val keys: Keys = Keys.NONE,
@@ -33,9 +37,13 @@ data class AnalyzeState(
     val models: List<ModelState> = emptyList(),
     /** The face model's revealable groups, once its metadata is on the phone. */
     val revealable: List<String> = emptyList(),
+    /** Charged jobs whose results are not yet collected. */
+    val pending: Int = 0,
+    /** An operation is running, with or without [progress]. */
+    val running: Boolean = false,
     val progress: Progress? = null,
     val error: Failure? = null,
     val outcome: Outcome? = null,
 ) {
-    val busy: Boolean get() = progress != null
+    val busy: Boolean get() = running || progress != null
 }

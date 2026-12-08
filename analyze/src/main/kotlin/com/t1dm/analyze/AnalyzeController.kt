@@ -14,6 +14,7 @@ import com.t1dm.analyze.face.FaceMeta
 import com.t1dm.analyze.face.MetaException
 import com.t1dm.analyze.pipeline.Embedder
 import com.t1dm.analyze.pipeline.ImageLoad
+import com.t1dm.analyze.pipeline.Landmarks
 import com.t1dm.analyze.pipeline.Photo
 import com.t1dm.analyze.specialist.Projection
 import com.t1dm.analyze.specialist.SkinMeta
@@ -22,14 +23,21 @@ import com.t1dm.analyze.specialist.SpecialistMeta
 import com.t1dm.analyze.specialist.SpecialistModel
 import com.t1dm.analyze.specialist.SpecialistPrep
 import com.t1dm.analyze.store.AnalyzeFiles
+import com.t1dm.analyze.store.KeyLostException
+import com.t1dm.analyze.store.PendingJob
 import com.t1dm.analyze.store.Sealer
 import com.t1dm.fhe.CkksClient
 import com.t1dm.fhe.FheException
 import com.t1dm.sync.TokenStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,10 +59,14 @@ class AnalyzeController(
     private val sealer: Sealer,
     private val fhe: CkksClient,
     private val scope: CoroutineScope,
-    /** True on an unmetered network; the setup's large transfers wait for one unless overridden. */
+    /** True on an unmetered network; setup waits for one unless Use mobile data is on. */
     private val unmetered: () -> Boolean,
-    private val landmarks: () -> com.t1dm.analyze.pipeline.Landmarks,
-    private val compute: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default,
+    private val landmarks: () -> Landmarks,
+    private val compute: CoroutineDispatcher = Dispatchers.Default,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** Waits between retries of idempotent GETs and of `too_many_pending` refusals. */
+    private val retryDelaysMs: List<Long> = listOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000),
+    private val wifiPollMs: Long = 2_000,
 ) {
     private val _state = MutableStateFlow(AnalyzeState())
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
@@ -66,7 +78,11 @@ class AnalyzeController(
         scope.launch { lock.withLock { publishLocal() } }
     }
 
-    fun refresh() = launchOp { refreshRemote() }
+    /** Server state, then any charged job whose result is still on the server. */
+    fun refresh() = launchOp {
+        refreshRemote()
+        resumePending()
+    }
 
     fun redeem(code: String) = launchOp {
         val r = api.redeem(code.trim())
@@ -77,23 +93,37 @@ class AnalyzeController(
 
     /** Pack downloads, key generation, key upload (missing parts only) and commit. */
     fun setup() = launchOp {
-        if (!unmetered() && !settings.meteredOk()) throw Refusal(Fail.METERED)
+        requireFhe()
+        awaitUnmetered()
         refreshRemote()
         for (e in manifest.filter { it.available }) ensurePack(e)
+        if (files.hasKeySet() && !sealer.hasKey()) discardKeys()
         if (files.hasKeySet() && files.isCommitted) return@launchOp
         val lost = !files.isCommitted && (AnalyzeFiles.PARTS - files.uploadedParts()).isNotEmpty() && !files.serverPartsPresent()
         if (!files.hasKeySet() || lost) keygen()
         publishLocal()
-        for (part in AnalyzeFiles.PARTS - files.uploadedParts()) {
-            if (!unmetered() && !settings.meteredOk()) throw Refusal(Fail.METERED)
-            val f = files.partFile(part)
-            progress(Step.UPLOAD, 0, f.length(), part)
-            api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, part) }
-            files.markUploaded(part)
+        var attempt = 0
+        while (true) {
+            uploadMissing()
+            progress(Step.COMMIT)
+            val err = try {
+                busyRetry { api.commitKeys() }
+                null
+            } catch (e: ApiException) {
+                e
+            } ?: break
+            if (++attempt >= MAX_COMMITS) throw err
+            when (err.code) {
+                "incomplete", "bad_request" -> files.clearUploaded()
+                "bad_keys" -> {
+                    files.clearUploaded()
+                    val n = files.badKeys + 1
+                    if (n >= 2) keygen() else files.badKeys = n
+                }
+                else -> throw err
+            }
             _state.update { it.copy(uploaded = files.uploadedParts()) }
         }
-        progress(Step.COMMIT)
-        api.commitKeys()
         files.isCommitted = true
         files.dropServerParts()
         publishLocal()
@@ -101,12 +131,15 @@ class AnalyzeController(
     }
 
     fun runFace(photo: Photo, cov: FaceCovariates) = launchOp {
+        requireFhe()
         val entry = runnable("face")
         val dir = ensurePack(entry)
-        val meta = FaceMeta.parse(File(dir, "heads_packed.json").readText())
+        val metaText = File(dir, "heads_packed.json").readText()
+        val meta = FaceMeta.parse(metaText)
         val pte = File(dir, meta.embedderFile)
         val pteSha = entry.files.firstOrNull { it.name == meta.embedderFile }?.sha256
         if (pteSha == null || !pteSha.startsWith(meta.embedderSha16)) throw Refusal(Fail.EMBEDDER_MISMATCH)
+        val stated = withCapture(cov, photo)
         progress(Step.EMBED)
         val x = withContext(compute) {
             val five = landmarks().use { it.detect(photo.img) } ?: throw Refusal(Fail.NO_FACE)
@@ -114,18 +147,20 @@ class AnalyzeController(
             val crop = ImageLoad.jpegRoundTrip(FaceCrop.warp(photo.img, align))
             val z = Embedder(pte, FaceCrop.SIZE).use { it.embed(FaceCrop.tensor(FaceCrop.resize(crop))) }
             progress(Step.ENCRYPT)
-            FaceInput.build(meta, z, cov)
+            FaceInput.build(meta, z, stated)
         }
         val ct = withContext(compute) { fhe.encrypt(files.client, File(dir, "heads_packed.hdr"), meta.contract, x) }
-        val y = evaluate("face", ct, meta.o)
-        _state.update { it.copy(outcome = Outcome.Face(FaceDecode.decode(meta, y, cov))) }
+        submitAndCollect(PendingJob("", "face", meta.o, metaText, cov = stated, submittedAt = 0), ct)
     }
 
     fun runSpecialist(id: String, photo: Photo, modality: String, skin: SkinMeta?) = launchOp {
+        requireFhe()
         val model = SpecialistModel.of(id) ?: throw Refusal(Fail.UNAVAILABLE)
         val entry = runnable(id)
         val dir = ensurePack(entry)
-        val meta = SpecialistMeta.parse(File(dir, "heads_packed.json").readText())
+        val metaText = File(dir, "heads_packed.json").readText()
+        val meta = SpecialistMeta.parse(metaText)
+        SpecialistMath.shown(meta, modality)
         val pteName = entry.files.map { it.name }.firstOrNull { it.endsWith(".pte") } ?: throw Refusal(Fail.PACK, "no .pte")
         val pteSha = entry.files.first { it.name == pteName }.sha256
         val projSha = entry.files.firstOrNull { it.name == "proj.bin" }?.sha256 ?: throw Refusal(Fail.PACK, "no proj.bin")
@@ -136,6 +171,7 @@ class AnalyzeController(
         val x = withContext(compute) {
             var img = photo.img
             if (id == "fundus") img = SpecialistPrep.fundusCrop(img)
+            if (id == "tongue") img = SpecialistPrep.centerSquare(img)
             if (modality == "dermoscopic") img = SpecialistPrep.dermoscopicCrop(img)
             img = ImageLoad.jpegRoundTrip(SpecialistPrep.sizeCap(img, fundus = id == "fundus"))
             val sized = SpecialistPrep.resize(img, meta.res)
@@ -147,12 +183,19 @@ class AnalyzeController(
             SpecialistMath.input(model, meta, e, modality, skin)
         }
         val ct = withContext(compute) { fhe.encrypt(files.client, File(dir, "heads_packed.hdr"), "", x) }
-        val y = evaluate(id, ct, meta.o)
-        _state.update { it.copy(outcome = Outcome.Specialist(id, modality, SpecialistMath.decode(meta, y, modality))) }
+        submitAndCollect(PendingJob("", id, meta.o, metaText, token = modality, submittedAt = 0), ct)
     }
 
-    /** Deletes the server key set when reachable, then the token, the local keys and the packs. */
+    /** Submits an encrypted input already built; the job flow without the image pipeline. */
+    internal fun runEncrypted(spec: PendingJob, ct: ByteArray) = launchOp {
+        requireFhe()
+        if (!files.hasKeySet() || !files.isCommitted) throw Refusal(Fail.NO_KEYS)
+        submitAndCollect(spec, ct)
+    }
+
+    /** Deletes the server key set and pending jobs when reachable, then everything local. */
     fun forget() = launchOp {
+        for (p in files.pendingJobs()) runCatching { api.deleteJob(p.id) }
         runCatching { api.deleteKeys() }.onFailure { Timber.tag(TAG).i("key delete skipped: ${it.message}") }
         wipeLocal()
     }
@@ -163,11 +206,16 @@ class AnalyzeController(
         files.wipe()
         sealer.destroy()
         manifest = emptyList()
-        _state.value = AnalyzeState()
+        _state.value = AnalyzeState(supported = fhe.available)
     }
 
-    fun dismiss() = _state.update { it.copy(error = null, outcome = null) }
+    /** Clears the shown result; the next pending result, if any, is collected. */
+    fun dismiss() {
+        _state.update { it.copy(error = null, outcome = null) }
+        if (_state.value.pending > 0) refresh()
+    }
 
+    /** Stops the running operation; a submitted job stays pending and is collected later. */
     fun cancel() {
         running?.cancel()
     }
@@ -178,32 +226,37 @@ class AnalyzeController(
 
     private fun launchOp(block: suspend () -> Unit) {
         if (running?.isActive == true) return
-        running = scope.launch {
+        _state.update { it.copy(running = true, error = null) }
+        val job = scope.launch {
             lock.withLock {
-                _state.update { it.copy(error = null) }
                 try {
                     block()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
+                    currentCoroutineContext().ensureActive()
                     val f = failureOf(e)
                     if (f.kind == Fail.SIGNED_OUT) tokens.remove(AnalyzeKeys.TOKEN_ID)
                     Timber.tag(TAG).w(e, "analyze: ${f.kind}")
                     _state.update { it.copy(error = f) }
                 } finally {
-                    _state.update { it.copy(progress = null) }
-                    publishLocal()
+                    withContext(NonCancellable) { publishLocal() }
                 }
             }
         }
+        running = job
+        job.invokeOnCompletion { _state.update { it.copy(running = false, progress = null) } }
     }
 
     private suspend fun refreshRemote() {
         if (tokens.get(AnalyzeKeys.TOKEN_ID) == null) return
+        if (_state.value.progress == null) progress(Step.CONNECTING)
         val me = api.me()
         manifest = api.models().filter { it.id in PolyphemusApi.MODEL_IDS }
         if (me.keys != "ready" && files.isCommitted) {
             files.isCommitted = false
+            files.clearUploaded()
+        } else if (me.keys == "none" && !files.isCommitted && files.uploadedParts().isNotEmpty()) {
             files.clearUploaded()
         }
         _state.update { it.copy(jobsLeft = me.jobsLeft) }
@@ -219,14 +272,28 @@ class AnalyzeController(
         }
         val models = PolyphemusApi.MODEL_IDS.map { id ->
             val e = manifest.firstOrNull { it.id == id }
-            ModelState(id, e?.available == true, if (e?.available == true) packProblem(e) else Fail.UNAVAILABLE)
+            when {
+                e == null || !e.available -> ModelState(id, false, Fail.UNAVAILABLE)
+                else -> packProblem(e)?.let { ModelState(id, true, it) }
+                    ?: metaProblem(id)?.let { ModelState(id, true, Fail.PACK, it) }
+                    ?: ModelState(id, true, null)
+            }
         }
         val revealable = runCatching {
             val meta = FaceMeta.parse(File(files.modelDir("face"), "heads_packed.json").readText())
             meta.groups.filter { it in meta.revealable }
         }.getOrDefault(emptyList())
+        val pending = runCatching { files.pendingJobs().size }.getOrDefault(0)
         _state.update {
-            it.copy(signedIn = signed, keys = keys, uploaded = files.uploadedParts(), models = models, revealable = revealable)
+            it.copy(
+                supported = fhe.available,
+                signedIn = signed,
+                keys = keys,
+                uploaded = files.uploadedParts(),
+                models = models,
+                revealable = revealable,
+                pending = pending,
+            )
         }
     }
 
@@ -237,12 +304,42 @@ class AnalyzeController(
         return null
     }
 
+    /** Why the downloaded metadata of [id] cannot be decoded; null when absent or valid. */
+    private fun metaProblem(id: String): String? {
+        val f = File(files.modelDir(id), "heads_packed.json")
+        if (!f.isFile) return null
+        return try {
+            if (id == "face") {
+                FaceMeta.parse(f.readText())
+            } else {
+                val meta = SpecialistMeta.parse(f.readText())
+                SpecialistModel.of(id)?.modalities?.forEach { SpecialistMath.shown(meta, it) }
+            }
+            null
+        } catch (e: MetaException) {
+            e.message.orEmpty()
+        } catch (e: IOException) {
+            e.message.orEmpty()
+        }
+    }
+
     private fun runnable(id: String): ModelEntry {
         if (!files.hasKeySet() || !files.isCommitted) throw Refusal(Fail.NO_KEYS)
         val e = manifest.firstOrNull { it.id == id } ?: throw Refusal(Fail.UNAVAILABLE)
         if (!e.available) throw Refusal(Fail.UNAVAILABLE)
         packProblem(e)?.let { throw Refusal(it) }
         return e
+    }
+
+    private fun requireFhe() {
+        if (!fhe.available) throw Refusal(Fail.NO_FHE)
+    }
+
+    private suspend fun awaitUnmetered() {
+        while (!unmetered() && !settings.meteredOk()) {
+            progress(Step.WAIT_WIFI)
+            delay(wifiPollMs)
+        }
     }
 
     /** Downloads whichever of [e]'s files are missing or differ from the manifest. */
@@ -256,16 +353,35 @@ class AnalyzeController(
         dir.mkdirs()
         val keep = have.filterKeys { k -> e.files.any { it.name == k && it.sha256 == have[k] } }.toMutableMap()
         for (f in stale) {
-            progress(Step.DOWNLOAD, 0, f.size, f.name)
-            api.download(e.id, f, File(dir, f.name)) { n, t -> progress(Step.DOWNLOAD, n, t, f.name) }
+            progress(Step.DOWNLOAD, 0, f.size)
+            api.download(e.id, f, File(dir, f.name)) { n, t -> progress(Step.DOWNLOAD, n, t) }
             keep[f.name] = f.sha256
-            record.writeText(keep.entries.joinToString("\n") { "${it.key} ${it.value}" })
+            AnalyzeFiles.writeAtomic(record, keep.entries.joinToString("\n") { "${it.key} ${it.value}" }.toByteArray())
         }
         dir.listFiles()?.filter { it.name != "verified" && e.files.none { f -> f.name == it.name } }?.forEach { it.delete() }
         return dir
     }
 
+    private suspend fun uploadMissing() {
+        for (part in AnalyzeFiles.PARTS - files.uploadedParts()) {
+            awaitUnmetered()
+            val f = files.partFile(part)
+            val n = AnalyzeFiles.PARTS.indexOf(part) + 1
+            progress(Step.UPLOAD, 0, f.length(), n)
+            try {
+                busyRetry { api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) } }
+            } catch (e: ApiException) {
+                // SPEC §3 body timeouts: a part sent too slowly ends in 400 bad_request.
+                if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.SLOW)
+                throw e
+            }
+            files.markUploaded(part)
+            _state.update { it.copy(uploaded = files.uploadedParts()) }
+        }
+    }
+
     private suspend fun keygen() {
+        if (files.hasKeySet() && files.pendingJobs().isNotEmpty()) throw Refusal(Fail.PENDING)
         val face = manifest.firstOrNull { it.id == "face" && it.available } ?: throw Refusal(Fail.UNAVAILABLE, "face")
         val primary = File(files.modelDir(face.id), "heads_packed.hdr")
         if (!primary.isFile) throw Refusal(Fail.PACK, "face heads_packed.hdr")
@@ -278,7 +394,19 @@ class AnalyzeController(
         files.prepareKeyDirs()
         val sk = withContext(compute) { fhe.keygen(files.client, files.server, primary, others) }
         try {
-            files.sealedSecret.writeBytes(sealer.seal(sk))
+            AnalyzeFiles.writeAtomic(files.sealedSecret, sealer.seal(sk))
+            val back = try {
+                sealer.open(files.sealedSecret.readBytes())
+            } catch (e: KeyLostException) {
+                files.dropKeySet()
+                throw Refusal(Fail.INTERNAL, "sealed key does not open: ${e.message}")
+            }
+            val same = back.contentEquals(sk)
+            back.fill(0)
+            if (!same) {
+                files.dropKeySet()
+                throw Refusal(Fail.INTERNAL, "sealed key differs")
+            }
         } finally {
             sk.fill(0)
         }
@@ -286,31 +414,135 @@ class AnalyzeController(
         files.isCommitted = false
     }
 
-    private suspend fun evaluate(model: String, ct: ByteArray, outputs: Int): DoubleArray {
-        progress(Step.QUEUED)
-        val id = api.submit(model, ct)
-        runCatching { _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.minus(1)) } }
-        while (true) {
-            val st = api.job(id, POLL_WAIT_S)
-            when (st.state) {
-                "queued" -> progress(Step.QUEUED)
-                "running" -> progress(Step.EVALUATING)
-                "failed" -> throw Refusal(Fail.JOB_FAILED, st.error.orEmpty())
-                "done" -> break
-            }
-        }
-        val res = api.result(id)
-        runCatching { api.deleteJob(id) }
-        progress(Step.DECRYPTING)
-        val sk = sealer.open(files.sealedSecret.readBytes())
+    /** Opens the secret key; on failure the key set is unusable and is dropped. */
+    private suspend fun openSecret(): ByteArray {
+        if (!files.sealedSecret.isFile) keysLost("no sealed key")
         return try {
-            withContext(compute) { fhe.decrypt(files.client, sk, res, outputs) }
-        } finally {
-            sk.fill(0)
+            sealer.open(files.sealedSecret.readBytes())
+        } catch (e: KeyLostException) {
+            keysLost(e.message.orEmpty())
         }
     }
 
-    private fun progress(step: Step, done: Long = 0, total: Long = 0, part: String? = null) =
+    private suspend fun keysLost(detail: String): Nothing {
+        discardKeys()
+        throw Refusal(Fail.KEYS_LOST, detail)
+    }
+
+    /** Results under a lost secret key can never be decrypted, so their jobs go too. */
+    private suspend fun discardKeys() {
+        for (p in files.pendingJobs()) {
+            runCatching { api.deleteJob(p.id) }
+            files.dropPending(p.id)
+        }
+        files.dropKeySet()
+        sealer.destroy()
+        _state.update { it.copy(keys = Keys.NONE, uploaded = emptySet(), pending = 0) }
+    }
+
+    private suspend fun submitAndCollect(spec: PendingJob, ct: ByteArray) {
+        openSecret().fill(0)
+        progress(Step.QUEUED)
+        val id = busyRetry { api.submit(spec.model, ct) }
+        val p = spec.copy(id = id, submittedAt = clock())
+        files.savePending(p)
+        _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.minus(1), pending = s.pending + 1) }
+        collect(p)
+    }
+
+    /** Polls, fetches, decrypts and decodes; the server job and the record go only after that. */
+    private suspend fun collect(start: PendingJob) {
+        var p = start
+        try {
+            poll@ while (true) {
+                val st = getRetry { api.job(p.id, POLL_WAIT_S) }
+                when (st.state) {
+                    "queued" -> progress(Step.QUEUED)
+                    "running" -> progress(Step.EVALUATING)
+                    "done" -> break@poll
+                    "failed" -> {
+                        files.dropPending(p.id)
+                        throw Refusal(Fail.JOB_FAILED, st.error.orEmpty())
+                    }
+                    else -> throw ApiException(200, "bad_json", "state ${st.state}")
+                }
+            }
+            if (p.doneAt == null) {
+                p = p.copy(doneAt = clock())
+                files.savePending(p)
+            }
+            val res = getRetry { api.result(p.id) }
+            progress(Step.DECRYPTING)
+            val sk = openSecret()
+            val y = try {
+                withContext(compute) { fhe.decrypt(files.client, sk, res, p.outputs) }
+            } finally {
+                sk.fill(0)
+            }
+            _state.update { it.copy(outcome = decode(p, y)) }
+        } catch (e: ApiException) {
+            if (e.status == 404) {
+                files.dropPending(p.id)
+                throw Refusal(Fail.JOB_GONE)
+            }
+            throw e
+        }
+        try {
+            api.deleteJob(p.id)
+        } catch (e: IOException) {
+            Timber.tag(TAG).i("job delete skipped: ${e.message}")
+        }
+        files.dropPending(p.id)
+    }
+
+    /** One result per pass: the screen shows one at a time and results live only in memory. */
+    private suspend fun resumePending() {
+        var first: Throwable? = null
+        for (p in files.pendingJobs()) {
+            if (_state.value.outcome != null) break
+            try {
+                collect(p)
+            } catch (e: Refusal) {
+                if (e.fail == Fail.KEYS_LOST) throw e
+                if (first == null) first = e
+            } catch (e: IOException) {
+                if (p.expired(clock())) files.dropPending(p.id)
+                throw e
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (first == null) first = e
+            }
+        }
+        first?.let { throw it }
+    }
+
+    private suspend fun <T> getRetry(block: suspend () -> T): T {
+        var i = 0
+        while (true) {
+            try {
+                return block()
+            } catch (e: IOException) {
+                if (!transient(e) || i >= retryDelaysMs.size) throw e
+                delay(retryDelaysMs[i++])
+            }
+        }
+    }
+
+    /** SPEC §3 slots: 503 `busy` and 429 `too_many_pending` precede the body read; retry later. */
+    private suspend fun <T> busyRetry(block: suspend () -> T): T {
+        var i = 0
+        while (true) {
+            try {
+                return block()
+            } catch (e: ApiException) {
+                if (!busy(e) || i >= retryDelaysMs.size) throw e
+                delay(retryDelaysMs[i++])
+            }
+        }
+    }
+
+    private fun progress(step: Step, done: Long = 0, total: Long = 0, part: Int = 0) =
         _state.update { it.copy(progress = Progress(step, done, total, part)) }
 
     private class Refusal(val fail: Fail, detail: String = "") : IOException(detail)
@@ -318,6 +550,7 @@ class AnalyzeController(
     companion object {
         private const val TAG = "Analyze"
         private const val POLL_WAIT_S = 30
+        private const val MAX_COMMITS = 3
 
         /** contract_specialists.md §2 dimensions, used for the key set when a pack is absent. */
         val SPECIALIST_LAYOUTS = listOf(
@@ -326,6 +559,25 @@ class AnalyzeController(
             "skin" to "v2 128 4096 16 115 13",
             "tongue" to "v2 128 4096 8 128 0",
         )
+
+        /** The stated covariates with the photo's capture date, which the form does not ask for. */
+        fun withCapture(cov: FaceCovariates, photo: Photo): FaceCovariates = cov.copy(capture = photo.capture)
+
+        private fun decode(p: PendingJob, y: DoubleArray): Outcome = if (p.model == "face") {
+            Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, p.cov ?: FaceCovariates()))
+        } else {
+            Outcome.Specialist(p.model, p.token, SpecialistMath.decode(SpecialistMeta.parse(p.meta), y, p.token))
+        }
+
+        /** Worth retrying: the transport failed or the server was briefly unable. */
+        fun transient(e: IOException): Boolean = when (e) {
+            is RefusedException, is IntegrityException -> false
+            is ApiException -> e.status >= 500 || e.status == 429
+            else -> true
+        }
+
+        fun busy(e: ApiException): Boolean =
+            (e.status == 503 && e.code == "busy") || (e.status == 429 && e.code == "too_many_pending")
 
         fun failureOf(e: Throwable): Failure = when (e) {
             is Refusal -> Failure(e.fail, e.message.orEmpty())
@@ -345,6 +597,7 @@ class AnalyzeController(
                     "rate_limited" -> Fail.RATE_LIMITED
                     "no_jobs_left" -> Fail.NO_JOBS
                     "too_many_pending" -> Fail.TOO_MANY
+                    "busy" -> Fail.BUSY
                     "no_keys", "incomplete", "bad_keys" -> Fail.NO_KEYS
                     "unauthorized" -> Fail.SIGNED_OUT
                     "no_model" -> Fail.UNAVAILABLE
@@ -352,6 +605,7 @@ class AnalyzeController(
                 },
                 "${e.status} ${e.code}",
             )
+            is KeyLostException -> Failure(Fail.KEYS_LOST, e.message.orEmpty())
             is IntegrityException, is MetaException -> Failure(Fail.PACK, e.message.orEmpty())
             is FheException -> Failure(Fail.INTERNAL, e.message.orEmpty())
             is IOException -> Failure(Fail.NETWORK, e.message.orEmpty())

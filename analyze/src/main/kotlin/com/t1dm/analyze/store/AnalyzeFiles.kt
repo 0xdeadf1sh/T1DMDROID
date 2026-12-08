@@ -8,9 +8,11 @@ class AnalyzeFiles(val root: File) {
     val server = File(root, "server")
     val models = File(root, "models")
     val layouts = File(root, "layouts")
+    val jobs = File(root, "jobs")
     val sealedSecret = File(client, "secret.key.enc")
     val clientLayout = File(client, "layout.txt")
     private val uploaded = File(server, "uploaded")
+    private val badKeysFile = File(server, "bad_keys")
     private val committed = File(client, "committed")
 
     fun hasKeySet(): Boolean =
@@ -25,17 +27,29 @@ class AnalyzeFiles(val root: File) {
 
     fun markUploaded(part: String) {
         server.mkdirs()
-        uploaded.writeText((uploadedParts() + part).joinToString("\n"))
+        writeAtomic(uploaded, (uploadedParts() + part).joinToString("\n").toByteArray())
     }
 
     fun clearUploaded() {
         uploaded.delete()
     }
 
+    /** Commits the server rejected with `bad_keys` since this key set was made. */
+    var badKeys: Int
+        get() = runCatching { badKeysFile.readText().trim().toInt() }.getOrDefault(0)
+        set(v) {
+            if (v <= 0) {
+                badKeysFile.delete()
+            } else {
+                server.mkdirs()
+                writeAtomic(badKeysFile, v.toString().toByteArray())
+            }
+        }
+
     var isCommitted: Boolean
         get() = committed.isFile
         set(v) {
-            if (v) committed.writeText("1") else committed.delete()
+            if (v) writeAtomic(committed, "1".toByteArray()) else committed.delete()
         }
 
     fun modelDir(id: String): File = File(models, id)
@@ -47,8 +61,28 @@ class AnalyzeFiles(val root: File) {
         server.mkdirs()
     }
 
+    /** The local key set and its upload state; the token, packs and pending jobs stay. */
+    fun dropKeySet() {
+        client.deleteRecursively()
+        server.deleteRecursively()
+    }
+
     fun dropServerParts() {
         server.deleteRecursively()
+    }
+
+    fun pendingJobs(): List<PendingJob> =
+        jobs.listFiles { f -> f.isFile && f.name.endsWith(".json") }.orEmpty()
+            .mapNotNull { f -> runCatching { PendingJob.parse(f.readText()) }.getOrNull() }
+            .sortedBy { it.submittedAt }
+
+    fun savePending(p: PendingJob) {
+        jobs.mkdirs()
+        writeAtomic(File(jobs, "${p.id}.json"), p.toJson().toByteArray())
+    }
+
+    fun dropPending(id: String) {
+        File(jobs, "$id.json").delete()
     }
 
     fun wipe() {
@@ -58,5 +92,19 @@ class AnalyzeFiles(val root: File) {
     companion object {
         val PARTS = listOf("cc", "mult", "rot")
         private val PART_FILES = mapOf("cc" to "cc.bin", "mult" to "mult.key", "rot" to "rot.key")
+
+        /** Temp file in the same directory, then rename, so a reader never sees a torn file. */
+        fun writeAtomic(dest: File, bytes: ByteArray) {
+            dest.parentFile?.mkdirs()
+            val tmp = File(dest.parentFile, dest.name + ".tmp")
+            tmp.outputStream().use { out ->
+                out.write(bytes)
+                out.fd.sync()
+            }
+            if (!tmp.renameTo(dest)) {
+                tmp.delete()
+                error("cannot rename ${tmp.name}")
+            }
+        }
     }
 }

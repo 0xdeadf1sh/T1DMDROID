@@ -2,7 +2,10 @@ package com.t1dm.analyze
 
 import com.t1dm.analyze.client.PolyphemusApi
 import com.t1dm.analyze.client.toHex
+import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.store.AnalyzeFiles
+import com.t1dm.analyze.store.KeyLostException
+import com.t1dm.analyze.store.PendingJob
 import com.t1dm.analyze.store.Sealer
 import com.t1dm.fhe.CkksClient
 import com.t1dm.sync.InMemoryTokenStore
@@ -14,11 +17,13 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -27,23 +32,34 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.security.MessageDigest
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
+/** The controller against a scripted SPEC §3 server: setup, key recovery, jobs, results. */
 class AnalyzeSetupTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var server: MockWebServer
     private val seen: MutableList<String> = Collections.synchronizedList(mutableListOf())
     @Volatile private var keys = "none"
-    @Volatile private var failRotOnce = false
-    private val kv = HashMap<String, String>()
+    @Volatile private var jobState = "done"
+    @Volatile private var unmetered = true
+
+    /** Responses served once, in order, before a path's default. */
+    private val script = ConcurrentHashMap<String, ConcurrentLinkedQueue<MockResponse>>()
+    private val kv = ConcurrentHashMap<String, String>()
+    private val tokens = InMemoryTokenStore(mapOf(AnalyzeKeys.TOKEN_ID to "ab".repeat(32)))
     private val pack = mapOf(
         "heads_packed.json" to javaClass.getResource("/face/heads_packed.json")!!.readBytes(),
         "heads_packed.hdr" to javaClass.getResource("/face/heads_packed.hdr")!!.readBytes(),
         "embedder_qat_int8.pte" to "not a real program".toByteArray(),
     )
+    private val metaText = String(pack.getValue("heads_packed.json"))
 
     private class FakeFhe : CkksClient {
         var others: List<File> = emptyList()
+        var keygens = 0
         override fun keygen(clientDir: File, serverDir: File, primaryLayout: File, otherLayouts: List<File>): ByteArray {
+            keygens++
             others = otherLayouts
             listOf("cc.bin", "public.key").forEach { File(clientDir, it).writeText(it) }
             primaryLayout.copyTo(File(clientDir, "layout.txt"), overwrite = true)
@@ -55,10 +71,22 @@ class AnalyzeSetupTest {
         override fun rotationIndices(layout: File) = IntArray(0)
     }
 
-    private object XorSealer : Sealer {
+    private class XorSealer : Sealer {
+        @Volatile var has = true
         override fun seal(plain: ByteArray) = ByteArray(plain.size) { (plain[it].toInt() xor 0x5a).toByte() }
-        override fun open(sealed: ByteArray) = seal(sealed)
+        override fun open(sealed: ByteArray): ByteArray {
+            if (!has) throw KeyLostException("keystore entry missing")
+            return seal(sealed)
+        }
+        override fun hasKey() = has
         override fun destroy() = Unit
+    }
+
+    private fun json(s: String, code: Int = 200) = MockResponse().setResponseCode(code).setBody(s).setHeader("Content-Type", "application/json")
+    private fun err(code: Int, e: String) = json("""{"error":"$e","detail":""}""", code)
+
+    private fun enqueue(key: String, vararg r: MockResponse) {
+        script.getOrPut(key) { ConcurrentLinkedQueue() }.addAll(r)
     }
 
     @Before
@@ -67,19 +95,26 @@ class AnalyzeSetupTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path!!
+                val route = "${request.method} ${path.substringBefore('?').replace(Regex("[0-9a-f]{32}"), "{id}")}"
                 seen += "${request.method} $path"
-                fun json(s: String) = MockResponse().setBody(s).setHeader("Content-Type", "application/json")
+                script[route]?.poll()?.let { return it }
                 return when {
                     path == "/v1/me" -> json("""{"jobs_left":5,"jobs_done":0,"keys":"$keys"}""")
                     path == "/v1/models" -> json(manifest())
                     path.startsWith("/v1/models/face/") -> MockResponse().setBody(Buffer().write(pack.getValue(path.substringAfterLast('/'))))
-                    path == "/v1/keys/rot" && failRotOnce -> {
-                        failRotOnce = false
-                        MockResponse().setResponseCode(502).setBody("""{"error":"fast_down","detail":""}""")
+                    path.startsWith("/v1/keys/") && request.method == "PUT" -> {
+                        keys = "uploading"
+                        MockResponse().setResponseCode(204)
                     }
-                    path.startsWith("/v1/keys/") && request.method == "PUT" -> { keys = "uploading"; MockResponse().setResponseCode(204) }
-                    path == "/v1/keys/commit" -> { keys = "ready"; json("""{"keys":"ready"}""") }
-                    else -> MockResponse().setResponseCode(404).setBody("""{"error":"not_found","detail":""}""")
+                    path == "/v1/keys/commit" -> {
+                        keys = "ready"
+                        json("""{"keys":"ready"}""")
+                    }
+                    route == "POST /v1/jobs" -> json("""{"id":"$JOB"}""", 202)
+                    route == "GET /v1/jobs/{id}" -> json("""{"id":"$JOB","model":"face","state":"$jobState","error":null}""")
+                    route == "GET /v1/jobs/{id}/result" -> MockResponse().setBody(Buffer().write(byteArrayOf(1, 2, 3)))
+                    route == "DELETE /v1/jobs/{id}" -> MockResponse().setResponseCode(204)
+                    else -> err(404, "not_found")
                 }
             }
         }
@@ -100,20 +135,48 @@ class AnalyzeSetupTest {
             {"id":"tongue","contract":"2","available":false,"files":[]}]}"""
     }
 
-    private fun controller(files: AnalyzeFiles, fhe: CkksClient, offline: Boolean = false): AnalyzeController {
+    private fun controller(
+        files: AnalyzeFiles,
+        fhe: CkksClient,
+        sealer: Sealer = XorSealer(),
+        offline: Boolean = false,
+    ): AnalyzeController {
         val settings = AnalyzeSettings({ kv[it] }, { k, v, _ -> kv[k] = v })
         return AnalyzeController(
             files = files,
             api = PolyphemusApi({ settings.server() }, { "ab".repeat(32) }, { offline }),
             settings = settings,
-            tokens = InMemoryTokenStore(mapOf(AnalyzeKeys.TOKEN_ID to "ab".repeat(32))),
-            sealer = XorSealer,
+            tokens = tokens,
+            sealer = sealer,
             fhe = fhe,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            unmetered = { true },
-            landmarks = { error("no landmarks in a setup test") },
+            unmetered = { unmetered },
+            landmarks = { error("no landmarks in a controller test") },
+            retryDelaysMs = listOf(1, 1, 1),
+            wifiPollMs = 5,
         )
     }
+
+    private fun until(what: String, cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!cond()) {
+            check(System.currentTimeMillis() < end) { "timed out waiting for $what" }
+            Thread.sleep(5)
+        }
+    }
+
+    private suspend fun ready(files: AnalyzeFiles, fhe: FakeFhe = FakeFhe(), sealer: Sealer = XorSealer()): AnalyzeController {
+        val c = controller(files, fhe, sealer)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Keys.READY, c.state.value.keys)
+        seen.clear()
+        return c
+    }
+
+    private fun puts() = seen.filter { it.startsWith("PUT") }
+    private fun faceJob() = PendingJob("", "face", 128, metaText, cov = FaceCovariates(age = 50.0), submittedAt = 0)
 
     @Test
     fun `setup downloads the pack, generates one key set, uploads three parts and commits`() = runBlocking {
@@ -128,12 +191,12 @@ class AnalyzeSetupTest {
         assertEquals(Keys.READY, s.keys)
         assertTrue(files.hasKeySet())
         assertFalse(files.server.exists())
-        assertArrayEquals(XorSealer.seal(byteArrayOf(7, 7, 7)), files.sealedSecret.readBytes())
+        assertArrayEquals(XorSealer().seal(byteArrayOf(7, 7, 7)), files.sealedSecret.readBytes())
+        assertFalse(File(files.client, "secret.key.enc.tmp").exists())
         pack.forEach { (n, b) -> assertArrayEquals(b, File(files.modelDir("face"), n).readBytes()) }
         assertEquals(listOf("fundus", "eye", "skin", "tongue"), fhe.others.map { it.nameWithoutExtension })
         assertEquals("v2 128 4096 8 128 0", fhe.others.last().readText().trim())
-        val puts = seen.filter { it.startsWith("PUT") }
-        assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot"), puts)
+        assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot"), puts())
         assertTrue(seen.contains("POST /v1/keys/commit"))
         assertEquals(null, s.models.first { it.id == "face" }.reason)
         assertEquals(Fail.UNAVAILABLE, s.models.first { it.id == "tongue" }.reason)
@@ -143,7 +206,7 @@ class AnalyzeSetupTest {
     fun `an interrupted upload resumes with the missing part only`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = controller(files, FakeFhe())
-        failRotOnce = true
+        enqueue("PUT /v1/keys/rot", err(502, "fast_down"))
         c.awaitIdle()
         c.setup()
         c.awaitIdle()
@@ -154,9 +217,124 @@ class AnalyzeSetupTest {
         c.setup()
         c.awaitIdle()
         assertEquals(null, c.state.value.error)
-        assertEquals(listOf("PUT /v1/keys/rot"), seen.filter { it.startsWith("PUT") })
+        assertEquals(listOf("PUT /v1/keys/rot"), puts())
         assertEquals(Keys.READY, c.state.value.keys)
         assertFalse(seen.any { it.startsWith("GET /v1/models/face/") })
+    }
+
+    @Test
+    fun `a too slow part pauses setup, keeps the parts sent and resumes`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("PUT /v1/keys/rot", err(400, "bad_request"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.SLOW, c.state.value.error?.kind)
+        assertEquals(setOf("cc", "mult"), files.uploadedParts())
+        seen.clear()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(listOf("PUT /v1/keys/rot"), puts())
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
+    fun `503 busy and 429 too_many_pending on PUT and commit are retried`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("PUT /v1/keys/cc", err(503, "busy"), err(429, "too_many_pending"))
+        enqueue("POST /v1/keys/commit", err(429, "too_many_pending"), err(503, "busy"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(3, seen.count { it == "PUT /v1/keys/cc" })
+        assertEquals(3, seen.count { it == "POST /v1/keys/commit" })
+    }
+
+    @Test
+    fun `commit 409 incomplete re-uploads every part of the same key set`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        enqueue("POST /v1/keys/commit", err(409, "incomplete"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(1, fhe.keygens)
+        assertEquals(6, puts().size)
+    }
+
+    @Test
+    fun `a second bad_keys regenerates the key set`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        enqueue("POST /v1/keys/commit", err(400, "bad_keys"), err(400, "bad_keys"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(2, fhe.keygens)
+        assertEquals(9, puts().size)
+        assertEquals("ab".repeat(32), tokens.get(AnalyzeKeys.TOKEN_ID))
+    }
+
+    @Test
+    fun `parts the server no longer holds are uploaded again`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("PUT /v1/keys/rot", err(502, "fast_down"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(setOf("cc", "mult"), files.uploadedParts())
+        keys = "none"
+        seen.clear()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot"), puts())
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
+    fun `setup waits for an unmetered network and then continues`() = runBlocking {
+        unmetered = false
+        val c = controller(AnalyzeFiles(tmp.newFolder()), FakeFhe())
+        c.awaitIdle()
+        c.setup()
+        until("waiting for Wi-Fi") { c.state.value.progress?.step == Step.WAIT_WIFI }
+        assertTrue(c.state.value.busy)
+        assertEquals(0, server.requestCount)
+        unmetered = true
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
+    fun `a lost Keystore key is set up again without losing the code`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val sealer = XorSealer()
+        val c = ready(files, fhe, sealer)
+        sealer.has = false
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.KEYS_LOST, c.state.value.error?.kind)
+        assertEquals(Keys.NONE, c.state.value.keys)
+        assertFalse(seen.any { it.startsWith("POST /v1/jobs") })
+        sealer.has = true
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(2, fhe.keygens)
+        assertEquals("ab".repeat(32), tokens.get(AnalyzeKeys.TOKEN_ID))
     }
 
     @Test
@@ -167,5 +345,97 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         assertEquals(Fail.OFFLINE, c.state.value.error?.kind)
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `a job is recorded after the 202, collected, then deleted on the server`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("POST /v1/jobs", err(503, "busy"), err(429, "too_many_pending"))
+        enqueue(
+            "GET /v1/jobs/{id}",
+            err(503, "busy"),
+            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST),
+            json("""{"id":"$JOB","model":"face","state":"running","error":null}"""),
+        )
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        val s = c.state.value
+        assertEquals(null, s.error)
+        assertTrue(s.outcome is Outcome.Face)
+        assertEquals(3, seen.count { it.startsWith("POST /v1/jobs") })
+        val result = seen.indexOf("GET /v1/jobs/$JOB/result")
+        val delete = seen.indexOf("DELETE /v1/jobs/$JOB")
+        assertTrue(result in 0 until delete)
+        assertTrue(files.pendingJobs().isEmpty())
+        assertEquals(0, s.pending)
+    }
+
+    @Test
+    fun `a lost 202 is not re-sent and leaves no record`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("POST /v1/jobs", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.NETWORK, c.state.value.error?.kind)
+        assertEquals(1, seen.count { it.startsWith("POST /v1/jobs") })
+        assertTrue(files.pendingJobs().isEmpty())
+    }
+
+    @Test
+    fun `cancel keeps the charged job, and the next visit collects it`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        jobState = "queued"
+        c.runEncrypted(faceJob(), ByteArray(10))
+        until("job recorded") { files.pendingJobs().isNotEmpty() }
+        c.cancel()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(1, files.pendingJobs().size)
+        assertEquals(1, c.state.value.pending)
+        assertFalse(seen.any { it.startsWith("DELETE /v1/jobs") })
+
+        jobState = "done"
+        val again = controller(files, FakeFhe())
+        until("pending published") { again.state.value.pending == 1 }
+        again.refresh()
+        again.awaitIdle()
+        assertTrue(again.state.value.outcome is Outcome.Face)
+        assertTrue(seen.contains("DELETE /v1/jobs/$JOB"))
+        assertTrue(files.pendingJobs().isEmpty())
+    }
+
+    @Test
+    fun `a job the server no longer knows is dropped`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        files.savePending(faceJob().copy(id = JOB, submittedAt = System.currentTimeMillis()))
+        enqueue("GET /v1/jobs/{id}", err(404, "not_found"))
+        val c = controller(files, FakeFhe())
+        c.awaitIdle()
+        c.refresh()
+        c.awaitIdle()
+        assertEquals(Fail.JOB_GONE, c.state.value.error?.kind)
+        assertTrue(files.pendingJobs().isEmpty())
+    }
+
+    @Test
+    fun `a pending record survives a round trip through its file`() {
+        val p = PendingJob(
+            JOB, "skin", 16, "{}", token = "tbp",
+            cov = FaceCovariates(41.5, com.t1dm.analyze.face.Sex.FEMALE, com.t1dm.analyze.face.CaptureDate(1995, 3), mapOf("thyroid" to true)),
+            submittedAt = 5, doneAt = 9,
+        )
+        val back = PendingJob.parse(p.toJson())
+        assertEquals(p, back)
+        assertNotNull(back.cov)
+        assertTrue(p.expired(9 + PendingJob.RETENTION_MS + 1))
+        assertFalse(p.expired(9 + PendingJob.RETENTION_MS))
+    }
+
+    private companion object {
+        const val JOB = "0123456789abcdef0123456789abcdef"
     }
 }
