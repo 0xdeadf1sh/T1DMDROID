@@ -19,6 +19,7 @@
     <string name="app_nav_wheel_on">Gezinme çarkı: %1$s</string>
     <string name="app_nav_wheel_open">Gezinmeyi aç</string>
     <string name="app_crumb_scan">Tara</string>
+    <string name="app_crumb_analyze">Analiz</string>
     <string name="app_crumb_place">Yerleştir</string>
     <string name="app_crumb_circadian">Sirkadiyen saat</string>
     <string name="app_crumb_adapters">Adaptörler</string>

@@ -39,9 +39,10 @@ include(
     ":feature:backup",
     ":feature:twin",
     ":feature:health",
+    ":feature:analyze",
 )
 
-include(":cgm", ":sensors", ":inference", ":calc", ":sync", ":link", ":alerts")
+include(":cgm", ":sensors", ":inference", ":calc", ":sync", ":link", ":alerts", ":analyze", ":fhe")
 
 include(":data", ":core:design", ":core:native", ":core:model", ":core:common", ":core:ble", ":core:i18n")
 

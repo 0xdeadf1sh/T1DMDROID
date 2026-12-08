@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.ScanKind
+import com.t1dm.core.design.analyzeIcon
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.scanIcon
@@ -38,6 +39,7 @@ fun TwinScreen(
     /** Null hides the tile: Record steps off, or not read yet. */
     stepsToday: Int? = null,
     stepGoal: Int = 0,
+    onAnalyze: () -> Unit = {},
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -106,6 +108,11 @@ fun TwinScreen(
                             remember(style) { scanIcon(ScanKind.SKIN, style) },
                             {},
                             enabled = false,
+                        ),
+                        PanelAction(
+                            stringResource(R.string.twin_action_analyze),
+                            remember(style) { analyzeIcon(style) },
+                            { haptics.perform(HapticEvent.Tap); onAnalyze() },
                         ),
                     ),
                 )

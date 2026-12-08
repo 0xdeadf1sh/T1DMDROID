@@ -1,0 +1,497 @@
+package com.t1dm.feature.analyze
+
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.t1dm.analyze.AnalyzeState
+import com.t1dm.analyze.Fail
+import com.t1dm.analyze.Keys
+import com.t1dm.analyze.Outcome
+import com.t1dm.analyze.Progress
+import com.t1dm.analyze.Step
+import com.t1dm.analyze.face.CaptureDate
+import com.t1dm.analyze.face.FaceCovariates
+import com.t1dm.analyze.face.FaceResult
+import com.t1dm.analyze.face.Sex
+import com.t1dm.analyze.face.SurvReading
+import com.t1dm.analyze.pipeline.ImageLoad
+import com.t1dm.analyze.pipeline.Photo
+import com.t1dm.analyze.specialist.SkinMeta
+import com.t1dm.analyze.specialist.SpecialistModel
+import com.t1dm.analyze.specialist.TaskResult
+import com.t1dm.core.design.PolyphemusEye
+import com.t1dm.core.design.fadingEdges
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.util.Locale
+
+/** What the screen can ask for; the app routes each to the controller or the settings store. */
+class AnalyzeActions(
+    val saveServer: (url: String, allowCleartext: Boolean) -> Unit,
+    val openPrivacy: () -> Unit,
+    val redeem: (String) -> Unit,
+    val setup: () -> Unit,
+    val setMeteredOk: (Boolean) -> Unit,
+    val runFace: (Photo, FaceCovariates) -> Unit,
+    val runSpecialist: (model: String, Photo, modality: String, SkinMeta?) -> Unit,
+    val dismiss: () -> Unit,
+    val cancel: () -> Unit,
+    val forget: () -> Unit,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AnalyzeScreen(
+    state: AnalyzeState,
+    enabled: Boolean,
+    offline: Boolean,
+    serverUrl: String?,
+    cleartextAllowed: Boolean,
+    meteredOk: Boolean,
+    actions: AnalyzeActions,
+    modifier: Modifier = Modifier,
+) {
+    var camera by remember { mutableStateOf(false) }
+    var model by remember { mutableStateOf("face") }
+    var photo by remember { mutableStateOf<Photo?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                photo = withContext(Dispatchers.IO) { runCatching { ImageLoad.fromUri(context.contentResolver, uri) }.getOrNull() }
+            }
+        }
+    }
+    if (camera) {
+        BackHandler { camera = false }
+        AnalyzeCamera(
+            front = model == "face",
+            onCaptured = { bmp: Bitmap, rot: Int ->
+                camera = false
+                scope.launch {
+                    val today = LocalDate.now()
+                    photo = withContext(Dispatchers.Default) {
+                        ImageLoad.fromCamera(bmp, rot, CaptureDate(today.year, today.monthValue, today.dayOfMonth))
+                    }
+                }
+            },
+            onCancel = { camera = false },
+            modifier = modifier,
+        )
+        return
+    }
+
+    val scroll = rememberScrollState()
+    Column(
+        modifier.fillMaxSize().fadingEdges(scroll).verticalScroll(scroll).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { PolyphemusEye(48.dp) }
+        when {
+            !enabled -> {
+                Text(stringResource(R.string.analyze_fail_off))
+                Button(onClick = actions.openPrivacy) { Text(stringResource(R.string.analyze_open_privacy)) }
+                return@Column
+            }
+            offline -> Text(stringResource(R.string.analyze_fail_offline))
+        }
+        ServerRow(serverUrl, cleartextAllowed, actions.saveServer)
+        if (serverUrl.isNullOrBlank()) return@Column
+
+        state.progress?.let { ProgressLine(it, actions.cancel) }
+        state.error?.let { e ->
+            Text(
+                stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else "",
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        state.outcome?.let { o ->
+            Results(o)
+            OutlinedButton(onClick = actions.dismiss) { Text(stringResource(R.string.analyze_dismiss)) }
+            return@Column
+        }
+
+        if (!state.signedIn) {
+            CodeRow(enabled = !state.busy, onRedeem = actions.redeem)
+            return@Column
+        }
+        state.jobsLeft?.let { Text(stringResource(R.string.analyze_jobs_left, it)) }
+
+        if (state.keys != Keys.READY) {
+            Text(
+                when (state.keys) {
+                    Keys.NONE -> stringResource(R.string.analyze_keys_none)
+                    else -> stringResource(R.string.analyze_keys_local, state.uploaded.size)
+                },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = meteredOk, onCheckedChange = actions.setMeteredOk)
+                Text(stringResource(R.string.analyze_metered), Modifier.padding(start = 8.dp))
+            }
+            Button(enabled = !state.busy, onClick = actions.setup) { Text(stringResource(R.string.analyze_setup)) }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.models.forEach { m ->
+                    FilterChip(
+                        selected = model == m.id,
+                        enabled = m.available && m.reason == null,
+                        onClick = { model = m.id },
+                        label = { Text(stringResource(modelText(m.id))) },
+                    )
+                }
+            }
+            val sel = state.models.firstOrNull { it.id == model }
+            if (sel != null && (!sel.available || sel.reason != null)) {
+                Text(stringResource(failText(sel.reason ?: Fail.UNAVAILABLE)))
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !state.busy, onClick = { camera = true }) {
+                        Text(stringResource(R.string.analyze_camera))
+                    }
+                    OutlinedButton(
+                        enabled = !state.busy,
+                        onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    ) { Text(stringResource(R.string.analyze_photo)) }
+                }
+                photo?.let { Text(stringResource(R.string.analyze_photo_ready, it.img.w, it.img.h)) }
+                if (model == "face") {
+                    FaceForm(state.revealable, enabled = photo != null && !state.busy) { cov -> photo?.let { actions.runFace(it, cov) } }
+                } else {
+                    SpecialistForm(model, enabled = photo != null && !state.busy) { mod, skin ->
+                        photo?.let { actions.runSpecialist(model, it, mod, skin) }
+                    }
+                }
+            }
+        }
+        ForgetButton(actions.forget, enabled = !state.busy)
+    }
+}
+
+@Composable
+private fun ServerRow(url: String?, cleartext: Boolean, onSave: (String, Boolean) -> Unit) {
+    var text by remember(url) { mutableStateOf(url.orEmpty()) }
+    var allow by remember(cleartext) { mutableStateOf(cleartext) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text(stringResource(R.string.analyze_server)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val plain = text.trim().startsWith("http://", ignoreCase = true)
+    if (plain) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = allow, onCheckedChange = { allow = it })
+            Text(stringResource(R.string.analyze_cleartext))
+        }
+    }
+    if (text.trim() != url.orEmpty() || (plain && allow != cleartext)) {
+        Button(onClick = { onSave(text, plain && allow) }) { Text(stringResource(R.string.analyze_save)) }
+    }
+}
+
+@Composable
+private fun CodeRow(enabled: Boolean, onRedeem: (String) -> Unit) {
+    var code by remember { mutableStateOf("") }
+    OutlinedTextField(
+        value = code,
+        onValueChange = { v -> code = v.filter { it.isDigit() }.take(6) },
+        label = { Text(stringResource(R.string.analyze_code)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+    )
+    Button(enabled = enabled && code.length == 6, onClick = { onRedeem(code) }) { Text(stringResource(R.string.analyze_redeem)) }
+}
+
+@Composable
+private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
+    val label = when (p.step) {
+        Step.DOWNLOAD -> stringResource(R.string.analyze_step_download, p.part.orEmpty())
+        Step.KEYGEN -> stringResource(R.string.analyze_step_keygen)
+        Step.UPLOAD -> stringResource(R.string.analyze_step_upload, p.part.orEmpty())
+        Step.COMMIT -> stringResource(R.string.analyze_step_commit)
+        Step.EMBED -> stringResource(R.string.analyze_step_embed)
+        Step.ENCRYPT -> stringResource(R.string.analyze_step_encrypt)
+        Step.QUEUED -> stringResource(R.string.analyze_step_queued)
+        Step.EVALUATING -> stringResource(R.string.analyze_step_evaluating)
+        Step.DECRYPTING -> stringResource(R.string.analyze_step_decrypting)
+    }
+    val amount = if (p.total > 0) " " + stringResource(R.string.analyze_mb, mb(p.done), mb(p.total)) else ""
+    Text(label + amount)
+    if (p.total > 0) {
+        LinearProgressIndicator(progress = { (p.done.toFloat() / p.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+    } else {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    TextButton(onClick = onCancel) { Text(stringResource(R.string.analyze_cancel)) }
+}
+
+private fun mb(b: Long) = String.format(Locale.ROOT, "%.1f", b / 1e6)
+
+private enum class Tri { UNKNOWN, YES, NO }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCovariates) -> Unit) {
+    var age by remember { mutableStateOf("") }
+    var sex by remember { mutableStateOf<Sex?>(null) }
+    val reveals = remember { mutableStateMapOf<String, Tri>() }
+    var showConditions by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = age,
+        onValueChange = { v -> age = v.filter { it.isDigit() || it == '.' }.take(5) },
+        label = { Text(stringResource(R.string.analyze_age)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    )
+    SexChips(sex) { sex = it }
+    if (revealable.isNotEmpty()) {
+        TextButton(onClick = { showConditions = !showConditions }) { Text(stringResource(R.string.analyze_conditions)) }
+        if (showConditions) {
+            revealable.forEach { g ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(g, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Tri.entries.forEach { t ->
+                        FilterChip(
+                            selected = (reveals[g] ?: Tri.UNKNOWN) == t,
+                            onClick = { reveals[g] = t },
+                            label = { Text(stringResource(triText(t))) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+    Button(
+        enabled = enabled,
+        onClick = {
+            onRun(
+                FaceCovariates(
+                    age = age.toDoubleOrNull(),
+                    sex = sex,
+                    revealed = reveals.filterValues { it != Tri.UNKNOWN }.mapValues { it.value == Tri.YES },
+                ),
+            )
+        },
+    ) { Text(stringResource(R.string.analyze_run)) }
+}
+
+@Composable
+private fun SexChips(sex: Sex?, onPick: (Sex?) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(null to R.string.analyze_sex_unknown, Sex.FEMALE to R.string.analyze_sex_f, Sex.MALE to R.string.analyze_sex_m)
+            .forEach { (s, label) -> FilterChip(selected = sex == s, onClick = { onPick(s) }, label = { Text(stringResource(label)) }) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpecialistForm(model: String, enabled: Boolean, onRun: (String, SkinMeta?) -> Unit) {
+    val m = SpecialistModel.of(model) ?: return
+    var modality by remember(model) { mutableStateOf(m.modalities.first()) }
+    var age by remember { mutableStateOf("") }
+    var sex by remember { mutableStateOf<Sex?>(null) }
+    var site by remember { mutableStateOf<String?>(null) }
+    if (m.modalities.size > 1) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            m.modalities.forEach { t ->
+                FilterChip(selected = modality == t, onClick = { modality = t }, label = { Text(stringResource(modalityText(t))) })
+            }
+        }
+    }
+    if (m == SpecialistModel.SKIN) {
+        OutlinedTextField(
+            value = age,
+            onValueChange = { v -> age = v.filter { it.isDigit() || it == '.' }.take(5) },
+            label = { Text(stringResource(R.string.analyze_age)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        SexChips(sex) { sex = it }
+        Text(stringResource(R.string.analyze_site))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (listOf<String?>(null) + SkinMeta.SITES).forEach { s ->
+                FilterChip(
+                    selected = site == s,
+                    onClick = { site = s },
+                    label = { Text(s ?: stringResource(R.string.analyze_sex_unknown)) },
+                )
+            }
+        }
+    }
+    Button(
+        enabled = enabled,
+        onClick = {
+            onRun(modality, if (m == SpecialistModel.SKIN) SkinMeta(age.toDoubleOrNull(), sex, site) else null)
+        },
+    ) { Text(stringResource(R.string.analyze_run)) }
+}
+
+@Composable
+private fun ForgetButton(onForget: () -> Unit, enabled: Boolean) {
+    var ask by remember { mutableStateOf(false) }
+    TextButton(enabled = enabled, onClick = { ask = true }) { Text(stringResource(R.string.analyze_forget)) }
+    if (ask) {
+        AlertDialog(
+            onDismissRequest = { ask = false },
+            text = { Text(stringResource(R.string.analyze_forget_confirm)) },
+            confirmButton = { TextButton(onClick = { ask = false; onForget() }) { Text(stringResource(R.string.analyze_delete)) } },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.analyze_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun Results(o: Outcome) {
+    Text(stringResource(R.string.analyze_res_caveat), style = MaterialTheme.typography.labelMedium)
+    when (o) {
+        is Outcome.Face -> FaceResults(o.result)
+        is Outcome.Specialist -> SpecialistResults(o.tasks)
+    }
+}
+
+@Composable
+private fun FaceResults(r: FaceResult) {
+    Line(stringResource(R.string.analyze_res_age), f1(r.ageYears))
+    Line(stringResource(R.string.analyze_res_female), f2(r.pFemale))
+    Line(stringResource(R.string.analyze_res_bmi), f1(r.bmi))
+    Section(stringResource(R.string.analyze_res_race))
+    r.race.forEach { (k, v) -> Line(k, f2(v)) }
+    Section(stringResource(R.string.analyze_res_surv))
+    Note(
+        stringResource(
+            when {
+                !r.survCalibrated -> R.string.analyze_res_uncal
+                r.survReading == SurvReading.PROBABILITY -> R.string.analyze_res_prob
+                r.survReading == SurvReading.RANKING -> R.string.analyze_res_rank
+                else -> R.string.analyze_res_risk
+            },
+        ),
+    )
+    r.survival.forEach { (t, s) -> Line("T = ${t.toInt()}", f3(s)) }
+    Section(stringResource(R.string.analyze_res_health))
+    Note(stringResource(R.string.analyze_res_rank))
+    r.health.forEach { Line(it.group, f2(it.logit)) }
+    Section(stringResource(R.string.analyze_res_spec))
+    Note(stringResource(R.string.analyze_res_rank))
+    r.spec.forEach { Line(it.group, f2(it.logit)) }
+}
+
+@Composable
+private fun SpecialistResults(tasks: List<TaskResult>) {
+    Note(stringResource(R.string.analyze_res_specialist_note))
+    tasks.forEach { t ->
+        Section(t.task)
+        t.values.forEach { (k, v) -> Line(k, if (t.kind == "regression") f2(v) else f3(v)) }
+        t.expected?.let { Line(stringResource(R.string.analyze_res_expected), f2(it)) }
+    }
+}
+
+@Composable
+private fun Section(text: String) = Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+
+@Composable
+private fun Note(text: String) = Text(text, style = MaterialTheme.typography.bodySmall)
+
+@Composable
+private fun Line(k: String, v: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(k, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(v, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun f1(v: Double) = String.format(Locale.ROOT, "%.1f", v)
+private fun f2(v: Double) = String.format(Locale.ROOT, "%.2f", v)
+private fun f3(v: Double) = String.format(Locale.ROOT, "%.3f", v)
+
+@StringRes
+private fun triText(t: Tri) = when (t) {
+    Tri.UNKNOWN -> R.string.analyze_cond_unknown
+    Tri.YES -> R.string.analyze_cond_yes
+    Tri.NO -> R.string.analyze_cond_no
+}
+
+@StringRes
+internal fun modelText(id: String) = when (id) {
+    "face" -> R.string.analyze_model_face
+    "fundus" -> R.string.analyze_model_fundus
+    "eye" -> R.string.analyze_model_eye
+    "skin" -> R.string.analyze_model_skin
+    else -> R.string.analyze_model_tongue
+}
+
+@StringRes
+internal fun modalityText(t: String) = when (t) {
+    "external" -> R.string.analyze_mod_external
+    "slit_lamp" -> R.string.analyze_mod_slit_lamp
+    "dermoscopic" -> R.string.analyze_mod_dermoscopic
+    "clinical" -> R.string.analyze_mod_clinical
+    else -> R.string.analyze_mod_tbp
+}
+
+@StringRes
+internal fun failText(f: Fail) = when (f) {
+    Fail.OFF -> R.string.analyze_fail_off
+    Fail.OFFLINE -> R.string.analyze_fail_offline
+    Fail.NO_SERVER -> R.string.analyze_fail_no_server
+    Fail.CLEARTEXT -> R.string.analyze_fail_cleartext
+    Fail.METERED -> R.string.analyze_fail_metered
+    Fail.SIGNED_OUT -> R.string.analyze_fail_signed_out
+    Fail.BAD_CODE -> R.string.analyze_fail_bad_code
+    Fail.RATE_LIMITED -> R.string.analyze_fail_rate_limited
+    Fail.NO_JOBS -> R.string.analyze_fail_no_jobs
+    Fail.TOO_MANY -> R.string.analyze_fail_too_many
+    Fail.NO_KEYS -> R.string.analyze_fail_no_keys
+    Fail.NO_FACE -> R.string.analyze_fail_no_face
+    Fail.FACE_SMALL -> R.string.analyze_fail_face_small
+    Fail.EMBEDDER_MISMATCH -> R.string.analyze_fail_mismatch
+    Fail.PACK -> R.string.analyze_fail_pack
+    Fail.UNAVAILABLE -> R.string.analyze_fail_unavailable
+    Fail.SERVER -> R.string.analyze_fail_server
+    Fail.NETWORK -> R.string.analyze_fail_network
+    Fail.JOB_FAILED -> R.string.analyze_fail_job
+    Fail.INTERNAL -> R.string.analyze_fail_internal
+}

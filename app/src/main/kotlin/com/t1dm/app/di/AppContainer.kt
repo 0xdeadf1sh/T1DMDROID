@@ -1576,6 +1576,29 @@ class AppContainer(context: Context) {
 
     val nightscoutEnqueuer: NightscoutEnqueuer by lazy { NightscoutEnqueuer(repository) }
 
+    // Encrypted analysis (docs/ANALYZE.md): encrypted features out, encrypted results back.
+    val analyzeSettings: com.t1dm.analyze.AnalyzeSettings by lazy {
+        com.t1dm.analyze.AnalyzeSettings(getKv = repository::getKv, putKv = repository::putKv)
+    }
+
+    val analyzeController: com.t1dm.analyze.AnalyzeController by lazy {
+        com.t1dm.analyze.AnalyzeController(
+            files = com.t1dm.analyze.store.AnalyzeFiles(File(appContext.filesDir, "analyze")),
+            api = com.t1dm.analyze.client.PolyphemusApi(
+                config = { analyzeSettings.server() },
+                token = { tokenStore.get(com.t1dm.analyze.AnalyzeKeys.TOKEN_ID) },
+                offline = { settingsStore.currentOffline() },
+            ),
+            settings = analyzeSettings,
+            tokens = tokenStore,
+            sealer = com.t1dm.analyze.store.KeystoreSealer("t1dm_analyze_secret_key"),
+            fhe = com.t1dm.fhe.Fhe,
+            scope = appScope,
+            unmetered = { com.t1dm.analyze.pipeline.unmeteredNow(appContext) },
+            landmarks = { com.t1dm.analyze.pipeline.Landmarks(appContext) },
+        )
+    }
+
     /** Publishes bridge on/off to the repository, consulted on the CGM hot path. */
     suspend fun refreshNightscoutEnabled() {
         // Startup runs this on appScope, which has no handler: a throw kills the CGM service too.
@@ -1649,6 +1672,7 @@ class AppContainer(context: Context) {
             bgEdits.clear()
             _bgEditDepth.value = 0
             runCatching { tokenStore.clearAll() }
+            runCatching { analyzeController.wipeLocal() }
             com.t1dm.app.link.LinkKeyCipher.deleteKey()
             // Room-backed StateFlows self-heal from the wiped store; process-scoped caches do not.
             refreshAlarmConfig()

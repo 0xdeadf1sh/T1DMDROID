@@ -1,6 +1,7 @@
 package com.t1dm.app.settings
 
 import com.t1dm.alerts.AlarmConfig
+import com.t1dm.analyze.AnalyzeKeys
 import com.t1dm.alerts.AlarmSeverity
 import com.t1dm.alerts.VibrationPreset
 import com.t1dm.app.BiohackerFlavor
@@ -194,6 +195,13 @@ class SettingsStore(
     val offline: Flow<Boolean> = boolFlow(K_OFFLINE, false)
     suspend fun currentOffline(): Boolean = getBool(K_OFFLINE, false)
     suspend fun setOffline(on: Boolean) = put(K_OFFLINE, if (on) "1" else "0")
+
+    // Not exportable, like Offline. Encrypted analysis: off until switched on.
+    val analyze: Flow<Boolean> = boolFlow(AnalyzeKeys.ENABLED, false)
+    suspend fun setAnalyze(on: Boolean) = put(AnalyzeKeys.ENABLED, if (on) "1" else "0")
+    val analyzeUrl: Flow<String?> = repository.observeKv(AnalyzeKeys.URL).map { it?.ifBlank { null } }
+    val analyzeCleartext: Flow<Boolean> = repository.observeKv(AnalyzeKeys.CLEARTEXT_HOST).map { !it.isNullOrBlank() }
+    val analyzeMeteredOk: Flow<Boolean> = boolFlow(AnalyzeKeys.METERED_OK, false)
 
     // Not exportable: whether this phone's OS backup may copy the record is this phone's choice.
     val systemBackup: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP, false)

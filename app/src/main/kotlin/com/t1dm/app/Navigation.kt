@@ -134,6 +134,8 @@ import com.t1dm.app.backup.BackupRoute
 import com.t1dm.app.backup.ExportRoute
 import com.t1dm.feature.settings.NightscoutSettingsScreen
 import com.t1dm.feature.settings.BiohackerModeScreen
+import com.t1dm.feature.analyze.AnalyzeActions
+import com.t1dm.feature.analyze.AnalyzeScreen
 import com.t1dm.feature.twin.TwinPlaceScreen
 import com.t1dm.feature.twin.TwinScanScreen
 import com.t1dm.feature.twin.bodySpot
@@ -537,6 +539,7 @@ internal fun crumbsFor(
     return when (route) {
         null, "twin" -> listOf(Crumb(twin, null))
         "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
+        "twin/analyze" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_analyze, null))
         "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
         "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
@@ -1424,6 +1427,38 @@ private fun T1dmNavHost(
                 onScan = { navController.navigate("twin/scan") { launchSingleTop = true } },
                 onOverride = container::setTwinOverride,
                 onResetOverrides = container::clearTwinOverrides,
+                onAnalyze = { navController.navigate("twin/analyze") { launchSingleTop = true } },
+            )
+        }
+        composable("twin/analyze") {
+            val ss = container.settingsStore
+            val ctl = container.analyzeController
+            val state by ctl.state.collectAsState()
+            val enabled by ss.analyze.collectAsState(false)
+            val offline by ss.offline.collectAsState(false)
+            val url by ss.analyzeUrl.collectAsState(null)
+            val cleartext by ss.analyzeCleartext.collectAsState(false)
+            val meteredOk by ss.analyzeMeteredOk.collectAsState(false)
+            LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
+            AnalyzeScreen(
+                state = state,
+                enabled = enabled,
+                offline = offline,
+                serverUrl = url,
+                cleartextAllowed = cleartext,
+                meteredOk = meteredOk,
+                actions = AnalyzeActions(
+                    saveServer = { u, plain -> container.appScope.launch { container.analyzeSettings.setServer(u, plain) } },
+                    openPrivacy = { navController.navigate("settings/privacy") { launchSingleTop = true } },
+                    redeem = ctl::redeem,
+                    setup = ctl::setup,
+                    setMeteredOk = { on -> container.appScope.launch { container.analyzeSettings.setMeteredOk(on) } },
+                    runFace = ctl::runFace,
+                    runSpecialist = ctl::runSpecialist,
+                    dismiss = ctl::dismiss,
+                    cancel = ctl::cancel,
+                    forget = ctl::forget,
+                ),
             )
         }
         composable("twin/place/{sensorId}") { entry ->
@@ -2550,6 +2585,7 @@ private fun T1dmNavHost(
             val systemBackupE2eOnly by ss.systemBackupE2eOnly.collectAsState(true)
             val medHideNames by ss.medHideNames.collectAsState(true)
             val recordSteps by ss.recordSteps.collectAsState(false)
+            val analyze by ss.analyze.collectAsState(false)
             val setRecordSteps = rememberRecordStepsSetter(container)
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
@@ -2601,6 +2637,8 @@ private fun T1dmNavHost(
                 onSetMedHideNames = { on -> scope.launch { ss.setMedHideNames(on) } },
                 recordSteps = recordSteps,
                 onSetRecordSteps = setRecordSteps,
+                analyze = analyze,
+                onSetAnalyze = { on -> scope.launch { ss.setAnalyze(on) } },
             )
         }
         composable("settings/trackers") {

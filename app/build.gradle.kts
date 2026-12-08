@@ -105,6 +105,7 @@ dependencies {
     implementation(project(":alerts"))
     implementation(project(":sync"))
     implementation(project(":link"))
+    implementation(project(":analyze"))
 
     implementation(project(":feature:dashboard"))
     implementation(project(":feature:stats"))
@@ -120,6 +121,7 @@ dependencies {
     implementation(project(":feature:backup"))
     implementation(project(":feature:twin"))
     implementation(project(":feature:health"))
+    implementation(project(":feature:analyze"))
     // Not for drawing: :feature:dashboard exposes PredictedClock only via `implementation`.
     implementation(project(":ui:graph"))
 

@@ -409,7 +409,7 @@
     <string name="settings_privacy_offline_sub">No network requests; Nightscout queues. BLE and system backup unaffected</string>
     <string name="settings_privacy_dest_sec">Where data can go</string>
     <string name="settings_privacy_dest_label">Outbound destinations</string>
-    <string name="settings_privacy_dest_sub">Nightscout, map tiles, link and backups, with their state</string>
+    <string name="settings_privacy_dest_sub">Nightscout, map tiles, analysis, link and backups, with their state</string>
     <string name="settings_privacy_dest_ns">Nightscout</string>
     <string name="settings_privacy_dest_link">Link</string>
     <string name="settings_privacy_dest_backups">Backups</string>
@@ -428,6 +428,8 @@
     <string name="settings_privacy_tiles_label">Map tiles</string>
     <string name="settings_privacy_tiles_sub">Exercise map; OpenStreetMap sees which tiles you view</string>
     <string name="settings_privacy_tiles_offline">Off while Offline is on</string>
+    <string name="settings_privacy_analyze_label">Encrypted analysis</string>
+    <string name="settings_privacy_analyze_sub">Sends encrypted features and evaluation keys; never the photo, plain features, secret key or results</string>
     <string name="settings_privacy_dest_nothing_else">Nothing else leaves the phone</string>
     <string name="settings_privacy_sysbackup_label">System backup</string>
     <string name="settings_privacy_sysbackup_sub">Google or phone-maker backup and phone transfer get a copy of the health record</string>

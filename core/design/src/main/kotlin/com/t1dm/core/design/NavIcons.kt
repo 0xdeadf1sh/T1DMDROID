@@ -63,6 +63,17 @@ private fun twin(s: IconStyle) = glyph("twin", s) { // an eye
     moveTo(12f, 8.5f); arcTo(3.5f, 3.5f, 0f, true, false, 12.01f, 8.5f); close()
 }
 
+private fun analyze(s: IconStyle) = glyph("analyze", s) { // a padlock: shackle, body, keyhole
+    moveTo(7.5f, 11f); lineTo(7.5f, 7.5f); arcTo(4.5f, 4.5f, 0f, false, true, 16.5f, 7.5f)
+    lineTo(16.5f, 11f); lineTo(15f, 11f); lineTo(15f, 7.5f); arcTo(3f, 3f, 0f, false, false, 9f, 7.5f)
+    lineTo(9f, 11f); close()
+    moveTo(5f, 11f); lineTo(19f, 11f); lineTo(19f, 21f); lineTo(5f, 21f); close()
+    moveTo(12f, 14.5f); arcTo(1.5f, 1.5f, 0f, true, false, 12.01f, 14.5f); close()
+}
+
+/** The encrypted-analysis entry's icon. */
+fun analyzeIcon(style: IconStyle): ImageVector = analyze(style)
+
 private fun dashboard(s: IconStyle) = glyph("bg", s) { // a droplet
     moveTo(12f, 3f); curveTo(16f, 9f, 18f, 12f, 18f, 15f)
     arcTo(6f, 6f, 0f, true, true, 6f, 15f)
