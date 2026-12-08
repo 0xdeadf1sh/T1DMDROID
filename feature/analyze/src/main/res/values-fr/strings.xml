@@ -166,6 +166,7 @@
     <string name="analyze_fail_origin">Code d\'un autre serveur, rien envoyé</string>
     <string name="analyze_fail_cooldown">Réessayer dans %1$d min</string>
     <string name="analyze_fail_cooldown_later">Délai d\'attente, réessayer plus tard</string>
+    <string name="analyze_step_submit">Envoi</string>
     <string name="analyze_step_wifi_vpn">En attente du Wi-Fi, le VPN masque le réseau</string>
     <string name="analyze_age_photo">Âge sur la photo</string>
     <string name="analyze_taken">Prise le %1$s</string>

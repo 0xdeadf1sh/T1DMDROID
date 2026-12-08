@@ -4,7 +4,8 @@ import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.specialist.TaskResult
 
 enum class Step {
-    CONNECTING, WAIT_WIFI, WAIT_VPN, DOWNLOAD, KEYGEN, UPLOAD, COMMIT, EMBED, ENCRYPT, QUEUED, EVALUATING, DECRYPTING,
+    CONNECTING, WAIT_WIFI, WAIT_VPN, DOWNLOAD, KEYGEN, UPLOAD, COMMIT, EMBED, ENCRYPT, SUBMITTING, QUEUED, EVALUATING,
+    DECRYPTING,
 }
 
 /** [part] is the key part index (1-based) during UPLOAD. */

@@ -1,7 +1,9 @@
 package com.t1dm.analyze.client
 
 import com.t1dm.core.common.transportAllowed
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -186,10 +188,13 @@ class PolyphemusApi(
 
     suspend fun deleteKeys() = exec("DELETE", "/v1/keys") { }
 
-    suspend fun submit(model: String, ciphertext: ByteArray): String {
+    /** [cancel] cancels the call only until OkHttp takes the body; the caller is NonCancellable. */
+    suspend fun submit(model: String, ciphertext: ByteArray, cancel: Job? = null): String {
         if (!safeName(model)) throw RefusedException(RefusedException.Reason.BAD_NAME)
         if (ciphertext.size > CIPHERTEXT_LIMIT) throw RefusedException(RefusedException.Reason.TOO_LARGE)
-        val id = exec("POST", "/v1/jobs?model=$model", ciphertext.toRequestBody(OCTET)) { json(it) }.s("id")
+        val sent = AtomicBoolean(false)
+        val body = HandOffBody(ciphertext.toRequestBody(OCTET), sent)
+        val id = exec("POST", "/v1/jobs?model=$model", body, cancelUntilSent = cancel?.let { it to sent }) { json(it) }.s("id")
         if (!isId(id)) throw ApiException(202, "bad_json", "job id is not 32 hex")
         return id
     }
@@ -238,6 +243,7 @@ class PolyphemusApi(
         body: RequestBody? = null,
         auth: Boolean = true,
         readTimeoutS: Long = 0,
+        cancelUntilSent: Pair<Job, AtomicBoolean>? = null,
         block: suspend (Response) -> T,
     ): T {
         val c = if (readTimeoutS > 0) client.newBuilder().readTimeout(readTimeoutS, TimeUnit.SECONDS).build() else client
@@ -251,6 +257,15 @@ class PolyphemusApi(
                     if (!done.get()) call.cancel()
                 }
             }
+            val early = cancelUntilSent?.let { (job, sent) ->
+                CoroutineScope(job).launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        if (!done.get() && !sent.get()) call.cancel()
+                    }
+                }
+            }
             try {
                 withContext(io) {
                     call.execute().use { resp ->
@@ -261,10 +276,12 @@ class PolyphemusApi(
             } catch (e: IOException) {
                 // A call cancelled with its coroutine fails as "Canceled"; report the cancellation.
                 currentCoroutineContext().ensureActive()
+                if (cancelUntilSent?.first?.isCancelled == true) throw CancellationException("cancelled before the body was sent")
                 throw e
             } finally {
                 done.set(true)
                 watch.cancel()
+                early?.cancel()
             }
         }
     }
@@ -279,6 +296,16 @@ class PolyphemusApi(
             o?.get("detail")?.jsonPrimitive?.contentOrNull ?: "",
             retryAfterSeconds(resp.header("Retry-After")),
         )
+    }
+
+    /** Marks [sent] when OkHttp starts writing the body: from then on the server may accept it. */
+    private class HandOffBody(val inner: RequestBody, val sent: AtomicBoolean) : RequestBody() {
+        override fun contentType() = inner.contentType()
+        override fun contentLength() = inner.contentLength()
+        override fun writeTo(sink: BufferedSink) {
+            sent.set(true)
+            inner.writeTo(sink)
+        }
     }
 
     private fun json(r: Response): JsonObject {

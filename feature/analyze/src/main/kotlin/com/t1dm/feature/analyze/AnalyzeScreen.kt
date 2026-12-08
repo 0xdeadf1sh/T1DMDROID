@@ -362,6 +362,7 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
         Step.COMMIT -> stringResource(R.string.analyze_step_commit)
         Step.EMBED -> stringResource(R.string.analyze_step_embed)
         Step.ENCRYPT -> stringResource(R.string.analyze_step_encrypt)
+        Step.SUBMITTING -> stringResource(R.string.analyze_step_submit)
         Step.QUEUED -> stringResource(R.string.analyze_step_queued)
         Step.EVALUATING -> stringResource(R.string.analyze_step_evaluating)
         Step.DECRYPTING -> stringResource(R.string.analyze_step_decrypting)
@@ -373,6 +374,7 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
     } else {
         LinearProgressIndicator(Modifier.fillMaxWidth())
     }
+    // QUEUED is set only once the job's record is written, so the job is kept from then on.
     val charged = p.step == Step.QUEUED || p.step == Step.EVALUATING || p.step == Step.DECRYPTING
     TextButton(onClick = onCancel) {
         Text(stringResource(if (charged) R.string.analyze_stop_waiting else R.string.analyze_cancel))

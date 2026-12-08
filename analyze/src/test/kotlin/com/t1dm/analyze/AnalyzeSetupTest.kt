@@ -605,6 +605,22 @@ class AnalyzeSetupTest {
     }
 
     @Test
+    fun `cancel while the 202 is on its way still records the accepted job`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("POST /v1/jobs", json("""{"id":"$JOB"}""", 202).setHeadersDelay(500, TimeUnit.MILLISECONDS))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        until("body received") { seen.any { it.startsWith("POST /v1/jobs") } }
+        assertEquals(Step.SUBMITTING, c.state.value.progress?.step)
+        c.cancel()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(listOf(JOB), files.pendingJobs().map { it.id })
+        assertEquals(1, c.state.value.pending)
+        assertFalse(seen.any { it.startsWith("GET /v1/jobs") })
+    }
+
+    @Test
     fun `a reset during a poll stops it and leaves no files`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)

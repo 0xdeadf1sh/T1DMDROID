@@ -34,9 +34,11 @@ import com.t1dm.sync.TokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -514,12 +517,19 @@ class AnalyzeController(
 
     private suspend fun submitAndCollect(spec: PendingJob, ct: ByteArray) {
         openSecret().fill(0)
+        progress(Step.SUBMITTING)
+        val outer = currentCoroutineContext().job
+        // Once the body is out the server may charge: the 202 and its record are not cancellable.
+        val p = withContext(NonCancellable) {
+            val id = busyRetry(outer) { api.submit(spec.model, ct, outer) }
+            val rec = spec.copy(id = id, submittedAt = clock())
+            live()
+            files.savePending(rec)
+            _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.minus(1), pending = s.pending + 1) }
+            rec
+        }
         progress(Step.QUEUED)
-        val id = busyRetry { api.submit(spec.model, ct) }
-        val p = spec.copy(id = id, submittedAt = clock())
-        live()
-        files.savePending(p)
-        _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.minus(1), pending = s.pending + 1) }
+        currentCoroutineContext().ensureActive()
         collect(p)
     }
 
@@ -592,17 +602,18 @@ class AnalyzeController(
         first?.let { throw it }
     }
 
-    private suspend fun <T> getRetry(block: suspend () -> T): T = retrying(::transient, block)
+    private suspend fun <T> getRetry(block: suspend () -> T): T = retrying(null, ::transient, block)
 
     /** SPEC §3 slots: 503 `busy` and 429 `too_many_pending` precede the body read; retry later. */
-    private suspend fun <T> busyRetry(block: suspend () -> T): T =
-        retrying({ it is ApiException && busy(it) }, block)
+    private suspend fun <T> busyRetry(outer: Job? = null, block: suspend () -> T): T =
+        retrying(outer, { it is ApiException && busy(it) }, block)
 
     /** A `Retry-After` up to [MAX_COOLDOWN_WAIT_S] is waited out; a longer one stops. */
-    private suspend fun <T> retrying(retry: (IOException) -> Boolean, block: suspend () -> T): T {
+    private suspend fun <T> retrying(outer: Job?, retry: (IOException) -> Boolean, block: suspend () -> T): T {
         var i = 0
         var cooldowns = 0
         while (true) {
+            if (outer?.isActive == false) throw CancellationException("cancelled")
             try {
                 return block()
             } catch (e: IOException) {
@@ -614,12 +625,21 @@ class AnalyzeController(
                         throw Refusal(Fail.COOLDOWN, "${http.status} ${http.code}", after)
                     }
                     cooldowns++
-                    delay(after * 1000)
+                    pause(after * 1000, outer)
                 } else {
                     if (i >= retryDelaysMs.size) throw e
-                    delay(retryDelaysMs[i++])
+                    pause(retryDelaysMs[i++], outer)
                 }
             }
+        }
+    }
+
+    /** Under NonCancellable, [outer] still cancels the wait. */
+    private suspend fun pause(ms: Long, outer: Job?) {
+        if (outer == null) {
+            delay(ms)
+        } else {
+            CoroutineScope(outer + Dispatchers.Default).async(start = CoroutineStart.UNDISPATCHED) { delay(ms) }.await()
         }
     }
 

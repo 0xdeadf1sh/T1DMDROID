@@ -166,6 +166,7 @@
     <string name="analyze_fail_origin">Kod başka bir sunucuya ait, hiçbir şey gönderilmedi</string>
     <string name="analyze_fail_cooldown">%1$d dk sonra yeniden deneyin</string>
     <string name="analyze_fail_cooldown_later">Bekleme süresi, sonra deneyin</string>
+    <string name="analyze_step_submit">Gönderiliyor</string>
     <string name="analyze_step_wifi_vpn">Wi-Fi bekleniyor, VPN ağı gizliyor</string>
     <string name="analyze_age_photo">Fotoğraftaki yaş</string>
     <string name="analyze_taken">Çekildi %1$s</string>
