@@ -176,11 +176,16 @@ capture date; it is written as soon as the 202 arrives.
   still collected. The line stays after **Fetch** ends for any reason, including
   **Stop waiting** on a later job or an error, until the next operation or
   **Done**.
-- The job count drops by one at the 202. Once a job submitted from the screen
-  ends (result shown, `failed`, or **Stop waiting**), the count is read again
-  from `GET /v1/me`, after the result or error is already shown and for at most
-  5 s. If that read fails, a `failed` job is added back to the count on the
-  phone.
+- The job count drops by one at the 202. Every operation that can change the
+  server's count ends by reading it again from `GET /v1/me`, after its result
+  or error is already shown and for at most 5 s: a submission however it ends
+  (result shown, `failed`, **Stop waiting**, or an error, including a `202`
+  that never arrived), a **Fetch** pass over pending records however it ends,
+  and the confirmed reset of a lost secret key. The read is skipped after
+  **Forget** or a data reset. If it fails, the count on the phone stands,
+  except that a job seen `queued` or `running` and then `failed` (its
+  reservation returned) is added back; a fresh job always counts as seen. A
+  `done` job was already counted at the 202.
 - A new key set is not generated while pending jobs exist, because their results
   need the current secret key; setup then stops with "Fetch pending results
   first". Exception: when the secret key is lost and the reset is confirmed

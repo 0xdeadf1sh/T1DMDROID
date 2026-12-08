@@ -104,7 +104,8 @@ class AnalyzeController(
     /** Server state, then the first finished pending result. */
     fun fetch() = launchOp {
         refreshRemote()
-        resumePending()
+        if (files.pendingJobs().isEmpty()) return@launchOp
+        thenRecount { resumePending() }
     }
 
     fun redeem(code: String) = launchOp {
@@ -292,7 +293,7 @@ class AnalyzeController(
 
     /** After the user confirmed: the lost key set and its pending jobs go; the code stays. */
     fun discardLostKeys() = launchOp {
-        if (files.keysLost) discardKeys()
+        if (files.keysLost) thenRecount { discardKeys() }
     }
 
     /** Clears the shown result; pending results wait for [fetch]. */
@@ -595,6 +596,10 @@ class AnalyzeController(
 
     private suspend fun submitAndCollect(spec: PendingJob, ct: ByteArray) {
         openSecret().fill(0)
+        thenRecount { submitThenCollect(spec, ct) }
+    }
+
+    private suspend fun submitThenCollect(spec: PendingJob, ct: ByteArray) {
         progress(Step.SUBMITTING)
         val outer = currentCoroutineContext().job
         // Once the body is out the server may charge: the 202 and its record are not cancellable.
@@ -614,24 +619,26 @@ class AnalyzeController(
             rec
         }
         progress(Step.QUEUED)
-        try {
-            currentCoroutineContext().ensureActive()
-            collect(p, resumed = false)
-        } catch (e: Refusal) {
-            if (e.fail == Fail.JOB_FAILED) {
-                // SPEC §3 Jobs: a failed job returns its reservation.
-                _state.update { s -> s.copy(error = failureOf(e), jobsLeft = s.jobsLeft?.plus(1)) }
-                recount()
-            }
-            throw e
-        } catch (e: CancellationException) {
-            withContext(NonCancellable) { recount() }
-            throw e
-        }
-        recount()
+        currentCoroutineContext().ensureActive()
+        collect(p, resumed = false)
     }
 
-    /** Runs after a fresh job's result is shown; if unreachable, the local count stands. */
+    /** Ends every operation that can change the server's job count, after its result or error. */
+    private suspend fun thenRecount(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            _state.update { it.copy(error = failureOf(e)) }
+            throw e
+        } finally {
+            withContext(NonCancellable) { recount() }
+        }
+    }
+
+    /** If unreachable, the local count stands. */
     private suspend fun recount() {
         if (generation.get() != opGen) return
         _state.update { it.copy(progress = null) }
@@ -647,15 +654,21 @@ class AnalyzeController(
     /** Polls, fetches, decrypts and decodes; the server job and the record go only after that. */
     private suspend fun collect(start: PendingJob, resumed: Boolean) {
         var p = start
+        // A resumed job first seen failed may have failed before Fetch read the count.
+        var counted = !resumed
         try {
             poll@ while (true) {
                 val st = getRetry { api.job(p.id, POLL_WAIT_S) }
                 when (st.state) {
-                    "queued" -> progress(Step.QUEUED)
-                    "running" -> progress(Step.EVALUATING)
+                    "queued", "running" -> {
+                        counted = true
+                        progress(if (st.state == "queued") Step.QUEUED else Step.EVALUATING)
+                    }
                     "done" -> break@poll
                     "failed" -> {
                         files.dropPending(p.id)
+                        // SPEC §3 Jobs: a failed job returns its reservation.
+                        if (counted) _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.plus(1)) }
                         throw Refusal(Fail.JOB_FAILED, st.error.orEmpty())
                     }
                     else -> throw ApiException(200, "bad_json", "state ${st.state}")

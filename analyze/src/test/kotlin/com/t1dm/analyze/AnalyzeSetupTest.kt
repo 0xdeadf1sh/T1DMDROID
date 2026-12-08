@@ -41,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The controller against a scripted SPEC §3 server: setup, key recovery, jobs, results. */
 class AnalyzeSetupTest {
@@ -71,6 +72,16 @@ class AnalyzeSetupTest {
 
     /** While set, `GET /v1/jobs/{id}` blocks until it is released. */
     @Volatile private var holdPoll: CountDownLatch? = null
+
+    /** SPEC §3 Jobs: `jobs_left = total − done − reserved`; a 202 reserves, an end releases. */
+    private val jobsDone = AtomicInteger()
+
+    /** Reserved job id to its last served state. */
+    private val reservedJobs = ConcurrentHashMap<String, String>()
+
+    /** `GET /v1/me` answers 500 once a reserved job ends. */
+    @Volatile private var meDownWhenJobEnds = false
+    @Volatile private var meDown = false
 
     /** Responses served once, in order, before a path's default. */
     private val script = ConcurrentHashMap<String, ConcurrentLinkedQueue<MockResponse>>()
@@ -127,7 +138,9 @@ class AnalyzeSetupTest {
     fun start() {
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
+            override fun dispatch(request: RecordedRequest): MockResponse = answer(request).also { account(request, it) }
+
+            fun answer(request: RecordedRequest): MockResponse {
                 val path = request.path!!
                 val route = "${request.method} ${path.substringBefore('?').replace(Regex("[0-9a-f]{32}"), "{id}")}"
                 if (route == "POST /v1/keys/commit") {
@@ -149,7 +162,9 @@ class AnalyzeSetupTest {
                             commit(id)
                         }
                         val committing = if (oldServer) "" else ""","committing":${runningCommit != null}"""
-                        json("""{"jobs_left":5,"jobs_done":0,"keys":"${keys()}"${idField()}$committing}""")
+                        if (meDown) return err(500, "internal")
+                        val left = JOBS_TOTAL - jobsDone.get() - reservedJobs.size
+                        json("""{"jobs_left":$left,"jobs_done":${jobsDone.get()},"keys":"${keys()}"${idField()}$committing}""")
                     }
                     path == "/v1/models" -> json(manifest())
                     path.startsWith("/v1/models/face/") -> MockResponse().setBody(Buffer().write(pack.getValue(path.substringAfterLast('/'))))
@@ -213,6 +228,28 @@ class AnalyzeSetupTest {
         readyId = id
         return json("""{"keys":"ready"${idField()}}""")
     }
+
+    /** Follows the reservation of each job this server accepted, as `public.rs`/`jobs.rs` do. */
+    private fun account(request: RecordedRequest, r: MockResponse) {
+        val path = request.path!!.substringBefore('?')
+        val id = path.removePrefix("/v1/jobs/").takeIf { it.matches(Regex("[0-9a-f]{32}")) }
+        val body = r.getBody()?.readUtf8().orEmpty()
+        when {
+            request.method == "POST" && path == "/v1/jobs" && r.status.contains(" 202") ->
+                field(body, "id")?.let { reservedJobs[it] = "queued" }
+            request.method == "GET" && id != null && reservedJobs.containsKey(id) -> when (val st = field(body, "state")) {
+                "queued", "running" -> reservedJobs[id] = st
+                "done", "failed" -> {
+                    reservedJobs.remove(id)
+                    if (st == "done") jobsDone.incrementAndGet()
+                    if (meDownWhenJobEnds) meDown = true
+                }
+            }
+            request.method == "DELETE" && id != null && reservedJobs[id] == "queued" -> reservedJobs.remove(id)
+        }
+    }
+
+    private fun field(body: String, name: String) = Regex("\"$name\":\"([^\"]*)\"").find(body)?.groupValues?.get(1)
 
     /** The server forgets every key set of the token. */
     private fun serverDropsKeys() {
@@ -1059,6 +1096,57 @@ class AnalyzeSetupTest {
         assertEquals(1, s.pending)
     }
 
+    /** Stop waiting on a queued job, then Fetch while the job ends with [end]. */
+    private suspend fun stoppedThenFetched(end: MockResponse, meDownAfter: Boolean = false): AnalyzeState {
+        val c = ready(AnalyzeFiles(tmp.newFolder()))
+        assertEquals(5, c.state.value.jobsLeft)
+        jobState = "queued"
+        c.runEncrypted(faceJob(), ByteArray(10))
+        until("job polled") { seen.any { it.startsWith("GET /v1/jobs/$JOB?") } }
+        c.cancel()
+        c.awaitIdle()
+        assertEquals(4, c.state.value.jobsLeft)
+        assertEquals(1, c.state.value.pending)
+        enqueue("GET /v1/jobs/{id}", json("""{"id":"$JOB","model":"face","state":"queued","error":null}"""), end)
+        meDownWhenJobEnds = meDownAfter
+        seen.clear()
+        c.fetch()
+        c.awaitIdle()
+        assertTrue(seen.lastIndexOf("GET /v1/me") > seen.indexOfLast { it.startsWith("GET /v1/jobs/$JOB?") })
+        assertEquals(0, c.state.value.pending)
+        return c.state.value
+    }
+
+    private fun doneJob() = json("""{"id":"$JOB","model":"face","state":"done","error":null}""")
+
+    @Test
+    fun `a stopped job that fails during Fetch shows the count the server holds`() = runBlocking {
+        val s = stoppedThenFetched(failedJob())
+        assertEquals(Failure(Fail.JOB_FAILED, "fast_unreachable"), s.fetchError)
+        assertEquals(5, s.jobsLeft)
+    }
+
+    @Test
+    fun `a stopped job that fails during Fetch is added back when the count cannot be read`() = runBlocking {
+        val s = stoppedThenFetched(failedJob(), meDownAfter = true)
+        assertEquals(Failure(Fail.JOB_FAILED, "fast_unreachable"), s.fetchError)
+        assertEquals(5, s.jobsLeft)
+    }
+
+    @Test
+    fun `a stopped job that completes during Fetch stays charged`() = runBlocking {
+        val s = stoppedThenFetched(doneJob())
+        assertNotNull(s.outcome)
+        assertEquals(4, s.jobsLeft)
+    }
+
+    @Test
+    fun `a stopped job that completes during Fetch stays charged when the count cannot be read`() = runBlocking {
+        val s = stoppedThenFetched(doneJob(), meDownAfter = true)
+        assertNotNull(s.outcome)
+        assertEquals(4, s.jobsLeft)
+    }
+
     @Test
     fun `a submit refused for missing keys offers setup without leaving the screen`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
@@ -1092,6 +1180,7 @@ class AnalyzeSetupTest {
 
     private companion object {
         const val JOB = "0123456789abcdef0123456789abcdef"
+        const val JOBS_TOTAL = 5
         val OTHER = "ee".repeat(16)
         val TOKEN = "ab".repeat(32)
     }
