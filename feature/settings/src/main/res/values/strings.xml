@@ -457,7 +457,7 @@
     <string name="settings_perm_fgs_device">CGM and link Bluetooth sessions</string>
     <string name="settings_perm_fgs_data_sync">Dose calculator search off screen</string>
     <string name="settings_perm_fgs_location">Record an exercise route</string>
-    <string name="settings_perm_camera">Meal photos, twin face scan</string>
+    <string name="settings_perm_camera">Twin face scan</string>
     <string name="settings_perm_fine_location">Exercise route, only while a bout records</string>
     <string name="settings_perm_coarse_location">Asked with fine location for exercise routes</string>
     <string name="settings_perm_biometric">App lock</string>

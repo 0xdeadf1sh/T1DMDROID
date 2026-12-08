@@ -1753,18 +1753,7 @@ private fun T1dmNavHost(
             val zooModels by container.zooController.models.collectAsState()
             val zooPredictions by container.zooController.predictions.collectAsState()
             val comparison by container.comparison.collectAsState()
-            val mealModels by container.mealVision.models.collectAsState()
-            var mealImportStatus by remember { mutableStateOf<String?>(null) }
-            val mealImportLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.OpenDocument(),
-            ) { uri -> uri?.let { scope.launch { mealImportStatus = container.importMealModel(it) } } }
-            LaunchedEffect(Unit) { container.mealVision.refresh() }
             ModelsScreen(
-                mealModels = mealModels,
-                mealImportStatus = mealImportStatus,
-                onImportMeal = { mealImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-                onSelectMeal = { id -> scope.launch { container.mealVision.select(id) } },
-                onDeleteMeal = { id -> scope.launch { container.mealVision.delete(id) } },
                 state = inference,
                 importStatus = importStatus,
                 onImport = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
@@ -1894,9 +1883,6 @@ private fun T1dmNavHost(
                     container.appScope.launch { onLogged(container.logCarb(grams, gi, note, macros)) }
                 },
                 dailyTotals = totals,
-                onAnalyzePhoto = { uri -> container.analyzeMealPhoto(uri) },
-                newPhotoUri = { container.newMealPhotoUri() },
-                onReleasePhotoModels = { container.appScope.launch { container.mealVision.release() } },
             ) {
                 // Inside the screen's own scroll column; wrapped around it, measures zero height.
                 TextButton(onClick = { navHaptics.perform(HapticEvent.NavSwitch); navController.navigate("meals/builder") }) {

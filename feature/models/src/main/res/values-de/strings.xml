@@ -216,14 +216,4 @@
     <string name="models_lora_windows">Fenster %1$d</string>
     <string name="models_lora_sites">Stellen</string>
     <string name="models_lora_site_hidden">hidden</string>
-    <string name="models_tab_forecast">Prognose</string>
-    <string name="models_tab_meal">Mahlzeit</string>
-    <string name="models_meal_dish">Gericht</string>
-    <string name="models_meal_carbs">KH</string>
-    <string name="models_meal_none">Keine Mahlzeitmodelle installiert</string>
-    <string name="models_meal_remove_body">\"%1$s\" samt Artefakt löschen?</string>
-    <plurals name="models_meal_classes">
-        <item quantity="one">%1$d Klasse</item>
-        <item quantity="other">%1$d Klassen</item>
-    </plurals>
 </resources>

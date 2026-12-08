@@ -458,7 +458,7 @@
     <string name="settings_perm_fgs_device">Sessions Bluetooth du CGM et du lien</string>
     <string name="settings_perm_fgs_data_sync">Recherche du calculateur de dose hors écran</string>
     <string name="settings_perm_fgs_location">Enregistrer un parcours d\'exercice</string>
-    <string name="settings_perm_camera">Photos de repas, scan du visage du jumeau</string>
+    <string name="settings_perm_camera">Scan du visage du jumeau</string>
     <string name="settings_perm_fine_location">Parcours d\'exercice, seulement pendant l\'enregistrement</string>
     <string name="settings_perm_coarse_location">Demandée avec la position précise pour les parcours</string>
     <string name="settings_perm_biometric">Verrouillage de l\'app</string>

@@ -78,16 +78,6 @@
             </intent-filter>
         </activity>
 
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.photos"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/photo_paths" />
-        </provider>
-
         <!-- connectedDevice ONLY (the CGM/link BLE is the always-on justification). NOT dataSync:
              on Android 15+ dataSync carries a 6 h/24 h runtime cap (the service is force-stopped when
              spent, and the watchdog restart then throws) AND cannot be started from BOOT_COMPLETED —

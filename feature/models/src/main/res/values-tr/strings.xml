@@ -216,14 +216,4 @@
     <string name="models_lora_windows">Pencere %1$d</string>
     <string name="models_lora_sites">Konumlar</string>
     <string name="models_lora_site_hidden">gizli</string>
-    <string name="models_tab_forecast">Tahmin</string>
-    <string name="models_tab_meal">Öğün</string>
-    <string name="models_meal_dish">Yemek</string>
-    <string name="models_meal_carbs">Karbonhidrat</string>
-    <string name="models_meal_none">Öğün modeli yüklü değil</string>
-    <string name="models_meal_remove_body">\"%1$s\" ve dosyası silinsin mi?</string>
-    <plurals name="models_meal_classes">
-        <item quantity="one">%1$d sınıf</item>
-        <item quantity="other">%1$d sınıf</item>
-    </plurals>
 </resources>

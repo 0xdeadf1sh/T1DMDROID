@@ -63,12 +63,4 @@
     </plurals>
     <string name="meals_selected">sélectionné</string>
     <string name="meals_add">Ajouter</string>
-    <string name="meals_photo">Photo</string>
-    <string name="meals_gallery">Galerie</string>
-    <string name="meals_photo_no_model">Aucun modèle de repas (Modèles › Repas)</string>
-    <string name="meals_photo_unreadable">Photo illisible</string>
-    <string name="meals_photo_failed">Échec du modèle de repas</string>
-    <string name="meals_photo_none">Aucune estimation</string>
-    <string name="meals_photo_detected">%1$s détecté avec %2$d %% de probabilité en %3$d ms</string>
-    <string name="meals_photo_estimated">%1$d g de glucides estimés en %2$d ms</string>
 </resources>

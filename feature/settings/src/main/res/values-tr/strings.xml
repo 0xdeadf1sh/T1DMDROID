@@ -439,7 +439,7 @@
     <string name="settings_perm_fgs_device">CGM ve bağlantı Bluetooth oturumları</string>
     <string name="settings_perm_fgs_data_sync">Ekran dışında doz hesaplayıcı araması</string>
     <string name="settings_perm_fgs_location">Egzersiz rotasını kaydet</string>
-    <string name="settings_perm_camera">Yemek fotoğrafları, ikiz yüz taraması</string>
+    <string name="settings_perm_camera">İkiz yüz taraması</string>
     <string name="settings_perm_fine_location">Egzersiz rotası, yalnızca kayıt sırasında</string>
     <string name="settings_perm_coarse_location">Egzersiz rotası için hassas konumla birlikte istenir</string>
     <string name="settings_perm_biometric">Uygulama kilidi</string>

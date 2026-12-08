@@ -191,9 +191,6 @@ import com.t1dm.inference.FutureOverrideSource
 import com.t1dm.inference.InferenceController
 import com.t1dm.inference.InferenceControllerDefaults
 import com.t1dm.inference.ModelImport
-import com.t1dm.inference.meal.MealVision
-import com.t1dm.core.model.MealPhotoResult
-import androidx.core.content.FileProvider
 import com.t1dm.inference.RawDoseSource
 import com.t1dm.inference.RawDoses
 import com.t1dm.inference.ZooController
@@ -811,12 +808,6 @@ class AppContainer(context: Context) {
 
     /** Dev-time models dir on the app's external files, adb-pushable; the .pte is NOT bundled. */
     val modelsDir: File = File(appContext.getExternalFilesDir(null), "models").apply { mkdirs() }
-
-    /** Photo models, apart from forecast models and never read by dosing; adb-pushable too. */
-    val mealVision: MealVision by lazy {
-        MealVision(File(appContext.getExternalFilesDir(null), "meal_models"), dispatchers.io)
-            .also { v -> appScope.launch { v.refresh() } }
-    }
 
     private val roomPredictionStore: RoomPredictionStore by lazy { RoomPredictionStore(repository) }
 
@@ -2032,32 +2023,6 @@ class AppContainer(context: Context) {
             }
             is ModelImport.Refused -> result.reason.resolve(appContext)
         }
-    }
-
-    suspend fun importMealModel(uri: Uri): String {
-        val result = runCatching {
-            withContext(dispatchers.io) {
-                appContext.contentResolver.openInputStream(uri)?.use { mealVision.import(it) }
-            } ?: ModelImport.Refused(UiText.res(com.t1dm.inference.R.string.inference_import_open_failed))
-        }.getOrElse {
-            ModelImport.Refused(
-                it.message?.let(UiText::raw) ?: UiText.res(com.t1dm.inference.R.string.inference_import_failed),
-            )
-        }
-        return when (result) {
-            is ModelImport.Imported -> appContext.localized().getString(R.string.app_model_imported, result.id)
-            is ModelImport.Refused -> result.reason.resolve(appContext)
-        }
-    }
-
-    suspend fun analyzeMealPhoto(uri: Uri): MealPhotoResult = mealVision.analyze(appContext.contentResolver, uri)
-
-    /** One photo at a time: the previous capture is deleted before the next is handed out. */
-    fun newMealPhotoUri(): Uri {
-        val dir = File(appContext.cacheDir, "meal_photos").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val f = File(dir, "meal-${System.currentTimeMillis()}.jpg")
-        return FileProvider.getUriForFile(appContext, "${appContext.packageName}.photos", f)
     }
 
     suspend fun removeModel(modelId: String) {

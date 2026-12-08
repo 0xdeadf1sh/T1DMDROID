@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.File
 
 class T1dmApplication : Application() {
 
@@ -73,6 +74,11 @@ class T1dmApplication : Application() {
         SyncDrainWorker.enqueue(this) // fallback; the FGS drains opportunistically
         // Installs from before the widget's removal still hold its periodic job.
         WorkManager.getInstance(this).cancelUniqueWork("t1dm.widget.refresh")
+        // Installs from before the meal photo models' removal still hold their files.
+        container.appScope.launch(Dispatchers.IO) {
+            File(getExternalFilesDir(null), "meal_models").deleteRecursively()
+            File(cacheDir, "meal_photos").deleteRecursively()
+        }
         // Reconciled every start, not only on edit — upgrade/force-stop cancels pending work.
         container.appScope.launch {
             AutoBackupWorker.sync(this@T1dmApplication, container.settingsStore.currentBackupCadenceHours())
