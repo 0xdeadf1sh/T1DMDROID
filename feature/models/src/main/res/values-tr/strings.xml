@@ -97,7 +97,7 @@
     <string name="models_recalibrate">Yeniden kalibre et</string>
     <string name="models_drop">Bırak</string>
     <string name="models_drop_title">Bant düzeltmesi bırakılsın mı?</string>
-    <string name="models_drop_body">Yeniden fit edilene kadar ham bantlar. ~17 sa olgunlaşmış tahmin gerekir.</string>
+    <string name="models_drop_body">Yeniden fit edilene kadar ham bantlar.</string>
     <string name="models_horizon_short">%1$d dk</string>
     <string name="models_all">Tümü</string>
     <string name="models_no_readings">Okuma yok</string>

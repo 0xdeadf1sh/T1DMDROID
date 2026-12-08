@@ -99,7 +99,7 @@
     <string name="models_recalibrate">Recalibrate</string>
     <string name="models_drop">Drop</string>
     <string name="models_drop_title">Drop the band correction?</string>
-    <string name="models_drop_body">Raw bands until a refit. Needs ~17 h of matured forecasts.</string>
+    <string name="models_drop_body">Raw bands until a refit.</string>
     <string name="models_horizon_short">%1$dm</string>
     <string name="models_all">All</string>
     <string name="models_no_readings">No readings</string>

@@ -97,7 +97,7 @@
     <string name="models_recalibrate">Rekalibrieren</string>
     <string name="models_drop">Verwerfen</string>
     <string name="models_drop_title">Bandkorrektur verwerfen?</string>
-    <string name="models_drop_body">Rohbänder bis zur Neuanpassung. Braucht ~17 h gereifte Prognosen.</string>
+    <string name="models_drop_body">Rohbänder bis zur Neuanpassung.</string>
     <string name="models_horizon_short">%1$d min</string>
     <string name="models_all">Alle</string>
     <string name="models_no_readings">Keine Werte</string>

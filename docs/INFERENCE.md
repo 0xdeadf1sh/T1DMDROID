@@ -94,13 +94,19 @@ may carry, fit on the simulator distribution, and states that for real-world CGM
 it must be re-fit per cohort or omitted. The exporter ships none, so the fan the
 model produces here is the raw fan.
 
-This app fits its own, from the patient's own matured forecasts. It is the same
+This app fits its own, from forecasts replayed over the patient's own history. It is the same
 object §8.4 defines — per `(step, τ)`, additive, in mg/dL, downstream of `f_inv`
 — fitted and applied in `crates/t1dm-core/src/conformal.rs` and stored one row
 per model in the `conformal_delta` table.
 
-- **Split-conformal.** The trailing 14 days of matured windows are ordered by the
-  time they were made and split chronologically: the older 70 % is the
+- **Replayed, not accumulated.** The fit does not read stored forecasts. It
+  replays the authoritative sensor's trailing 14 days through the model as it
+  runs now, by the backtest's rules, on every 16th measured slot. While the
+  calibration split is under its floor, it adds a pass midway between the slots
+  already run. An attached adapter is replayed too, and the panel notes the fit
+  may be in-sample.
+- **Split-conformal.** The replayed windows are ordered by origin time and
+  split chronologically: the older 70 % is the
   calibration set, the newer 30 % is held out and scored. The stored coverage
   and mean band width therefore describe windows the correction never saw.
 - **Fitted at the model's own horizon**, read from its descriptor's
@@ -115,8 +121,8 @@ per model in the `conformal_delta` table.
   was fitted on. The drill-down keeps the figures and marks them expired.
 - **It belongs to the artifact.** Every model refresh fingerprints each id's
   descriptor text and the size and modification time of its `.pte` and head
-  file. An id whose fingerprint changed loses its correction and the stored
-  forecasts it was fitted on, and its adapters are detached. An id seen for the
+  file. An id whose fingerprint changed loses its correction and its stored
+  forecasts, and its adapters are detached. An id seen for the
   first time, or with no `.pte`, is only recorded.
 - **Fail-closed.** Below 144 calibration windows the correction is zero, not an
   extrapolated one, and the panel names both counts. The crate additionally

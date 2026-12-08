@@ -317,17 +317,18 @@ fun ModelDetailScreen(
                 when {
                     o.refusal == BandFitRefusal.BUSY -> Note(R.string.models_fit_running)
                     o.refusal == BandFitRefusal.HORIZON_UNKNOWN -> Note(R.string.models_no_forecast_horizon)
-                    fit == null -> Note(emptyWhy(accuracy).text())
+                    fit == null -> Note(R.string.models_nothing_scoreable)
                     !fit.sufficient -> Note(stringResource(R.string.models_fit_windows_need, fit.nCal, fit.minCalWindows))
                     else -> Unit // The rows above already say it.
                 }
+                if (o.adapterAttached) Note(R.string.models_adapter_attached)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
                     enabled = !bandCalibrationFitting,
                     onClick = { haptics.perform(HapticEvent.Tap); onFitBandCalibration() },
                 ) { Text(stringResource(R.string.models_recalibrate)) }
-                // Confirmed: a refit costs half a day of matured windows to earn back.
+                // Confirmed: the raw fan returns until the next fit.
                 if (bandCalibration != null) {
                     TextButton(
                         enabled = !bandCalibrationFitting,

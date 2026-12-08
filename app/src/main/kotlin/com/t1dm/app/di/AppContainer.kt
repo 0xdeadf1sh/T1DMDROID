@@ -166,6 +166,7 @@ import com.t1dm.core.model.BacktestRefusal
 import com.t1dm.core.model.BacktestSensor
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.core.model.pickBacktestExamples
+import com.t1dm.core.model.ConformalFit
 import com.t1dm.core.model.ForecastWindowSet
 import com.t1dm.core.model.ModelBacktest
 import com.t1dm.core.model.ModelDescriptor
@@ -273,6 +274,9 @@ private const val ACCURACY_WINDOW_DAYS = 14
 
 /** `SPEC/inference.md` §8.4. Floor on the calibration split (0.7 of set: 144 needs 206 windows). */
 private const val CONFORMAL_MIN_CAL_WINDOWS = 144
+
+/** Band-fit replay runs every Nth origin per pass: ~250 forward passes over the fortnight. */
+private const val CONFORMAL_ORIGIN_STRIDE = 16
 
 /** Progress events between panel updates: an hour of origins. */
 private const val BACKTEST_PROGRESS_EVERY = 12
@@ -1191,9 +1195,10 @@ class AppContainer(context: Context) {
         days: Int?,
         contextSteps: Int,
         horizonMs: Long,
+        only: CgmSourceId? = null,
     ): Pair<BacktestPlan?, BacktestRefusal?> {
         val now = System.currentTimeMillis()
-        val sourceIds = repository.allSourceIds()
+        val sourceIds = repository.allSourceIds().filter { only == null || it == only }
         if (sourceIds.isEmpty()) return null to BacktestRefusal.NO_SENSOR
         val since = days?.let { now - it.toLong() * 86_400_000L } ?: 0L
         val lastOrigin = now - ACCURACY_HORIZONS_MIN.max() * 60_000L
@@ -1214,12 +1219,16 @@ class AppContainer(context: Context) {
     }
 
     /** A zoo model's plan, or a transformer's; one model of either kind per run. */
-    private suspend fun planFor(modelId: String, days: Int?): Pair<BacktestPlan?, BacktestRefusal?> {
+    private suspend fun planFor(
+        modelId: String,
+        days: Int?,
+        only: CgmSourceId? = null,
+    ): Pair<BacktestPlan?, BacktestRefusal?> {
         zooController.descriptorOf(modelId)?.let { z ->
-            return backtestPlan(days, z.ctxSteps + z.interpMaxSteps, z.zoneSteps * CurveEngine.STEP_MS)
+            return backtestPlan(days, z.ctxSteps + z.interpMaxSteps, z.zoneSteps * CurveEngine.STEP_MS, only)
         }
         val d = inferenceController.descriptorOf(modelId) ?: return null to BacktestRefusal.NOT_LOADED
-        return backtestPlan(days, d.maxContextPatches * d.patchSize, d.predictionHorizonHours * 3_600_000L)
+        return backtestPlan(days, d.maxContextPatches * d.patchSize, d.predictionHorizonHours * 3_600_000L, only)
     }
 
     private suspend fun rawFor(
@@ -1431,26 +1440,47 @@ class AppContainer(context: Context) {
         if (!bandCalibrationRunning.compareAndSet(false, true)) {
             return BandCalibrationOutcome(null, false, 0, 0, BandFitRefusal.BUSY)
         }
+        // The replay borrows the backtest's scratch entry, so it takes the backtest's slot too.
+        if (!backtestRunning.compareAndSet(false, true)) {
+            bandCalibrationRunning.set(false)
+            return BandCalibrationOutcome(null, false, 0, 0, BandFitRefusal.BUSY)
+        }
         try {
             val horizonMin = modelHorizonMin(modelId)
                 ?: return BandCalibrationOutcome(null, false, 0, 0, BandFitRefusal.HORIZON_UNKNOWN)
-            val now = System.currentTimeMillis()
-            val since = now - days.toLong() * 86_400_000L
-            val set = repository.forecastWindows(modelId, horizonMin, since, now)
-            if (set.windows.isEmpty()) {
-                return BandCalibrationOutcome(null, false, set.nMatured, set.nIncomplete)
-            }
-            // `forecastWindows` is newest-first; the conformal split is chronological here.
-            val chronological = set.windows.asReversed()
-            val fit = withContext(dispatchers.default) {
-                nativeCore.fitQuantileConformal(chronological, minCalWindows)
+            val authoritative = repository.authoritativeSourceId()
+                ?: return BandCalibrationOutcome(null, false, 0, 0)
+            val plan = planFor(modelId, days, authoritative).first
+                ?: return BandCalibrationOutcome(null, false, 0, 0)
+            val stride = CONFORMAL_ORIGIN_STRIDE.coerceIn(1, plan.origins.size)
+            val forecasts = ArrayList<ModelPrediction>()
+            var adapterAttached = false
+            var set = ForecastWindowSet.EMPTY
+            var fit: ConformalFit? = null
+            // Coarse grid first, then midway between, until the split is large enough.
+            for (offset in (0 until stride).sortedBy { Integer.reverse(it).toUInt() }) {
+                val pass = plan.origins.filterIndexed { i, _ -> i % stride == offset }
+                val sub = BacktestPlan(plan.streams, pass, plan.doses, plan.since, plan.now)
+                val raw = rawFor(modelId, sub) { _, _ -> }.first ?: break
+                adapterAttached = adapterAttached || raw.adapterAttached
+                forecasts += raw.forecasts
+                // Newest first in, newest first out; the conformal split is chronological.
+                val newestFirst = forecasts.sortedByDescending { it.cycleTsMs }
+                set = repository.forecastWindowsOf(newestFirst, setOf(authoritative), horizonMin, plan.since, plan.now)
+                if (set.windows.isNotEmpty()) {
+                    val chronological = set.windows.asReversed()
+                    fit = withContext(dispatchers.default) {
+                        nativeCore.fitQuantileConformal(chronological, minCalWindows)
+                    }
+                }
+                if (fit?.sufficient == true || raw.stopped != null) break
             }
             // `steps == 0` is "nothing was scoreable" — no result, not a refusal with n = 0.
-            if (fit.steps == 0) {
-                return BandCalibrationOutcome(null, false, set.nMatured, set.nIncomplete)
+            if (fit == null || fit.steps == 0) {
+                return BandCalibrationOutcome(null, false, set.nMatured, set.nIncomplete, adapterAttached = adapterAttached)
             }
             if (!fit.sufficient) {
-                return BandCalibrationOutcome(fit, false, set.nMatured, set.nIncomplete)
+                return BandCalibrationOutcome(fit, false, set.nMatured, set.nIncomplete, adapterAttached = adapterAttached)
             }
             repository.putBandCalibration(
                 BandCalibration(
@@ -1466,13 +1496,14 @@ class AppContainer(context: Context) {
                     meanWidth90Raw = fit.meanWidth90Raw,
                     meanWidth90Cal = fit.meanWidth90Cal,
                     windowDays = days,
-                    fittedAtMs = now,
-                    // From the repository, not the registry: must match `forecastWindows`'s filter.
-                    sourceId = repository.authoritativeSourceId()?.value,
+                    fittedAtMs = plan.now,
+                    // From the repository, not the registry: the plan replayed this sensor alone.
+                    sourceId = authoritative.value,
                 ),
             )
-            return BandCalibrationOutcome(fit, true, set.nMatured, set.nIncomplete)
+            return BandCalibrationOutcome(fit, true, set.nMatured, set.nIncomplete, adapterAttached = adapterAttached)
         } finally {
+            backtestRunning.set(false)
             bandCalibrationRunning.set(false)
         }
     }

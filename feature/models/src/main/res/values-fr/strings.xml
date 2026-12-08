@@ -100,7 +100,7 @@
     <string name="models_recalibrate">Recalibrer</string>
     <string name="models_drop">Abandonner</string>
     <string name="models_drop_title">Abandonner la correction de bande ?</string>
-    <string name="models_drop_body">Bandes brutes jusqu\'à un nouvel ajustement. Requiert ~17 h de prévisions arrivées à maturité.</string>
+    <string name="models_drop_body">Bandes brutes jusqu\'à un nouvel ajustement.</string>
     <string name="models_horizon_short">%1$d min</string>
     <string name="models_all">Tout</string>
     <string name="models_no_readings">Aucune lecture</string>

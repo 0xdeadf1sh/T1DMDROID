@@ -88,4 +88,6 @@ data class BandCalibrationOutcome(
     val nMatured: Int,
     val nIncomplete: Int,
     val refusal: BandFitRefusal? = null,
+    /** The replay ran through an attached adapter, which may have trained on these windows. */
+    val adapterAttached: Boolean = false,
 )
