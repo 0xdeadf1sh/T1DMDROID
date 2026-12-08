@@ -50,16 +50,18 @@ Entries are recorded and charted as entered: no reference ranges, ratings or adv
 - **Backup:** export and restore as one gzipped JSON file.
 - **Export:** chosen types over a date range as CSV or JSON.
 - **Health report:** a PDF over a date range, with a section per switched-on tracker that holds data.
+- **Analyze:** encrypted evaluation of face and specialist image models on a remote server; see [`docs/ANALYZE.md`](docs/ANALYZE.md).
 
 
 ## Privacy
 
 - Every record is stored on the phone, in the app's private storage.
-- Three paths can send data off the phone. Each has its own switch, and **Settings → Privacy** lists all three:
+- Four paths can send data off the phone. Each has its own switch, and **Settings → Privacy** lists all four:
   - **Nightscout:** BG, carbohydrate and bolus, to a server set up in Settings. A plain `http://` server is refused unless allowed for that host.
   - **Map tiles:** the exercise map fetches OpenStreetMap tiles, which shows the tile server the area being viewed.
+  - **Encrypted analysis:** off by default. Sends CKKS-encrypted image features and the evaluation keys to the analysis server set on **Twin → Analyze**; the photo, the features in clear, the secret key and the decrypted results stay on the phone. The server learns the model chosen, the request sizes and times, and which key set was used. A plain `http://` server is refused unless allowed for that host. See [`docs/ANALYZE.md`](docs/ANALYZE.md).
   - **System backup:** Android backup and phone-to-phone transfer. Off by default. A cloud copy also needs the backup transport's own encryption while **Encrypted cloud backup only** is on, as it is by default.
-- **Offline** stops Nightscout and map tile requests at once.
+- **Offline** stops Nightscout, map tile and analysis requests at once.
 - The link sends readings and forecasts only to receivers paired on the **Link** screen. Health logs and medications never go to Nightscout or the link.
 - Exports and reports are written only to a file chosen in the system file picker.
 - **App lock:** biometric or screen lock to open the app.
@@ -79,9 +81,10 @@ Each descriptor in that folder loads as one model. Its `artifact` key names the 
 
 ## Building
 
-Android SDK 36 and the NDK, JDK 21, and Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets and [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk) on `PATH`.
+Android SDK 36 and the NDK, JDK 21, and Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets and [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk) on `PATH`. The `:fhe` module links OpenFHE 1.6.1, cross-built once per checkout:
 
 ```sh
+scripts/build-openfhe-android.sh
 ./gradlew :app:assemblePublicRelease
 ```
 
