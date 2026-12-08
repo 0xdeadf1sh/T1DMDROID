@@ -1,5 +1,6 @@
 package com.t1dm.analyze.face
 
+import java.time.LocalDate
 import kotlin.math.max
 
 enum class Sex { FEMALE, MALE }
@@ -13,6 +14,38 @@ data class CaptureDate(val year: Int? = null, val month: Int? = null, val day: I
             month != null && day != null -> y + (month - 1) / 12.0 + (day - 1) / 365.25
             month != null -> y + (month - 0.5) / 12.0
             else -> y + 0.5
+        }
+    }
+
+    /** ISO form as far as known (`1995-03-01`, `1995-03`, `1995`); null when unknown. */
+    fun iso(): String? {
+        val y = year ?: return null
+        fun n(v: Int, w: Int) = v.toString().padStart(w, '0')
+        return listOfNotNull(n(y, 4), month?.let { n(it, 2) }, day?.let { n(it, 2) }).joinToString("-")
+    }
+
+    companion object {
+        const val FIRST_YEAR = 1826
+        private val EXIF = Regex("""^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})""")
+        private val CLOCK_DEFAULT_YEARS = setOf(1970, 1980, 2000, 2001, 2002)
+
+        /** EXIF `DateTimeOriginal`; unknown if malformed, before 1826, future or clock default. */
+        fun fromExif(value: String?, today: LocalDate): CaptureDate {
+            val m = EXIF.find(value?.trim().orEmpty()) ?: return CaptureDate()
+            val (y, mo, d, hh, mi, ss) = m.destructured
+            val date = runCatching { LocalDate.of(y.toInt(), mo.toInt(), d.toInt()) }.getOrNull() ?: return CaptureDate()
+            if (date.year < FIRST_YEAR || date.isAfter(today)) return CaptureDate()
+            val midnight = hh == "00" && mi == "00" && ss == "00"
+            if (midnight && date.dayOfYear == 1 && date.year in CLOCK_DEFAULT_YEARS) return CaptureDate()
+            return CaptureDate(date.year, date.monthValue, date.dayOfMonth)
+        }
+
+        /** A date the user entered: a year, optionally its month; null when out of range. */
+        fun ofUser(year: Int?, month: Int?, today: LocalDate): CaptureDate? {
+            val y = year?.takeIf { it in FIRST_YEAR..today.year } ?: return null
+            if (month == null) return CaptureDate(y)
+            if (month !in 1..12 || (y == today.year && month > today.monthValue)) return null
+            return CaptureDate(y, month)
         }
     }
 }

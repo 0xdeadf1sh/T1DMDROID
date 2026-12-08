@@ -72,7 +72,7 @@ class AnalyzeActions(
     val redeem: (String) -> Unit,
     val setup: () -> Unit,
     val setMeteredOk: (Boolean) -> Unit,
-    /** The controller adds the photo's capture date to the stated covariates. */
+    /** The covariates carry the capture date shown beside the photo. */
     val runFace: (Photo, FaceCovariates) -> Unit,
     val runSpecialist: (model: String, Photo, modality: String, SkinMeta?) -> Unit,
     val dismiss: () -> Unit,
@@ -95,6 +95,7 @@ fun AnalyzeScreen(
     var camera by remember { mutableStateOf(false) }
     var model by remember { mutableStateOf("face") }
     var photo by remember { mutableStateOf<Photo?>(null) }
+    var capture by remember(photo) { mutableStateOf(photo?.capture ?: CaptureDate()) }
     var photoError by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -226,7 +227,10 @@ fun AnalyzeScreen(
                 photoError?.let { ErrorLine(stringResource(it)) }
                 photo?.let { Text(stringResource(R.string.analyze_photo_ready, it.img.w, it.img.h)) }
                 if (model == "face") {
-                    FaceForm(state.revealable, enabled = photo != null && !state.busy) { cov -> photo?.let { actions.runFace(it, cov) } }
+                    if (photo != null) CaptureRow(capture, enabled = !state.busy) { capture = it }
+                    FaceForm(state.revealable, enabled = photo != null && !state.busy) { cov ->
+                        photo?.let { actions.runFace(it, cov.copy(capture = capture)) }
+                    }
                 } else {
                     SpecialistForm(model, enabled = photo != null && !state.busy) { mod, skin ->
                         photo?.let { actions.runSpecialist(model, it, mod, skin) }
@@ -240,6 +244,57 @@ fun AnalyzeScreen(
 
 @Composable
 private fun ErrorLine(text: String) = Text(text, color = MaterialTheme.colorScheme.error)
+
+/** The capture date that enters the input; cleared or never known, it enters as unknown. */
+@Composable
+private fun CaptureRow(date: CaptureDate, enabled: Boolean, onChange: (CaptureDate) -> Unit) {
+    var ask by remember { mutableStateOf(false) }
+    val iso = date.iso()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (iso != null) stringResource(R.string.analyze_taken, iso) else stringResource(R.string.analyze_taken_unknown),
+            Modifier.weight(1f),
+        )
+        if (iso != null) {
+            TextButton(enabled = enabled, onClick = { onChange(CaptureDate()) }) { Text(stringResource(R.string.analyze_date_clear)) }
+        } else {
+            TextButton(enabled = enabled, onClick = { ask = true }) { Text(stringResource(R.string.analyze_date_set)) }
+        }
+    }
+    if (ask) {
+        var year by remember { mutableStateOf("") }
+        var month by remember { mutableStateOf("") }
+        val picked = CaptureDate.ofUser(year.toIntOrNull(), month.takeIf { it.isNotEmpty() }?.toIntOrNull(), LocalDate.now())
+            ?.takeIf { month.isEmpty() || month.toIntOrNull() != null }
+        AlertDialog(
+            onDismissRequest = { ask = false },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = year,
+                        onValueChange = { v -> year = v.filter { it.isDigit() }.take(4) },
+                        label = { Text(stringResource(R.string.analyze_year)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    OutlinedTextField(
+                        value = month,
+                        onValueChange = { v -> month = v.filter { it.isDigit() }.take(2) },
+                        label = { Text(stringResource(R.string.analyze_month)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = picked != null, onClick = { picked?.let(onChange); ask = false }) {
+                    Text(stringResource(R.string.analyze_save))
+                }
+            },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.analyze_cancel)) } },
+        )
+    }
+}
 
 @Composable
 private fun ServerRow(url: String?, cleartext: Boolean, enabled: Boolean, onSave: (String, Boolean) -> Unit) {
@@ -320,7 +375,7 @@ private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCov
     OutlinedTextField(
         value = age,
         onValueChange = { v -> age = v.filter { it.isDigit() || it == '.' }.take(5) },
-        label = { Text(stringResource(R.string.analyze_age)) },
+        label = { Text(stringResource(R.string.analyze_age_photo)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )

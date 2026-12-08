@@ -162,6 +162,14 @@
     <string name="analyze_task_cracked">Surface fissurée</string>
     <string name="analyze_task_tooth_marked">Empreintes dentaires</string>
 
+    <string name="analyze_age_photo">Âge sur la photo</string>
+    <string name="analyze_taken">Prise le %1$s</string>
+    <string name="analyze_taken_unknown">Date inconnue</string>
+    <string name="analyze_date_clear">Effacer</string>
+    <string name="analyze_date_set">Définir la date</string>
+    <string name="analyze_year">Année</string>
+    <string name="analyze_month">Mois, facultatif</string>
+
     <string name="analyze_group_cancer_lung">Cancer du poumon</string>
     <string name="analyze_group_cancer_gi">Cancer digestif</string>
     <string name="analyze_group_cancer_breast">Cancer du sein</string>

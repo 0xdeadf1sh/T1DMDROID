@@ -162,6 +162,14 @@
     <string name="analyze_task_cracked">Rissige Oberfläche</string>
     <string name="analyze_task_tooth_marked">Zahneindrücke</string>
 
+    <string name="analyze_age_photo">Alter beim Foto</string>
+    <string name="analyze_taken">Aufgenommen %1$s</string>
+    <string name="analyze_taken_unknown">Datum unbekannt</string>
+    <string name="analyze_date_clear">Entfernen</string>
+    <string name="analyze_date_set">Datum setzen</string>
+    <string name="analyze_year">Jahr</string>
+    <string name="analyze_month">Monat, optional</string>
+
     <string name="analyze_group_cancer_lung">Lungenkrebs</string>
     <string name="analyze_group_cancer_gi">Magen-Darm-Krebs</string>
     <string name="analyze_group_cancer_breast">Brustkrebs</string>

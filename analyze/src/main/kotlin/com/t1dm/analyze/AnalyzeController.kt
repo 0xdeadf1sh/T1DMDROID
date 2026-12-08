@@ -130,6 +130,7 @@ class AnalyzeController(
         refreshRemote()
     }
 
+    /** [cov] carries the capture date shown on the screen; unknown enters as `year_max`. */
     fun runFace(photo: Photo, cov: FaceCovariates) = launchOp {
         requireFhe()
         val entry = runnable("face")
@@ -139,7 +140,6 @@ class AnalyzeController(
         val pte = File(dir, meta.embedderFile)
         val pteSha = entry.files.firstOrNull { it.name == meta.embedderFile }?.sha256
         if (pteSha == null || !pteSha.startsWith(meta.embedderSha16)) throw Refusal(Fail.EMBEDDER_MISMATCH)
-        val stated = withCapture(cov, photo)
         progress(Step.EMBED)
         val x = withContext(compute) {
             val five = landmarks().use { it.detect(photo.img) } ?: throw Refusal(Fail.NO_FACE)
@@ -147,10 +147,10 @@ class AnalyzeController(
             val crop = ImageLoad.jpegRoundTrip(FaceCrop.warp(photo.img, align))
             val z = Embedder(pte, FaceCrop.SIZE).use { it.embed(FaceCrop.tensor(FaceCrop.resize(crop))) }
             progress(Step.ENCRYPT)
-            FaceInput.build(meta, z, stated)
+            FaceInput.build(meta, z, cov)
         }
         val ct = withContext(compute) { fhe.encrypt(files.client, File(dir, "heads_packed.hdr"), meta.contract, x) }
-        submitAndCollect(PendingJob("", "face", meta.o, metaText, cov = stated, submittedAt = 0), ct)
+        submitAndCollect(PendingJob("", "face", meta.o, metaText, cov = cov, submittedAt = 0), ct)
     }
 
     fun runSpecialist(id: String, photo: Photo, modality: String, skin: SkinMeta?) = launchOp {
@@ -559,9 +559,6 @@ class AnalyzeController(
             "skin" to "v2 128 4096 16 115 13",
             "tongue" to "v2 128 4096 8 128 0",
         )
-
-        /** The stated covariates with the photo's capture date, which the form does not ask for. */
-        fun withCapture(cov: FaceCovariates, photo: Photo): FaceCovariates = cov.copy(capture = photo.capture)
 
         private fun decode(p: PendingJob, y: DoubleArray): Outcome = if (p.model == "face") {
             Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, p.cov ?: FaceCovariates()))

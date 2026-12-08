@@ -11,6 +11,7 @@ import android.net.Uri
 import com.t1dm.analyze.face.CaptureDate
 import com.t1dm.analyze.image.Img
 import java.io.ByteArrayOutputStream
+import java.time.LocalDate
 
 /** A decoded, upright photo and what its EXIF says about when it was taken. */
 class Photo(val img: Img, val capture: CaptureDate)
@@ -114,14 +115,7 @@ object ImageLoad {
         return toImg(back)
     }
 
-    private fun captureDate(exif: ExifInterface?): CaptureDate {
-        val s = exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-            ?: exif?.getAttribute(ExifInterface.TAG_DATETIME) ?: return CaptureDate()
-        val m = Regex("""^(\d{4}):(\d{2}):(\d{2})""").find(s.trim()) ?: return CaptureDate()
-        val (y, mo, d) = m.destructured
-        val year = y.toInt().takeIf { it in 1826..2200 } ?: return CaptureDate()
-        val month = mo.toInt().takeIf { it in 1..12 } ?: return CaptureDate(year)
-        val day = d.toInt().takeIf { it in 1..31 } ?: return CaptureDate(year, month)
-        return CaptureDate(year, month, day)
-    }
+    /** `DateTime` is the file-change time, not the capture time, so it is never read. */
+    private fun captureDate(exif: ExifInterface?): CaptureDate =
+        CaptureDate.fromExif(exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), LocalDate.now())
 }

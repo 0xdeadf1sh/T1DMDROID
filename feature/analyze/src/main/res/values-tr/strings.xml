@@ -162,6 +162,14 @@
     <string name="analyze_task_cracked">Çatlak yüzey</string>
     <string name="analyze_task_tooth_marked">Diş izleri</string>
 
+    <string name="analyze_age_photo">Fotoğraftaki yaş</string>
+    <string name="analyze_taken">Çekildi %1$s</string>
+    <string name="analyze_taken_unknown">Tarih bilinmiyor</string>
+    <string name="analyze_date_clear">Temizle</string>
+    <string name="analyze_date_set">Tarih gir</string>
+    <string name="analyze_year">Yıl</string>
+    <string name="analyze_month">Ay, isteğe bağlı</string>
+
     <string name="analyze_group_cancer_lung">Akciğer kanseri</string>
     <string name="analyze_group_cancer_gi">Sindirim sistemi kanseri</string>
     <string name="analyze_group_cancer_breast">Meme kanseri</string>
