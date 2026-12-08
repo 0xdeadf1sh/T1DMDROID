@@ -668,6 +668,7 @@ internal fun failText(f: Fail) = when (f) {
     Fail.BUSY -> R.string.analyze_fail_busy
     Fail.SLOW -> R.string.analyze_fail_slow
     Fail.NO_KEYS -> R.string.analyze_fail_no_keys
+    Fail.KEYS_MISMATCH -> R.string.analyze_fail_keys_mismatch
     Fail.KEYS_LOST -> R.string.analyze_fail_keys_lost
     Fail.KEYSTORE -> R.string.analyze_fail_keystore
     Fail.PENDING -> R.string.analyze_fail_pending

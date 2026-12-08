@@ -47,7 +47,18 @@ class AnalyzeSetupTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var server: MockWebServer
     private val seen: MutableList<String> = Collections.synchronizedList(mutableListOf())
-    @Volatile private var keys = "none"
+    private val commitIds: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** SPEC §3 Keys: the ready set (part contents, id) and the replacement being uploaded. */
+    @Volatile private var ready: Map<String, String>? = null
+    @Volatile private var readyId: String? = null
+    @Volatile private var pending: MutableMap<String, String>? = null
+
+    /** An older server: no `keys_id` in `/v1/me` or the commit reply. */
+    @Volatile private var oldServer = false
+
+    /** Commits that run to the end on the server while their reply is lost. */
+    @Volatile private var dropCommitReplies = 0
     @Volatile private var jobState = "done"
     @Volatile private var net = NetState.UNMETERED
 
@@ -76,7 +87,7 @@ class AnalyzeSetupTest {
             others = otherLayouts
             listOf("cc.bin", "public.key").forEach { File(clientDir, it).writeText(it) }
             primaryLayout.copyTo(File(clientDir, "layout.txt"), overwrite = true)
-            listOf("cc.bin", "mult.key", "rot.key").forEach { File(serverDir, it).writeText("server $it") }
+            listOf("cc.bin", "mult.key", "rot.key").forEach { File(serverDir, it).writeText("server $it ${System.nanoTime()}") }
             return byteArrayOf(7, 7, 7)
         }
         override fun encrypt(clientDir: File, layout: File, contract: String, x: DoubleArray) = ByteArray(0)
@@ -115,21 +126,32 @@ class AnalyzeSetupTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path!!
                 val route = "${request.method} ${path.substringBefore('?').replace(Regex("[0-9a-f]{32}"), "{id}")}"
-                seen += "${request.method} $path"
+                if (route == "POST /v1/keys/commit") {
+                    seen += route
+                    commitIds += request.requestUrl?.queryParameter("id").toString()
+                } else {
+                    seen += "${request.method} $path"
+                }
                 meterAfter?.let { if (route.startsWith(it)) net = NetState.METERED }
                 if (route == "GET /v1/jobs/{id}") holdPoll?.await(5, TimeUnit.SECONDS)
                 script[route]?.poll()?.let { return it }
                 return when {
-                    path == "/v1/me" -> json("""{"jobs_left":5,"jobs_done":0,"keys":"$keys"}""")
+                    path == "/v1/me" -> json("""{"jobs_left":5,"jobs_done":0,"keys":"${keys()}"${idField()}}""")
                     path == "/v1/models" -> json(manifest())
                     path.startsWith("/v1/models/face/") -> MockResponse().setBody(Buffer().write(pack.getValue(path.substringAfterLast('/'))))
                     path.startsWith("/v1/keys/") && request.method == "PUT" -> {
-                        keys = "uploading"
+                        val p = pending ?: mutableMapOf<String, String>().also { pending = it }
+                        p[path.substringAfterLast('/')] = request.body.readUtf8()
                         MockResponse().setResponseCode(204)
                     }
-                    path == "/v1/keys/commit" -> {
-                        keys = "ready"
-                        json("""{"keys":"ready"}""")
+                    route == "POST /v1/keys/commit" -> {
+                        val r = commit(request.requestUrl?.queryParameter("id"))
+                        if (r.status.contains("200") && dropCommitReplies > 0) {
+                            dropCommitReplies--
+                            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            r
+                        }
                     }
                     route == "POST /v1/jobs" -> json("""{"id":"$JOB"}""", 202)
                     route == "GET /v1/jobs/{id}" -> json("""{"id":"$JOB","model":"face","state":"$jobState","error":null}""")
@@ -150,6 +172,34 @@ class AnalyzeSetupTest {
     fun stop() {
         holdPoll?.countDown()
         server.shutdown()
+    }
+
+    private fun keys() = when {
+        ready != null -> "ready"
+        pending != null -> "uploading"
+        else -> "none"
+    }
+
+    private fun idField() = if (oldServer) "" else ""","keys_id":${readyId?.let { "\"$it\"" } ?: "null"}"""
+
+    /** `slow` relaying to `fast`: a part the ready set already holds refuses the new set. */
+    @Synchronized
+    private fun commit(id: String?): MockResponse {
+        val p = pending
+        if (p == null) return if (ready != null) json("""{"keys":"ready"${idField()}}""") else err(409, "incomplete")
+        if (p.keys != AnalyzeFiles.PARTS.toSet()) return err(409, "incomplete")
+        pending = null
+        if (ready?.values?.any { it in p.values } == true) return err(400, "bad_keys")
+        ready = p.toMap()
+        readyId = id
+        return json("""{"keys":"ready"${idField()}}""")
+    }
+
+    /** The server forgets every key set of the token. */
+    private fun serverDropsKeys() {
+        ready = null
+        readyId = null
+        pending = null
     }
 
     private fun manifest(): String {
@@ -345,7 +395,7 @@ class AnalyzeSetupTest {
     }
 
     @Test
-    fun `one setup starts at most three rot uploads`() = runBlocking {
+    fun `three rejected commits end setup, so it starts at most three rot uploads`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = controller(files, FakeFhe())
         enqueue("POST /v1/keys/commit", *Array(6) { err(409, "incomplete") })
@@ -358,26 +408,156 @@ class AnalyzeSetupTest {
         assertEquals(3, puts().count { it == "PUT /v1/keys/rot" })
     }
 
-    @Test
-    fun `a commit without an answer uploads every part again before the next commit`() = runBlocking {
-        val files = AnalyzeFiles(tmp.newFolder())
-        val fhe = FakeFhe()
+    private fun keyTraffic() = seen.filter { it.startsWith("PUT") || it == "POST /v1/keys/commit" }
+
+    /** First setup ends with the commit's reply lost; the parts stay recorded. */
+    private suspend fun unanswered(files: AnalyzeFiles, fhe: FakeFhe): AnalyzeController {
         val c = controller(files, fhe)
-        enqueue("POST /v1/keys/commit", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
         c.awaitIdle()
         c.setup()
         c.awaitIdle()
         assertEquals(Fail.NETWORK, c.state.value.error?.kind)
-        assertTrue(files.uploadedParts().isEmpty())
+        assertEquals(AnalyzeFiles.PARTS.toSet(), files.uploadedParts())
+        assertTrue(files.commitUnanswered)
+        assertFalse(files.isCommitted)
         assertEquals(Keys.LOCAL, c.state.value.keys)
         seen.clear()
+        return c
+    }
+
+    @Test
+    fun `every commit carries the key set's id, and a matching keys_id marks it committed`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        enqueue("POST /v1/keys/commit", err(409, "incomplete"))
+        ready(files)
+        val id = files.keysId
+        assertNotNull(id)
+        assertEquals(listOf(id, id), commitIds)
+        assertEquals(id, readyId)
+        assertFalse(files.commitUnanswered)
+    }
+
+    @Test
+    fun `a commit that succeeded with its reply lost is found through keys_id, nothing re-sent`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        dropCommitReplies = 1
+        val c = unanswered(files, fhe)
+        assertEquals("ready", keys())
+        assertEquals(files.keysId, readyId)
         c.setup()
         c.awaitIdle()
         assertEquals(null, c.state.value.error)
-        val order = seen.filter { it.startsWith("PUT") || it == "POST /v1/keys/commit" }
-        assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot", "POST /v1/keys/commit"), order)
-        assertEquals(1, fhe.keygens)
         assertEquals(Keys.READY, c.state.value.keys)
+        assertTrue(keyTraffic().isEmpty())
+        assertEquals(1, fhe.keygens)
+        assertFalse(files.server.exists())
+    }
+
+    @Test
+    fun `a commit that never ran is sent again without uploading`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        enqueue("POST /v1/keys/commit", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        val c = unanswered(files, fhe)
+        assertEquals("uploading", keys())
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(listOf("POST /v1/keys/commit"), keyTraffic())
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(files.keysId, readyId)
+    }
+
+    @Test
+    fun `an unanswered commit whose set the server dropped sends every part again`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        enqueue("POST /v1/keys/commit", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        val c = unanswered(files, FakeFhe())
+        serverDropsKeys()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot", "POST /v1/keys/commit"), keyTraffic())
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
+    fun `an unanswered commit while the server keeps another set commits once, then re-uploads`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        ready = mapOf("cc" to "older set")
+        readyId = OTHER
+        enqueue("POST /v1/keys/commit", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        val c = unanswered(files, fhe)
+        pending = null
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        val order = listOf("POST /v1/keys/commit", "PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot", "POST /v1/keys/commit")
+        assertEquals(order, keyTraffic())
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(files.keysId, readyId)
+        assertEquals(1, fhe.keygens)
+    }
+
+    @Test
+    fun `a commit reply naming another key set is never taken as ours`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        val other = json("""{"keys":"ready","keys_id":"$OTHER"}""")
+        enqueue("POST /v1/keys/commit", other, other)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.KEYS_MISMATCH, c.state.value.error?.kind)
+        assertFalse(files.isCommitted)
+        assertEquals(Keys.LOCAL, c.state.value.keys)
+        assertEquals(6, puts().size)
+        assertEquals(2, seen.count { it.startsWith("POST /v1/keys/commit") })
+        Thread.sleep(100)
+        assertEquals(2, seen.count { it.startsWith("POST /v1/keys/commit") })
+    }
+
+    @Test
+    fun `one mismatched commit reply re-uploads once and then commits`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("POST /v1/keys/commit", json("""{"keys":"ready","keys_id":"$OTHER"}"""))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(6, puts().size)
+    }
+
+    @Test
+    fun `a committed set the server replaced with another is no longer ready`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        readyId = OTHER
+        c.refresh()
+        c.awaitIdle()
+        assertFalse(files.isCommitted)
+        assertEquals(Keys.LOCAL, c.state.value.keys)
+    }
+
+    @Test
+    fun `an older server without keys_id falls back to re-uploading after an unanswered commit`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        oldServer = true
+        dropCommitReplies = 1
+        val c = unanswered(files, fhe)
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        // The same set under a new server-side set is refused twice, then a new set is made.
+        assertEquals(9, puts().size)
+        assertEquals(3, seen.count { it.startsWith("POST /v1/keys/commit") })
+        assertEquals(2, fhe.keygens)
     }
 
     @Test
@@ -405,7 +585,7 @@ class AnalyzeSetupTest {
         c.setup()
         c.awaitIdle()
         assertEquals(setOf("cc", "mult"), files.uploadedParts())
-        keys = "none"
+        serverDropsKeys()
         seen.clear()
         c.setup()
         c.awaitIdle()
@@ -516,6 +696,7 @@ class AnalyzeSetupTest {
         val c = ready(files)
         files.savePending(waiting())
         tokens.remove(AnalyzeKeys.TOKEN_ID)
+        serverDropsKeys()
         enqueue("POST /v1/redeem", json("""{"token":"${"cd".repeat(32)}","jobs_left":3}"""))
         c.redeem("123456")
         c.awaitIdle()
@@ -732,6 +913,7 @@ class AnalyzeSetupTest {
 
     private companion object {
         const val JOB = "0123456789abcdef0123456789abcdef"
+        val OTHER = "ee".repeat(16)
         val TOKEN = "ab".repeat(32)
     }
 }

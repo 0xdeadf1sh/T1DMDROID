@@ -15,6 +15,8 @@ class AnalyzeFiles(val root: File) {
     private val badKeysFile = File(server, "bad_keys")
     private val committed = File(client, "committed")
     private val lost = File(client, "lost")
+    private val keysIdFile = File(client, "keys_id")
+    private val unansweredFile = File(server, "unanswered")
 
     fun hasKeySet(): Boolean =
         sealedSecret.isFile && clientLayout.isFile && File(client, "cc.bin").isFile && File(client, "public.key").isFile
@@ -53,6 +55,21 @@ class AnalyzeFiles(val root: File) {
             if (v) writeAtomic(committed, "1".toByteArray()) else committed.delete()
         }
 
+    /** The 32-hex id this key set is committed under (SPEC §3 Key set id); null when never set. */
+    var keysId: String?
+        get() = runCatching { keysIdFile.readText().trim() }.getOrNull()
+            ?.takeIf { s -> s.length == 32 && s.all { it in '0'..'9' || it in 'a'..'f' } }
+        set(v) {
+            if (v == null) keysIdFile.delete() else writeAtomic(keysIdFile, v.toByteArray())
+        }
+
+    /** A commit of this key set got no reply: the server may hold, still run or have dropped it. */
+    var commitUnanswered: Boolean
+        get() = unansweredFile.isFile
+        set(v) {
+            if (v) writeAtomic(unansweredFile, "1".toByteArray()) else unansweredFile.delete()
+        }
+
     /** The secret key of this key set cannot be opened; set until the user discards the key set. */
     var keysLost: Boolean
         get() = lost.isFile
@@ -64,6 +81,7 @@ class AnalyzeFiles(val root: File) {
     fun resetTokenState() {
         clearUploaded()
         isCommitted = false
+        commitUnanswered = false
         badKeys = 0
         jobs.deleteRecursively()
     }

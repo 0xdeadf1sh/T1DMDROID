@@ -3,9 +3,11 @@ package com.t1dm.analyze
 import com.t1dm.analyze.client.ApiException
 import com.t1dm.analyze.client.BoundToken
 import com.t1dm.analyze.client.IntegrityException
+import com.t1dm.analyze.client.Me
 import com.t1dm.analyze.client.ModelEntry
 import com.t1dm.analyze.client.PolyphemusApi
 import com.t1dm.analyze.client.RefusedException
+import com.t1dm.analyze.client.toHex
 import com.t1dm.analyze.face.FaceAlign
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceCrop
@@ -56,6 +58,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Runs the analysis flow (docs/ANALYZE.md); one operation at a time, state in [state]. */
@@ -86,7 +89,6 @@ class AnalyzeController(
     /** Bumped by every wipe; a write whose operation began under an older value is dropped. */
     private val generation = AtomicInteger()
     private var opGen = 0
-    private var rotStarts = 0
 
     init {
         scope.launch { lock.withLock { publishLocal() } }
@@ -114,39 +116,57 @@ class AnalyzeController(
     fun setup() = launchOp {
         requireFhe()
         if (files.keysLost) throw Refusal(Fail.KEYS_LOST)
-        rotStarts = 0
         awaitUnmetered()
-        refreshRemote()
+        val me = refreshRemote()
         for (e in manifest.filter { it.available }) ensurePack(e)
         if (files.hasKeySet() && !sealer.hasKey()) markLost("keystore entry missing")
         if (files.hasKeySet() && files.isCommitted) return@launchOp
+        if (files.commitUnanswered && me?.hasKeysId == false) {
+            // An older server names no key set, so the unanswered commit cannot be checked.
+            live()
+            files.clearUploaded()
+            files.commitUnanswered = false
+        }
         val lost = !files.isCommitted && (AnalyzeFiles.PARTS - files.uploadedParts()).isNotEmpty() && !files.serverPartsPresent()
         if (!files.hasKeySet() || lost) keygen()
         publishLocal()
         var attempt = 0
+        var mismatches = 0
         while (true) {
+            // Key sets made before ids existed get one on their first commit.
+            val id = files.keysId ?: newKeysId().also {
+                live()
+                files.keysId = it
+            }
             uploadMissing()
             progress(Step.COMMIT)
-            val err = try {
-                busyRetry { api.commitKeys() }
-                null
+            val err: IOException = try {
+                val r = busyRetry { api.commitKeys(id) }
+                live()
+                files.commitUnanswered = false
+                if (!r.hasKeysId || r.keysId == id) break
+                Refusal(Fail.KEYS_MISMATCH, "keys_id ${r.keysId}")
             } catch (e: ApiException) {
+                if (e.status == 400 || e.status == 409) {
+                    live()
+                    files.commitUnanswered = false
+                }
                 e
             } catch (e: RefusedException) {
                 throw e
             } catch (e: Refusal) {
                 throw e
             } catch (e: IOException) {
-                // No answer: the server may have dropped this set and still hold an older one.
-                files.clearUploaded()
+                noAnswer()
                 throw e
             } catch (e: CancellationException) {
-                files.clearUploaded()
+                noAnswer()
                 throw e
-            } ?: break
+            }
+            if (err is Refusal && ++mismatches >= 2) throw err
             if (++attempt >= MAX_COMMITS) throw err
-            when (err.code) {
-                "incomplete", "bad_request" -> files.clearUploaded()
+            when ((err as? ApiException)?.code) {
+                null, "incomplete", "bad_request" -> files.clearUploaded()
                 "bad_keys" -> {
                     files.clearUploaded()
                     val n = files.badKeys + 1
@@ -157,11 +177,20 @@ class AnalyzeController(
             }
             _state.update { it.copy(uploaded = files.uploadedParts()) }
         }
+        markCommitted()
+        publishLocal()
+        refreshRemote()
+    }
+
+    /** Parts stay recorded: the server may hold this set, still commit it, or have dropped it. */
+    private fun noAnswer() {
+        if (generation.get() == opGen) files.commitUnanswered = true
+    }
+
+    private fun markCommitted() {
         live()
         files.isCommitted = true
         files.dropServerParts()
-        publishLocal()
-        refreshRemote()
     }
 
     /** [cov] carries the capture date shown on the screen; unknown enters as `year_max`. */
@@ -305,20 +334,30 @@ class AnalyzeController(
         _state.value = AnalyzeState(supported = fhe.available)
     }
 
-    private suspend fun refreshRemote() {
-        if (tokens.get(AnalyzeKeys.TOKEN_ID) == null) return
+    /** Server state; a ready set whose `keys_id` is this key set's id marks it committed. */
+    private suspend fun refreshRemote(): Me? {
+        if (tokens.get(AnalyzeKeys.TOKEN_ID) == null) return null
         if (_state.value.progress == null) progress(Step.CONNECTING)
         val me = api.me()
         manifest = api.models().filter { it.id in PolyphemusApi.MODEL_IDS }
         live()
-        if (me.keys != "ready" && files.isCommitted) {
-            files.isCommitted = false
-            files.clearUploaded()
-        } else if (me.keys == "none" && !files.isCommitted && files.uploadedParts().isNotEmpty()) {
-            files.clearUploaded()
+        val local = files.keysId
+        val ours = me.keys == "ready" && me.keysId != null && me.keysId == local
+        val other = me.keys == "ready" && me.keysId != null && me.keysId != local
+        when {
+            files.isCommitted && (me.keys != "ready" || other) -> {
+                files.isCommitted = false
+                files.clearUploaded()
+            }
+            !files.isCommitted && ours && files.hasKeySet() && !files.keysLost -> markCommitted()
+            me.keys == "none" && !files.isCommitted && files.uploadedParts().isNotEmpty() -> {
+                files.clearUploaded()
+                files.commitUnanswered = false
+            }
         }
         _state.update { it.copy(jobsLeft = me.jobsLeft) }
         publishLocal()
+        return me
     }
 
     private suspend fun publishLocal() {
@@ -440,19 +479,7 @@ class AnalyzeController(
             val n = AnalyzeFiles.PARTS.indexOf(part) + 1
             progress(Step.UPLOAD, 0, f.length(), n)
             try {
-                busyRetry {
-                    // SPEC §3 Key upload budget: every rot start counts against a daily allowance.
-                    if (part == "rot") {
-                        if (rotStarts >= MAX_ROT_PER_SETUP) throw Refusal(Fail.SERVER, "$MAX_ROT_PER_SETUP rot uploads this setup")
-                        rotStarts++
-                    }
-                    try {
-                        api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) }
-                    } catch (e: ApiException) {
-                        if (part == "rot" && busy(e)) rotStarts--
-                        throw e
-                    }
-                }
+                busyRetry { api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) } }
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: a part sent too slowly ends in 400 bad_request.
                 if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.SLOW)
@@ -498,6 +525,7 @@ class AnalyzeController(
         }
         files.clearUploaded()
         files.isCommitted = false
+        files.keysId = newKeysId()
     }
 
     /** Opens the secret key; a lost key is marked and reported, and nothing is deleted. */
@@ -666,8 +694,8 @@ class AnalyzeController(
     companion object {
         private const val TAG = "Analyze"
         private const val POLL_WAIT_S = 30
+        /** Also bounds one setup to three `rot` uploads (SPEC §3 Key upload budget). */
         private const val MAX_COMMITS = 3
-        private const val MAX_ROT_PER_SETUP = 3
         private const val MAX_COOLDOWN_WAIT_S = 60L
         private const val MAX_COOLDOWNS = 3
 
@@ -678,6 +706,8 @@ class AnalyzeController(
             "skin" to "v2 128 4096 16 115 13",
             "tongue" to "v2 128 4096 8 128 0",
         )
+
+        fun newKeysId(): String = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
 
         private fun decode(p: PendingJob, y: DoubleArray, resumed: Boolean): Outcome {
             val job = JobInfo(p.model, p.token, p.submittedAt, resumed)

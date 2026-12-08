@@ -81,7 +81,9 @@ class ApiException(
 class IntegrityException(message: String) : IOException(message)
 
 data class Redeemed(val token: String, val jobsLeft: Int, val origin: String)
-data class Me(val jobsLeft: Int, val jobsDone: Int, val keys: String)
+/** [hasKeysId] false: the reply had no `keys_id` field (older server), so [keysId] is unknown. */
+data class Me(val jobsLeft: Int, val jobsDone: Int, val keys: String, val keysId: String? = null, val hasKeysId: Boolean = false)
+data class Commit(val keys: String, val keysId: String?, val hasKeysId: Boolean)
 data class ModelFile(val name: String, val size: Long, val sha256: String)
 data class ModelEntry(val id: String, val contract: String, val available: Boolean, val files: List<ModelFile>)
 data class JobStatus(val id: String, val model: String, val state: String, val error: String?) {
@@ -110,7 +112,7 @@ class PolyphemusApi(
 
     suspend fun me(): Me {
         val o = exec("GET", "/v1/me") { json(it) }
-        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"))
+        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"), o.keysId(), "keys_id" in o)
     }
 
     suspend fun models(): List<ModelEntry> {
@@ -181,10 +183,13 @@ class PolyphemusApi(
     }
 
     /** SPEC §2: `fast` may take up to 300 s to commit, so this call alone waits longer. */
-    suspend fun commitKeys(): String =
-        exec("POST", "/v1/keys/commit", ByteArray(0).toRequestBody(null), readTimeoutS = COMMIT_READ_TIMEOUT_S) {
+    suspend fun commitKeys(id: String): Commit {
+        require(isId(id)) { "bad key set id" }
+        val o = exec("POST", "/v1/keys/commit?id=$id", ByteArray(0).toRequestBody(null), readTimeoutS = COMMIT_READ_TIMEOUT_S) {
             json(it)
-        }.s("keys")
+        }
+        return Commit(o.s("keys"), o.keysId(), "keys_id" in o)
+    }
 
     suspend fun deleteKeys() = exec("DELETE", "/v1/keys") { }
 
@@ -382,6 +387,8 @@ internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it.toI
 
 private fun JsonObject.s(k: String): String =
     this[k]?.jsonPrimitive?.contentOrNull ?: throw ApiException(200, "bad_json", "$k missing")
+
+private fun JsonObject.keysId(): String? = (this["keys_id"] as? JsonPrimitive)?.contentOrNull
 
 private fun JsonObject.i(k: String): Int =
     this[k]?.jsonPrimitive?.intOrNull ?: throw ApiException(200, "bad_json", "$k missing")

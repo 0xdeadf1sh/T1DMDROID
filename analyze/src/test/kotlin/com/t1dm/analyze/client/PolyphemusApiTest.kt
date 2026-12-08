@@ -136,7 +136,7 @@ class PolyphemusApiTest {
     fun `Retry-After seconds reach the exception`() = runTest {
         server.enqueue(json(429, """{"error":"too_many_pending","detail":""}""").setHeader("Retry-After", "120"))
         try {
-            api().commitKeys()
+            api().commitKeys(KID)
             fail()
         } catch (e: ApiException) {
             assertEquals(120L, e.retryAfterS)
@@ -153,7 +153,7 @@ class PolyphemusApiTest {
         val slow = { body: String -> json(200, body).setHeadersDelay(800, java.util.concurrent.TimeUnit.MILLISECONDS) }
         server.enqueue(slow("""{"keys":"ready"}"""))
         server.enqueue(slow("""{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
-        assertEquals("ready", a.commitKeys())
+        assertEquals("ready", a.commitKeys(KID).keys)
         try {
             a.me()
             fail("me must keep the short timeout")
@@ -173,7 +173,7 @@ class PolyphemusApiTest {
             ),
         )
         val a = api()
-        assertEquals(Me(4, 1, "ready"), a.me())
+        assertEquals(Me(4, 1, "ready", null, false), a.me())
         val m = a.models()
         assertEquals(2, m.size)
         assertTrue(m[0].available)
@@ -215,14 +215,14 @@ class PolyphemusApiTest {
         var sent = 0L
         val a = api()
         a.putKey("rot", f) { s, _ -> sent = s }
-        assertEquals("ready", a.commitKeys())
+        assertEquals(Commit("ready", null, false), a.commitKeys(KID))
         val put = server.takeRequest()
         assertEquals("PUT", put.method)
         assertEquals("/v1/keys/rot", put.path)
         assertEquals("application/octet-stream", put.getHeader("Content-Type"))
         assertEquals(700_000L, put.bodySize)
         assertEquals(700_000L, sent)
-        assertEquals("/v1/keys/commit", server.takeRequest().path)
+        assertEquals("/v1/keys/commit?id=$KID", server.takeRequest().path)
         assertEquals(RefusedException.Reason.BAD_NAME, refused { a.putKey("secret", f) })
     }
 
@@ -316,7 +316,28 @@ class PolyphemusApiTest {
         assertEquals(PolyphemusApi.GATE_BYTES, sent)
     }
 
+    @Test
+    fun `commit sends the key set id and both replies carry keys_id`() = runTest {
+        server.enqueue(json(200, """{"keys":"ready","keys_id":"$KID"}"""))
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready","keys_id":"$KID"}"""))
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"none","keys_id":null}"""))
+        val a = api()
+        assertEquals(Commit("ready", KID, true), a.commitKeys(KID))
+        assertEquals(Me(4, 1, "ready", KID, true), a.me())
+        assertEquals(Me(4, 1, "none", null, true), a.me())
+        val commit = server.takeRequest()
+        assertEquals("POST", commit.method)
+        assertEquals("/v1/keys/commit?id=$KID", commit.path)
+        try {
+            a.commitKeys("XYZ")
+            fail("a malformed id must not be sent")
+        } catch (_: IllegalArgumentException) {
+        }
+        assertEquals(3, server.requestCount)
+    }
+
     private companion object {
         val TOKEN = "ab".repeat(32)
+        val KID = "0f".repeat(16)
     }
 }

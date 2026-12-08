@@ -180,6 +180,7 @@
     <string name="analyze_date_set">Tarih gir</string>
     <string name="analyze_year">Yıl</string>
     <string name="analyze_month">Ay, isteğe bağlı</string>
+    <string name="analyze_fail_keys_mismatch">Sunucu başka bir anahtar setini tuttu</string>
 
     <string name="analyze_group_cancer_lung">Akciğer kanseri</string>
     <string name="analyze_group_cancer_gi">Sindirim sistemi kanseri</string>

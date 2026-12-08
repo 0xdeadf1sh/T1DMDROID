@@ -180,6 +180,7 @@
     <string name="analyze_date_set">Datum setzen</string>
     <string name="analyze_year">Jahr</string>
     <string name="analyze_month">Monat, optional</string>
+    <string name="analyze_fail_keys_mismatch">Server behielt einen anderen Schlüsselsatz</string>
 
     <string name="analyze_group_cancer_lung">Lungenkrebs</string>
     <string name="analyze_group_cancer_gi">Magen-Darm-Krebs</string>
