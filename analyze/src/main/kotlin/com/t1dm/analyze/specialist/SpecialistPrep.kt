@@ -135,6 +135,14 @@ object SpecialistPrep {
         return if (coverage >= 0.2 && ratio in 0.9..1.1 && fill in 0.7..0.9) crop(img, x0, y0, x1, y1) else img
     }
 
+    /** Tongue framing: the centred square of the shorter side, the camera guide's frame. */
+    fun centerSquare(img: Img): Img {
+        val side = min(img.w, img.h)
+        val x0 = (img.w - side) / 2
+        val y0 = (img.h - side) / 2
+        return if (img.w == img.h) img else crop(img, x0, y0, x0 + side, y0 + side)
+    }
+
     /** Step 3: INTER_AREA so the reference side (fundus: longer, else shorter) is at most 512. */
     fun sizeCap(img: Img, fundus: Boolean): Img {
         val ref = if (fundus) max(img.w, img.h) else min(img.w, img.h)

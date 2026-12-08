@@ -1,30 +1,83 @@
 package com.t1dm.analyze.specialist
 
 import com.t1dm.analyze.face.FaceDecode
+import com.t1dm.analyze.face.MetaException
 import com.t1dm.analyze.face.Sex
 import com.t1dm.analyze.image.Img
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.sqrt
 
 class SpecialistTest {
-    /** A synthetic metadata file in the key names the client assumes; no real one is available. */
+    /** Synthetic metadata shaped as specialists/train/heads.py writes it; no real file exists. */
     private val metaJson = """
         {"D":128,"O":16,"d_embed":115,"d_cov":13,"res":384,"tta":{"use":true},
          "embedder_pte_sha256_16":"ae3125e3c32e60d7","projection":{"sha256_16":"a3013beb4342a081"},
          "outputs":{"malignant":{"slice":[0,1],"kind":"binary"},
                     "dx":{"slice":[1,4],"kind":"categorical","classes":["MEL","NV","BCC"]},
-                    "grade":{"slice":[4,7],"kind":"ordinal"},
+                    "grade":{"slice":[4,7],"kind":"ordinal","levels":4},
                     "hb":{"slice":[7,8],"kind":"regression","mean":12.8,"sd":2.34}},
-         "calibration":{"params":{"malignant":{"dermoscopic":[2.0,-1.0]},
-                                  "dx":{"all":2.0},
+         "calibration":{"params":{"malignant":{"dermoscopic":[[2.0,-1.0]],"all":[[1.0,0.0]]},
+                                  "dx":{"all":[2.0]},
                                   "grade":{"all":[[1.0,0.0],[1.0,0.0],[1.0,0.0]]}}},
          "output_masks":{"dermoscopic":["malignant","dx","grade","hb"],"tbp":["malignant"]}}
     """.trimIndent()
+
+    @Test
+    fun `metadata missing a key the decoder needs, or with an unknown kind, is refused`() {
+        val broken = listOf(
+            metaJson.replace(""""tta":{"use":true},""", ""),
+            metaJson.replace(""""output_masks":""", """"masks":"""),
+            metaJson.replace(""","mean":12.8""", ""),
+            metaJson.replace(""","sd":2.34""", ""),
+            metaJson.replace(""","classes":["MEL","NV","BCC"]""", ""),
+            metaJson.replace(""""kind":"binary"""", """"kind":"hazard""""),
+            metaJson.replace(""","kind":"binary"}""", "}"),
+            metaJson.replace(""""dx":{"all":[2.0]},""", ""),
+            metaJson.replace(""""grade":{"all":[[1.0,0.0],[1.0,0.0],[1.0,0.0]]}""", """"grade":{"all":[[1.0,0.0]]}"""),
+            metaJson.replace(""""calibration":{"params":""", """"calibration":{"p":"""),
+        )
+        broken.forEachIndexed { i, text ->
+            assertNotEquals("case $i did not change the text", metaJson, text)
+            assertThrows("case $i", MetaException::class.java) { SpecialistMeta.parse(text) }
+        }
+        val meta = SpecialistMeta.parse(metaJson)
+        assertThrows(MetaException::class.java) { SpecialistMath.decode(meta, DoubleArray(16), "clinical") }
+        val noAll = SpecialistMeta.parse(metaJson.replace(""","all":[[1.0,0.0]]""", ""))
+        assertThrows(MetaException::class.java) { SpecialistMath.shown(noAll, "tbp") }
+    }
+
+    @Test
+    fun `tasks are labelled calibrated only with non-identity parameters`() {
+        val meta = SpecialistMeta.parse(metaJson)
+        val r = SpecialistMath.decode(meta, DoubleArray(16), "dermoscopic").associateBy { it.task }
+        assertTrue(r.getValue("malignant").calibrated)
+        assertTrue(r.getValue("dx").calibrated)
+        assertFalse(r.getValue("grade").calibrated)
+        assertFalse(r.getValue("hb").calibrated)
+        assertFalse(SpecialistMath.decode(meta, DoubleArray(16), "tbp").single().calibrated)
+        val t1 = SpecialistMeta.parse(metaJson.replace(""""dx":{"all":[2.0]}""", """"dx":{"all":[1.0]}"""))
+        assertFalse(SpecialistMath.decode(t1, DoubleArray(16), "dermoscopic").first { it.task == "dx" }.calibrated)
+    }
+
+    @Test
+    fun `tongue framing is the centred square of the shorter side`() {
+        val img = Img(5, 3, IntArray(15) { it })
+        val sq = SpecialistPrep.centerSquare(img)
+        assertEquals(3, sq.w)
+        assertEquals(3, sq.h)
+        assertEquals(listOf(1, 2, 3, 6, 7, 8, 11, 12, 13), sq.px.toList())
+        val tall = SpecialistPrep.centerSquare(Img(2, 4, IntArray(8) { it }))
+        assertEquals(listOf(2, 3, 4, 5), tall.px.toList())
+    }
 
     @Test
     fun `projection is (z - mean) V`() {

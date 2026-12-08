@@ -31,6 +31,7 @@ enum class SpecialistModel(val id: String, val modalities: List<String>, val mod
     }
 }
 
+/** [calibration]: per token, (a, b) per output or [T] if categorical; none for regression. */
 data class SpecialistTask(
     val name: String,
     val start: Int,
@@ -39,9 +40,12 @@ data class SpecialistTask(
     val classes: List<String>,
     val mean: Double,
     val sd: Double,
-)
+    val calibration: Map<String, List<DoubleArray>>,
+) {
+    val width: Int get() = end - start
+}
 
-/** A specialist `heads_packed.json`; key names inferred from §2 and §8 prose (unverified). */
+/** A specialist `heads_packed.json` as `specialists/train/heads.py` writes it; gaps fail. */
 data class SpecialistMeta(
     val d: Int,
     val o: Int,
@@ -52,10 +56,11 @@ data class SpecialistMeta(
     val embedderSha16: String,
     val projSha16: String,
     val tasks: List<SpecialistTask>,
-    val calibration: JsonObject,
     val masks: Map<String, List<String>>,
 ) {
     companion object {
+        val KINDS = setOf("binary", "ordinal", "categorical", "regression")
+
         fun parse(text: String): SpecialistMeta = try {
             from(Json.parseToJsonElement(text).jsonObject)
         } catch (e: MetaException) {
@@ -66,53 +71,85 @@ data class SpecialistMeta(
 
         private fun from(o: JsonObject): SpecialistMeta {
             fun int(k: String) = (o[k] as? JsonPrimitive)?.intOrNull ?: throw MetaException("$k missing")
-            val tasks = when (val t = o["outputs"]) {
-                is JsonObject -> t.map { (name, v) -> task(name, v.jsonObject) }
-                is JsonArray -> t.map { v ->
-                    val e = v.jsonObject
-                    task(e.str("name") ?: e.str("task") ?: throw MetaException("output without a name"), e)
-                }
-                else -> throw MetaException("outputs missing")
+            val params = ((o["calibration"] as? JsonObject)?.get("params") as? JsonObject)
+                ?: throw MetaException("calibration.params missing")
+            val outputs = o["outputs"] as? JsonObject ?: throw MetaException("outputs missing")
+            val tasks = outputs.map { (name, v) ->
+                task(name, v as? JsonObject ?: throw MetaException("$name: not an object"), params)
             }
-            val masks = (o["output_masks"] as? JsonObject)?.mapValues { (_, v) ->
-                (v as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
-            }.orEmpty()
+            val maskObj = o["output_masks"] as? JsonObject ?: throw MetaException("output_masks missing")
+            val masks = maskObj.mapValues { (tok, v) ->
+                (v as? JsonArray ?: throw MetaException("output_masks.$tok is not a list")).map {
+                    (it as? JsonPrimitive)?.contentOrNull ?: throw MetaException("output_masks.$tok: bad entry")
+                }
+            }
+            val tta = ((o["tta"] as? JsonObject)?.get("use") as? JsonPrimitive)?.booleanOrNull
+                ?: throw MetaException("tta.use missing")
             val meta = SpecialistMeta(
                 d = int("D"),
                 o = int("O"),
                 k = int("d_embed"),
                 dCov = int("d_cov"),
                 res = int("res"),
-                tta = ((o["tta"] as? JsonObject)?.get("use") as? JsonPrimitive)?.booleanOrNull ?: false,
+                tta = tta,
                 embedderSha16 = o.str("embedder_pte_sha256_16")?.lowercase() ?: throw MetaException("embedder hash missing"),
                 projSha16 = ((o["projection"] as? JsonObject)?.str("sha256_16"))?.lowercase()
                     ?: throw MetaException("projection hash missing"),
                 tasks = tasks,
-                calibration = ((o["calibration"] as? JsonObject)?.get("params") as? JsonObject) ?: JsonObject(emptyMap()),
                 masks = masks,
             )
             if (meta.k + meta.dCov != meta.d) throw MetaException("d_embed + d_cov != D")
             if (meta.tasks.any { it.start < 0 || it.end > meta.o || it.end <= it.start }) {
                 throw MetaException("task slice outside O")
             }
+            val unknown = masks.values.flatten().toSet() - meta.tasks.map { it.name }.toSet()
+            if (unknown.isNotEmpty()) throw MetaException("output_masks name unknown tasks $unknown")
             return meta
         }
 
-        private fun task(name: String, e: JsonObject): SpecialistTask {
-            val slice = (e["slice"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }
-            val start = slice?.getOrNull(0) ?: (e["start"] as? JsonPrimitive)?.intOrNull
-                ?: throw MetaException("$name: no slice")
-            val end = slice?.getOrNull(1) ?: (e["end"] as? JsonPrimitive)?.intOrNull
-                ?: throw MetaException("$name: no slice")
-            return SpecialistTask(
-                name = name,
-                start = start,
-                end = end,
-                kind = e.str("kind") ?: throw MetaException("$name: no kind"),
-                classes = (e["classes"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
-                mean = (e["mean"] as? JsonPrimitive)?.doubleOrNull ?: 0.0,
-                sd = (e["sd"] as? JsonPrimitive)?.doubleOrNull ?: 1.0,
-            )
+        private fun task(name: String, e: JsonObject, params: JsonObject): SpecialistTask {
+            val slice = (e["slice"] as? JsonArray)?.map { (it as? JsonPrimitive)?.intOrNull }
+            if (slice == null || slice.size != 2 || slice.any { it == null }) throw MetaException("$name: no slice")
+            val start = slice[0]!!
+            val end = slice[1]!!
+            val kind = e.str("kind") ?: throw MetaException("$name: no kind")
+            if (kind !in KINDS) throw MetaException("$name: unknown kind $kind")
+            val width = end - start
+            val classes = if (kind == "categorical") {
+                val c = (e["classes"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull }
+                if (c == null || c.any { it == null } || c.size != width) throw MetaException("$name: classes missing")
+                c.map { it!! }
+            } else {
+                emptyList()
+            }
+            var mean = 0.0
+            var sd = 1.0
+            if (kind == "regression") {
+                mean = (e["mean"] as? JsonPrimitive)?.doubleOrNull ?: throw MetaException("$name: mean missing")
+                sd = (e["sd"] as? JsonPrimitive)?.doubleOrNull ?: throw MetaException("$name: sd missing")
+            }
+            val cal = if (kind == "regression") emptyMap() else calibration(name, kind, width, params[name])
+            return SpecialistTask(name, start, end, kind, classes, mean, sd, cal)
+        }
+
+        private fun calibration(name: String, kind: String, width: Int, e: JsonElement?): Map<String, List<DoubleArray>> {
+            val byToken = e as? JsonObject ?: throw MetaException("$name: calibration missing")
+            if (byToken.isEmpty()) throw MetaException("$name: calibration empty")
+            return byToken.mapValues { (tok, v) ->
+                val rows = (v as? JsonArray) ?: throw MetaException("$name.$tok: calibration is not a list")
+                if (kind == "categorical") {
+                    val t = (rows.singleOrNull() as? JsonPrimitive)?.doubleOrNull
+                    if (t == null || !(t > 0)) throw MetaException("$name.$tok: want [T]")
+                    listOf(doubleArrayOf(t))
+                } else {
+                    if (rows.size != width) throw MetaException("$name.$tok: want $width pairs")
+                    rows.map { r ->
+                        val ab = (r as? JsonArray)?.map { (it as? JsonPrimitive)?.doubleOrNull }
+                        if (ab == null || ab.size != 2 || ab.any { it == null }) throw MetaException("$name.$tok: want [a, b]")
+                        doubleArrayOf(ab[0]!!, ab[1]!!)
+                    }
+                }
+            }
         }
 
         private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
@@ -154,7 +191,14 @@ data class SkinMeta(val age: Double? = null, val sex: Sex? = null, val site: Str
     }
 }
 
-data class TaskResult(val task: String, val kind: String, val values: List<Pair<String, Double>>, val expected: Double?)
+/** Ordinal values are keyed by level k (P(level >= k)); [calibrated] false = raw head output. */
+data class TaskResult(
+    val task: String,
+    val kind: String,
+    val values: List<Pair<String, Double>>,
+    val expected: Double?,
+    val calibrated: Boolean,
+)
 
 object SpecialistMath {
     /** Mean of the view embeddings, rescaled to unit L2 norm (§4). */
@@ -189,49 +233,40 @@ object SpecialistMath {
         return x
     }
 
-    /** §8 steps 1-4 for the tasks [token]'s mask shows; calibration: token, `all`, identity. */
-    fun decode(meta: SpecialistMeta, y: DoubleArray, token: String): List<TaskResult> {
-        val shown = meta.masks[token] ?: meta.masks["all"] ?: meta.tasks.map { it.name }
-        return meta.tasks.filter { it.name in shown }.map { t ->
-            val logits = (t.start until t.end).map { y[it] }
-            val cal = calParams(meta.calibration, t.name, token)
-            when (t.kind) {
-                "categorical" -> {
-                    val temp = cal.firstOrNull()?.firstOrNull() ?: 1.0
-                    val p = FaceDecode.softmax(logits.map { it / temp })
-                    TaskResult(t.name, t.kind, t.classes.ifEmpty { logits.indices.map { "$it" } }.zip(p), null)
-                }
-                "regression" -> TaskResult(t.name, t.kind, listOf(t.name to logits[0] * t.sd + t.mean), null)
-                else -> {
-                    val p = logits.mapIndexed { i, l ->
-                        val pair = cal.getOrNull(i)
-                        FaceDecode.sigmoid((pair?.getOrNull(0) ?: 1.0) * l + (pair?.getOrNull(1) ?: 0.0))
-                    }.toMutableList()
-                    val ordinal = t.kind == "ordinal"
-                    if (ordinal) for (i in 1 until p.size) p[i] = min(p[i], p[i - 1])
-                    TaskResult(
-                        t.name,
-                        t.kind,
-                        p.mapIndexed { i, v -> (if (ordinal) ">=${i + 1}" else t.name) to v },
-                        if (ordinal) p.sum() else null,
-                    )
-                }
+    /** Tasks [token]'s mask shows, with their parameters for [token] or `all`; throws on a gap. */
+    fun shown(meta: SpecialistMeta, token: String): List<Pair<SpecialistTask, List<DoubleArray>>> {
+        val names = meta.masks[token] ?: throw MetaException("output_masks has no $token")
+        return meta.tasks.filter { it.name in names }.map { t ->
+            val cal = if (t.kind == "regression") {
+                emptyList()
+            } else {
+                t.calibration[token] ?: t.calibration["all"] ?: throw MetaException("${t.name}: no calibration for $token")
+            }
+            t to cal
+        }
+    }
+
+    /** §8 steps 1-4 for the tasks [token]'s mask shows. */
+    fun decode(meta: SpecialistMeta, y: DoubleArray, token: String): List<TaskResult> = shown(meta, token).map { (t, cal) ->
+        val logits = (t.start until t.end).map { y[it] }
+        when (t.kind) {
+            "categorical" -> {
+                val temp = cal[0][0]
+                TaskResult(t.name, t.kind, t.classes.zip(FaceDecode.softmax(logits.map { it / temp })), null, temp != 1.0)
+            }
+            "regression" -> TaskResult(t.name, t.kind, listOf(t.name to logits[0] * t.sd + t.mean), null, false)
+            else -> {
+                val p = logits.mapIndexed { i, l -> FaceDecode.sigmoid(cal[i][0] * l + cal[i][1]) }.toMutableList()
+                val ordinal = t.kind == "ordinal"
+                if (ordinal) for (i in 1 until p.size) p[i] = min(p[i], p[i - 1])
+                TaskResult(
+                    t.name,
+                    t.kind,
+                    p.mapIndexed { i, v -> (if (ordinal) "${i + 1}" else t.name) to v },
+                    if (ordinal) p.sum() else null,
+                    cal.any { it[0] != 1.0 || it[1] != 0.0 },
+                )
             }
         }
-    }
-
-    private fun calParams(all: JsonObject, task: String, token: String): List<List<Double>> {
-        val byToken = all[task] as? JsonObject ?: return emptyList()
-        return flatten(byToken[token] ?: byToken["all"] ?: return emptyList())
-    }
-
-    private fun flatten(e: JsonElement): List<List<Double>> = when (e) {
-        is JsonPrimitive -> listOfNotNull(e.doubleOrNull?.let { listOf(it) })
-        is JsonArray -> if (e.all { it is JsonPrimitive }) {
-            listOf(e.mapNotNull { (it as JsonPrimitive).doubleOrNull })
-        } else {
-            e.flatMap { flatten(it) }
-        }
-        is JsonObject -> listOf(listOfNotNull(e["a"] ?: e["T"], e["b"]).mapNotNull { (it as? JsonPrimitive)?.doubleOrNull })
     }
 }
