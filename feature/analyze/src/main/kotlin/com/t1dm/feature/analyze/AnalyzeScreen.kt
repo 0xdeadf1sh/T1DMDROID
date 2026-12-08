@@ -181,6 +181,7 @@ fun AnalyzeScreen(
             // A slow link or a key operation still running pauses setup, parts kept: not an error.
             if (e.kind == Fail.SLOW || e.kind == Fail.KEY_OP_BUSY) Text(failLine(e)) else ErrorLine(failLine(e))
         }
+        state.fetchError?.let { ErrorLine(failLine(it)) }
         state.outcome?.let { o ->
             if (o.job.resumed || sentPhoto == null || sentPhoto !== photo) JobLine(o.job)
             Results(o)

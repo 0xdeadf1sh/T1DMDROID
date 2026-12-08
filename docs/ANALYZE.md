@@ -169,6 +169,11 @@ capture date; it is written as soon as the 202 arrives.
   answers `404` for it, when the job `failed` (the server returns its allowance),
   or when the server cannot be reached more than 24 h after the job was first
   seen `done` (or after submission, if never seen `done`).
+- When **Fetch** drops a record (`404`, `failed`) or cannot decode its result,
+  the first such failure is shown on its own line and the other records are
+  still collected. The line stays after **Fetch** ends for any reason, including
+  **Stop waiting** on a later job or an error, until the next operation or
+  **Done**.
 - The job count drops by one at the 202. Once a job submitted from the screen
   ends (result shown, `failed`, or **Stop waiting**), the count is read again
   from `GET /v1/me`, after the result or error is already shown and for at most

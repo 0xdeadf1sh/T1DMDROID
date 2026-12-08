@@ -56,6 +56,8 @@ data class AnalyzeState(
     val running: Boolean = false,
     val progress: Progress? = null,
     val error: Failure? = null,
+    /** The first pending job Fetch dropped or could not read; shown beside [error]. */
+    val fetchError: Failure? = null,
     val outcome: Outcome? = null,
 ) {
     val busy: Boolean get() = running || progress != null

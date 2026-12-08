@@ -988,7 +988,7 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         c.fetch()
         c.awaitIdle()
-        assertEquals(Fail.JOB_GONE, c.state.value.error?.kind)
+        assertEquals(Fail.JOB_GONE, c.state.value.fetchError?.kind)
         assertTrue(files.pendingJobs().isEmpty())
     }
 
@@ -1035,6 +1035,28 @@ class AnalyzeSetupTest {
         assertEquals(null, s.error)
         assertEquals(3, s.jobsLeft)
         assertEquals(Keys.READY, s.keys)
+    }
+
+    @Test
+    fun `a failed job found by Fetch stays shown when a later queued job is stopped`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        val now = System.currentTimeMillis()
+        files.savePending(waiting(now - 2))
+        files.savePending(waiting(now - 1).copy(id = OTHER))
+        jobState = "queued"
+        enqueue("GET /v1/jobs/{id}", failedJob())
+        val c = controller(files, FakeFhe())
+        c.awaitIdle()
+        c.fetch()
+        until("later job polled") { seen.any { it.startsWith("GET /v1/jobs/$OTHER?") } }
+        c.cancel()
+        c.awaitIdle()
+        val s = c.state.value
+        assertEquals(null, s.error)
+        assertEquals(Failure(Fail.JOB_FAILED, "fast_unreachable"), s.fetchError)
+        assertEquals(listOf(OTHER), files.pendingJobs().map { it.id })
+        assertEquals(1, s.pending)
     }
 
     @Test

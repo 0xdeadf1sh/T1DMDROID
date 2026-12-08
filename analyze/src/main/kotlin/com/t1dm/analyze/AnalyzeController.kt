@@ -291,7 +291,7 @@ class AnalyzeController(
 
     /** Clears the shown result; pending results wait for [fetch]. */
     fun dismiss() {
-        _state.update { it.copy(error = null, outcome = null) }
+        _state.update { it.copy(error = null, fetchError = null, outcome = null) }
     }
 
     /** Stops the running operation; a submitted job stays pending and is collected later. */
@@ -305,7 +305,7 @@ class AnalyzeController(
 
     private fun launchOp(block: suspend () -> Unit) {
         if (running?.isActive == true) return
-        _state.update { it.copy(running = true, error = null) }
+        _state.update { it.copy(running = true, error = null, fetchError = null) }
         val job = scope.launch {
             lock.withLock {
                 opGen = generation.get()
@@ -690,14 +690,13 @@ class AnalyzeController(
 
     /** One result per pass: the screen shows one at a time and results live only in memory. */
     private suspend fun resumePending() {
-        var first: Throwable? = null
         for (p in files.pendingJobs()) {
             if (_state.value.outcome != null) break
             try {
                 collect(p, resumed = true)
             } catch (e: Refusal) {
                 if (e.fail == Fail.KEYS_LOST || e.fail == Fail.COOLDOWN) throw e
-                if (first == null) first = e
+                skipped(e)
             } catch (e: IOException) {
                 if (p.expired(clock())) files.dropPending(p.id)
                 throw e
@@ -706,10 +705,16 @@ class AnalyzeController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (first == null) first = e
+                skipped(e)
             }
         }
-        first?.let { throw it }
+    }
+
+    /** Published at once, so it outlasts whatever ends Fetch later. */
+    private fun skipped(e: Exception) {
+        val f = failureOf(e)
+        Timber.tag(TAG).w(e, "analyze: fetch skipped ${f.kind}")
+        _state.update { s -> s.copy(fetchError = s.fetchError ?: f) }
     }
 
     /** SPEC §3 Keys: one key PUT or commit per token, so a bare 429 waits on the running one. */
