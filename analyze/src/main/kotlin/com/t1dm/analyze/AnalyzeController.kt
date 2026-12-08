@@ -78,6 +78,9 @@ class AnalyzeController(
     /** Waits between retries of idempotent GETs and of `too_many_pending` refusals. */
     private val retryDelaysMs: List<Long> = listOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000),
     private val wifiPollMs: Long = 2_000,
+    /** How often and how long `/v1/me` is polled while an unanswered commit still runs. */
+    private val commitPollMs: Long = 5_000,
+    private val commitWaitMs: Long = 6 * 60_000,
 ) {
     private val _state = MutableStateFlow(AnalyzeState())
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
@@ -117,7 +120,8 @@ class AnalyzeController(
         requireFhe()
         if (files.keysLost) throw Refusal(Fail.KEYS_LOST)
         awaitUnmetered()
-        val me = refreshRemote()
+        var me = refreshRemote()
+        if (files.commitUnanswered) me = awaitCommitEnd(me)
         for (e in manifest.filter { it.available }) ensurePack(e)
         if (files.hasKeySet() && !sealer.hasKey()) markLost("keystore entry missing")
         if (files.hasKeySet() && files.isCommitted) return@launchOp
@@ -344,6 +348,16 @@ class AnalyzeController(
         val me = api.me()
         manifest = api.models().filter { it.id in PolyphemusApi.MODEL_IDS }
         live()
+        applyMe(me)
+        return me
+    }
+
+    /** Key state from `/v1/me`; while a commit still runs, `keys` and `keys_id` say nothing yet. */
+    private suspend fun applyMe(me: Me) {
+        if (me.committing) {
+            _state.update { it.copy(jobsLeft = me.jobsLeft) }
+            return
+        }
         val local = files.keysId
         val ours = me.keys == "ready" && me.keysId != null && me.keysId == local
         val other = me.keys == "ready" && me.keysId != null && me.keysId != local
@@ -360,6 +374,20 @@ class AnalyzeController(
         }
         _state.update { it.copy(jobsLeft = me.jobsLeft) }
         publishLocal()
+    }
+
+    /** SPEC §3 Key set id: after an unanswered commit, `keys_id` is compared only once final. */
+    private suspend fun awaitCommitEnd(first: Me?): Me? {
+        var me = first
+        val end = clock() + commitWaitMs
+        while (me?.committing == true) {
+            if (clock() >= end) throw Refusal(Fail.KEY_OP_BUSY)
+            progress(Step.WAIT_KEY_OP)
+            delay(commitPollMs)
+            me = api.me()
+            live()
+            applyMe(me)
+        }
         return me
     }
 

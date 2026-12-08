@@ -320,11 +320,11 @@ class PolyphemusApiTest {
     fun `commit sends the key set id and both replies carry keys_id`() = runTest {
         server.enqueue(json(200, """{"keys":"ready","keys_id":"$KID"}"""))
         server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready","keys_id":"$KID"}"""))
-        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"none","keys_id":null}"""))
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"none","keys_id":null,"committing":true}"""))
         val a = api()
         assertEquals(Commit("ready", KID, true), a.commitKeys(KID))
-        assertEquals(Me(4, 1, "ready", KID, true), a.me())
-        assertEquals(Me(4, 1, "none", null, true), a.me())
+        assertEquals(Me(4, 1, "ready", KID, true, committing = false), a.me())
+        assertEquals(Me(4, 1, "none", null, true, committing = true), a.me())
         val commit = server.takeRequest()
         assertEquals("POST", commit.method)
         assertEquals("/v1/keys/commit?id=$KID", commit.path)
@@ -334,6 +334,8 @@ class PolyphemusApiTest {
         } catch (_: IllegalArgumentException) {
         }
         assertEquals(3, server.requestCount)
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
+        assertEquals(Me(4, 1, "ready", null, false, committing = false), a.me())
     }
 
     private companion object {

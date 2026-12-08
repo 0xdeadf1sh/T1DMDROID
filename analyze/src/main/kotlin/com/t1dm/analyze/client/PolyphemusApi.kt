@@ -81,8 +81,15 @@ class ApiException(
 class IntegrityException(message: String) : IOException(message)
 
 data class Redeemed(val token: String, val jobsLeft: Int, val origin: String)
-/** [hasKeysId] false: the reply had no `keys_id` field (older server), so [keysId] is unknown. */
-data class Me(val jobsLeft: Int, val jobsDone: Int, val keys: String, val keysId: String? = null, val hasKeysId: Boolean = false)
+/** No `keys_id` field: [hasKeysId] false. [keys], [keysId] are final only when not [committing]. */
+data class Me(
+    val jobsLeft: Int,
+    val jobsDone: Int,
+    val keys: String,
+    val keysId: String? = null,
+    val hasKeysId: Boolean = false,
+    val committing: Boolean = false,
+)
 data class Commit(val keys: String, val keysId: String?, val hasKeysId: Boolean)
 data class ModelFile(val name: String, val size: Long, val sha256: String)
 data class ModelEntry(val id: String, val contract: String, val available: Boolean, val files: List<ModelFile>)
@@ -112,7 +119,8 @@ class PolyphemusApi(
 
     suspend fun me(): Me {
         val o = exec("GET", "/v1/me") { json(it) }
-        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"), o.keysId(), "keys_id" in o)
+        val committing = (o["committing"] as? JsonPrimitive)?.booleanOrNull == true
+        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"), o.keysId(), "keys_id" in o, committing)
     }
 
     suspend fun models(): List<ModelEntry> {

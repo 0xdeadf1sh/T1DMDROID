@@ -59,6 +59,10 @@ class AnalyzeSetupTest {
 
     /** Commits that run to the end on the server while their reply is lost. */
     @Volatile private var dropCommitReplies = 0
+
+    /** A dropped commit keeps running on the server for this many `/v1/me` requests. */
+    @Volatile private var commitRunsFor = 0
+    @Volatile private var runningCommit: String? = null
     @Volatile private var jobState = "done"
     @Volatile private var net = NetState.UNMETERED
 
@@ -135,14 +139,29 @@ class AnalyzeSetupTest {
                 meterAfter?.let { if (route.startsWith(it)) net = NetState.METERED }
                 if (route == "GET /v1/jobs/{id}") holdPoll?.await(5, TimeUnit.SECONDS)
                 script[route]?.poll()?.let { return it }
+                val busyKeys = runningCommit != null && (route == "POST /v1/keys/commit" || request.method == "PUT")
+                if (busyKeys) return json("""{"error":"too_many_pending","detail":"another key operation is running"}""", 429)
                 return when {
-                    path == "/v1/me" -> json("""{"jobs_left":5,"jobs_done":0,"keys":"${keys()}"${idField()}}""")
+                    path == "/v1/me" -> {
+                        val id = runningCommit
+                        if (id != null && commitRunsFor-- <= 0) {
+                            runningCommit = null
+                            commit(id)
+                        }
+                        val committing = if (oldServer) "" else ""","committing":${runningCommit != null}"""
+                        json("""{"jobs_left":5,"jobs_done":0,"keys":"${keys()}"${idField()}$committing}""")
+                    }
                     path == "/v1/models" -> json(manifest())
                     path.startsWith("/v1/models/face/") -> MockResponse().setBody(Buffer().write(pack.getValue(path.substringAfterLast('/'))))
                     path.startsWith("/v1/keys/") && request.method == "PUT" -> {
                         val p = pending ?: mutableMapOf<String, String>().also { pending = it }
                         p[path.substringAfterLast('/')] = request.body.readUtf8()
                         MockResponse().setResponseCode(204)
+                    }
+                    route == "POST /v1/keys/commit" && dropCommitReplies > 0 && commitRunsFor > 0 -> {
+                        dropCommitReplies--
+                        runningCommit = request.requestUrl?.queryParameter("id").orEmpty()
+                        MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
                     }
                     route == "POST /v1/keys/commit" -> {
                         val r = commit(request.requestUrl?.queryParameter("id"))
@@ -214,6 +233,7 @@ class AnalyzeSetupTest {
         files: AnalyzeFiles,
         fhe: CkksClient,
         sealer: Sealer = XorSealer(),
+        commitWaitMs: Long = 5_000,
         offline: Boolean = false,
     ): AnalyzeController {
         val settings = AnalyzeSettings({ kv[it] }, { k, v, _ -> kv[k] = v })
@@ -229,6 +249,8 @@ class AnalyzeSetupTest {
             landmarks = { error("no landmarks in a controller test") },
             retryDelaysMs = listOf(1, 1, 1),
             wifiPollMs = 5,
+            commitPollMs = 5,
+            commitWaitMs = commitWaitMs,
         )
     }
 
@@ -446,8 +468,8 @@ class AnalyzeSetupTest {
     private fun keyTraffic() = seen.filter { it.startsWith("PUT") || it == "POST /v1/keys/commit" }
 
     /** First setup ends with the commit's reply lost; the parts stay recorded. */
-    private suspend fun unanswered(files: AnalyzeFiles, fhe: FakeFhe): AnalyzeController {
-        val c = controller(files, fhe)
+    private suspend fun unanswered(files: AnalyzeFiles, fhe: FakeFhe, commitWaitMs: Long = 5_000): AnalyzeController {
+        val c = controller(files, fhe, commitWaitMs = commitWaitMs)
         c.awaitIdle()
         c.setup()
         c.awaitIdle()
@@ -487,6 +509,41 @@ class AnalyzeSetupTest {
         assertTrue(keyTraffic().isEmpty())
         assertEquals(1, fhe.keygens)
         assertFalse(files.server.exists())
+    }
+
+    @Test
+    fun `a lost commit still running is awaited before keys_id is compared`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        ready = mapOf("cc" to "older set")
+        readyId = OTHER
+        dropCommitReplies = 1
+        commitRunsFor = 3
+        val c = unanswered(files, fhe)
+        assertNotNull(runningCommit)
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertTrue(keyTraffic().isEmpty())
+        assertEquals(files.keysId, readyId)
+        assertTrue(seen.count { it == "GET /v1/me" } >= 4)
+        assertEquals(1, fhe.keygens)
+    }
+
+    @Test
+    fun `a lost commit running past the bound stops as a wait and sends nothing`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        dropCommitReplies = 1
+        commitRunsFor = 1_000_000
+        val c = unanswered(files, FakeFhe(), commitWaitMs = 200)
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.KEY_OP_BUSY, c.state.value.error?.kind)
+        assertTrue(keyTraffic().isEmpty())
+        assertTrue(files.commitUnanswered)
+        assertEquals(AnalyzeFiles.PARTS.toSet(), files.uploadedParts())
+        assertEquals(Keys.LOCAL, c.state.value.keys)
     }
 
     @Test
