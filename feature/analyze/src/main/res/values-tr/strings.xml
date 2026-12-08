@@ -162,6 +162,8 @@
     <string name="analyze_task_cracked">Çatlak yüzey</string>
     <string name="analyze_task_tooth_marked">Diş izleri</string>
 
+    <string name="analyze_server_locked">Sunucuyu değiştirmek için önce kodu unutun</string>
+    <string name="analyze_fail_origin">Kod başka bir sunucuya ait, hiçbir şey gönderilmedi</string>
     <string name="analyze_step_wifi_vpn">Wi-Fi bekleniyor, VPN ağı gizliyor</string>
     <string name="analyze_age_photo">Fotoğraftaki yaş</string>
     <string name="analyze_taken">Çekildi %1$s</string>

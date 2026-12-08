@@ -27,7 +27,7 @@ class PolyphemusApiTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var server: MockWebServer
     private var offline = false
-    private var token: String? = TOKEN
+    private var token: BoundToken? = null
     private var cleartextHost: String? = null
 
     @Before
@@ -35,6 +35,7 @@ class PolyphemusApiTest {
         server = MockWebServer()
         server.start()
         cleartextHost = server.hostName.lowercase()
+        token = BoundToken(originOf(server.url("/").toString())!!, TOKEN)
     }
 
     @After
@@ -65,6 +66,7 @@ class PolyphemusApiTest {
         val r = api().redeem("123456")
         assertEquals(TOKEN, r.token)
         assertEquals(5, r.jobsLeft)
+        assertEquals(originOf(server.url("/").toString()), r.origin)
         val req = server.takeRequest()
         assertEquals("POST", req.method)
         assertEquals("/v1/redeem", req.path)
@@ -89,7 +91,7 @@ class PolyphemusApiTest {
         offline = true
         assertEquals(RefusedException.Reason.OFFLINE, refused { api().me() })
         offline = false
-        assertEquals(RefusedException.Reason.OFF, refused { PolyphemusApi({ null }, { TOKEN }, { false }).me() })
+        assertEquals(RefusedException.Reason.OFF, refused { PolyphemusApi({ null }, { token }, { false }).me() })
         cleartextHost = null
         assertEquals(RefusedException.Reason.CLEARTEXT, refused { api().me() })
         cleartextHost = "some.other.host"
@@ -99,6 +101,35 @@ class PolyphemusApiTest {
         assertEquals(RefusedException.Reason.NO_TOKEN, refused { api().me() })
         assertEquals(RefusedException.Reason.NO_SERVER, refused { api(" ").me() })
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `the token goes only to the origin it was redeemed against`() = runTest {
+        val other = MockWebServer().apply { start() }
+        try {
+            val elsewhere = other.url("/").toString()
+            assertEquals(RefusedException.Reason.ORIGIN, refused { api(elsewhere).me() })
+            assertEquals(RefusedException.Reason.ORIGIN, refused { api(elsewhere).deleteKeys() })
+            token = BoundToken("", TOKEN)
+            assertEquals(RefusedException.Reason.ORIGIN, refused { api().me() })
+            assertEquals(0, other.requestCount)
+            assertEquals(0, server.requestCount)
+        } finally {
+            other.shutdown()
+        }
+    }
+
+    @Test
+    fun `origins and stored tokens`() {
+        assertEquals("https://a.example:443", originOf("HTTPS://A.example/x/"))
+        assertEquals("https://a.example:8443", originOf("https://a.example:8443"))
+        assertEquals("http://a.example:80", originOf(" http://a.example "))
+        assertEquals(null, originOf("ftp://a.example"))
+        assertEquals(null, originOf(null))
+        val t = BoundToken("https://a.example:443", TOKEN)
+        assertEquals(t, BoundToken.parse(t.encode()))
+        assertEquals(BoundToken("", TOKEN), BoundToken.parse(TOKEN))
+        assertEquals(null, BoundToken.parse(" "))
     }
 
     @Test

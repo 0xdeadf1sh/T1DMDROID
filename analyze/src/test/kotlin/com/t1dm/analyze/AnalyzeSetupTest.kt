@@ -1,6 +1,8 @@
 package com.t1dm.analyze
 
+import com.t1dm.analyze.client.BoundToken
 import com.t1dm.analyze.client.PolyphemusApi
+import com.t1dm.analyze.client.originOf
 import com.t1dm.analyze.client.toHex
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.pipeline.NetState
@@ -25,6 +27,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -51,7 +54,7 @@ class AnalyzeSetupTest {
     /** Responses served once, in order, before a path's default. */
     private val script = ConcurrentHashMap<String, ConcurrentLinkedQueue<MockResponse>>()
     private val kv = ConcurrentHashMap<String, String>()
-    private val tokens = InMemoryTokenStore(mapOf(AnalyzeKeys.TOKEN_ID to "ab".repeat(32)))
+    private val tokens = InMemoryTokenStore()
     private val pack = mapOf(
         "heads_packed.json" to javaClass.getResource("/face/heads_packed.json")!!.readBytes(),
         "heads_packed.hdr" to javaClass.getResource("/face/heads_packed.hdr")!!.readBytes(),
@@ -127,6 +130,7 @@ class AnalyzeSetupTest {
         kv[AnalyzeKeys.ENABLED] = "1"
         kv[AnalyzeKeys.URL] = server.url("/").toString()
         kv[AnalyzeKeys.CLEARTEXT_HOST] = server.hostName.lowercase()
+        runBlocking { tokens.put(AnalyzeKeys.TOKEN_ID, BoundToken(originOf(server.url("/").toString())!!, TOKEN).encode()) }
     }
 
     @After
@@ -149,7 +153,7 @@ class AnalyzeSetupTest {
         val settings = AnalyzeSettings({ kv[it] }, { k, v, _ -> kv[k] = v })
         return AnalyzeController(
             files = files,
-            api = PolyphemusApi({ settings.server() }, { "ab".repeat(32) }, { offline }),
+            api = PolyphemusApi({ settings.server() }, { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }, { offline }),
             settings = settings,
             tokens = tokens,
             sealer = sealer,
@@ -287,7 +291,7 @@ class AnalyzeSetupTest {
         assertEquals(Keys.READY, c.state.value.keys)
         assertEquals(2, fhe.keygens)
         assertEquals(9, puts().size)
-        assertEquals("ab".repeat(32), tokens.get(AnalyzeKeys.TOKEN_ID))
+        assertNotNull(tokens.get(AnalyzeKeys.TOKEN_ID))
     }
 
     @Test
@@ -383,7 +387,59 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         assertEquals(Keys.READY, c.state.value.keys)
         assertEquals(2, fhe.keygens)
-        assertEquals("ab".repeat(32), tokens.get(AnalyzeKeys.TOKEN_ID))
+        assertNotNull(tokens.get(AnalyzeKeys.TOKEN_ID))
+    }
+
+    @Test
+    fun `the token is never sent to another origin and is kept`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        val other = MockWebServer().apply { start() }
+        try {
+            kv[AnalyzeKeys.URL] = other.url("/").toString()
+            kv[AnalyzeKeys.CLEARTEXT_HOST] = other.hostName.lowercase()
+            val before = server.requestCount
+            c.refresh()
+            c.awaitIdle()
+            assertEquals(Fail.ORIGIN, c.state.value.error?.kind)
+            c.setup()
+            c.awaitIdle()
+            assertEquals(0, other.requestCount)
+            assertEquals(before, server.requestCount)
+            assertNotNull(tokens.get(AnalyzeKeys.TOKEN_ID))
+            assertTrue(files.isCommitted)
+            assertTrue(c.state.value.signedIn)
+            assertEquals(originOf(server.url("/").toString()), c.state.value.boundOrigin)
+        } finally {
+            other.shutdown()
+        }
+    }
+
+    @Test
+    fun `a 401 from the bound origin signs out`() = runBlocking {
+        val c = ready(AnalyzeFiles(tmp.newFolder()))
+        enqueue("GET /v1/me", err(401, "unauthorized"))
+        c.refresh()
+        c.awaitIdle()
+        assertEquals(Fail.SIGNED_OUT, c.state.value.error?.kind)
+        assertNull(tokens.get(AnalyzeKeys.TOKEN_ID))
+        assertFalse(c.state.value.signedIn)
+    }
+
+    @Test
+    fun `redeem binds the token to the server it was redeemed on and drops the old token's state`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        files.savePending(faceJob().copy(id = JOB, submittedAt = System.currentTimeMillis()))
+        tokens.remove(AnalyzeKeys.TOKEN_ID)
+        enqueue("POST /v1/redeem", json("""{"token":"${"cd".repeat(32)}","jobs_left":3}"""))
+        c.redeem("123456")
+        c.awaitIdle()
+        val bound = BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID))
+        assertEquals(BoundToken(originOf(server.url("/").toString())!!, "cd".repeat(32)), bound)
+        assertTrue(files.pendingJobs().isEmpty())
+        assertFalse(files.isCommitted)
+        assertTrue(files.hasKeySet())
     }
 
     @Test
@@ -486,5 +542,6 @@ class AnalyzeSetupTest {
 
     private companion object {
         const val JOB = "0123456789abcdef0123456789abcdef"
+        val TOKEN = "ab".repeat(32)
     }
 }

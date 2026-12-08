@@ -11,7 +11,7 @@ enum class Step {
 data class Progress(val step: Step, val done: Long = 0, val total: Long = 0, val part: Int = 0)
 
 enum class Fail {
-    OFF, OFFLINE, NO_SERVER, CLEARTEXT, SIGNED_OUT, BAD_CODE, RATE_LIMITED, NO_JOBS, TOO_MANY,
+    OFF, OFFLINE, NO_SERVER, CLEARTEXT, SIGNED_OUT, ORIGIN, BAD_CODE, RATE_LIMITED, NO_JOBS, TOO_MANY,
     BUSY, SLOW, NO_KEYS, KEYS_LOST, PENDING, NO_FACE, FACE_SMALL, EMBEDDER_MISMATCH, PACK, UNAVAILABLE, NO_FHE,
     SERVER, NETWORK, JOB_FAILED, JOB_GONE, INTERNAL,
 }
@@ -33,6 +33,8 @@ data class AnalyzeState(
     /** False when this build has no FHE library. */
     val supported: Boolean = true,
     val signedIn: Boolean = false,
+    /** The origin the stored token was redeemed against; requests go nowhere else. */
+    val boundOrigin: String? = null,
     val jobsLeft: Int? = null,
     val keys: Keys = Keys.NONE,
     val uploaded: Set<String> = emptySet(),

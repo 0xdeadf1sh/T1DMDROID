@@ -1586,7 +1586,7 @@ class AppContainer(context: Context) {
             files = com.t1dm.analyze.store.AnalyzeFiles(File(appContext.filesDir, "analyze")),
             api = com.t1dm.analyze.client.PolyphemusApi(
                 config = { analyzeSettings.server() },
-                token = { tokenStore.get(com.t1dm.analyze.AnalyzeKeys.TOKEN_ID) },
+                token = { com.t1dm.analyze.client.BoundToken.parse(tokenStore.get(com.t1dm.analyze.AnalyzeKeys.TOKEN_ID)) },
                 offline = { settingsStore.currentOffline() },
             ),
             settings = analyzeSettings,

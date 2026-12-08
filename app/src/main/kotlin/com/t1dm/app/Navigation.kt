@@ -1448,7 +1448,9 @@ private fun T1dmNavHost(
                 cleartextAllowed = cleartext,
                 meteredOk = meteredOk,
                 actions = AnalyzeActions(
-                    saveServer = { u, plain -> container.appScope.launch { container.analyzeSettings.setServer(u, plain) } },
+                    saveServer = { u, plain ->
+                        if (!ctl.state.value.signedIn) container.appScope.launch { container.analyzeSettings.setServer(u, plain) }
+                    },
                     openPrivacy = { navController.navigate("settings/privacy") { launchSingleTop = true } },
                     refresh = ctl::refresh,
                     redeem = ctl::redeem,

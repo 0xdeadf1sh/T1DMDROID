@@ -162,6 +162,8 @@
     <string name="analyze_task_cracked">Surface fissurée</string>
     <string name="analyze_task_tooth_marked">Empreintes dentaires</string>
 
+    <string name="analyze_server_locked">Oublier le code pour changer de serveur</string>
+    <string name="analyze_fail_origin">Code d\'un autre serveur, rien envoyé</string>
     <string name="analyze_step_wifi_vpn">En attente du Wi-Fi, le VPN masque le réseau</string>
     <string name="analyze_age_photo">Âge sur la photo</string>
     <string name="analyze_taken">Prise le %1$s</string>

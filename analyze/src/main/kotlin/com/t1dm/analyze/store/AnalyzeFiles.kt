@@ -52,6 +52,14 @@ class AnalyzeFiles(val root: File) {
             if (v) writeAtomic(committed, "1".toByteArray()) else committed.delete()
         }
 
+    /** Server-side state belongs to one token; a new token starts without it. */
+    fun resetTokenState() {
+        clearUploaded()
+        isCommitted = false
+        badKeys = 0
+        jobs.deleteRecursively()
+    }
+
     fun modelDir(id: String): File = File(models, id)
 
     fun prepareKeyDirs() {

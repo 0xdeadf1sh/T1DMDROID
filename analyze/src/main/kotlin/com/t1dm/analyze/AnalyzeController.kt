@@ -1,6 +1,7 @@
 package com.t1dm.analyze
 
 import com.t1dm.analyze.client.ApiException
+import com.t1dm.analyze.client.BoundToken
 import com.t1dm.analyze.client.IntegrityException
 import com.t1dm.analyze.client.ModelEntry
 import com.t1dm.analyze.client.PolyphemusApi
@@ -87,8 +88,9 @@ class AnalyzeController(
 
     fun redeem(code: String) = launchOp {
         val r = api.redeem(code.trim())
-        tokens.put(AnalyzeKeys.TOKEN_ID, r.token)
-        _state.update { it.copy(signedIn = true, jobsLeft = r.jobsLeft) }
+        files.resetTokenState()
+        tokens.put(AnalyzeKeys.TOKEN_ID, BoundToken(r.origin, r.token).encode())
+        _state.update { it.copy(signedIn = true, boundOrigin = r.origin, jobsLeft = r.jobsLeft) }
         refreshRemote()
     }
 
@@ -237,7 +239,8 @@ class AnalyzeController(
                 } catch (e: Throwable) {
                     currentCoroutineContext().ensureActive()
                     val f = failureOf(e)
-                    if (f.kind == Fail.SIGNED_OUT) tokens.remove(AnalyzeKeys.TOKEN_ID)
+                    // Only the bound origin ever sees the token, so its 401 is the one sign-out.
+                    if (e is ApiException && e.status == 401) tokens.remove(AnalyzeKeys.TOKEN_ID)
                     Timber.tag(TAG).w(e, "analyze: ${f.kind}")
                     _state.update { it.copy(error = f) }
                 } finally {
@@ -265,7 +268,7 @@ class AnalyzeController(
     }
 
     private suspend fun publishLocal() {
-        val signed = runCatching { tokens.get(AnalyzeKeys.TOKEN_ID) != null }.getOrDefault(false)
+        val bound = runCatching { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }.getOrNull()
         val keys = when {
             !files.hasKeySet() -> Keys.NONE
             files.isCommitted -> Keys.READY
@@ -288,7 +291,8 @@ class AnalyzeController(
         _state.update {
             it.copy(
                 supported = fhe.available,
-                signedIn = signed,
+                signedIn = bound != null,
+                boundOrigin = bound?.origin,
                 keys = keys,
                 uploaded = files.uploadedParts(),
                 models = models,
@@ -594,6 +598,7 @@ class AnalyzeController(
                     RefusedException.Reason.NO_SERVER -> Fail.NO_SERVER
                     RefusedException.Reason.CLEARTEXT -> Fail.CLEARTEXT
                     RefusedException.Reason.NO_TOKEN -> Fail.SIGNED_OUT
+                    RefusedException.Reason.ORIGIN -> Fail.ORIGIN
                     RefusedException.Reason.TOO_LARGE, RefusedException.Reason.BAD_NAME -> Fail.INTERNAL
                 },
             )

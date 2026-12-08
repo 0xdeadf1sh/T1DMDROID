@@ -23,6 +23,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -41,9 +42,29 @@ import kotlin.coroutines.coroutineContext
 /** Where requests go; null from the provider means the path is off or unconfigured. */
 data class ServerConfig(val baseUrl: String, val cleartextHost: String? = null)
 
+/** `scheme://host:port` of [url], default port filled in; null when it is not an http(s) URL. */
+fun originOf(url: String?): String? {
+    val u = url?.trim()?.toHttpUrlOrNull() ?: return null
+    return "${u.scheme}://${u.host}:${u.port}"
+}
+
+/** A token and the origin it was redeemed against; it is sent to that origin only. */
+data class BoundToken(val origin: String, val token: String) {
+    fun encode(): String = "$origin $token"
+
+    companion object {
+        /** A value stored without an origin binds to none, so it is never sent. */
+        fun parse(stored: String?): BoundToken? {
+            val s = stored?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val i = s.lastIndexOf(' ')
+            return if (i < 0) BoundToken("", s) else BoundToken(s.substring(0, i), s.substring(i + 1))
+        }
+    }
+}
+
 /** Why nothing was sent, or why a transfer stopped. */
 class RefusedException(val reason: Reason) : IOException("refused: $reason") {
-    enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, TOO_LARGE, BAD_NAME }
+    enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, ORIGIN, TOO_LARGE, BAD_NAME }
 }
 
 /** A non-2xx reply, with the SPEC §1 error code when the body carried one. */
@@ -52,7 +73,7 @@ class ApiException(val status: Int, val code: String, val detail: String) : IOEx
 /** A downloaded file whose size or SHA-256 differs from the manifest. */
 class IntegrityException(message: String) : IOException(message)
 
-data class Redeemed(val token: String, val jobsLeft: Int)
+data class Redeemed(val token: String, val jobsLeft: Int, val origin: String)
 data class Me(val jobsLeft: Int, val jobsDone: Int, val keys: String)
 data class ModelFile(val name: String, val size: Long, val sha256: String)
 data class ModelEntry(val id: String, val contract: String, val available: Boolean, val files: List<ModelFile>)
@@ -63,18 +84,21 @@ data class JobStatus(val id: String, val model: String, val state: String, val e
 /** Client of POLYPHEMUS platform/SPEC.md §3; gates checked before sending and while streaming. */
 class PolyphemusApi(
     private val config: suspend () -> ServerConfig?,
-    private val token: suspend () -> String?,
+    private val token: suspend () -> BoundToken?,
     private val offline: suspend () -> Boolean,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val client: OkHttpClient = defaultClient(),
 ) {
+    /** The returned origin is the one the request went to, so the token binds to it. */
     suspend fun redeem(code: String): Redeemed {
-        val o = exec("POST", "/v1/redeem", jsonBody("""{"code":${JsonPrimitive(code)}}"""), auth = false) { json(it) }
+        val (o, origin) = exec("POST", "/v1/redeem", jsonBody("""{"code":${JsonPrimitive(code)}}"""), auth = false) {
+            json(it) to originOf(it.request.url.toString()).orEmpty()
+        }
         val t = o.s("token")
         if (t.length != 64 || !t.all { it in '0'..'9' || it in 'a'..'f' }) {
             throw ApiException(200, "bad_token", "token is not 64 hex")
         }
-        return Redeemed(t, o.i("jobs_left"))
+        return Redeemed(t, o.i("jobs_left"), origin)
     }
 
     suspend fun me(): Me {
@@ -193,7 +217,8 @@ class PolyphemusApi(
         val b = Request.Builder().url(base + path).method(method, body).header("Accept", "application/json")
         if (auth) {
             val t = token() ?: throw RefusedException(RefusedException.Reason.NO_TOKEN)
-            b.header("Authorization", "Bearer $t")
+            if (t.origin.isEmpty() || t.origin != originOf(base)) throw RefusedException(RefusedException.Reason.ORIGIN)
+            b.header("Authorization", "Bearer ${t.token}")
         }
         return b.build()
     }

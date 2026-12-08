@@ -46,6 +46,7 @@ import com.t1dm.analyze.Keys
 import com.t1dm.analyze.Outcome
 import com.t1dm.analyze.Progress
 import com.t1dm.analyze.Step
+import com.t1dm.analyze.client.originOf
 import com.t1dm.analyze.face.CaptureDate
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceResult
@@ -160,12 +161,14 @@ fun AnalyzeScreen(
             }
             offline -> Text(stringResource(R.string.analyze_fail_offline))
         }
-        ServerRow(serverUrl, cleartextAllowed, enabled = !state.busy, actions.saveServer)
+        ServerRow(serverUrl, cleartextAllowed, enabled = !state.busy, locked = state.signedIn, actions.saveServer)
         if (serverUrl.isNullOrBlank()) return@Column
+        val mismatch = state.boundOrigin != null && originOf(serverUrl) != state.boundOrigin
+        if (mismatch) ErrorLine(stringResource(R.string.analyze_fail_origin) + " (${state.boundOrigin.orEmpty()})")
 
         state.progress?.let { ProgressLine(it, actions.cancel) }
         if (state.running && state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.let { e ->
+        state.error?.takeUnless { it.kind == Fail.ORIGIN && mismatch }?.let { e ->
             val text = stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
             // A slow link pauses the upload and keeps the parts sent: not an error.
             if (e.kind == Fail.SLOW) Text(text) else ErrorLine(text)
@@ -297,7 +300,7 @@ private fun CaptureRow(date: CaptureDate, enabled: Boolean, onChange: (CaptureDa
 }
 
 @Composable
-private fun ServerRow(url: String?, cleartext: Boolean, enabled: Boolean, onSave: (String, Boolean) -> Unit) {
+private fun ServerRow(url: String?, cleartext: Boolean, enabled: Boolean, locked: Boolean, onSave: (String, Boolean) -> Unit) {
     var text by remember(url) { mutableStateOf(url.orEmpty()) }
     var allow by remember(cleartext) { mutableStateOf(cleartext) }
     OutlinedTextField(
@@ -316,7 +319,11 @@ private fun ServerRow(url: String?, cleartext: Boolean, enabled: Boolean, onSave
         }
     }
     if (text.trim() != url.orEmpty() || (plain && allow != cleartext)) {
-        Button(enabled = enabled, onClick = { onSave(text, plain && allow) }) { Text(stringResource(R.string.analyze_save)) }
+        if (locked) {
+            ErrorLine(stringResource(R.string.analyze_server_locked))
+        } else {
+            Button(enabled = enabled, onClick = { onSave(text, plain && allow) }) { Text(stringResource(R.string.analyze_save)) }
+        }
     }
 }
 
@@ -585,6 +592,7 @@ internal fun failText(f: Fail) = when (f) {
     Fail.NO_SERVER -> R.string.analyze_fail_no_server
     Fail.CLEARTEXT -> R.string.analyze_fail_cleartext
     Fail.SIGNED_OUT -> R.string.analyze_fail_signed_out
+    Fail.ORIGIN -> R.string.analyze_fail_origin
     Fail.BAD_CODE -> R.string.analyze_fail_bad_code
     Fail.RATE_LIMITED -> R.string.analyze_fail_rate_limited
     Fail.NO_JOBS -> R.string.analyze_fail_no_jobs
