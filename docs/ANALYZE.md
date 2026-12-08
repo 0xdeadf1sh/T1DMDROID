@@ -28,9 +28,9 @@ from. The JNI code calls its `load_layout`, `rotation_indices`, `make_context`,
 
 Sent to the analysis server, encrypted under the phone's CKKS key set:
 
-- the input vector: features computed from the photo, plus the age, sex,
-  condition and skin-metadata (age, sex, body site) answers entered on the
-  screen;
+- the input vector: features computed from the photo, the capture date (from
+  the photo or entered), and the age, sex, condition and skin-metadata (age,
+  sex, body site) answers entered on the screen;
 - the evaluation keys (`cc`, `mult`, `rot`), which are public key material.
 
 Visible to the server without encryption: the time and size of every request,
