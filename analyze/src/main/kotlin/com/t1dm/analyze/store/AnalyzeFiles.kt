@@ -14,6 +14,7 @@ class AnalyzeFiles(val root: File) {
     private val uploaded = File(server, "uploaded")
     private val badKeysFile = File(server, "bad_keys")
     private val committed = File(client, "committed")
+    private val lost = File(client, "lost")
 
     fun hasKeySet(): Boolean =
         sealedSecret.isFile && clientLayout.isFile && File(client, "cc.bin").isFile && File(client, "public.key").isFile
@@ -50,6 +51,13 @@ class AnalyzeFiles(val root: File) {
         get() = committed.isFile
         set(v) {
             if (v) writeAtomic(committed, "1".toByteArray()) else committed.delete()
+        }
+
+    /** The secret key of this key set cannot be opened; set until the user discards the key set. */
+    var keysLost: Boolean
+        get() = lost.isFile
+        set(v) {
+            if (v) writeAtomic(lost, "1".toByteArray()) else lost.delete()
         }
 
     /** Server-side state belongs to one token; a new token starts without it. */

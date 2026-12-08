@@ -64,7 +64,7 @@
     <string name="analyze_fail_busy">Serveur occupé, réessayer plus tard</string>
     <string name="analyze_fail_slow">Connexion trop lente. Envoi conservé, Configurer reprend</string>
     <string name="analyze_fail_no_keys">Clés absentes du serveur, lancer la configuration</string>
-    <string name="analyze_fail_keys_lost">Clés perdues : reconfigurer</string>
+    <string name="analyze_fail_keys_lost">Clés perdues</string>
     <string name="analyze_fail_pending">Récupérer d\'abord les résultats en attente</string>
     <string name="analyze_fail_no_face">Aucun visage trouvé</string>
     <string name="analyze_fail_face_small">Visage sous 24 px</string>
@@ -166,6 +166,10 @@
     <string name="analyze_fail_origin">Code d\'un autre serveur, rien envoyé</string>
     <string name="analyze_fail_cooldown">Réessayer dans %1$d min</string>
     <string name="analyze_fail_cooldown_later">Délai d\'attente, réessayer plus tard</string>
+    <string name="analyze_fail_keystore">Erreur du Keystore, réessayer</string>
+    <string name="analyze_keys_reset">Réinitialiser les clés</string>
+    <string name="analyze_keys_lost_confirm">Supprimer les clés et %1$d résultats en attente ?</string>
+    <string name="analyze_keys_lost_confirm_none">Supprimer les clés ?</string>
     <string name="analyze_step_submit">Envoi</string>
     <string name="analyze_step_wifi_vpn">En attente du Wi-Fi, le VPN masque le réseau</string>
     <string name="analyze_res_job">%1$s, envoyé %2$s</string>

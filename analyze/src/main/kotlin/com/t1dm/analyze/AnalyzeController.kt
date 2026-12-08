@@ -26,6 +26,7 @@ import com.t1dm.analyze.specialist.SpecialistModel
 import com.t1dm.analyze.specialist.SpecialistPrep
 import com.t1dm.analyze.store.AnalyzeFiles
 import com.t1dm.analyze.store.KeyLostException
+import com.t1dm.analyze.store.KeystoreUnavailableException
 import com.t1dm.analyze.store.PendingJob
 import com.t1dm.analyze.store.Sealer
 import com.t1dm.fhe.CkksClient
@@ -112,11 +113,12 @@ class AnalyzeController(
     /** Pack downloads, key generation, key upload (missing parts only) and commit. */
     fun setup() = launchOp {
         requireFhe()
+        if (files.keysLost) throw Refusal(Fail.KEYS_LOST)
         rotStarts = 0
         awaitUnmetered()
         refreshRemote()
         for (e in manifest.filter { it.available }) ensurePack(e)
-        if (files.hasKeySet() && !sealer.hasKey()) discardKeys()
+        if (files.hasKeySet() && !sealer.hasKey()) markLost("keystore entry missing")
         if (files.hasKeySet() && files.isCommitted) return@launchOp
         val lost = !files.isCommitted && (AnalyzeFiles.PARTS - files.uploadedParts()).isNotEmpty() && !files.serverPartsPresent()
         if (!files.hasKeySet() || lost) keygen()
@@ -245,6 +247,11 @@ class AnalyzeController(
         lock.withLock { wipeLocked() }
     }
 
+    /** After the user confirmed: the lost key set and its pending jobs go; the code stays. */
+    fun discardLostKeys() = launchOp {
+        if (files.keysLost) discardKeys()
+    }
+
     /** Clears the shown result; pending results wait for [fetch]. */
     fun dismiss() {
         _state.update { it.copy(error = null, outcome = null) }
@@ -317,6 +324,7 @@ class AnalyzeController(
     private suspend fun publishLocal() {
         val bound = runCatching { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }.getOrNull()
         val keys = when {
+            files.keysLost -> Keys.LOST
             !files.hasKeySet() -> Keys.NONE
             files.isCommitted -> Keys.READY
             else -> Keys.LOCAL
@@ -376,6 +384,7 @@ class AnalyzeController(
     }
 
     private fun runnable(id: String): ModelEntry {
+        if (files.keysLost) throw Refusal(Fail.KEYS_LOST)
         if (!files.hasKeySet() || !files.isCommitted) throw Refusal(Fail.NO_KEYS)
         val e = manifest.firstOrNull { it.id == id } ?: throw Refusal(Fail.UNAVAILABLE)
         if (!e.available) throw Refusal(Fail.UNAVAILABLE)
@@ -491,18 +500,19 @@ class AnalyzeController(
         files.isCommitted = false
     }
 
-    /** Opens the secret key; on failure the key set is unusable and is dropped. */
-    private suspend fun openSecret(): ByteArray {
-        if (!files.sealedSecret.isFile) keysLost("no sealed key")
+    /** Opens the secret key; a lost key is marked and reported, and nothing is deleted. */
+    private fun openSecret(): ByteArray {
+        if (!files.sealedSecret.isFile) markLost("no sealed key")
         return try {
             sealer.open(files.sealedSecret.readBytes())
         } catch (e: KeyLostException) {
-            keysLost(e.message.orEmpty())
+            markLost(e.message.orEmpty())
         }
     }
 
-    private suspend fun keysLost(detail: String): Nothing {
-        discardKeys()
+    private fun markLost(detail: String): Nothing {
+        live()
+        files.keysLost = true
         throw Refusal(Fail.KEYS_LOST, detail)
     }
 
@@ -595,6 +605,8 @@ class AnalyzeController(
                 if (first == null) first = e
             } catch (e: IOException) {
                 if (p.expired(clock())) files.dropPending(p.id)
+                throw e
+            } catch (e: KeystoreUnavailableException) {
                 throw e
             } catch (e: CancellationException) {
                 throw e
@@ -718,6 +730,7 @@ class AnalyzeController(
                 )
             }
             is KeyLostException -> Failure(Fail.KEYS_LOST, e.message.orEmpty())
+            is KeystoreUnavailableException -> Failure(Fail.KEYSTORE, e.message.orEmpty())
             is IntegrityException, is MetaException -> Failure(Fail.PACK, e.message.orEmpty())
             is FheException -> Failure(Fail.INTERNAL, e.message.orEmpty())
             is IOException -> Failure(Fail.NETWORK, e.message.orEmpty())

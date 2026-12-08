@@ -64,7 +64,7 @@
     <string name="analyze_fail_busy">Server ausgelastet, später erneut</string>
     <string name="analyze_fail_slow">Verbindung zu langsam. Upload bleibt, Einrichten setzt fort</string>
     <string name="analyze_fail_no_keys">Schlüssel nicht auf dem Server, Einrichtung starten</string>
-    <string name="analyze_fail_keys_lost">Schlüssel verloren: neu einrichten</string>
+    <string name="analyze_fail_keys_lost">Schlüssel verloren</string>
     <string name="analyze_fail_pending">Erst ausstehende Ergebnisse abholen</string>
     <string name="analyze_fail_no_face">Kein Gesicht gefunden</string>
     <string name="analyze_fail_face_small">Gesicht unter 24 px</string>
@@ -166,6 +166,10 @@
     <string name="analyze_fail_origin">Code gilt für einen anderen Server, nichts gesendet</string>
     <string name="analyze_fail_cooldown">In %1$d min erneut versuchen</string>
     <string name="analyze_fail_cooldown_later">Sperrzeit, später erneut</string>
+    <string name="analyze_fail_keystore">Keystore-Fehler, erneut versuchen</string>
+    <string name="analyze_keys_reset">Schlüssel zurücksetzen</string>
+    <string name="analyze_keys_lost_confirm">Schlüssel und %1$d ausstehende Ergebnisse löschen?</string>
+    <string name="analyze_keys_lost_confirm_none">Schlüssel löschen?</string>
     <string name="analyze_step_submit">Sende</string>
     <string name="analyze_step_wifi_vpn">Warte auf WLAN, VPN verdeckt das Netz</string>
     <string name="analyze_res_job">%1$s, gesendet %2$s</string>

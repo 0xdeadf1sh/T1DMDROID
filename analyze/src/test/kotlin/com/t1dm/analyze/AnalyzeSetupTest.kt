@@ -8,6 +8,7 @@ import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.pipeline.NetState
 import com.t1dm.analyze.store.AnalyzeFiles
 import com.t1dm.analyze.store.KeyLostException
+import com.t1dm.analyze.store.KeystoreUnavailableException
 import com.t1dm.analyze.store.PendingJob
 import com.t1dm.analyze.store.Sealer
 import com.t1dm.fhe.CkksClient
@@ -85,12 +86,18 @@ class AnalyzeSetupTest {
 
     private class XorSealer : Sealer {
         @Volatile var has = true
+
+        @Volatile var unavailable = false
         override fun seal(plain: ByteArray) = ByteArray(plain.size) { (plain[it].toInt() xor 0x5a).toByte() }
         override fun open(sealed: ByteArray): ByteArray {
+            if (unavailable) throw KeystoreUnavailableException("keystore read: ProviderException")
             if (!has) throw KeyLostException("keystore entry missing")
             return seal(sealed)
         }
-        override fun hasKey() = has
+        override fun hasKey(): Boolean {
+            if (unavailable) throw KeystoreUnavailableException("keystore lookup: KeyStoreException")
+            return has
+        }
         override fun destroy() = Unit
     }
 
@@ -195,6 +202,9 @@ class AnalyzeSetupTest {
 
     private fun puts() = seen.filter { it.startsWith("PUT") }
     private fun faceJob() = PendingJob("", "face", 128, metaText, cov = FaceCovariates(age = 50.0), submittedAt = 0)
+
+    /** A job charged earlier whose result is waiting on the server. */
+    private fun waiting(at: Long = System.currentTimeMillis()) = faceJob().copy(id = JOB, submittedAt = at)
 
     @Test
     fun `setup downloads the pack, generates one key set, uploads three parts and commits`() = runBlocking {
@@ -320,6 +330,21 @@ class AnalyzeSetupTest {
     }
 
     @Test
+    fun `commit 409 incomplete re-uploads every part of the same key set`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        enqueue("POST /v1/keys/commit", err(409, "incomplete"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(1, fhe.keygens)
+        assertEquals(6, puts().size)
+    }
+
+    @Test
     fun `one setup starts at most three rot uploads`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = controller(files, FakeFhe())
@@ -353,21 +378,6 @@ class AnalyzeSetupTest {
         assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot", "POST /v1/keys/commit"), order)
         assertEquals(1, fhe.keygens)
         assertEquals(Keys.READY, c.state.value.keys)
-    }
-
-    @Test
-    fun `commit 409 incomplete re-uploads every part of the same key set`() = runBlocking {
-        val files = AnalyzeFiles(tmp.newFolder())
-        val fhe = FakeFhe()
-        val c = controller(files, fhe)
-        enqueue("POST /v1/keys/commit", err(409, "incomplete"))
-        c.awaitIdle()
-        c.setup()
-        c.awaitIdle()
-        assertEquals(null, c.state.value.error)
-        assertEquals(Keys.READY, c.state.value.keys)
-        assertEquals(1, fhe.keygens)
-        assertEquals(6, puts().size)
     }
 
     @Test
@@ -463,26 +473,6 @@ class AnalyzeSetupTest {
     }
 
     @Test
-    fun `a lost Keystore key is set up again without losing the code`() = runBlocking {
-        val files = AnalyzeFiles(tmp.newFolder())
-        val fhe = FakeFhe()
-        val sealer = XorSealer()
-        val c = ready(files, fhe, sealer)
-        sealer.has = false
-        c.runEncrypted(faceJob(), ByteArray(10))
-        c.awaitIdle()
-        assertEquals(Fail.KEYS_LOST, c.state.value.error?.kind)
-        assertEquals(Keys.NONE, c.state.value.keys)
-        assertFalse(seen.any { it.startsWith("POST /v1/jobs") })
-        sealer.has = true
-        c.setup()
-        c.awaitIdle()
-        assertEquals(Keys.READY, c.state.value.keys)
-        assertEquals(2, fhe.keygens)
-        assertNotNull(tokens.get(AnalyzeKeys.TOKEN_ID))
-    }
-
-    @Test
     fun `the token is never sent to another origin and is kept`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)
@@ -524,7 +514,7 @@ class AnalyzeSetupTest {
     fun `redeem binds the token to the server it was redeemed on and drops the old token's state`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)
-        files.savePending(faceJob().copy(id = JOB, submittedAt = System.currentTimeMillis()))
+        files.savePending(waiting())
         tokens.remove(AnalyzeKeys.TOKEN_ID)
         enqueue("POST /v1/redeem", json("""{"token":"${"cd".repeat(32)}","jobs_left":3}"""))
         c.redeem("123456")
@@ -534,6 +524,65 @@ class AnalyzeSetupTest {
         assertTrue(files.pendingJobs().isEmpty())
         assertFalse(files.isCommitted)
         assertTrue(files.hasKeySet())
+    }
+
+    @Test
+    fun `a lost Keystore key deletes nothing until the user confirms`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val sealer = XorSealer()
+        val c = ready(files, fhe, sealer)
+        files.savePending(waiting())
+        sealer.has = false
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.KEYS_LOST, c.state.value.error?.kind)
+        assertEquals(Keys.LOST, c.state.value.keys)
+        assertTrue(files.hasKeySet())
+        assertEquals(1, files.pendingJobs().size)
+        assertFalse(seen.any { it.startsWith("POST /v1/jobs") || it.startsWith("DELETE") })
+
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.KEYS_LOST, c.state.value.error?.kind)
+        assertEquals(1, fhe.keygens)
+        assertTrue(files.hasKeySet())
+        assertTrue(puts().isEmpty())
+
+        c.discardLostKeys()
+        c.awaitIdle()
+        assertEquals(Keys.NONE, c.state.value.keys)
+        assertTrue(files.pendingJobs().isEmpty())
+        assertTrue(seen.contains("DELETE /v1/jobs/$JOB"))
+        sealer.has = true
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(2, fhe.keygens)
+        assertNotNull(tokens.get(AnalyzeKeys.TOKEN_ID))
+    }
+
+    @Test
+    fun `any other Keystore failure fails the operation and deletes nothing`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val sealer = XorSealer()
+        val c = ready(files, sealer = sealer)
+        files.savePending(waiting())
+        sealer.unavailable = true
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.KEYSTORE, c.state.value.error?.kind)
+        c.fetch()
+        c.awaitIdle()
+        assertEquals(Fail.KEYSTORE, c.state.value.error?.kind)
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.KEYSTORE, c.state.value.error?.kind)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertTrue(files.hasKeySet())
+        assertFalse(files.keysLost)
+        assertEquals(1, files.pendingJobs().size)
+        assertFalse(seen.any { it.startsWith("POST /v1/jobs") || it.startsWith("DELETE") })
     }
 
     @Test
@@ -586,6 +635,22 @@ class AnalyzeSetupTest {
     }
 
     @Test
+    fun `cancel while the 202 is on its way still records the accepted job`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("POST /v1/jobs", json("""{"id":"$JOB"}""", 202).setHeadersDelay(500, TimeUnit.MILLISECONDS))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        until("body received") { seen.any { it.startsWith("POST /v1/jobs") } }
+        assertEquals(Step.SUBMITTING, c.state.value.progress?.step)
+        c.cancel()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(listOf(JOB), files.pendingJobs().map { it.id })
+        assertEquals(1, c.state.value.pending)
+        assertFalse(seen.any { it.startsWith("GET /v1/jobs") })
+    }
+
+    @Test
     fun `cancel keeps the charged job, and only Fetch collects it`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)
@@ -620,22 +685,6 @@ class AnalyzeSetupTest {
     }
 
     @Test
-    fun `cancel while the 202 is on its way still records the accepted job`() = runBlocking {
-        val files = AnalyzeFiles(tmp.newFolder())
-        val c = ready(files)
-        enqueue("POST /v1/jobs", json("""{"id":"$JOB"}""", 202).setHeadersDelay(500, TimeUnit.MILLISECONDS))
-        c.runEncrypted(faceJob(), ByteArray(10))
-        until("body received") { seen.any { it.startsWith("POST /v1/jobs") } }
-        assertEquals(Step.SUBMITTING, c.state.value.progress?.step)
-        c.cancel()
-        c.awaitIdle()
-        assertEquals(null, c.state.value.error)
-        assertEquals(listOf(JOB), files.pendingJobs().map { it.id })
-        assertEquals(1, c.state.value.pending)
-        assertFalse(seen.any { it.startsWith("GET /v1/jobs") })
-    }
-
-    @Test
     fun `a reset during a poll stops it and leaves no files`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)
@@ -657,7 +706,7 @@ class AnalyzeSetupTest {
     fun `a job the server no longer knows is dropped`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         ready(files)
-        files.savePending(faceJob().copy(id = JOB, submittedAt = System.currentTimeMillis()))
+        files.savePending(waiting())
         enqueue("GET /v1/jobs/{id}", err(404, "not_found"))
         val c = controller(files, FakeFhe())
         c.awaitIdle()

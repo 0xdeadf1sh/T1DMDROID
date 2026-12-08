@@ -64,7 +64,7 @@
     <string name="analyze_fail_busy">Server busy, try later</string>
     <string name="analyze_fail_slow">Connection too slow. Upload kept, Set up resumes</string>
     <string name="analyze_fail_no_keys">Keys not on server, run setup</string>
-    <string name="analyze_fail_keys_lost">Keys lost: set up again</string>
+    <string name="analyze_fail_keys_lost">Keys lost</string>
     <string name="analyze_fail_pending">Fetch pending results first</string>
     <string name="analyze_fail_no_face">No face found</string>
     <string name="analyze_fail_face_small">Face under 24 px</string>
@@ -166,6 +166,10 @@
     <string name="analyze_fail_origin">Code is for another server, nothing sent</string>
     <string name="analyze_fail_cooldown">Try again in %1$d min</string>
     <string name="analyze_fail_cooldown_later">Cooldown, try later</string>
+    <string name="analyze_fail_keystore">Keystore error, try again</string>
+    <string name="analyze_keys_reset">Reset keys</string>
+    <string name="analyze_keys_lost_confirm">Delete the keys and %1$d pending results?</string>
+    <string name="analyze_keys_lost_confirm_none">Delete the keys?</string>
     <string name="analyze_step_submit">Sending</string>
     <string name="analyze_step_wifi_vpn">Waiting for Wi-Fi, VPN hides the network</string>
     <string name="analyze_res_job">%1$s, sent %2$s</string>

@@ -86,6 +86,7 @@ class AnalyzeActions(
     val dismiss: () -> Unit,
     val cancel: () -> Unit,
     val forget: () -> Unit,
+    val discardLostKeys: () -> Unit,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -196,11 +197,15 @@ fun AnalyzeScreen(
         if (state.pending > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.analyze_pending, state.pending), Modifier.weight(1f))
-                TextButton(enabled = !state.busy, onClick = actions.fetch) { Text(stringResource(R.string.analyze_fetch)) }
+                TextButton(enabled = !state.busy && state.keys != Keys.LOST, onClick = actions.fetch) {
+                    Text(stringResource(R.string.analyze_fetch))
+                }
             }
         }
 
-        if (state.keys != Keys.READY) {
+        if (state.keys == Keys.LOST) {
+            ResetKeysButton(state.pending, enabled = !state.busy, onConfirm = actions.discardLostKeys)
+        } else if (state.keys != Keys.READY) {
             Text(
                 when (state.keys) {
                     Keys.NONE -> stringResource(R.string.analyze_keys_none)
@@ -284,6 +289,28 @@ private fun sentAt(ms: Long): String {
     val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val pattern = if (t.toLocalDate() == LocalDate.now()) "HH:mm" else "yyyy-MM-dd HH:mm"
     return t.format(DateTimeFormatter.ofPattern(pattern, Locale.ROOT))
+}
+
+@Composable
+private fun ResetKeysButton(pending: Int, enabled: Boolean, onConfirm: () -> Unit) {
+    var ask by remember { mutableStateOf(false) }
+    Button(enabled = enabled, onClick = { ask = true }) { Text(stringResource(R.string.analyze_keys_reset)) }
+    if (ask) {
+        AlertDialog(
+            onDismissRequest = { ask = false },
+            text = {
+                Text(
+                    if (pending > 0) {
+                        stringResource(R.string.analyze_keys_lost_confirm, pending)
+                    } else {
+                        stringResource(R.string.analyze_keys_lost_confirm_none)
+                    },
+                )
+            },
+            confirmButton = { TextButton(onClick = { ask = false; onConfirm() }) { Text(stringResource(R.string.analyze_delete)) } },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.analyze_cancel)) } },
+        )
+    }
 }
 
 /** The capture date that enters the input; cleared or never known, it enters as unknown. */
@@ -642,6 +669,7 @@ internal fun failText(f: Fail) = when (f) {
     Fail.SLOW -> R.string.analyze_fail_slow
     Fail.NO_KEYS -> R.string.analyze_fail_no_keys
     Fail.KEYS_LOST -> R.string.analyze_fail_keys_lost
+    Fail.KEYSTORE -> R.string.analyze_fail_keystore
     Fail.PENDING -> R.string.analyze_fail_pending
     Fail.NO_FACE -> R.string.analyze_fail_no_face
     Fail.FACE_SMALL -> R.string.analyze_fail_face_small

@@ -1461,6 +1461,7 @@ private fun T1dmNavHost(
                     dismiss = ctl::dismiss,
                     cancel = ctl::cancel,
                     forget = ctl::forget,
+                    discardLostKeys = ctl::discardLostKeys,
                 ),
             )
         }

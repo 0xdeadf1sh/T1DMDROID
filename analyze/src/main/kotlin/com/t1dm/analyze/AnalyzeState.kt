@@ -13,15 +13,15 @@ data class Progress(val step: Step, val done: Long = 0, val total: Long = 0, val
 
 enum class Fail {
     OFF, OFFLINE, NO_SERVER, CLEARTEXT, SIGNED_OUT, ORIGIN, BAD_CODE, RATE_LIMITED, NO_JOBS, TOO_MANY, COOLDOWN,
-    BUSY, SLOW, NO_KEYS, KEYS_LOST, PENDING, NO_FACE, FACE_SMALL, EMBEDDER_MISMATCH, PACK, UNAVAILABLE, NO_FHE,
+    BUSY, SLOW, NO_KEYS, KEYS_LOST, KEYSTORE, PENDING, NO_FACE, FACE_SMALL, EMBEDDER_MISMATCH, PACK, UNAVAILABLE, NO_FHE,
     SERVER, NETWORK, JOB_FAILED, JOB_GONE, INTERNAL,
 }
 
 /** [retryAfterS]: the server's `Retry-After` for [Fail.COOLDOWN]. */
 data class Failure(val kind: Fail, val detail: String = "", val retryAfterS: Long? = null)
 
-/** NONE: no key set; LOCAL: generated, not committed; READY: the server holds it. */
-enum class Keys { NONE, LOCAL, READY }
+/** NONE: no key set; LOCAL: not committed; READY: on the server; LOST: secret key unusable. */
+enum class Keys { NONE, LOCAL, READY, LOST }
 
 /** [reason] null and [available] true: runnable once keys are ready. */
 data class ModelState(val id: String, val available: Boolean, val reason: Fail?, val detail: String = "")
