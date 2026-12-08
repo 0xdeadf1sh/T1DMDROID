@@ -2,19 +2,15 @@ package com.t1dm.analyze.face
 
 import com.t1dm.analyze.image.Img
 import com.t1dm.analyze.image.Resample
-import kotlin.math.ceil
 
 /** contract.md §3 steps 3-5 on decoded pixels; the JPEG round trip is the platform's. */
 object FaceCrop {
     const val SIZE = 224
 
+    /** Training's cv2.warpPerspective(INTER_AREA) runs as INTER_LINEAR, so a shrink is bilinear. */
     fun warp(src: Img, a: Alignment): Img {
         val inv = FaceAlign.inverseMap(a)
-        return if (a.areaWarp) {
-            Resample.warpArea(src, inv, a.s, ceil(a.side / a.s).toInt().coerceAtLeast(2))
-        } else {
-            Resample.warpCubic(src, inv, a.s)
-        }
+        return if (a.shrinks) Resample.warpLinear(src, inv, a.s) else Resample.warpCubic(src, inv, a.s)
     }
 
     fun resize(crop: Img): Img =

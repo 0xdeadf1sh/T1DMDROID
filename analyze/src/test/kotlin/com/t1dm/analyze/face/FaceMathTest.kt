@@ -150,7 +150,7 @@ class FaceMathTest {
         assertEquals(listOf(P2(40.0, 24.0), P2(40.0, 184.0), P2(200.0, 184.0), P2(200.0, 24.0)), a.quad)
         assertEquals(160.0, a.side, 1e-12)
         assertEquals(160, a.s)
-        assertFalse(a.areaWarp)
+        assertFalse(a.shrinks)
         val inv = FaceAlign.inverseMap(a)
         assertEquals(40.0, FaceAlign.apply(inv, P2(0.0, 0.0)).x, 1e-9)
         assertEquals(184.0, FaceAlign.apply(inv, P2(0.0, 160.0)).y, 1e-9)
@@ -173,6 +173,6 @@ class FaceMathTest {
         assertNull(FaceAlign.align(FivePoints.of(P2(0.0, 0.0), P2(4.0, 0.0), P2(2.0, 2.0), P2(0.0, 4.0), P2(4.0, 4.0))))
         val big = FaceAlign.align(FivePoints.of(P2(0.0, 0.0), P2(400.0, 0.0), P2(200.0, 200.0), P2(50.0, 400.0), P2(350.0, 400.0)))!!
         assertEquals(512, big.s)
-        assertTrue(big.areaWarp)
+        assertTrue(big.shrinks)
     }
 }

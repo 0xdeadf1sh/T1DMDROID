@@ -27,8 +27,8 @@ data class FivePoints(val eyeL: P2, val eyeR: P2, val nose: P2, val mouthL: P2, 
 
 /** [quad] maps onto (0,0), (0,S), (S,S), (S,0); [side] is 2|x| before rounding. */
 data class Alignment(val quad: List<P2>, val side: Double, val s: Int) {
-    /** Area interpolation when the crop shrinks, bicubic otherwise (contract.md §3 step 3). */
-    val areaWarp: Boolean get() = side > s
+    /** `side > S`: harmonize/align.py's INTER_AREA branch, which OpenCV executes as bilinear. */
+    val shrinks: Boolean get() = side > s
 }
 
 object FaceAlign {

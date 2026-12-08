@@ -82,21 +82,15 @@ object Resample {
         return out
     }
 
-    /** Area-averaging warp: [n] x [n] bilinear sub-samples per crop pixel, black off-frame. */
-    fun warpArea(src: Img, inv: DoubleArray, s: Int, n: Int): Img {
+    /** cv2.warpPerspective with INTER_LINEAR and a black constant border; [inv] maps dst to src. */
+    fun warpLinear(src: Img, inv: DoubleArray, s: Int): Img {
         val out = Img(s, s)
         val acc = DoubleArray(3)
-        val step = 1.0 / n
         for (v in 0 until s) for (u in 0 until s) {
             acc.fill(0.0)
-            for (j in 0 until n) for (i in 0 until n) {
-                val du = u - 0.5 + (i + 0.5) * step
-                val dv = v - 0.5 + (j + 0.5) * step
-                val wq = inv[6] * du + inv[7] * dv + inv[8]
-                bilinear(src, (inv[0] * du + inv[1] * dv + inv[2]) / wq, (inv[3] * du + inv[4] * dv + inv[5]) / wq, acc)
-            }
-            val k = 1.0 / (n * n)
-            out.px[v * s + u] = Img.pack(acc[0] * k, acc[1] * k, acc[2] * k)
+            val wq = inv[6] * u + inv[7] * v + inv[8]
+            bilinear(src, (inv[0] * u + inv[1] * v + inv[2]) / wq, (inv[3] * u + inv[4] * v + inv[5]) / wq, acc)
+            out.px[v * s + u] = Img.pack(acc[0], acc[1], acc[2])
         }
         return out
     }

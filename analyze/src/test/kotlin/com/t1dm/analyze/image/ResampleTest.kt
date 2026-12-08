@@ -59,8 +59,29 @@ class ResampleTest {
             Resample.resizeArea(f, 224, 224),
             Resample.resizeCvCubic(flat(150, 150, 77), 224, 224),
             Resample.resizePilBicubic(f, 384, 384),
-            Resample.warpArea(f, doubleArrayOf(1.2, 0.0, 10.0, 0.0, 1.2, 10.0, 0.0, 0.0, 1.0), 200, 2),
+            Resample.warpLinear(f, doubleArrayOf(1.2, 0.0, 10.0, 0.0, 1.2, 10.0, 0.0, 0.0, 1.0), 200),
         ).forEach { out -> out.px.forEach { assertEquals(77, it and 0xFF) } }
+    }
+
+    @Test
+    fun `linear warp samples bilinearly at the mapped point, as INTER_LINEAR does`() {
+        val v = intArrayOf(0, 100, 200, 40)
+        val src = Img(2, 2, IntArray(4) { Img.pack(v[it].toDouble(), v[it].toDouble(), v[it].toDouble()) })
+        val out = Resample.warpLinear(src, doubleArrayOf(0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 1.0), 3)
+        // (u, v) -> (u / 2, v / 2): corners exact, midpoints the weighted means of their taps.
+        val want = intArrayOf(0, 50, 100, 100, 85, 70, 200, 120, 40)
+        assertArrayEquals(want, IntArray(9) { out.px[it] and 0xFF })
+        val shifted = Resample.warpLinear(flat(2, 2, 200), doubleArrayOf(1.0, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0), 2)
+        assertEquals(100, shifted.px[0] and 0xFF)
+        assertEquals(200, shifted.px[1] and 0xFF)
+    }
+
+    @Test
+    fun `face warp is bilinear exactly when side exceeds S`() {
+        val quad = listOf(com.t1dm.analyze.face.P2(0.0, 0.0))
+        assertEquals(true, com.t1dm.analyze.face.Alignment(quad, 600.0, 512).shrinks)
+        assertEquals(true, com.t1dm.analyze.face.Alignment(quad, 300.4, 300).shrinks)
+        assertEquals(false, com.t1dm.analyze.face.Alignment(quad, 299.6, 300).shrinks)
     }
 
     @Test
