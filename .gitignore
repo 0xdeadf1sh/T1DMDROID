@@ -44,6 +44,9 @@ target/
 # `crates/t1dm-core/src/testdata/`. Anchored: unanchored, it also hid `feature/models/`.
 /models/
 
+# ── OpenFHE sources and cross-build prefix (scripts/build-openfhe-android.sh) ─
+/fhe/third_party/
+
 # ── Extracted artifacts (pushed to the device by hand, never committed) ─────
 tables/
 
