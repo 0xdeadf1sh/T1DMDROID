@@ -172,6 +172,10 @@ class AnalyzeController(
         running?.cancel()
     }
 
+    internal suspend fun awaitIdle() {
+        running?.join()
+    }
+
     private fun launchOp(block: suspend () -> Unit) {
         if (running?.isActive == true) return
         running = scope.launch {
