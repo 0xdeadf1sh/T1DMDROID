@@ -54,9 +54,13 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 4. **Key upload.** `cc`, `mult` and `rot` are streamed from their files with
    `PUT /v1/keys/{part}`, one at a time; each part is recorded once
    acknowledged, so an interrupted setup re-sends only the parts not yet
-   recorded. `POST /v1/keys/commit` follows, with a 330 s read timeout for this
-   call alone (`fast` may take up to 300 s); on success the server copies are
-   deleted from the phone.
+   recorded. `POST /v1/keys/commit?id=<id>` follows, with a 330 s read timeout
+   for this call alone (`fast` may take up to 300 s); while it runs the screen
+   says that it can take several minutes. `<id>` is 32 random hex characters
+   chosen at key generation and stored with the key set (SPEC §3 Key set id).
+   The key set counts as committed only when the commit reply or `GET /v1/me`
+   reports `keys_id` equal to that id; then the server copies are deleted from
+   the phone.
    Unless **Use mobile data** is on, every transfer of setup (each model-pack
    file and each key part) first waits for an unmetered network ("Waiting for
    Wi-Fi") and continues by itself once there is one or the switch is turned on,
@@ -81,7 +85,12 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 - `503 busy` and `429 too_many_pending` on a key `PUT`, the commit or
   `POST /v1/jobs` arrive before the body is read. Without a `Retry-After` (or
   with `Retry-After: 0`), the request is repeated after 1, 2, 4, 8, 15 and 30 s,
-  then the operation stops with "Server busy" or "Too many pending jobs".
+  then the operation stops with "Server busy" or "Too many pending jobs". On a
+  key `PUT` or the commit, a `429 too_many_pending` without `Retry-After` means
+  that another key operation of the same token is still running on the server
+  (for example a commit whose reply was lost); the screen shows "Waiting for the
+  previous key operation" during the waits and "Previous key operation still
+  running" when they run out.
 - A `Retry-After` in seconds (SPEC §3 Cooldown and Key upload budget) is obeyed
   as given: up to 60 s it is waited out without sending anything, at most three
   times per request and without using up the waits above; a longer one stops the
@@ -90,25 +99,55 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 - A key part the server ends with `400 bad_request` (sent too slowly) stops setup
   with "Connection too slow"; the parts already acknowledged stay recorded and
   only **Set up** sends the rest. Nothing re-sends a part by itself after that.
+- A job body the server ends with `400 bad_request` (sent too slowly) stops
+  with "Too slow to send, job not charged": `slow` reads the body before it
+  reserves a job, and no record is written.
 - A commit answered `409 incomplete` or `400 bad_request` clears the record of
   acknowledged parts and sends all three parts of the same key set again. A
   first `400 bad_keys` does the same; a second generates a new key set. Three
-  rejected commits in one setup end it with an error. One **Set up** starts at
-  most three `rot` uploads (SPEC §3 Key upload budget); a 503 or 429 that
-  arrives before the upload gets its slot does not count.
+  rejected commits in one setup end it with an error, so one **Set up** starts
+  at most three `rot` uploads (SPEC §3 Key upload budget); a 503 or 429 that
+  arrives before the upload gets its slot is not a rejected commit.
+- A commit reply whose `keys_id` differs from the key set's id means the server
+  holds another key set and not this one: the key set is not marked committed,
+  the record of acknowledged parts is cleared and the three parts are sent
+  again once. A second such reply in the same setup stops it with "Server kept
+  another key set".
 - A commit that ends without an HTTP answer (connection lost, timeout,
-  cancelled) clears the record of acknowledged parts, so the next **Set up**
-  sends all three parts again before committing. A later `200 {"keys":"ready"}`
-  can come from an older key set still held by the server, and the reply does
-  not say which set it refers to.
+  cancelled) keeps the record of acknowledged parts and writes
+  `server/unanswered`: the server may have committed the set, may still be
+  committing it, or may have dropped it. The next **Set up** (like every
+  refresh) asks `GET /v1/me` first. While it reports `committing: true`, `keys`
+  and `keys_id` are not final and no key state is changed; after an unanswered
+  commit **Set up** then uploads nothing and polls `GET /v1/me` every 5 s
+  ("Waiting for the previous key operation"), cancellable and through the same
+  Offline and switch checks, for at most 6 minutes, after which it stops with
+  "Previous key operation still running" and keeps the record. A reply without
+  the field counts as `committing: false`. Once it is false, `keys: ready` with
+  `keys_id` equal to the key set's id marks it committed and nothing is
+  uploaded. Otherwise, with all
+  parts recorded, the commit is sent once more; only a `409 incomplete` or a
+  reply naming another key set then clears the record and sends the parts
+  again.
+- A server that sends no `keys_id` field at all (one that predates the key set
+  id) is handled as before the id existed: a `200` commit reply marks the key
+  set committed, and after a commit without an answer the next **Set up** clears
+  the record and sends all three parts again. When the unanswered commit had in
+  fact succeeded, `fast` refuses the same key set under a new server-side set
+  with `bad_keys` twice, and a new key set is generated and uploaded.
 - When `GET /v1/me` reports `keys: none` while parts are recorded as
   acknowledged and not committed, the record is cleared and the parts are sent
-  again. When it reports anything but `ready` for a committed key set, the key
-  set is generated again (the server copies are no longer on the phone).
+  again. When it reports anything but `ready` for a committed key set, or
+  `ready` with a `keys_id` other than the key set's id, the key set is no longer
+  counted as committed; it is generated again (the server copies are no longer
+  on the phone).
 - Only `GET` requests (job state, result) are retried on transport errors and
   5xx answers, with the same waits. The HTTP client never re-sends a request by
   itself (`retryOnConnectionFailure(false)`), so a `POST` whose answer is lost is
-  not sent twice.
+  not sent twice. A job whose `202` is lost after its body was sent is still
+  charged by the server, and the phone holds no record of it, so its result is
+  never collected; the same holds when the app process ends between sending the
+  body and writing the record.
 
 ### Pending jobs
 
@@ -158,11 +197,13 @@ Under `filesDir/analyze/`, which Android backup and device transfer exclude
 | `client/layout.txt` | copy of the primary layout header |
 | `client/rotations.txt` | rotation indices of the key set |
 | `client/secret.key.enc` | secret key, sealed (below) |
-| `client/committed` | present once the server accepted the key set |
+| `client/keys_id` | the key set's 32-hex id, sent with every commit |
+| `client/committed` | present once the server reported this key set's id as ready |
 | `client/lost` | present once the secret key was found lost (below) |
 | `server/{cc.bin,mult.key,rot.key}` | registration payloads, deleted after commit |
 | `server/uploaded` | parts acknowledged by the server |
 | `server/bad_keys` | `bad_keys` commit rejections of the current key set |
+| `server/unanswered` | present while the last commit of this key set got no reply |
 | `jobs/<id>.json` | pending jobs (above) |
 | `models/<id>/…`, `models/<id>/verified` | pack files and the SHA-256 each was verified against |
 | `layouts/<id>.hdr` | contract-derived layouts of absent specialist packs |
@@ -236,6 +277,21 @@ record, key files, an upload record, a result) is dropped.
   its month, can be entered (1826 to today). An unknown date enters as
   `year_max` and is read as the third row of the contract.md §7 table. The age
   field asks for the age at the photo (contract.md §7, covariate age).
+- **Numbers entered.** The age fields (face and skin) take `,` or `.` as the
+  decimal separator and accept 0 to 120; empty means unknown. The year takes
+  1826 to the current year and the month 1 to 12, in the current year not after
+  the current month. A field never drops part of what is typed: a keystroke that
+  would make the text longer than the field's limit (8 characters for an age, 6
+  for a year, 4 for a month) is refused as a whole, and text that is not such a
+  number, or is out of range, marks the field in error with the accepted range
+  while **Run** (or **Save** for the date) stays disabled. The face and skin
+  input builders refuse an age outside 0 to 120 as well. The access code field
+  takes six ASCII digits; spaces in pasted text are removed and any other
+  character refuses the keystroke.
+- **Face result.** Shown with the capture date and the age the job was
+  submitted with, taken from its pending record, also for a result collected by
+  **Fetch**. The note on a calibrated S(T) says that it holds for the date and
+  age entered.
 - **Camera.** CameraX still capture at a 4:3 aspect ratio, requested near
   4000 × 3000. The JPEG is decoded off the main thread with the same subsample
   rule, turned upright from CameraX's rotation, and dated today. At most one
