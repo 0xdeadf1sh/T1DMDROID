@@ -42,7 +42,10 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 ## Flow
 
 1. **Code.** A six-digit code is redeemed (`POST /v1/redeem`). The returned token
-   is kept in the app's Keystore-wrapped token store under the id `polyphemus`.
+   is kept in the app's Keystore-wrapped token store under the id `polyphemus`,
+   together with the origin (scheme, host and port) the redemption was sent to.
+   Redeeming clears the upload record, the committed flag and the pending jobs
+   left from an earlier token, since the server keeps those per token.
 2. **Model packs.** `GET /v1/models` lists the packs. Every file of every
    available model is downloaded to app-private storage through a `.part` file
    and kept only if its size and SHA-256 equal the manifest's.
@@ -51,30 +54,53 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 4. **Key upload.** `cc`, `mult` and `rot` are streamed from their files with
    `PUT /v1/keys/{part}`, one at a time; each part is recorded once
    acknowledged, so an interrupted setup re-sends only the parts not yet
-   recorded. `POST /v1/keys/commit` follows; on success the server copies are
-   deleted from the phone. While the network is metered and **Use mobile data**
-   is off, setup pauses before each transfer ("Waiting for Wi-Fi") and continues
-   by itself once the network is unmetered or the switch is turned on, for as
-   long as the app process runs; it re-checks every 2 s.
+   recorded. `POST /v1/keys/commit` follows, with a 330 s read timeout for this
+   call alone (`fast` may take up to 300 s); on success the server copies are
+   deleted from the phone.
+   Unless **Use mobile data** is on, every transfer of setup (each model-pack
+   file and each key part) first waits for an unmetered network ("Waiting for
+   Wi-Fi") and continues by itself once there is one or the switch is turned on,
+   for as long as the app process runs; it re-checks every 2 s. The network
+   counts as unmetered when it has the Wi-Fi or Ethernet transport or is not
+   metered. Through a VPN, Android reports the transports of the network
+   underneath, so a VPN over Wi-Fi counts as Wi-Fi; a VPN that reports neither
+   Wi-Fi, Ethernet nor cellular leaves the type unknown, and the wait line names
+   the VPN as the cause.
 5. **Job.** Photo → embedding → input vector → the secret key is unsealed once as
    a check → ciphertext → `POST /v1/jobs?model=…` → the job is recorded on the
    phone → `GET /v1/jobs/{id}?wait=30` until `done` or `failed` →
    `GET /v1/jobs/{id}/result` → decryption → decoding → `DELETE /v1/jobs/{id}`
    → the record is removed. Results are held in memory only, until dismissed.
+   While the ciphertext is sent the screen offers **Cancel**. Once OkHttp has
+   started writing the request body, cancelling no longer stops the request: the
+   server may accept and charge the job, so its 202 is awaited and the record
+   written, after which the operation stops with the job pending.
 
 ### Server refusals and recovery
 
 - `503 busy` and `429 too_many_pending` on a key `PUT`, the commit or
-  `POST /v1/jobs` arrive before the body is read; the request is repeated after
-  1, 2, 4, 8, 15 and 30 s, then the operation stops with "Server busy" or "Too
-  many pending".
+  `POST /v1/jobs` arrive before the body is read. Without a `Retry-After` (or
+  with `Retry-After: 0`), the request is repeated after 1, 2, 4, 8, 15 and 30 s,
+  then the operation stops with "Server busy" or "Too many pending jobs".
+- A `Retry-After` in seconds (SPEC §3 Cooldown and Key upload budget) is obeyed
+  as given: up to 60 s it is waited out without sending anything, at most three
+  times per request and without using up the waits above; a longer one stops the
+  operation at once with "Try again in N min". An HTTP-date `Retry-After` is
+  treated as absent.
 - A key part the server ends with `400 bad_request` (sent too slowly) stops setup
   with "Connection too slow"; the parts already acknowledged stay recorded and
-  **Set up** sends the rest.
+  only **Set up** sends the rest. Nothing re-sends a part by itself after that.
 - A commit answered `409 incomplete` or `400 bad_request` clears the record of
   acknowledged parts and sends all three parts of the same key set again. A
   first `400 bad_keys` does the same; a second generates a new key set. Three
-  rejected commits in one setup end it with an error.
+  rejected commits in one setup end it with an error. One **Set up** starts at
+  most three `rot` uploads (SPEC §3 Key upload budget); a 503 or 429 that
+  arrives before the upload gets its slot does not count.
+- A commit that ends without an HTTP answer (connection lost, timeout,
+  cancelled) clears the record of acknowledged parts, so the next **Set up**
+  sends all three parts again before committing. A later `200 {"keys":"ready"}`
+  can come from an older key set still held by the server, and the reply does
+  not say which set it refers to.
 - When `GET /v1/me` reports `keys: none` while parts are recorded as
   acknowledged and not committed, the record is cleared and the parts are sent
   again. When it reports anything but `ready` for a committed key set, the key
@@ -91,19 +117,22 @@ model, the output count, the model's `heads_packed.json` as it was at submission
 the modality token, and for the face model the stated covariates with the
 capture date; it is written as soon as the 202 arrives.
 
-- **Stop waiting**, shown while a job is queued, evaluating or being decrypted,
-  ends the wait and keeps the record; the server does not refund a running job.
-- On each entry to the screen, and on **Fetch**, pending jobs are polled and the
-  first finished one is fetched, decrypted and shown; the next is collected after
-  **Done**.
+- **Stop waiting**, shown once the record is written and while the job is
+  queued, evaluating or being decrypted, ends the wait and keeps the record; the
+  server does not refund a running job.
+- The screen shows the number of pending results. Only **Fetch** collects them:
+  pending jobs are polled and the first finished one is fetched, decrypted and
+  shown. Entering the screen and **Done** collect nothing.
+- A result collected by **Fetch**, or one shown while a different photo (or none)
+  is selected, carries a line naming its model and the time its photo was sent.
 - A record is removed after its result was decoded and shown, when the server
   answers `404` for it, when the job `failed` (the server returns its allowance),
   or when the server cannot be reached more than 24 h after the job was first
   seen `done` (or after submission, if never seen `done`).
 - A new key set is not generated while pending jobs exist, because their results
   need the current secret key; setup then stops with "Fetch pending results
-  first". Exception: when the secret key is lost (below), pending jobs are
-  deleted on the server and dropped.
+  first". Exception: when the secret key is lost and the reset is confirmed
+  (below), pending jobs are deleted on the server and dropped.
 
 ## Key set
 
@@ -130,6 +159,7 @@ Under `filesDir/analyze/`, which Android backup and device transfer exclude
 | `client/rotations.txt` | rotation indices of the key set |
 | `client/secret.key.enc` | secret key, sealed (below) |
 | `client/committed` | present once the server accepted the key set |
+| `client/lost` | present once the secret key was found lost (below) |
 | `server/{cc.bin,mult.key,rot.key}` | registration payloads, deleted after commit |
 | `server/uploaded` | parts acknowledged by the server |
 | `server/bad_keys` | `bad_keys` commit rejections of the current key set |
@@ -148,14 +178,24 @@ Opening never creates a Keystore key. Decryption opens it into a heap array that
 is zeroed after the call. The JNI wrapper zeroes its own copy after decryption;
 the copies OpenFHE makes while deserialising are freed without being zeroed.
 
-**Lost secret key.** A missing Keystore entry, or a sealed file that does not
-open, is reported as "Keys lost: set up again". The local key set is deleted,
-pending jobs are deleted on the server and dropped, and **Set up** generates and
-registers a new key set; the code and its remaining allowance are kept.
+**Lost secret key.** The key counts as lost only when the Keystore reports no
+entry under the alias, or when the sealed file fails its GCM tag
+(`AEADBadTagException`). Then "Keys lost" is shown, `client/lost` is written and
+nothing is deleted; setup and jobs are refused. **Reset keys** asks for
+confirmation, naming the number of pending results that will be lost; on
+confirmation the pending jobs are deleted on the server and dropped, the local
+key set and the Keystore key are deleted, and **Set up** generates and registers
+a new key set. The code and its remaining allowance are kept. Any other
+Keystore failure ends the current operation with "Keystore error, try again" and
+deletes nothing.
 
-**Forget** deletes the pending jobs and the key set on the server when it is
-reachable, then the token, every file above and the Keystore key. The app-wide
-data reset deletes the local part.
+**Forget** first stops the running operation and waits for it to end, then
+deletes the pending jobs and the key set on the server when it is reachable,
+then the token, every file above and the Keystore key. The app-wide data reset
+also stops and waits for the running operation, then deletes the local part
+under the same lock every write takes. Every reset advances a generation
+counter; a write that belongs to an operation begun before the reset (a pending
+record, key files, an upload record, a result) is dropped.
 
 ## Transport
 
@@ -166,7 +206,13 @@ data reset deletes the local part.
 - Uploads and downloads check the same gates again every 4 MiB, and stop between
   chunks when the operation is cancelled; cancelling an operation also cancels
   its HTTP call.
-- Redirects are not followed, so the bearer token reaches only the configured
+- The bearer token is sent only to the origin it was redeemed against. When the
+  configured URL's origin differs from it, or a stored token carries no origin,
+  no authenticated request is sent and the screen shows "Code is for another
+  server, nothing sent" with the bound origin; only a `401` from the bound origin
+  removes the token. While a code is stored, the server URL cannot be saved:
+  the screen asks for **Forget** first.
+- Redirects are not followed, so the bearer token never follows one to another
   host.
 - Client-side limits mirror SPEC §1: ciphertext ≤ 1,572,864 bytes, key parts
   ≤ 1 MiB / 8 MiB / 256 MiB.
@@ -180,7 +226,16 @@ data reset deletes the local part.
 - **Picked photo.** Decoded with `BitmapFactory` at a power-of-two subsample
   that brings the longer side to at most 4096 px, then turned upright from its
   EXIF orientation tag (all eight values). Its capture date is EXIF
-  `DateTimeOriginal`, else `DateTime`, else unknown.
+  `DateTimeOriginal` (`YYYY:MM:DD HH:MM:SS`); `DateTime`, the file-change time,
+  is not read. The date is unknown when the tag is absent or malformed, names an
+  impossible date (month or day zero included), lies before 1826 or after
+  today, or is a camera-clock default: 1 January 1970, 1980, 2000, 2001 or 2002
+  at exactly 00:00:00.
+- **Capture date on the screen.** For the face model the date used is shown
+  beside the photo. It can be cleared, and when unknown a year, optionally with
+  its month, can be entered (1826 to today). An unknown date enters as
+  `year_max` and is read as the third row of the contract.md §7 table. The age
+  field asks for the age at the photo (contract.md §7, covariate age).
 - **Camera.** CameraX still capture at a 4:3 aspect ratio, requested near
   4000 × 3000. The JPEG is decoded off the main thread with the same subsample
   rule, turned upright from CameraX's rotation, and dated today. At most one
@@ -280,9 +335,17 @@ libraries are off. `JOBS` sets the ninja parallelism (default 3).
 The `:fhe` build reads the prefix from the Gradle property
 `t1dm.openfhe.prefix`, else the environment variable `T1DM_OPENFHE_PREFIX`,
 else `fhe/third_party/install`. When the prefix lacks an ABI's
-`lib/OpenFHE/OpenFHEConfig.cmake`, Gradle prints a warning and builds `:fhe`
-without its native library: the APK builds, `Fhe.available` is false, and the
-Analyze screen shows "Not in this build". With the prefix present, the JNI
+`lib/OpenFHE/OpenFHEConfig.cmake`:
+
+- debug variants: Gradle prints a warning and builds `:fhe` without its native
+  library (a stub);
+- release variants: the build fails at `:fhe:preReleaseBuild`, naming the prefix
+  and the missing ABIs, unless the Gradle property `t1dm.fhe.stub=true` is set
+  (`-Pt1dm.fhe.stub=true`), in which case it builds the stub with the same
+  warning.
+
+In a stub build `Fhe.available` is false and the Analyze screen shows "Not in
+this build". With the prefix present, the JNI
 library is linked with `--gc-sections`, `--icf=all`, `--exclude-libs,ALL`, a
 version script exporting only the JNI entry points, and 16 KB segment alignment
 (`-z max-page-size=16384`); stripped, it is about 3.5 MB per ABI.
