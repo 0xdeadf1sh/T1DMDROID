@@ -8,4 +8,5 @@
     <exclude domain="database" path="com.google.android.datatransport.events" />
     <exclude domain="database" path="com.google.android.datatransport.events-journal" />
     <exclude domain="external" path="." />
+    <exclude domain="file" path="analyze/" />
 </full-backup-content>

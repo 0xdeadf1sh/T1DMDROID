@@ -12,6 +12,8 @@
         <exclude domain="database" path="com.google.android.datatransport.events-journal" />
         <!-- Pushed models, tables and exported adapters: large, and not the record. -->
         <exclude domain="external" path="." />
+        <!-- Encrypted analysis: packs, key parts, a sealed key useless without its Keystore key. -->
+        <exclude domain="file" path="analyze/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="t1dm_server_tokens.xml" />
@@ -21,5 +23,6 @@
         <exclude domain="database" path="com.google.android.datatransport.events" />
         <exclude domain="database" path="com.google.android.datatransport.events-journal" />
         <exclude domain="external" path="." />
+        <exclude domain="file" path="analyze/" />
     </device-transfer>
 </data-extraction-rules>
