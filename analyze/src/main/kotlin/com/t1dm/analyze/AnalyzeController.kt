@@ -37,6 +37,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -51,6 +52,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Runs the analysis flow (docs/ANALYZE.md); one operation at a time, state in [state]. */
 class AnalyzeController(
@@ -74,7 +76,12 @@ class AnalyzeController(
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
     private val lock = Mutex()
     private var manifest: List<ModelEntry> = emptyList()
-    private var running: Job? = null
+
+    @Volatile private var running: Job? = null
+
+    /** Bumped by every wipe; a write whose operation began under an older value is dropped. */
+    private val generation = AtomicInteger()
+    private var opGen = 0
     private var rotStarts = 0
 
     init {
@@ -89,6 +96,7 @@ class AnalyzeController(
 
     fun redeem(code: String) = launchOp {
         val r = api.redeem(code.trim())
+        live()
         files.resetTokenState()
         tokens.put(AnalyzeKeys.TOKEN_ID, BoundToken(r.origin, r.token).encode())
         _state.update { it.copy(signedIn = true, boundOrigin = r.origin, jobsLeft = r.jobsLeft) }
@@ -134,12 +142,14 @@ class AnalyzeController(
                 "bad_keys" -> {
                     files.clearUploaded()
                     val n = files.badKeys + 1
+                    live()
                     if (n >= 2) keygen() else files.badKeys = n
                 }
                 else -> throw err
             }
             _state.update { it.copy(uploaded = files.uploadedParts()) }
         }
+        live()
         files.isCommitted = true
         files.dropServerParts()
         publishLocal()
@@ -209,20 +219,24 @@ class AnalyzeController(
         submitAndCollect(spec, ct)
     }
 
-    /** Deletes the server key set and pending jobs when reachable, then everything local. */
-    fun forget() = launchOp {
-        for (p in files.pendingJobs()) runCatching { api.deleteJob(p.id) }
-        runCatching { api.deleteKeys() }.onFailure { Timber.tag(TAG).i("key delete skipped: ${it.message}") }
-        wipeLocal()
+    /** Stops the running operation, deletes server state when reachable, then everything local. */
+    fun forget() {
+        scope.launch {
+            generation.incrementAndGet()
+            running?.cancelAndJoin()
+            launchOp {
+                for (p in files.pendingJobs()) runCatching { api.deleteJob(p.id) }
+                runCatching { api.deleteKeys() }.onFailure { Timber.tag(TAG).i("key delete skipped: ${it.message}") }
+                wipeLocked()
+            }
+        }
     }
 
-    /** Local only: for the app-wide data reset. */
+    /** Local only, for the app-wide data reset: stops the running operation first. */
     suspend fun wipeLocal() {
-        tokens.remove(AnalyzeKeys.TOKEN_ID)
-        files.wipe()
-        sealer.destroy()
-        manifest = emptyList()
-        _state.value = AnalyzeState(supported = fhe.available)
+        generation.incrementAndGet()
+        running?.cancelAndJoin()
+        lock.withLock { wipeLocked() }
     }
 
     /** Clears the shown result; the next pending result, if any, is collected. */
@@ -245,6 +259,7 @@ class AnalyzeController(
         _state.update { it.copy(running = true, error = null) }
         val job = scope.launch {
             lock.withLock {
+                opGen = generation.get()
                 try {
                     block()
                 } catch (e: CancellationException) {
@@ -265,11 +280,25 @@ class AnalyzeController(
         job.invokeOnCompletion { _state.update { it.copy(running = false, progress = null) } }
     }
 
+    private fun live() {
+        if (generation.get() != opGen) throw CancellationException("analyze data was reset")
+    }
+
+    private suspend fun wipeLocked() {
+        generation.incrementAndGet()
+        tokens.remove(AnalyzeKeys.TOKEN_ID)
+        files.wipe()
+        sealer.destroy()
+        manifest = emptyList()
+        _state.value = AnalyzeState(supported = fhe.available)
+    }
+
     private suspend fun refreshRemote() {
         if (tokens.get(AnalyzeKeys.TOKEN_ID) == null) return
         if (_state.value.progress == null) progress(Step.CONNECTING)
         val me = api.me()
         manifest = api.models().filter { it.id in PolyphemusApi.MODEL_IDS }
+        live()
         if (me.keys != "ready" && files.isCommitted) {
             files.isCommitted = false
             files.clearUploaded()
@@ -378,10 +407,12 @@ class AnalyzeController(
         val keep = have.filterKeys { k -> e.files.any { it.name == k && it.sha256 == have[k] } }.toMutableMap()
         for (f in stale) {
             awaitUnmetered()
+            live()
             dir.mkdirs()
             progress(Step.DOWNLOAD, 0, f.size)
             api.download(e.id, f, File(dir, f.name)) { n, t -> progress(Step.DOWNLOAD, n, t) }
             keep[f.name] = f.sha256
+            live()
             AnalyzeFiles.writeAtomic(record, keep.entries.joinToString("\n") { "${it.key} ${it.value}" }.toByteArray())
         }
         dir.listFiles()?.filter { it.name != "verified" && e.files.none { f -> f.name == it.name } }?.forEach { it.delete() }
@@ -413,6 +444,7 @@ class AnalyzeController(
                 if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.SLOW)
                 throw e
             }
+            live()
             files.markUploaded(part)
             _state.update { it.copy(uploaded = files.uploadedParts()) }
         }
@@ -423,6 +455,7 @@ class AnalyzeController(
         val face = manifest.firstOrNull { it.id == "face" && it.available } ?: throw Refusal(Fail.UNAVAILABLE, "face")
         val primary = File(files.modelDir(face.id), "heads_packed.hdr")
         if (!primary.isFile) throw Refusal(Fail.PACK, "face heads_packed.hdr")
+        live()
         files.layouts.mkdirs()
         val others = SPECIALIST_LAYOUTS.map { (id, line) ->
             File(files.modelDir(id), "heads_packed.hdr").takeIf { it.isFile }
@@ -432,6 +465,7 @@ class AnalyzeController(
         files.prepareKeyDirs()
         val sk = withContext(compute) { fhe.keygen(files.client, files.server, primary, others) }
         try {
+            live()
             AnalyzeFiles.writeAtomic(files.sealedSecret, sealer.seal(sk))
             val back = try {
                 sealer.open(files.sealedSecret.readBytes())
@@ -483,6 +517,7 @@ class AnalyzeController(
         progress(Step.QUEUED)
         val id = busyRetry { api.submit(spec.model, ct) }
         val p = spec.copy(id = id, submittedAt = clock())
+        live()
         files.savePending(p)
         _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.minus(1), pending = s.pending + 1) }
         collect(p)
@@ -507,6 +542,7 @@ class AnalyzeController(
             }
             if (p.doneAt == null) {
                 p = p.copy(doneAt = clock())
+                live()
                 files.savePending(p)
             }
             val res = getRetry { api.result(p.id) }
@@ -517,6 +553,7 @@ class AnalyzeController(
             } finally {
                 sk.fill(0)
             }
+            live()
             _state.update { it.copy(outcome = decode(p, y)) }
         } catch (e: ApiException) {
             if (e.status == 404) {

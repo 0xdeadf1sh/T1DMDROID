@@ -38,6 +38,8 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** The controller against a scripted SPEC §3 server: setup, key recovery, jobs, results. */
 class AnalyzeSetupTest {
@@ -50,6 +52,9 @@ class AnalyzeSetupTest {
 
     /** After a request whose route starts with this, the network turns metered. */
     @Volatile private var meterAfter: String? = null
+
+    /** While set, `GET /v1/jobs/{id}` blocks until it is released. */
+    @Volatile private var holdPoll: CountDownLatch? = null
 
     /** Responses served once, in order, before a path's default. */
     private val script = ConcurrentHashMap<String, ConcurrentLinkedQueue<MockResponse>>()
@@ -105,6 +110,7 @@ class AnalyzeSetupTest {
                 val route = "${request.method} ${path.substringBefore('?').replace(Regex("[0-9a-f]{32}"), "{id}")}"
                 seen += "${request.method} $path"
                 meterAfter?.let { if (route.startsWith(it)) net = NetState.METERED }
+                if (route == "GET /v1/jobs/{id}") holdPoll?.await(5, TimeUnit.SECONDS)
                 script[route]?.poll()?.let { return it }
                 return when {
                     path == "/v1/me" -> json("""{"jobs_left":5,"jobs_done":0,"keys":"$keys"}""")
@@ -134,7 +140,10 @@ class AnalyzeSetupTest {
     }
 
     @After
-    fun stop() = server.shutdown()
+    fun stop() {
+        holdPoll?.countDown()
+        server.shutdown()
+    }
 
     private fun manifest(): String {
         val files = pack.entries.joinToString(",") { (n, b) ->
@@ -593,6 +602,24 @@ class AnalyzeSetupTest {
         assertTrue(again.state.value.outcome is Outcome.Face)
         assertTrue(seen.contains("DELETE /v1/jobs/$JOB"))
         assertTrue(files.pendingJobs().isEmpty())
+    }
+
+    @Test
+    fun `a reset during a poll stops it and leaves no files`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        val release = CountDownLatch(1)
+        holdPoll = release
+        c.runEncrypted(faceJob(), ByteArray(10))
+        until("poll sent") { seen.any { it.startsWith("GET /v1/jobs/$JOB?") } }
+        c.wipeLocal()
+        release.countDown()
+        Thread.sleep(300)
+        c.awaitIdle()
+        assertFalse(files.root.exists())
+        assertNull(tokens.get(AnalyzeKeys.TOKEN_ID))
+        assertEquals(Keys.NONE, c.state.value.keys)
+        assertEquals(null, c.state.value.outcome)
     }
 
     @Test

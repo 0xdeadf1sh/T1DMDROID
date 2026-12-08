@@ -1671,8 +1671,9 @@ class AppContainer(context: Context) {
             // A cut entry holds the erased rows; its undo would write them back.
             bgEdits.clear()
             _bgEditDepth.value = 0
-            runCatching { tokenStore.clearAll() }
+            // Stopped and joined before the token goes, so a running analysis writes nothing back.
             runCatching { analyzeController.wipeLocal() }
+            runCatching { tokenStore.clearAll() }
             com.t1dm.app.link.LinkKeyCipher.deleteKey()
             // Room-backed StateFlows self-heal from the wiped store; process-scoped caches do not.
             refreshAlarmConfig()
