@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="analyze_open_privacy">Privacy</string>
+    <string name="analyze_unsupported">Not in this build</string>
     <string name="analyze_server">Server</string>
     <string name="analyze_cleartext">Allow plain http to this host</string>
     <string name="analyze_save">Save</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Redeem</string>
     <string name="analyze_jobs_left">Jobs left: %1$d</string>
+    <string name="analyze_pending">Results pending: %1$d</string>
+    <string name="analyze_fetch">Fetch</string>
     <string name="analyze_keys_none">No keys yet. Setup: keygen, ~160 MB upload</string>
     <string name="analyze_keys_local">Keys made, %1$d/3 parts uploaded</string>
     <string name="analyze_metered">Use mobile data</string>
@@ -25,6 +28,7 @@
     <string name="analyze_site">Site</string>
     <string name="analyze_run">Run</string>
     <string name="analyze_cancel">Cancel</string>
+    <string name="analyze_stop_waiting">Stop waiting, job kept</string>
     <string name="analyze_dismiss">Done</string>
     <string name="analyze_forget">Forget</string>
     <string name="analyze_forget_confirm">Delete code, keys and models?</string>
@@ -33,11 +37,14 @@
     <string name="analyze_camera_allow">Allow</string>
     <string name="analyze_camera_flip">Flip</string>
     <string name="analyze_camera_shoot">Capture</string>
+    <string name="analyze_camera_tongue">Tongue fills the inner square</string>
     <string name="analyze_mb">%1$s / %2$s MB</string>
 
-    <string name="analyze_step_download">Downloading %1$s</string>
+    <string name="analyze_step_connecting">Connecting</string>
+    <string name="analyze_step_wifi">Waiting for Wi-Fi</string>
+    <string name="analyze_step_download">Downloading models</string>
     <string name="analyze_step_keygen">Generating keys</string>
-    <string name="analyze_step_upload">Uploading %1$s</string>
+    <string name="analyze_step_upload">Uploading keys %1$d/3</string>
     <string name="analyze_step_commit">Registering keys</string>
     <string name="analyze_step_embed">Embedding</string>
     <string name="analyze_step_encrypt">Encrypting</string>
@@ -49,22 +56,30 @@
     <string name="analyze_fail_offline">Offline</string>
     <string name="analyze_fail_no_server">No server set</string>
     <string name="analyze_fail_cleartext">Plain http to a host not allowed</string>
-    <string name="analyze_fail_metered">Waiting for Wi-Fi</string>
     <string name="analyze_fail_signed_out">Code needed</string>
     <string name="analyze_fail_bad_code">Code not accepted</string>
     <string name="analyze_fail_rate_limited">Too many tries, wait 15 min</string>
     <string name="analyze_fail_no_jobs">No jobs left</string>
-    <string name="analyze_fail_too_many">4 jobs pending</string>
+    <string name="analyze_fail_too_many">Too many pending, try later</string>
+    <string name="analyze_fail_busy">Server busy, try later</string>
+    <string name="analyze_fail_slow">Connection too slow. Upload kept, Set up resumes</string>
     <string name="analyze_fail_no_keys">Keys not on server, run setup</string>
+    <string name="analyze_fail_keys_lost">Keys lost: set up again</string>
+    <string name="analyze_fail_pending">Fetch pending results first</string>
     <string name="analyze_fail_no_face">No face found</string>
     <string name="analyze_fail_face_small">Face under 24 px</string>
     <string name="analyze_fail_mismatch">Model files do not match the heads</string>
     <string name="analyze_fail_pack">Model files invalid</string>
     <string name="analyze_fail_unavailable">Unavailable</string>
+    <string name="analyze_fail_no_fhe">Not in this build</string>
     <string name="analyze_fail_server">Server error</string>
     <string name="analyze_fail_network">Network error</string>
     <string name="analyze_fail_job">Job failed, job returned</string>
+    <string name="analyze_fail_job_gone">Result no longer on server</string>
     <string name="analyze_fail_internal">Failed</string>
+    <string name="analyze_fail_photo">Photo not readable</string>
+    <string name="analyze_fail_capture">Capture failed</string>
+    <string name="analyze_fail_camera">Camera unavailable</string>
 
     <string name="analyze_model_face">Face</string>
     <string name="analyze_model_fundus">Fundus</string>
@@ -77,12 +92,27 @@
     <string name="analyze_mod_clinical">Clinical</string>
     <string name="analyze_mod_tbp">Total body</string>
 
+    <string name="analyze_site_acral">Acral</string>
+    <string name="analyze_site_genital_oral">Genital/oral</string>
+    <string name="analyze_site_head_neck">Head/neck</string>
+    <string name="analyze_site_upper">Upper extremity</string>
+    <string name="analyze_site_lower">Lower extremity</string>
+    <string name="analyze_site_trunk">Trunk</string>
+
     <string name="analyze_res_caveat">Research software. Recorded model outputs, no advice</string>
     <string name="analyze_res_age">Age, years</string>
     <string name="analyze_res_female">P(female)</string>
     <string name="analyze_res_bmi">BMI</string>
     <string name="analyze_res_race">Race7</string>
+    <string name="analyze_race_white">White</string>
+    <string name="analyze_race_black">Black</string>
+    <string name="analyze_race_latino">Latino/Hispanic</string>
+    <string name="analyze_race_east_asian">East Asian</string>
+    <string name="analyze_race_se_asian">Southeast Asian</string>
+    <string name="analyze_race_indian">Indian</string>
+    <string name="analyze_race_middle_eastern">Middle Eastern</string>
     <string name="analyze_res_surv">S(T), T in years</string>
+    <string name="analyze_res_years">%1$d y</string>
     <string name="analyze_res_prob">Calibrated, public figures in the evaluation sources</string>
     <string name="analyze_res_rank">Ranking scores, not probabilities</string>
     <string name="analyze_res_risk">Risk score, not a probability for after the photo</string>
@@ -90,5 +120,45 @@
     <string name="analyze_res_health">Health logits</string>
     <string name="analyze_res_spec">Specialist logits</string>
     <string name="analyze_res_specialist_note">Calibrated to validation-split prevalence</string>
+    <string name="analyze_res_not_cal">Not calibrated: raw output</string>
+    <string name="analyze_res_level">Level &gt;= %1$d</string>
     <string name="analyze_res_expected">Expected level</string>
+
+    <string name="analyze_task_dr_grade">DR grade (ICDR)</string>
+    <string name="analyze_task_normal">Normal</string>
+    <string name="analyze_task_dr">Diabetic retinopathy</string>
+    <string name="analyze_task_dr_referable">Referable DR</string>
+    <string name="analyze_task_glaucoma">Glaucoma</string>
+    <string name="analyze_task_glaucoma_referable">Glaucoma referral</string>
+    <string name="analyze_task_amd">AMD</string>
+    <string name="analyze_task_cataract">Cataract</string>
+    <string name="analyze_task_myopia_path">Pathological myopia</string>
+    <string name="analyze_task_hypertensive">Hypertensive retinopathy</string>
+    <string name="analyze_task_rvo">Retinal vein occlusion</string>
+    <string name="analyze_task_erm">Epiretinal membrane</string>
+    <string name="analyze_task_drusen">Drusen</string>
+    <string name="analyze_task_optic_disc">Optic disc abnormality</string>
+    <string name="analyze_task_tessellation">Tessellation</string>
+    <string name="analyze_task_csr">Central serous chorioretinopathy</string>
+    <string name="analyze_task_laser">Laser scars</string>
+    <string name="analyze_task_pseudophakia">Pseudophakia</string>
+    <string name="analyze_task_red_eye">Red eye</string>
+    <string name="analyze_task_pterygium">Pterygium</string>
+    <string name="analyze_task_keratitis">Keratitis</string>
+    <string name="analyze_task_corneal_opacity">Corneal opacity</string>
+    <string name="analyze_task_strabismus">Strabismus</string>
+    <string name="analyze_task_anemia">Anemia</string>
+    <string name="analyze_task_hb">Hemoglobin, g/dL</string>
+    <string name="analyze_task_keratitis_type">Keratitis type</string>
+    <string name="analyze_task_strabismus_type">Strabismus type</string>
+    <string name="analyze_task_malignant">Malignant</string>
+    <string name="analyze_task_dx">Diagnosis</string>
+    <string name="analyze_task_melanocytic">Melanocytic</string>
+    <string name="analyze_task_white_coating">White coating</string>
+    <string name="analyze_task_yellow_coating">Yellow coating</string>
+    <string name="analyze_task_peeled_coating">Peeled coating</string>
+    <string name="analyze_task_red">Red tongue body</string>
+    <string name="analyze_task_red_dots">Red dots</string>
+    <string name="analyze_task_cracked">Fissured surface</string>
+    <string name="analyze_task_tooth_marked">Tooth marks</string>
 </resources>

@@ -1450,6 +1450,7 @@ private fun T1dmNavHost(
                 actions = AnalyzeActions(
                     saveServer = { u, plain -> container.appScope.launch { container.analyzeSettings.setServer(u, plain) } },
                     openPrivacy = { navController.navigate("settings/privacy") { launchSingleTop = true } },
+                    refresh = ctl::refresh,
                     redeem = ctl::redeem,
                     setup = ctl::setup,
                     setMeteredOk = { on -> container.appScope.launch { container.analyzeSettings.setMeteredOk(on) } },

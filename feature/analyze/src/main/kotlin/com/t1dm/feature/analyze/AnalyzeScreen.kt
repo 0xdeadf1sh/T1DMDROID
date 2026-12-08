@@ -1,6 +1,5 @@
 package com.t1dm.feature.analyze
 
-import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -69,9 +68,11 @@ import java.util.Locale
 class AnalyzeActions(
     val saveServer: (url: String, allowCleartext: Boolean) -> Unit,
     val openPrivacy: () -> Unit,
+    val refresh: () -> Unit,
     val redeem: (String) -> Unit,
     val setup: () -> Unit,
     val setMeteredOk: (Boolean) -> Unit,
+    /** The controller adds the photo's capture date to the stated covariates. */
     val runFace: (Photo, FaceCovariates) -> Unit,
     val runSpecialist: (model: String, Photo, modality: String, SkinMeta?) -> Unit,
     val dismiss: () -> Unit,
@@ -94,12 +95,17 @@ fun AnalyzeScreen(
     var camera by remember { mutableStateOf(false) }
     var model by remember { mutableStateOf("face") }
     var photo by remember { mutableStateOf<Photo?>(null) }
+    var photoError by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
-                photo = withContext(Dispatchers.IO) { runCatching { ImageLoad.fromUri(context.contentResolver, uri) }.getOrNull() }
+                photo = null
+                photoError = null
+                val r = withContext(Dispatchers.IO) { runCatching { ImageLoad.fromUri(context.contentResolver, uri) } }
+                photo = r.getOrNull()
+                if (r.isFailure) photoError = R.string.analyze_fail_photo
             }
         }
     }
@@ -107,14 +113,27 @@ fun AnalyzeScreen(
         BackHandler { camera = false }
         AnalyzeCamera(
             front = model == "face",
-            onCaptured = { bmp: Bitmap, rot: Int ->
+            square = model == "tongue",
+            onCaptured = { shot ->
                 camera = false
                 scope.launch {
+                    photo = null
+                    photoError = null
                     val today = LocalDate.now()
-                    photo = withContext(Dispatchers.Default) {
-                        ImageLoad.fromCamera(bmp, rot, CaptureDate(today.year, today.monthValue, today.dayOfMonth))
+                    val date = CaptureDate(today.year, today.monthValue, today.dayOfMonth)
+                    val r = withContext(Dispatchers.Default) {
+                        runCatching {
+                            shot.jpeg?.let { ImageLoad.fromCameraJpeg(it, shot.rotation, date) }
+                                ?: ImageLoad.fromCamera(shot.bitmap ?: error("no frame"), shot.rotation, date)
+                        }
                     }
+                    photo = r.getOrNull()
+                    if (r.isFailure) photoError = R.string.analyze_fail_capture
                 }
+            },
+            onError = { id ->
+                camera = false
+                photoError = id
             },
             onCancel = { camera = false },
             modifier = modifier,
@@ -128,6 +147,10 @@ fun AnalyzeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { PolyphemusEye(48.dp) }
+        if (!state.supported) {
+            Text(stringResource(R.string.analyze_unsupported))
+            return@Column
+        }
         when {
             !enabled -> {
                 Text(stringResource(R.string.analyze_fail_off))
@@ -136,15 +159,15 @@ fun AnalyzeScreen(
             }
             offline -> Text(stringResource(R.string.analyze_fail_offline))
         }
-        ServerRow(serverUrl, cleartextAllowed, actions.saveServer)
+        ServerRow(serverUrl, cleartextAllowed, enabled = !state.busy, actions.saveServer)
         if (serverUrl.isNullOrBlank()) return@Column
 
         state.progress?.let { ProgressLine(it, actions.cancel) }
+        if (state.running && state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.let { e ->
-            Text(
-                stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else "",
-                color = MaterialTheme.colorScheme.error,
-            )
+            val text = stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
+            // A slow link pauses the upload and keeps the parts sent: not an error.
+            if (e.kind == Fail.SLOW) Text(text) else ErrorLine(text)
         }
         state.outcome?.let { o ->
             Results(o)
@@ -157,6 +180,12 @@ fun AnalyzeScreen(
             return@Column
         }
         state.jobsLeft?.let { Text(stringResource(R.string.analyze_jobs_left, it)) }
+        if (state.pending > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.analyze_pending, state.pending), Modifier.weight(1f))
+                TextButton(enabled = !state.busy, onClick = actions.refresh) { Text(stringResource(R.string.analyze_fetch)) }
+            }
+        }
 
         if (state.keys != Keys.READY) {
             Text(
@@ -175,7 +204,7 @@ fun AnalyzeScreen(
                 state.models.forEach { m ->
                     FilterChip(
                         selected = model == m.id,
-                        enabled = m.available && m.reason == null,
+                        enabled = !state.busy && m.available && m.reason == null,
                         onClick = { model = m.id },
                         label = { Text(stringResource(modelText(m.id))) },
                     )
@@ -183,7 +212,7 @@ fun AnalyzeScreen(
             }
             val sel = state.models.firstOrNull { it.id == model }
             if (sel != null && (!sel.available || sel.reason != null)) {
-                Text(stringResource(failText(sel.reason ?: Fail.UNAVAILABLE)))
+                Text(stringResource(failText(sel.reason ?: Fail.UNAVAILABLE)) + if (sel.detail.isNotBlank()) " (${sel.detail})" else "")
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = !state.busy, onClick = { camera = true }) {
@@ -194,6 +223,7 @@ fun AnalyzeScreen(
                         onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     ) { Text(stringResource(R.string.analyze_photo)) }
                 }
+                photoError?.let { ErrorLine(stringResource(it)) }
                 photo?.let { Text(stringResource(R.string.analyze_photo_ready, it.img.w, it.img.h)) }
                 if (model == "face") {
                     FaceForm(state.revealable, enabled = photo != null && !state.busy) { cov -> photo?.let { actions.runFace(it, cov) } }
@@ -209,7 +239,10 @@ fun AnalyzeScreen(
 }
 
 @Composable
-private fun ServerRow(url: String?, cleartext: Boolean, onSave: (String, Boolean) -> Unit) {
+private fun ErrorLine(text: String) = Text(text, color = MaterialTheme.colorScheme.error)
+
+@Composable
+private fun ServerRow(url: String?, cleartext: Boolean, enabled: Boolean, onSave: (String, Boolean) -> Unit) {
     var text by remember(url) { mutableStateOf(url.orEmpty()) }
     var allow by remember(cleartext) { mutableStateOf(cleartext) }
     OutlinedTextField(
@@ -228,7 +261,7 @@ private fun ServerRow(url: String?, cleartext: Boolean, onSave: (String, Boolean
         }
     }
     if (text.trim() != url.orEmpty() || (plain && allow != cleartext)) {
-        Button(onClick = { onSave(text, plain && allow) }) { Text(stringResource(R.string.analyze_save)) }
+        Button(enabled = enabled, onClick = { onSave(text, plain && allow) }) { Text(stringResource(R.string.analyze_save)) }
     }
 }
 
@@ -248,9 +281,11 @@ private fun CodeRow(enabled: Boolean, onRedeem: (String) -> Unit) {
 @Composable
 private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
     val label = when (p.step) {
-        Step.DOWNLOAD -> stringResource(R.string.analyze_step_download, p.part.orEmpty())
+        Step.CONNECTING -> stringResource(R.string.analyze_step_connecting)
+        Step.WAIT_WIFI -> stringResource(R.string.analyze_step_wifi)
+        Step.DOWNLOAD -> stringResource(R.string.analyze_step_download)
         Step.KEYGEN -> stringResource(R.string.analyze_step_keygen)
-        Step.UPLOAD -> stringResource(R.string.analyze_step_upload, p.part.orEmpty())
+        Step.UPLOAD -> stringResource(R.string.analyze_step_upload, p.part)
         Step.COMMIT -> stringResource(R.string.analyze_step_commit)
         Step.EMBED -> stringResource(R.string.analyze_step_embed)
         Step.ENCRYPT -> stringResource(R.string.analyze_step_encrypt)
@@ -265,7 +300,10 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
     } else {
         LinearProgressIndicator(Modifier.fillMaxWidth())
     }
-    TextButton(onClick = onCancel) { Text(stringResource(R.string.analyze_cancel)) }
+    val charged = p.step == Step.QUEUED || p.step == Step.EVALUATING || p.step == Step.DECRYPTING
+    TextButton(onClick = onCancel) {
+        Text(stringResource(if (charged) R.string.analyze_stop_waiting else R.string.analyze_cancel))
+    }
 }
 
 private fun mb(b: Long) = String.format(Locale.ROOT, "%.1f", b / 1e6)
@@ -292,7 +330,7 @@ private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCov
         if (showConditions) {
             revealable.forEach { g ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(g, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(idLabel(g), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     Tri.entries.forEach { t ->
                         FilterChip(
                             selected = (reveals[g] ?: Tri.UNKNOWN) == t,
@@ -356,7 +394,7 @@ private fun SpecialistForm(model: String, enabled: Boolean, onRun: (String, Skin
                 FilterChip(
                     selected = site == s,
                     onClick = { site = s },
-                    label = { Text(s ?: stringResource(R.string.analyze_sex_unknown)) },
+                    label = { Text(if (s == null) stringResource(R.string.analyze_sex_unknown) else label(siteText(s), s)) },
                 )
             }
         }
@@ -398,7 +436,7 @@ private fun FaceResults(r: FaceResult) {
     Line(stringResource(R.string.analyze_res_female), f2(r.pFemale))
     Line(stringResource(R.string.analyze_res_bmi), f1(r.bmi))
     Section(stringResource(R.string.analyze_res_race))
-    r.race.forEach { (k, v) -> Line(k, f2(v)) }
+    r.race.forEach { (k, v) -> Line(label(raceText(k), k), f2(v)) }
     Section(stringResource(R.string.analyze_res_surv))
     Note(
         stringResource(
@@ -410,22 +448,34 @@ private fun FaceResults(r: FaceResult) {
             },
         ),
     )
-    r.survival.forEach { (t, s) -> Line("T = ${t.toInt()}", f3(s)) }
+    r.survival.forEach { (t, s) -> Line(stringResource(R.string.analyze_res_years, t.toInt()), f3(s)) }
     Section(stringResource(R.string.analyze_res_health))
     Note(stringResource(R.string.analyze_res_rank))
-    r.health.forEach { Line(it.group, f2(it.logit)) }
+    r.health.forEach { Line(idLabel(it.group), f2(it.logit)) }
     Section(stringResource(R.string.analyze_res_spec))
     Note(stringResource(R.string.analyze_res_rank))
-    r.spec.forEach { Line(it.group, f2(it.logit)) }
+    r.spec.forEach { Line(idLabel(it.group), f2(it.logit)) }
 }
 
 @Composable
 private fun SpecialistResults(tasks: List<TaskResult>) {
-    Note(stringResource(R.string.analyze_res_specialist_note))
+    if (tasks.any { it.calibrated }) Note(stringResource(R.string.analyze_res_specialist_note))
     tasks.forEach { t ->
-        Section(t.task)
-        t.values.forEach { (k, v) -> Line(k, if (t.kind == "regression") f2(v) else f3(v)) }
-        t.expected?.let { Line(stringResource(R.string.analyze_res_expected), f2(it)) }
+        val name = label(taskText(t.task), t.task)
+        when (t.kind) {
+            "binary" -> Line(name, f3(t.values[0].second))
+            "regression" -> Line(name, f2(t.values[0].second))
+            "ordinal" -> {
+                Section(name)
+                t.values.forEach { (k, v) -> Line(stringResource(R.string.analyze_res_level, k.toInt()), f3(v)) }
+                t.expected?.let { Line(stringResource(R.string.analyze_res_expected), f2(it)) }
+            }
+            else -> {
+                Section(name)
+                t.values.forEach { (k, v) -> Line(idLabel(k), f3(v)) }
+            }
+        }
+        if (!t.calibrated) Note(stringResource(R.string.analyze_res_not_cal))
     }
 }
 
@@ -478,20 +528,25 @@ internal fun failText(f: Fail) = when (f) {
     Fail.OFFLINE -> R.string.analyze_fail_offline
     Fail.NO_SERVER -> R.string.analyze_fail_no_server
     Fail.CLEARTEXT -> R.string.analyze_fail_cleartext
-    Fail.METERED -> R.string.analyze_fail_metered
     Fail.SIGNED_OUT -> R.string.analyze_fail_signed_out
     Fail.BAD_CODE -> R.string.analyze_fail_bad_code
     Fail.RATE_LIMITED -> R.string.analyze_fail_rate_limited
     Fail.NO_JOBS -> R.string.analyze_fail_no_jobs
     Fail.TOO_MANY -> R.string.analyze_fail_too_many
+    Fail.BUSY -> R.string.analyze_fail_busy
+    Fail.SLOW -> R.string.analyze_fail_slow
     Fail.NO_KEYS -> R.string.analyze_fail_no_keys
+    Fail.KEYS_LOST -> R.string.analyze_fail_keys_lost
+    Fail.PENDING -> R.string.analyze_fail_pending
     Fail.NO_FACE -> R.string.analyze_fail_no_face
     Fail.FACE_SMALL -> R.string.analyze_fail_face_small
     Fail.EMBEDDER_MISMATCH -> R.string.analyze_fail_mismatch
     Fail.PACK -> R.string.analyze_fail_pack
     Fail.UNAVAILABLE -> R.string.analyze_fail_unavailable
+    Fail.NO_FHE -> R.string.analyze_fail_no_fhe
     Fail.SERVER -> R.string.analyze_fail_server
     Fail.NETWORK -> R.string.analyze_fail_network
     Fail.JOB_FAILED -> R.string.analyze_fail_job
+    Fail.JOB_GONE -> R.string.analyze_fail_job_gone
     Fail.INTERNAL -> R.string.analyze_fail_internal
 }

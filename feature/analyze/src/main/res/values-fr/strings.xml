@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="analyze_open_privacy">Confidentialité</string>
+    <string name="analyze_unsupported">Absent de cette version</string>
     <string name="analyze_server">Serveur</string>
     <string name="analyze_cleartext">Autoriser http non chiffré vers cet hôte</string>
     <string name="analyze_save">Enregistrer</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Valider</string>
     <string name="analyze_jobs_left">Tâches restantes : %1$d</string>
+    <string name="analyze_pending">Résultats en attente : %1$d</string>
+    <string name="analyze_fetch">Récupérer</string>
     <string name="analyze_keys_none">Pas encore de clés. Configuration : génération, envoi ~160 Mo</string>
     <string name="analyze_keys_local">Clés générées, %1$d/3 parties envoyées</string>
     <string name="analyze_metered">Utiliser les données mobiles</string>
@@ -25,6 +28,7 @@
     <string name="analyze_site">Zone</string>
     <string name="analyze_run">Lancer</string>
     <string name="analyze_cancel">Annuler</string>
+    <string name="analyze_stop_waiting">Ne plus attendre, tâche conservée</string>
     <string name="analyze_dismiss">Terminé</string>
     <string name="analyze_forget">Oublier</string>
     <string name="analyze_forget_confirm">Supprimer code, clés et modèles ?</string>
@@ -33,11 +37,14 @@
     <string name="analyze_camera_allow">Autoriser</string>
     <string name="analyze_camera_flip">Basculer</string>
     <string name="analyze_camera_shoot">Prendre</string>
+    <string name="analyze_camera_tongue">La langue remplit le carré intérieur</string>
     <string name="analyze_mb">%1$s / %2$s Mo</string>
 
-    <string name="analyze_step_download">Téléchargement de %1$s</string>
+    <string name="analyze_step_connecting">Connexion</string>
+    <string name="analyze_step_wifi">En attente du Wi-Fi</string>
+    <string name="analyze_step_download">Téléchargement des modèles</string>
     <string name="analyze_step_keygen">Génération des clés</string>
-    <string name="analyze_step_upload">Envoi de %1$s</string>
+    <string name="analyze_step_upload">Envoi des clés %1$d/3</string>
     <string name="analyze_step_commit">Enregistrement des clés</string>
     <string name="analyze_step_embed">Plongement</string>
     <string name="analyze_step_encrypt">Chiffrement</string>
@@ -49,22 +56,30 @@
     <string name="analyze_fail_offline">Hors ligne</string>
     <string name="analyze_fail_no_server">Aucun serveur défini</string>
     <string name="analyze_fail_cleartext">http non chiffré vers cet hôte non autorisé</string>
-    <string name="analyze_fail_metered">En attente du Wi-Fi</string>
     <string name="analyze_fail_signed_out">Code requis</string>
     <string name="analyze_fail_bad_code">Code refusé</string>
     <string name="analyze_fail_rate_limited">Trop d\'essais, attendre 15 min</string>
     <string name="analyze_fail_no_jobs">Plus de tâches</string>
-    <string name="analyze_fail_too_many">4 tâches en attente</string>
+    <string name="analyze_fail_too_many">Trop d\'opérations en attente, réessayer plus tard</string>
+    <string name="analyze_fail_busy">Serveur occupé, réessayer plus tard</string>
+    <string name="analyze_fail_slow">Connexion trop lente. Envoi conservé, Configurer reprend</string>
     <string name="analyze_fail_no_keys">Clés absentes du serveur, lancer la configuration</string>
+    <string name="analyze_fail_keys_lost">Clés perdues : reconfigurer</string>
+    <string name="analyze_fail_pending">Récupérer d\'abord les résultats en attente</string>
     <string name="analyze_fail_no_face">Aucun visage trouvé</string>
     <string name="analyze_fail_face_small">Visage sous 24 px</string>
     <string name="analyze_fail_mismatch">Fichiers du modèle incompatibles avec les têtes</string>
     <string name="analyze_fail_pack">Fichiers du modèle invalides</string>
     <string name="analyze_fail_unavailable">Indisponible</string>
+    <string name="analyze_fail_no_fhe">Absent de cette version</string>
     <string name="analyze_fail_server">Erreur serveur</string>
     <string name="analyze_fail_network">Erreur réseau</string>
     <string name="analyze_fail_job">Tâche échouée, tâche rendue</string>
+    <string name="analyze_fail_job_gone">Résultat plus sur le serveur</string>
     <string name="analyze_fail_internal">Échec</string>
+    <string name="analyze_fail_photo">Photo illisible</string>
+    <string name="analyze_fail_capture">Prise de vue échouée</string>
+    <string name="analyze_fail_camera">Caméra indisponible</string>
 
     <string name="analyze_model_face">Visage</string>
     <string name="analyze_model_fundus">Fond d\'oeil</string>
@@ -77,12 +92,27 @@
     <string name="analyze_mod_clinical">Clinique</string>
     <string name="analyze_mod_tbp">Corps entier</string>
 
+    <string name="analyze_site_acral">Acral</string>
+    <string name="analyze_site_genital_oral">Génital/oral</string>
+    <string name="analyze_site_head_neck">Tête/cou</string>
+    <string name="analyze_site_upper">Membre supérieur</string>
+    <string name="analyze_site_lower">Membre inférieur</string>
+    <string name="analyze_site_trunk">Tronc</string>
+
     <string name="analyze_res_caveat">Logiciel de recherche. Sorties du modèle enregistrées, aucun conseil</string>
     <string name="analyze_res_age">Âge, ans</string>
     <string name="analyze_res_female">P(femme)</string>
     <string name="analyze_res_bmi">IMC</string>
     <string name="analyze_res_race">Race7</string>
+    <string name="analyze_race_white">Blanc</string>
+    <string name="analyze_race_black">Noir</string>
+    <string name="analyze_race_latino">Latino/Hispanique</string>
+    <string name="analyze_race_east_asian">Asiatique de l\'Est</string>
+    <string name="analyze_race_se_asian">Asiatique du Sud-Est</string>
+    <string name="analyze_race_indian">Indien</string>
+    <string name="analyze_race_middle_eastern">Moyen-oriental</string>
     <string name="analyze_res_surv">S(T), T en années</string>
+    <string name="analyze_res_years">%1$d a</string>
     <string name="analyze_res_prob">Calibré, personnalités publiques des sources d\'évaluation</string>
     <string name="analyze_res_rank">Scores de rang, pas des probabilités</string>
     <string name="analyze_res_risk">Score de risque, pas une probabilité pour après la photo</string>
@@ -90,5 +120,45 @@
     <string name="analyze_res_health">Logits santé</string>
     <string name="analyze_res_spec">Logits spécialistes</string>
     <string name="analyze_res_specialist_note">Calibré sur la prévalence de la validation</string>
+    <string name="analyze_res_not_cal">Non calibré : sortie brute</string>
+    <string name="analyze_res_level">Niveau &gt;= %1$d</string>
     <string name="analyze_res_expected">Niveau attendu</string>
+
+    <string name="analyze_task_dr_grade">Grade de RD (ICDR)</string>
+    <string name="analyze_task_normal">Normal</string>
+    <string name="analyze_task_dr">Rétinopathie diabétique</string>
+    <string name="analyze_task_dr_referable">RD à adresser</string>
+    <string name="analyze_task_glaucoma">Glaucome</string>
+    <string name="analyze_task_glaucoma_referable">Glaucome à adresser</string>
+    <string name="analyze_task_amd">DMLA</string>
+    <string name="analyze_task_cataract">Cataracte</string>
+    <string name="analyze_task_myopia_path">Myopie pathologique</string>
+    <string name="analyze_task_hypertensive">Rétinopathie hypertensive</string>
+    <string name="analyze_task_rvo">Occlusion veineuse rétinienne</string>
+    <string name="analyze_task_erm">Membrane épirétinienne</string>
+    <string name="analyze_task_drusen">Drusen</string>
+    <string name="analyze_task_optic_disc">Anomalie de la papille</string>
+    <string name="analyze_task_tessellation">Fond tigré</string>
+    <string name="analyze_task_csr">Choriorétinopathie séreuse centrale</string>
+    <string name="analyze_task_laser">Cicatrices de laser</string>
+    <string name="analyze_task_pseudophakia">Pseudophakie</string>
+    <string name="analyze_task_red_eye">Oeil rouge</string>
+    <string name="analyze_task_pterygium">Ptérygion</string>
+    <string name="analyze_task_keratitis">Kératite</string>
+    <string name="analyze_task_corneal_opacity">Opacité cornéenne</string>
+    <string name="analyze_task_strabismus">Strabisme</string>
+    <string name="analyze_task_anemia">Anémie</string>
+    <string name="analyze_task_hb">Hémoglobine, g/dL</string>
+    <string name="analyze_task_keratitis_type">Type de kératite</string>
+    <string name="analyze_task_strabismus_type">Type de strabisme</string>
+    <string name="analyze_task_malignant">Malin</string>
+    <string name="analyze_task_dx">Diagnostic</string>
+    <string name="analyze_task_melanocytic">Mélanocytaire</string>
+    <string name="analyze_task_white_coating">Enduit blanc</string>
+    <string name="analyze_task_yellow_coating">Enduit jaune</string>
+    <string name="analyze_task_peeled_coating">Enduit desquamé</string>
+    <string name="analyze_task_red">Corps de langue rouge</string>
+    <string name="analyze_task_red_dots">Points rouges</string>
+    <string name="analyze_task_cracked">Surface fissurée</string>
+    <string name="analyze_task_tooth_marked">Empreintes dentaires</string>
 </resources>

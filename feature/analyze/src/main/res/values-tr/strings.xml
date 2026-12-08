@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="analyze_open_privacy">Gizlilik</string>
+    <string name="analyze_unsupported">Bu sürümde yok</string>
     <string name="analyze_server">Sunucu</string>
     <string name="analyze_cleartext">Bu sunucuya şifresiz http izni ver</string>
     <string name="analyze_save">Kaydet</string>
     <string name="analyze_code">Kod</string>
     <string name="analyze_redeem">Kullan</string>
     <string name="analyze_jobs_left">Kalan iş: %1$d</string>
+    <string name="analyze_pending">Bekleyen sonuç: %1$d</string>
+    <string name="analyze_fetch">Al</string>
     <string name="analyze_keys_none">Henüz anahtar yok. Kurulum: üretim, ~160 MB yükleme</string>
     <string name="analyze_keys_local">Anahtarlar üretildi, %1$d/3 parça yüklendi</string>
     <string name="analyze_metered">Mobil veri kullan</string>
@@ -25,6 +28,7 @@
     <string name="analyze_site">Bölge</string>
     <string name="analyze_run">Çalıştır</string>
     <string name="analyze_cancel">İptal</string>
+    <string name="analyze_stop_waiting">Beklemeyi bırak, iş korunur</string>
     <string name="analyze_dismiss">Tamam</string>
     <string name="analyze_forget">Unut</string>
     <string name="analyze_forget_confirm">Kod, anahtarlar ve modeller silinsin mi?</string>
@@ -33,11 +37,14 @@
     <string name="analyze_camera_allow">İzin ver</string>
     <string name="analyze_camera_flip">Çevir</string>
     <string name="analyze_camera_shoot">Çek</string>
+    <string name="analyze_camera_tongue">Dil iç kareyi doldursun</string>
     <string name="analyze_mb">%1$s / %2$s MB</string>
 
-    <string name="analyze_step_download">%1$s indiriliyor</string>
+    <string name="analyze_step_connecting">Bağlanıyor</string>
+    <string name="analyze_step_wifi">Wi-Fi bekleniyor</string>
+    <string name="analyze_step_download">Modeller indiriliyor</string>
     <string name="analyze_step_keygen">Anahtarlar üretiliyor</string>
-    <string name="analyze_step_upload">%1$s yükleniyor</string>
+    <string name="analyze_step_upload">Anahtarlar yükleniyor %1$d/3</string>
     <string name="analyze_step_commit">Anahtarlar kaydediliyor</string>
     <string name="analyze_step_embed">Gömme</string>
     <string name="analyze_step_encrypt">Şifreleniyor</string>
@@ -49,22 +56,30 @@
     <string name="analyze_fail_offline">Çevrimdışı</string>
     <string name="analyze_fail_no_server">Sunucu ayarlanmadı</string>
     <string name="analyze_fail_cleartext">Bu sunucuya şifresiz http izni yok</string>
-    <string name="analyze_fail_metered">Wi-Fi bekleniyor</string>
     <string name="analyze_fail_signed_out">Kod gerekli</string>
     <string name="analyze_fail_bad_code">Kod kabul edilmedi</string>
     <string name="analyze_fail_rate_limited">Çok fazla deneme, 15 dk bekleyin</string>
     <string name="analyze_fail_no_jobs">İş hakkı kalmadı</string>
-    <string name="analyze_fail_too_many">4 iş bekliyor</string>
+    <string name="analyze_fail_too_many">Çok fazla bekleyen işlem, sonra deneyin</string>
+    <string name="analyze_fail_busy">Sunucu meşgul, sonra deneyin</string>
+    <string name="analyze_fail_slow">Bağlantı çok yavaş. Yükleme korundu, Kur devam eder</string>
     <string name="analyze_fail_no_keys">Anahtarlar sunucuda yok, kurulumu çalıştırın</string>
+    <string name="analyze_fail_keys_lost">Anahtarlar kayboldu: yeniden kurun</string>
+    <string name="analyze_fail_pending">Önce bekleyen sonuçları alın</string>
     <string name="analyze_fail_no_face">Yüz bulunamadı</string>
     <string name="analyze_fail_face_small">Yüz 24 px altında</string>
     <string name="analyze_fail_mismatch">Model dosyaları başlıklarla uyuşmuyor</string>
     <string name="analyze_fail_pack">Model dosyaları geçersiz</string>
     <string name="analyze_fail_unavailable">Kullanılamıyor</string>
+    <string name="analyze_fail_no_fhe">Bu sürümde yok</string>
     <string name="analyze_fail_server">Sunucu hatası</string>
     <string name="analyze_fail_network">Ağ hatası</string>
     <string name="analyze_fail_job">İş başarısız, hak iade edildi</string>
+    <string name="analyze_fail_job_gone">Sonuç artık sunucuda değil</string>
     <string name="analyze_fail_internal">Başarısız</string>
+    <string name="analyze_fail_photo">Fotoğraf okunamadı</string>
+    <string name="analyze_fail_capture">Çekim başarısız</string>
+    <string name="analyze_fail_camera">Kamera kullanılamıyor</string>
 
     <string name="analyze_model_face">Yüz</string>
     <string name="analyze_model_fundus">Fundus</string>
@@ -77,12 +92,27 @@
     <string name="analyze_mod_clinical">Klinik</string>
     <string name="analyze_mod_tbp">Tüm vücut</string>
 
+    <string name="analyze_site_acral">Akral</string>
+    <string name="analyze_site_genital_oral">Genital/oral</string>
+    <string name="analyze_site_head_neck">Baş/boyun</string>
+    <string name="analyze_site_upper">Üst ekstremite</string>
+    <string name="analyze_site_lower">Alt ekstremite</string>
+    <string name="analyze_site_trunk">Gövde</string>
+
     <string name="analyze_res_caveat">Araştırma yazılımı. Kaydedilmiş model çıktıları, tavsiye değil</string>
     <string name="analyze_res_age">Yaş, yıl</string>
     <string name="analyze_res_female">P(kadın)</string>
     <string name="analyze_res_bmi">VKİ</string>
     <string name="analyze_res_race">Race7</string>
+    <string name="analyze_race_white">Beyaz</string>
+    <string name="analyze_race_black">Siyah</string>
+    <string name="analyze_race_latino">Latin/Hispanik</string>
+    <string name="analyze_race_east_asian">Doğu Asyalı</string>
+    <string name="analyze_race_se_asian">Güneydoğu Asyalı</string>
+    <string name="analyze_race_indian">Hintli</string>
+    <string name="analyze_race_middle_eastern">Orta Doğulu</string>
     <string name="analyze_res_surv">S(T), T yıl</string>
+    <string name="analyze_res_years">%1$d y</string>
     <string name="analyze_res_prob">Kalibre, değerlendirme kaynaklarındaki tanınmış kişiler</string>
     <string name="analyze_res_rank">Sıralama puanları, olasılık değil</string>
     <string name="analyze_res_risk">Risk puanı, fotoğraftan sonrası için olasılık değil</string>
@@ -90,5 +120,45 @@
     <string name="analyze_res_health">Sağlık logitleri</string>
     <string name="analyze_res_spec">Uzman logitleri</string>
     <string name="analyze_res_specialist_note">Doğrulama bölümünün yaygınlığına kalibre</string>
+    <string name="analyze_res_not_cal">Kalibre değil: ham çıktı</string>
+    <string name="analyze_res_level">Düzey &gt;= %1$d</string>
     <string name="analyze_res_expected">Beklenen düzey</string>
+
+    <string name="analyze_task_dr_grade">DR derecesi (ICDR)</string>
+    <string name="analyze_task_normal">Normal</string>
+    <string name="analyze_task_dr">Diyabetik retinopati</string>
+    <string name="analyze_task_dr_referable">Sevk gerektiren DR</string>
+    <string name="analyze_task_glaucoma">Glokom</string>
+    <string name="analyze_task_glaucoma_referable">Glokom sevki</string>
+    <string name="analyze_task_amd">YBMD</string>
+    <string name="analyze_task_cataract">Katarakt</string>
+    <string name="analyze_task_myopia_path">Patolojik miyopi</string>
+    <string name="analyze_task_hypertensive">Hipertansif retinopati</string>
+    <string name="analyze_task_rvo">Retinal ven tıkanıklığı</string>
+    <string name="analyze_task_erm">Epiretinal membran</string>
+    <string name="analyze_task_drusen">Druzen</string>
+    <string name="analyze_task_optic_disc">Optik disk anomalisi</string>
+    <string name="analyze_task_tessellation">Tessellasyon</string>
+    <string name="analyze_task_csr">Santral seröz koryoretinopati</string>
+    <string name="analyze_task_laser">Lazer izleri</string>
+    <string name="analyze_task_pseudophakia">Psödofaki</string>
+    <string name="analyze_task_red_eye">Kırmızı göz</string>
+    <string name="analyze_task_pterygium">Pterjiyum</string>
+    <string name="analyze_task_keratitis">Keratit</string>
+    <string name="analyze_task_corneal_opacity">Kornea opasitesi</string>
+    <string name="analyze_task_strabismus">Şaşılık</string>
+    <string name="analyze_task_anemia">Anemi</string>
+    <string name="analyze_task_hb">Hemoglobin, g/dL</string>
+    <string name="analyze_task_keratitis_type">Keratit tipi</string>
+    <string name="analyze_task_strabismus_type">Şaşılık tipi</string>
+    <string name="analyze_task_malignant">Malign</string>
+    <string name="analyze_task_dx">Tanı</string>
+    <string name="analyze_task_melanocytic">Melanositik</string>
+    <string name="analyze_task_white_coating">Beyaz pas</string>
+    <string name="analyze_task_yellow_coating">Sarı pas</string>
+    <string name="analyze_task_peeled_coating">Soyulmuş pas</string>
+    <string name="analyze_task_red">Kırmızı dil gövdesi</string>
+    <string name="analyze_task_red_dots">Kırmızı noktalar</string>
+    <string name="analyze_task_cracked">Çatlak yüzey</string>
+    <string name="analyze_task_tooth_marked">Diş izleri</string>
 </resources>
