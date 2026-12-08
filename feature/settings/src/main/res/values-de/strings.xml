@@ -411,7 +411,7 @@
     <string name="settings_privacy_tiles_sub">Trainingskarte; OpenStreetMap sieht, welche Kacheln Sie ansehen</string>
     <string name="settings_privacy_tiles_offline">Aus, solange Offline an ist</string>
     <string name="settings_privacy_analyze_label">Verschlüsselte Analyse</string>
-    <string name="settings_privacy_analyze_sub">Sendet verschlüsselte Merkmale und Auswerteschlüssel; nie das Foto, Merkmale im Klartext, den geheimen Schlüssel oder Ergebnisse</string>
+    <string name="settings_privacy_analyze_sub">Verschlüsselt: Fotomerkmale und eingegebenes Alter, Geschlecht, Erkrankungen und Körperstelle; Auswerteschlüssel. Server sieht Zeit, Größe, Modell, Zugangscode, IP-Adresse. Nie das Foto, Klartext, geheimen Schlüssel oder Ergebnisse</string>
     <string name="settings_privacy_dest_nothing_else">Sonst verlässt nichts das Telefon</string>
     <string name="settings_privacy_sysbackup_label">Systembackup</string>
     <string name="settings_privacy_sysbackup_sub">Google- oder Hersteller-Backup und Gerätewechsel erhalten eine Kopie der Gesundheitsdaten</string>

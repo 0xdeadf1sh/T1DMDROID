@@ -59,7 +59,7 @@ Entries are recorded and charted as entered: no reference ranges, ratings or adv
 - Four paths can send data off the phone. Each has its own switch, and **Settings → Privacy** lists all four:
   - **Nightscout:** BG, carbohydrate and bolus, to a server set up in Settings. A plain `http://` server is refused unless allowed for that host.
   - **Map tiles:** the exercise map fetches OpenStreetMap tiles, which shows the tile server the area being viewed.
-  - **Encrypted analysis:** off by default. Sends CKKS-encrypted image features and the evaluation keys to the analysis server set on **Twin → Analyze**; the photo, the features in clear, the secret key and the decrypted results stay on the phone. The server learns the model chosen, the request sizes and times, and which key set was used. A plain `http://` server is refused unless allowed for that host. See [`docs/ANALYZE.md`](docs/ANALYZE.md).
+  - **Encrypted analysis:** off by default. Sends to the analysis server set on **Twin → Analyze**, CKKS-encrypted: the input vector (features computed from the photo, plus the age, sex, condition and skin-site answers entered) and the evaluation keys. Visible to the server without encryption: the time and size of each request, the model addressed, the access code it belongs to, and the phone's network address. Never sent: the photo, anything in clear, the secret key, the decrypted results. A plain `http://` server is refused unless allowed for that host. See [`docs/ANALYZE.md`](docs/ANALYZE.md).
   - **System backup:** Android backup and phone-to-phone transfer. Off by default. A cloud copy also needs the backup transport's own encryption while **Encrypted cloud backup only** is on, as it is by default.
 - **Offline** stops Nightscout, map tile and analysis requests at once.
 - The link sends readings and forecasts only to receivers paired on the **Link** screen. Health logs and medications never go to Nightscout or the link.
@@ -81,7 +81,7 @@ Each descriptor in that folder loads as one model. Its `artifact` key names the 
 
 ## Building
 
-Android SDK 36 and the NDK, JDK 21, and Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets and [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk) on `PATH`. The `:fhe` module links OpenFHE 1.6.1, cross-built once per checkout:
+Android SDK 36 and the NDK, JDK 21, and Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets and [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk) on `PATH`. The `:fhe` module links OpenFHE 1.6.1, cross-built once per checkout; without it the build succeeds and Analyze reports itself unavailable (docs/ANALYZE.md, Building):
 
 ```sh
 scripts/build-openfhe-android.sh
