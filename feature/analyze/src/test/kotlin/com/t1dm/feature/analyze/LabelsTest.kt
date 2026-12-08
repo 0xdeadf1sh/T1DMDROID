@@ -51,6 +51,18 @@ class LabelsTest {
     }
 
     @Test
+    fun `face result headings set the entered values apart from the outputs in all four locales`() {
+        val keys = listOf("analyze_res_entered", "analyze_res_output", "analyze_age_photo", "analyze_res_age")
+        for (dir in listOf("values", "values-de", "values-fr", "values-tr")) {
+            val s = strings(dir)
+            val texts = keys.map { s[it] }
+            texts.forEachIndexed { i, t -> assertTrue("$dir: ${keys[i]}", !t.isNullOrBlank()) }
+            assertEquals(dir, keys.size, texts.toSet().size)
+        }
+        assertEquals("Entered", strings("values")["analyze_res_entered"])
+    }
+
+    @Test
     fun `every fixed vocabulary entry has a string`() {
         SkinMeta.SITES.forEach { assertNotNull(it, siteText(it)) }
         listOf("White", "Black", "Latino_Hispanic", "East Asian", "Southeast Asian", "Indian", "Middle Eastern")

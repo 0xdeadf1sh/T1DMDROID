@@ -291,8 +291,9 @@ record, key files, an upload record, a result) is dropped.
   character refuses the keystroke.
 - **Face result.** Shown with the capture date and the age the job was
   submitted with, taken from its pending record, also for a result collected by
-  **Fetch**. The note on a calibrated S(T) says that it holds for the date and
-  age entered.
+  **Fetch**. Both stand under their own heading, **Entered**, above the
+  **Model output** heading. The note on a calibrated S(T) says that it holds
+  for the date and age entered.
 - **Camera.** CameraX still capture at a 4:3 aspect ratio, requested near
   4000 × 3000. The JPEG is decoded off the main thread with the same subsample
   rule, turned upright from CameraX's rotation, and dated today. At most one

@@ -569,8 +569,10 @@ private fun Results(o: Outcome) {
 @Composable
 private fun FaceResults(r: FaceResult, cov: FaceCovariates) {
     val unknown = stringResource(R.string.analyze_sex_unknown)
+    Section(stringResource(R.string.analyze_res_entered))
     Line(stringResource(R.string.analyze_res_date), cov.capture.iso() ?: unknown)
     Line(stringResource(R.string.analyze_age_photo), cov.age?.let { f2(it).trimEnd('0').trimEnd('.') } ?: unknown)
+    Section(stringResource(R.string.analyze_res_output))
     Line(stringResource(R.string.analyze_res_age), f1(r.ageYears))
     Line(stringResource(R.string.analyze_res_female), f2(r.pFemale))
     Line(stringResource(R.string.analyze_res_bmi), f1(r.bmi))

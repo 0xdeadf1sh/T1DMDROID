@@ -178,6 +178,8 @@
     <string name="analyze_step_wifi_vpn">Waiting for Wi-Fi, VPN hides the network</string>
     <string name="analyze_res_job">%1$s, sent %2$s</string>
     <string name="analyze_age_photo">Age at photo</string>
+    <string name="analyze_res_entered">Entered</string>
+    <string name="analyze_res_output">Model output</string>
     <string name="analyze_taken">Taken %1$s</string>
     <string name="analyze_taken_unknown">Date unknown</string>
     <string name="analyze_date_clear">Clear</string>
