@@ -81,7 +81,7 @@ Each descriptor in that folder loads as one model. Its `artifact` key names the 
 
 ## Building
 
-Android SDK 36 and the NDK, JDK 21, and Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets and [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk) on `PATH`. The `:fhe` module links OpenFHE 1.6.1, cross-built once per checkout; without it the build succeeds and Analyze reports itself unavailable (docs/ANALYZE.md, Building):
+Android SDK 36 and the NDK, JDK 21, and Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets and [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk) on `PATH`. The `:fhe` module links OpenFHE 1.6.1, cross-built once per checkout. Without it, debug builds succeed with Analyze reported unavailable, and release builds fail unless `-Pt1dm.fhe.stub=true` is passed (docs/ANALYZE.md, Building):
 
 ```sh
 scripts/build-openfhe-android.sh

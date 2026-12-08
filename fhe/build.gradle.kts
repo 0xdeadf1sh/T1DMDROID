@@ -9,11 +9,17 @@ val openfhe: File = (
     )?.let { rootProject.file(it) } ?: file("third_party/install")
 val missing = abis.filterNot { File(openfhe, "$it/lib/OpenFHE/OpenFHEConfig.cmake").isFile }
 val native = missing.isEmpty()
+val stubAllowed = providers.gradleProperty("t1dm.fhe.stub").orNull == "true"
 if (!native) {
     logger.warn(
         "w: :fhe: OpenFHE missing under $openfhe for $missing; building WITHOUT encrypted analysis " +
             "(no libt1dm_fhe.so). Run scripts/build-openfhe-android.sh (docs/ANALYZE.md, Building).",
     )
+    if (!stubAllowed) {
+        val msg = ":fhe: OpenFHE missing under $openfhe for $missing. A release build needs the native library; " +
+            "run scripts/build-openfhe-android.sh, or pass -Pt1dm.fhe.stub=true to build without encrypted analysis."
+        tasks.matching { it.name == "preReleaseBuild" }.configureEach { doFirst { throw GradleException(msg) } }
+    }
 }
 
 android {
