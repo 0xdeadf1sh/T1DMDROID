@@ -116,7 +116,8 @@
     <string name="analyze_race_middle_eastern">Middle Eastern</string>
     <string name="analyze_res_surv">S(T), T in years</string>
     <string name="analyze_res_years">%1$d y</string>
-    <string name="analyze_res_prob">Calibrated, public figures in the evaluation sources</string>
+    <string name="analyze_res_prob">Calibrated for the date and age entered, public figures in the evaluation sources</string>
+    <string name="analyze_res_date">Photo date</string>
     <string name="analyze_res_rank">Ranking scores, not probabilities</string>
     <string name="analyze_res_risk">Risk score, not a probability for after the photo</string>
     <string name="analyze_res_uncal">Uncalibrated: gate not passed</string>

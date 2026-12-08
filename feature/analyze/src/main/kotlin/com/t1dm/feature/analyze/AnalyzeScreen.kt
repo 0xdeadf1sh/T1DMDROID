@@ -561,13 +561,16 @@ private fun ForgetButton(onForget: () -> Unit, enabled: Boolean) {
 private fun Results(o: Outcome) {
     Text(stringResource(R.string.analyze_res_caveat), style = MaterialTheme.typography.labelMedium)
     when (o) {
-        is Outcome.Face -> FaceResults(o.result)
+        is Outcome.Face -> FaceResults(o.result, o.cov)
         is Outcome.Specialist -> SpecialistResults(o.tasks)
     }
 }
 
 @Composable
-private fun FaceResults(r: FaceResult) {
+private fun FaceResults(r: FaceResult, cov: FaceCovariates) {
+    val unknown = stringResource(R.string.analyze_sex_unknown)
+    Line(stringResource(R.string.analyze_res_date), cov.capture.iso() ?: unknown)
+    Line(stringResource(R.string.analyze_age_photo), cov.age?.let { f2(it).trimEnd('0').trimEnd('.') } ?: unknown)
     Line(stringResource(R.string.analyze_res_age), f1(r.ageYears))
     Line(stringResource(R.string.analyze_res_female), f2(r.pFemale))
     Line(stringResource(R.string.analyze_res_bmi), f1(r.bmi))

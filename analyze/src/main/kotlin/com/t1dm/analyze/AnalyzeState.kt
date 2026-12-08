@@ -1,5 +1,6 @@
 package com.t1dm.analyze
 
+import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.specialist.TaskResult
 
@@ -32,7 +33,8 @@ data class JobInfo(val model: String, val modality: String, val submittedAt: Lon
 sealed interface Outcome {
     val job: JobInfo
 
-    data class Face(val result: FaceResult, override val job: JobInfo) : Outcome
+    /** [cov]: the covariates stored with the job, which the result was computed and read with. */
+    data class Face(val result: FaceResult, val cov: FaceCovariates, override val job: JobInfo) : Outcome
     data class Specialist(val model: String, val token: String, val tasks: List<TaskResult>, override val job: JobInfo) : Outcome
 }
 

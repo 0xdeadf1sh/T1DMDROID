@@ -739,7 +739,8 @@ class AnalyzeController(
         private fun decode(p: PendingJob, y: DoubleArray, resumed: Boolean): Outcome {
             val job = JobInfo(p.model, p.token, p.submittedAt, resumed)
             return if (p.model == "face") {
-                Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, p.cov ?: FaceCovariates()), job)
+                val cov = p.cov ?: FaceCovariates()
+                Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, cov), cov, job)
             } else {
                 Outcome.Specialist(p.model, p.token, SpecialistMath.decode(SpecialistMeta.parse(p.meta), y, p.token), job)
             }

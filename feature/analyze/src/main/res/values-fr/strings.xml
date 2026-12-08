@@ -116,7 +116,8 @@
     <string name="analyze_race_middle_eastern">Moyen-oriental</string>
     <string name="analyze_res_surv">S(T), T en années</string>
     <string name="analyze_res_years">%1$d a</string>
-    <string name="analyze_res_prob">Calibré, personnalités publiques des sources d\'évaluation</string>
+    <string name="analyze_res_prob">Calibré pour la date et l\'âge saisis, personnalités publiques des sources d\'évaluation</string>
+    <string name="analyze_res_date">Date de la photo</string>
     <string name="analyze_res_rank">Scores de rang, pas des probabilités</string>
     <string name="analyze_res_risk">Score de risque, pas une probabilité pour après la photo</string>
     <string name="analyze_res_uncal">Non calibré : contrôle non validé</string>

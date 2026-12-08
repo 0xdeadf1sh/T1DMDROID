@@ -116,7 +116,8 @@
     <string name="analyze_race_middle_eastern">Nahöstlich</string>
     <string name="analyze_res_surv">S(T), T in Jahren</string>
     <string name="analyze_res_years">%1$d J</string>
-    <string name="analyze_res_prob">Kalibriert, Personen des öffentlichen Lebens der Evaluationsquellen</string>
+    <string name="analyze_res_prob">Kalibriert für eingegebenes Datum und Alter, Personen des öffentlichen Lebens der Evaluationsquellen</string>
+    <string name="analyze_res_date">Fotodatum</string>
     <string name="analyze_res_rank">Rangwerte, keine Wahrscheinlichkeiten</string>
     <string name="analyze_res_risk">Risikowert, keine Wahrscheinlichkeit für die Zeit nach dem Foto</string>
     <string name="analyze_res_uncal">Unkalibriert: Prüfung nicht bestanden</string>

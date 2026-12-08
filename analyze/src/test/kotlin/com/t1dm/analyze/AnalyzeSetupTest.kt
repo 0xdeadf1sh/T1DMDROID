@@ -251,7 +251,8 @@ class AnalyzeSetupTest {
     }
 
     private fun puts() = seen.filter { it.startsWith("PUT") }
-    private fun faceJob() = PendingJob("", "face", 128, metaText, cov = FaceCovariates(age = 50.0), submittedAt = 0)
+    private val stated = FaceCovariates(age = 45.5, capture = com.t1dm.analyze.face.CaptureDate(1995, 3))
+    private fun faceJob() = PendingJob("", "face", 128, metaText, cov = stated, submittedAt = 0)
 
     /** A job charged earlier whose result is waiting on the server. */
     private fun waiting(at: Long = System.currentTimeMillis()) = faceJob().copy(id = JOB, submittedAt = at)
@@ -827,6 +828,7 @@ class AnalyzeSetupTest {
         assertEquals(null, s.error)
         val o = s.outcome as Outcome.Face
         assertEquals("face", o.job.model)
+        assertEquals(stated, o.cov)
         assertFalse(o.job.resumed)
         assertTrue(o.job.submittedAt > 0)
         assertEquals(3, seen.count { it.startsWith("POST /v1/jobs") })
@@ -895,6 +897,8 @@ class AnalyzeSetupTest {
         val o = again.state.value.outcome as Outcome.Face
         assertTrue(o.job.resumed)
         assertEquals(submitted, o.job.submittedAt)
+        // The form was reset; the date and age shown come from the job's own record.
+        assertEquals(stated, o.cov)
         assertTrue(seen.contains("DELETE /v1/jobs/$JOB"))
         assertTrue(files.pendingJobs().isEmpty())
     }

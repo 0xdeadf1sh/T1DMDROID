@@ -116,7 +116,8 @@
     <string name="analyze_race_middle_eastern">Orta Doğulu</string>
     <string name="analyze_res_surv">S(T), T yıl</string>
     <string name="analyze_res_years">%1$d y</string>
-    <string name="analyze_res_prob">Kalibre, değerlendirme kaynaklarındaki tanınmış kişiler</string>
+    <string name="analyze_res_prob">Girilen tarih ve yaş için kalibre, değerlendirme kaynaklarındaki tanınmış kişiler</string>
+    <string name="analyze_res_date">Fotoğraf tarihi</string>
     <string name="analyze_res_rank">Sıralama puanları, olasılık değil</string>
     <string name="analyze_res_risk">Risk puanı, fotoğraftan sonrası için olasılık değil</string>
     <string name="analyze_res_uncal">Kalibre değil: kontrol geçilmedi</string>
