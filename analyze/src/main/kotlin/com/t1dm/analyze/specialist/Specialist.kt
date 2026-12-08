@@ -1,5 +1,6 @@
 package com.t1dm.analyze.specialist
 
+import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceDecode
 import com.t1dm.analyze.face.MetaException
 import com.t1dm.analyze.face.Sex
@@ -224,6 +225,7 @@ object SpecialistMath {
         }
         if (model == SpecialistModel.SKIN) {
             val s = skin ?: SkinMeta()
+            require(s.age == null || s.age in FaceCovariates.AGE_RANGE) { "age ${s.age} outside ${FaceCovariates.AGE_RANGE}" }
             val base = slot!! + model.modalities.size
             s.age?.let { x[base] = ((it - 55.0) / 16.0).coerceIn(-3.0, 3.0); x[base + 1] = 1.0 }
             if (s.sex == Sex.MALE) x[base + 2] = 1.0

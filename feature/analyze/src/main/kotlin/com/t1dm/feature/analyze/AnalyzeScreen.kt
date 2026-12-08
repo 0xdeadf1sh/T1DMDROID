@@ -332,36 +332,47 @@ private fun CaptureRow(date: CaptureDate, enabled: Boolean, onChange: (CaptureDa
     if (ask) {
         var year by remember { mutableStateOf("") }
         var month by remember { mutableStateOf("") }
-        val picked = CaptureDate.ofUser(year.toIntOrNull(), month.takeIf { it.isNotEmpty() }?.toIntOrNull(), LocalDate.now())
-            ?.takeIf { month.isEmpty() || month.toIntOrNull() != null }
+        val today = LocalDate.now()
+        val entry = NumberText.date(year, month, today)
+        val lastMonth = if (year.trim() == today.year.toString()) today.monthValue else 12
         AlertDialog(
             onDismissRequest = { ask = false },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = year,
-                        onValueChange = { v -> year = v.filter { it.isDigit() }.take(4) },
-                        label = { Text(stringResource(R.string.analyze_year)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                    OutlinedTextField(
-                        value = month,
-                        onValueChange = { v -> month = v.filter { it.isDigit() }.take(2) },
-                        label = { Text(stringResource(R.string.analyze_month)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
+                    NumberField(year, { year = it }, R.string.analyze_year, 6, entry.yearBad, "${CaptureDate.FIRST_YEAR}-${today.year}", false)
+                    NumberField(month, { month = it }, R.string.analyze_month, 4, entry.monthBad, "1-$lastMonth", false)
                 }
             },
             confirmButton = {
-                TextButton(enabled = picked != null, onClick = { picked?.let(onChange); ask = false }) {
+                TextButton(enabled = entry.date != null, onClick = { entry.date?.let(onChange); ask = false }) {
                     Text(stringResource(R.string.analyze_save))
                 }
             },
             dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.analyze_cancel)) } },
         )
     }
+}
+
+/** Keeps every character typed up to [max]; [bad] marks the field and shows the [range] allowed. */
+@Composable
+private fun NumberField(
+    value: String,
+    onValue: (String) -> Unit,
+    @StringRes label: Int,
+    max: Int,
+    bad: Boolean,
+    range: String,
+    decimal: Boolean,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { v -> if (v.length <= max) onValue(v) },
+        label = { Text(stringResource(label)) },
+        isError = bad,
+        supportingText = if (bad) ({ Text(range) }) else null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
+    )
 }
 
 @Composable
@@ -397,7 +408,8 @@ private fun CodeRow(enabled: Boolean, onRedeem: (String) -> Unit) {
     var code by remember { mutableStateOf("") }
     OutlinedTextField(
         value = code,
-        onValueChange = { v -> code = v.filter { it.isDigit() }.take(6) },
+        // Spaces of a pasted code are formatting; any other non-digit refuses the keystroke.
+        onValueChange = { v -> v.filterNot { it.isWhitespace() }.takeIf { s -> s.length <= 6 && s.all { it in '0'..'9' } }?.let { code = it } },
         label = { Text(stringResource(R.string.analyze_code)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -437,7 +449,10 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
     }
 }
 
-private fun mb(b: Long) = String.format(Locale.ROOT, "%.1f", b / 1e6)
+private const val AGE_CHARS = 8
+private val AGE_TEXT = "${FaceCovariates.AGE_RANGE.start.toInt()}-${FaceCovariates.AGE_RANGE.endInclusive.toInt()}"
+
+private fun mb(b: Long) =String.format(Locale.ROOT, "%.1f", b / 1e6)
 
 private enum class Tri { UNKNOWN, YES, NO }
 
@@ -448,13 +463,8 @@ private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCov
     var sex by remember { mutableStateOf<Sex?>(null) }
     val reveals = remember { mutableStateMapOf<String, Tri>() }
     var showConditions by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = age,
-        onValueChange = { v -> age = v.filter { it.isDigit() || it == '.' }.take(5) },
-        label = { Text(stringResource(R.string.analyze_age_photo)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
+    val typed = NumberText.decimal(age, FaceCovariates.AGE_RANGE)
+    NumberField(age, { age = it }, R.string.analyze_age_photo, AGE_CHARS, typed is Typed.Bad, AGE_TEXT, true)
     SexChips(sex) { sex = it }
     if (revealable.isNotEmpty()) {
         TextButton(onClick = { showConditions = !showConditions }) { Text(stringResource(R.string.analyze_conditions)) }
@@ -474,11 +484,11 @@ private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCov
         }
     }
     Button(
-        enabled = enabled,
+        enabled = enabled && typed !is Typed.Bad,
         onClick = {
             onRun(
                 FaceCovariates(
-                    age = age.toDoubleOrNull(),
+                    age = (typed as? Typed.Ok)?.value,
                     sex = sex,
                     revealed = reveals.filterValues { it != Tri.UNKNOWN }.mapValues { it.value == Tri.YES },
                 ),
@@ -510,14 +520,9 @@ private fun SpecialistForm(model: String, enabled: Boolean, onRun: (String, Skin
             }
         }
     }
+    val typed = NumberText.decimal(age, FaceCovariates.AGE_RANGE)
     if (m == SpecialistModel.SKIN) {
-        OutlinedTextField(
-            value = age,
-            onValueChange = { v -> age = v.filter { it.isDigit() || it == '.' }.take(5) },
-            label = { Text(stringResource(R.string.analyze_age)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
+        NumberField(age, { age = it }, R.string.analyze_age, AGE_CHARS, typed is Typed.Bad, AGE_TEXT, true)
         SexChips(sex) { sex = it }
         Text(stringResource(R.string.analyze_site))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -531,9 +536,9 @@ private fun SpecialistForm(model: String, enabled: Boolean, onRun: (String, Skin
         }
     }
     Button(
-        enabled = enabled,
+        enabled = enabled && (m != SpecialistModel.SKIN || typed !is Typed.Bad),
         onClick = {
-            onRun(modality, if (m == SpecialistModel.SKIN) SkinMeta(age.toDoubleOrNull(), sex, site) else null)
+            onRun(modality, if (m == SpecialistModel.SKIN) SkinMeta((typed as? Typed.Ok)?.value, sex, site) else null)
         },
     ) { Text(stringResource(R.string.analyze_run)) }
 }

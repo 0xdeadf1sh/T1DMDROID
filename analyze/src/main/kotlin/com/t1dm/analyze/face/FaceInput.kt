@@ -56,15 +56,20 @@ data class FaceCovariates(
     val sex: Sex? = null,
     val capture: CaptureDate = CaptureDate(),
     val revealed: Map<String, Boolean> = emptyMap(),
-)
+) {
+    companion object {
+        /** Ages accepted on the screen and by the face and skin input builders. */
+        val AGE_RANGE = 0.0..120.0
+    }
+}
 
 /** The plaintext input of contract.md §4, D values long. */
 object FaceInput {
     fun build(meta: FaceMeta, embedding: FloatArray, cov: FaceCovariates): DoubleArray {
         require(embedding.size == meta.dEmbed) { "embedding has ${embedding.size} values, want ${meta.dEmbed}" }
         require(embedding.all { it.isFinite() }) { "embedding is not finite" }
-        val age = cov.age?.takeIf { it.isFinite() && it >= 0 }
-        require(cov.age == null || age != null) { "age must be a finite non-negative number" }
+        val age = cov.age?.takeIf { it in FaceCovariates.AGE_RANGE }
+        require(cov.age == null || age != null) { "age ${cov.age} outside ${FaceCovariates.AGE_RANGE}" }
         val unknownReveal = cov.revealed.keys - meta.revealable
         require(unknownReveal.isEmpty()) { "not revealable: $unknownReveal" }
 

@@ -106,6 +106,11 @@ class SpecialistTest {
         val none = SpecialistMath.input(SpecialistModel.SKIN, meta, e, "tbp", null)
         assertArrayEquals(DoubleArray(10), none.copyOfRange(118, 128), 0.0)
         assertEquals(-3.0, SpecialistMath.input(SpecialistModel.SKIN, meta, e, "tbp", SkinMeta(age = 0.0))[118], 0.0)
+        for (age in listOf(455.0, -1.0, Double.NaN)) {
+            org.junit.Assert.assertThrows("$age", IllegalArgumentException::class.java) {
+                SpecialistMath.input(SpecialistModel.SKIN, meta, e, "tbp", SkinMeta(age = age))
+            }
+        }
     }
 
     @Test

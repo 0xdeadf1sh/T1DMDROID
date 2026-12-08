@@ -92,6 +92,17 @@ class FaceMathTest {
     }
 
     @Test
+    fun `the input builder refuses an age outside 0 to 120`() {
+        for (age in listOf(455.0, 120.01, -0.5, Double.NaN, Double.POSITIVE_INFINITY)) {
+            assertThrows("$age", IllegalArgumentException::class.java) {
+                FaceInput.build(meta, FloatArray(256), FaceCovariates(age = age))
+            }
+        }
+        assertEquals(1.2, FaceInput.build(meta, FloatArray(256), FaceCovariates(age = 120.0))[meta.ageSlot], 1e-12)
+        assertEquals(0.0, FaceInput.build(meta, FloatArray(256), FaceCovariates(age = 0.0))[meta.ageSlot], 0.0)
+    }
+
+    @Test
     fun `decoding follows contract section 7`() {
         val y = DoubleArray(128)
         y[0] = 0.5
