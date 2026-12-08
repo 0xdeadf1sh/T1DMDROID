@@ -1,9 +1,15 @@
 package com.t1dm.analyze.client
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import java.io.IOException
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -193,6 +199,61 @@ class PolyphemusApiTest {
             assertEquals(302, e.status)
         }
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a POST whose response is lost is not sent again`() = runTest {
+        val id = "0123456789abcdef0123456789abcdef"
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        server.enqueue(json(202, """{"id":"$id"}"""))
+        val a = api()
+        a.me()
+        try {
+            a.submit("face", ByteArray(1000))
+            fail("a lost 202 must surface, not be retried")
+        } catch (_: IOException) {
+        }
+        assertEquals(2, server.requestCount)
+        assertFalse(PolyphemusApi.defaultClient().retryOnConnectionFailure)
+    }
+
+    private fun ioApi() = PolyphemusApi({ ServerConfig(server.url("/").toString(), cleartextHost) }, { token }, { offline })
+
+    @Test
+    fun `cancelling the coroutine stops a key upload at the next chunk`() = runBlocking {
+        val f = tmp.newFile("rot.key").apply { writeBytes(ByteArray(9_000_000)) }
+        server.enqueue(MockResponse().setResponseCode(204))
+        var sent = 0L
+        val job = launch(Dispatchers.IO) {
+            ioApi().putKey("rot", f) { s, _ ->
+                sent = s
+                cancel()
+            }
+        }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertEquals(256L * 1024, sent)
+    }
+
+    @Test
+    fun `turning Offline on mid-upload stops it with the refusal`() = runBlocking {
+        val f = tmp.newFile("rot.key").apply { writeBytes(ByteArray(9_000_000)) }
+        server.enqueue(MockResponse().setResponseCode(204))
+        var sent = 0L
+        val reason = withContext(Dispatchers.IO) {
+            try {
+                ioApi().putKey("rot", f) { s, _ ->
+                    sent = s
+                    offline = true
+                }
+                null
+            } catch (e: RefusedException) {
+                e.reason
+            }
+        }
+        assertEquals(RefusedException.Reason.OFFLINE, reason)
+        assertEquals(PolyphemusApi.GATE_BYTES, sent)
     }
 
     private companion object {

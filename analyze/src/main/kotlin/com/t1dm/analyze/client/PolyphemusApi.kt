@@ -2,7 +2,16 @@ package com.t1dm.analyze.client
 
 import com.t1dm.core.common.transportAllowed
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -26,11 +35,13 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.coroutineContext
 
 /** Where requests go; null from the provider means the path is off or unconfigured. */
 data class ServerConfig(val baseUrl: String, val cleartextHost: String? = null)
 
-/** Why nothing was sent. Thrown before any byte leaves. */
+/** Why nothing was sent, or why a transfer stopped. */
 class RefusedException(val reason: Reason) : IOException("refused: $reason") {
     enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, TOO_LARGE, BAD_NAME }
 }
@@ -49,7 +60,7 @@ data class JobStatus(val id: String, val model: String, val state: String, val e
     val finished: Boolean get() = state == "done" || state == "failed"
 }
 
-/** Client of POLYPHEMUS platform/SPEC.md §3; every call passes the gates before a byte leaves. */
+/** Client of POLYPHEMUS platform/SPEC.md §3; gates checked before sending and while streaming. */
 class PolyphemusApi(
     private val config: suspend () -> ServerConfig?,
     private val token: suspend () -> String?,
@@ -58,7 +69,7 @@ class PolyphemusApi(
     private val client: OkHttpClient = defaultClient(),
 ) {
     suspend fun redeem(code: String): Redeemed {
-        val o = json(call("POST", "/v1/redeem", jsonBody("""{"code":${JsonPrimitive(code)}}"""), auth = false))
+        val o = exec("POST", "/v1/redeem", jsonBody("""{"code":${JsonPrimitive(code)}}"""), auth = false) { json(it) }
         val t = o.s("token")
         if (t.length != 64 || !t.all { it in '0'..'9' || it in 'a'..'f' }) {
             throw ApiException(200, "bad_token", "token is not 64 hex")
@@ -67,12 +78,12 @@ class PolyphemusApi(
     }
 
     suspend fun me(): Me {
-        val o = json(call("GET", "/v1/me"))
+        val o = exec("GET", "/v1/me") { json(it) }
         return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"))
     }
 
     suspend fun models(): List<ModelEntry> {
-        val o = json(call("GET", "/v1/models"))
+        val o = exec("GET", "/v1/models") { json(it) }
         val list = o["models"]?.jsonArray ?: throw ApiException(200, "bad_json", "models missing")
         return list.map { e ->
             val m = e.jsonObject
@@ -91,79 +102,94 @@ class PolyphemusApi(
     /** Streams to [dest] via a .part file; size and SHA-256 are checked before the rename. */
     suspend fun download(model: String, file: ModelFile, dest: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) {
         if (!safeName(model) || !safeName(file.name)) throw RefusedException(RefusedException.Reason.BAD_NAME)
-        val req = request("GET", "/v1/models/$model/${file.name}", null, auth = true)
-        withContext(io) {
-            client.newCall(req).execute().use { resp ->
-                check(resp)
-                val body = resp.body ?: throw ApiException(resp.code, "empty", "no body")
-                dest.parentFile?.mkdirs()
-                val part = File(dest.parentFile, dest.name + ".part")
-                val md = MessageDigest.getInstance("SHA-256")
-                var n = 0L
-                part.outputStream().use { out ->
-                    body.byteStream().use { inp ->
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val r = inp.read(buf)
-                            if (r < 0) break
-                            n += r
-                            if (file.size >= 0 && n > file.size) {
-                                throw IntegrityException("${file.name}: longer than the manifest")
-                            }
-                            md.update(buf, 0, r)
-                            out.write(buf, 0, r)
-                            onProgress(n, file.size)
+        exec("GET", "/v1/models/$model/${file.name}") { resp ->
+            val body = resp.body ?: throw ApiException(resp.code, "empty", "no body")
+            dest.parentFile?.mkdirs()
+            val part = File(dest.parentFile, dest.name + ".part")
+            val md = MessageDigest.getInstance("SHA-256")
+            var n = 0L
+            var nextGate = GATE_BYTES
+            part.outputStream().use { out ->
+                body.byteStream().use { inp ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        if (n >= nextGate) {
+                            gate()
+                            nextGate += GATE_BYTES
                         }
+                        val r = inp.read(buf)
+                        if (r < 0) break
+                        n += r
+                        if (file.size >= 0 && n > file.size) {
+                            throw IntegrityException("${file.name}: longer than the manifest")
+                        }
+                        md.update(buf, 0, r)
+                        out.write(buf, 0, r)
+                        onProgress(n, file.size)
                     }
                 }
-                if ((file.size >= 0 && n != file.size) || md.digest().toHex() != file.sha256) {
-                    part.delete()
-                    throw IntegrityException("${file.name}: size or SHA-256 differs from the manifest")
-                }
-                if (!part.renameTo(dest)) throw IOException("cannot rename ${part.name}")
             }
+            if ((file.size >= 0 && n != file.size) || md.digest().toHex() != file.sha256) {
+                part.delete()
+                throw IntegrityException("${file.name}: size or SHA-256 differs from the manifest")
+            }
+            if (!part.renameTo(dest)) throw IOException("cannot rename ${part.name}")
         }
     }
 
     suspend fun putKey(part: String, file: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) {
         val limit = KEY_LIMITS[part] ?: throw RefusedException(RefusedException.Reason.BAD_NAME)
         if (file.length() > limit) throw RefusedException(RefusedException.Reason.TOO_LARGE)
-        call("PUT", "/v1/keys/$part", FileBody(file, OCTET, onProgress)).close()
+        val body = FileBody(file, OCTET, onProgress, coroutineContext.job) { runBlocking { gate() } }
+        try {
+            exec("PUT", "/v1/keys/$part", body) { }
+        } catch (e: IOException) {
+            throw generateSequence<Throwable>(e) { it.cause }.filterIsInstance<RefusedException>().firstOrNull() ?: e
+        }
     }
 
-    suspend fun commitKeys(): String = json(call("POST", "/v1/keys/commit", ByteArray(0).toRequestBody(null))).s("keys")
+    suspend fun commitKeys(): String =
+        exec("POST", "/v1/keys/commit", ByteArray(0).toRequestBody(null)) { json(it) }.s("keys")
 
-    suspend fun deleteKeys() = call("DELETE", "/v1/keys").close()
+    suspend fun deleteKeys() = exec("DELETE", "/v1/keys") { }
 
     suspend fun submit(model: String, ciphertext: ByteArray): String {
         if (!safeName(model)) throw RefusedException(RefusedException.Reason.BAD_NAME)
         if (ciphertext.size > CIPHERTEXT_LIMIT) throw RefusedException(RefusedException.Reason.TOO_LARGE)
-        return json(call("POST", "/v1/jobs?model=$model", ciphertext.toRequestBody(OCTET))).s("id")
+        val id = exec("POST", "/v1/jobs?model=$model", ciphertext.toRequestBody(OCTET)) { json(it) }.s("id")
+        if (!isId(id)) throw ApiException(202, "bad_json", "job id is not 32 hex")
+        return id
     }
 
     suspend fun job(id: String, waitS: Int): JobStatus {
         require(isId(id)) { "bad job id" }
-        val o = json(call("GET", "/v1/jobs/$id?wait=${waitS.coerceIn(0, 30)}"))
+        val o = exec("GET", "/v1/jobs/$id?wait=${waitS.coerceIn(0, 30)}") { json(it) }
         return JobStatus(o.s("id"), o.s("model"), o.s("state"), o["error"]?.jsonPrimitive?.contentOrNull)
     }
 
     suspend fun result(id: String): ByteArray {
         require(isId(id)) { "bad job id" }
-        val resp = call("GET", "/v1/jobs/$id/result")
-        return withContext(io) { resp.use { it.body?.bytes() ?: ByteArray(0) } }
+        return exec("GET", "/v1/jobs/$id/result") { it.body?.bytes() ?: ByteArray(0) }
     }
 
     suspend fun deleteJob(id: String) {
         require(isId(id)) { "bad job id" }
-        call("DELETE", "/v1/jobs/$id").close()
+        exec("DELETE", "/v1/jobs/$id") { }
     }
 
-    private suspend fun request(method: String, path: String, body: RequestBody?, auth: Boolean): Request {
+    /** Throws the refusal that applies now, else returns the base URL. */
+    private suspend fun gate(): String {
         if (offline()) throw RefusedException(RefusedException.Reason.OFFLINE)
         val cfg = config() ?: throw RefusedException(RefusedException.Reason.OFF)
         val base = cfg.baseUrl.trim().trimEnd('/')
         if (base.isEmpty()) throw RefusedException(RefusedException.Reason.NO_SERVER)
         if (!transportAllowed(base, cfg.cleartextHost)) throw RefusedException(RefusedException.Reason.CLEARTEXT)
+        return base
+    }
+
+    private suspend fun request(method: String, path: String, body: RequestBody?, auth: Boolean): Request {
+        val base = gate()
         val b = Request.Builder().url(base + path).method(method, body).header("Accept", "application/json")
         if (auth) {
             val t = token() ?: throw RefusedException(RefusedException.Reason.NO_TOKEN)
@@ -172,17 +198,39 @@ class PolyphemusApi(
         return b.build()
     }
 
-    private suspend fun call(method: String, path: String, body: RequestBody? = null, auth: Boolean = true): Response {
-        val req = request(method, path, body, auth)
-        return withContext(io) {
-            val resp = client.newCall(req).execute()
-            try {
-                check(resp)
-            } catch (e: IOException) {
-                resp.close()
-                throw e
+    /** One call, cancelled with the coroutine; [block] reads a successful response. */
+    private suspend fun <T> exec(
+        method: String,
+        path: String,
+        body: RequestBody? = null,
+        auth: Boolean = true,
+        block: suspend (Response) -> T,
+    ): T {
+        val call = client.newCall(request(method, path, body, auth))
+        return coroutineScope {
+            val done = AtomicBoolean(false)
+            val watch = launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (!done.get()) call.cancel()
+                }
             }
-            resp
+            try {
+                withContext(io) {
+                    call.execute().use { resp ->
+                        check(resp)
+                        block(resp)
+                    }
+                }
+            } catch (e: IOException) {
+                // A call cancelled with its coroutine fails as "Canceled"; report the cancellation.
+                currentCoroutineContext().ensureActive()
+                throw e
+            } finally {
+                done.set(true)
+                watch.cancel()
+            }
         }
     }
 
@@ -197,23 +245,34 @@ class PolyphemusApi(
         )
     }
 
-    private suspend fun json(resp: Response): JsonObject = withContext(io) {
-        resp.use { r ->
-            val text = r.body?.string().orEmpty()
-            runCatching { Json.parseToJsonElement(text).jsonObject }
-                .getOrElse { throw ApiException(r.code, "bad_json", "") }
-        }
+    private fun json(r: Response): JsonObject {
+        val text = r.body?.string().orEmpty()
+        return runCatching { Json.parseToJsonElement(text).jsonObject }
+            .getOrElse { throw ApiException(r.code, "bad_json", "") }
     }
 
-    private class FileBody(val file: File, val type: MediaType, val onProgress: (Long, Long) -> Unit) : RequestBody() {
+    /** Stops between chunks once [job] is cancelled, and every [GATE_BYTES] if [gate] refuses. */
+    private class FileBody(
+        val file: File,
+        val type: MediaType,
+        val onProgress: (Long, Long) -> Unit,
+        val job: Job,
+        val gate: () -> Unit,
+    ) : RequestBody() {
         override fun contentType() = type
         override fun contentLength() = file.length()
         override fun writeTo(sink: BufferedSink) {
             val total = file.length()
             var sent = 0L
+            var nextGate = GATE_BYTES
             file.inputStream().use { inp ->
                 val buf = ByteArray(256 * 1024)
                 while (true) {
+                    if (!job.isActive) throw IOException("cancelled")
+                    if (sent >= nextGate) {
+                        gate()
+                        nextGate += GATE_BYTES
+                    }
                     val r = inp.read(buf)
                     if (r < 0) break
                     sink.write(buf, 0, r)
@@ -228,6 +287,7 @@ class PolyphemusApi(
         const val CIPHERTEXT_LIMIT = 1_572_864
         val KEY_LIMITS = mapOf("cc" to 1_048_576L, "mult" to 8_388_608L, "rot" to 268_435_456L)
         val MODEL_IDS = listOf("face", "fundus", "eye", "skin", "tongue")
+        const val GATE_BYTES = 4L * 1024 * 1024
         private val OCTET = "application/octet-stream".toMediaType()
         private val JSON_TYPE = "application/json".toMediaType()
 
@@ -245,6 +305,8 @@ class PolyphemusApi(
             // A redirect would carry the bearer token to wherever it points.
             .followRedirects(false)
             .followSslRedirects(false)
+            // A silent re-send of POST /v1/jobs or /v1/redeem could charge twice or burn the code.
+            .retryOnConnectionFailure(false)
             .build()
     }
 }
