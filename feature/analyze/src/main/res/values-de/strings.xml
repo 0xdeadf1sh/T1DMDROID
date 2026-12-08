@@ -45,7 +45,10 @@
     <string name="analyze_step_download">Lade Modelle</string>
     <string name="analyze_step_keygen">Erzeuge Schlüssel</string>
     <string name="analyze_step_upload">Lade Schlüssel hoch %1$d/3</string>
-    <string name="analyze_step_commit">Registriere Schlüssel</string>
+    <string name="analyze_step_commit">Registriere Schlüssel, kann einige Minuten dauern</string>
+    <string name="analyze_step_wait_key_op">Warte auf den vorigen Schlüsselvorgang</string>
+    <string name="analyze_fail_key_op">Voriger Schlüsselvorgang läuft noch, später erneut</string>
+    <string name="analyze_fail_job_slow">Zu langsam gesendet, Auftrag nicht berechnet</string>
     <string name="analyze_step_embed">Einbettung</string>
     <string name="analyze_step_encrypt">Verschlüssele</string>
     <string name="analyze_step_queued">In Warteschlange</string>

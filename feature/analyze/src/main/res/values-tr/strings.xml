@@ -45,7 +45,10 @@
     <string name="analyze_step_download">Modeller indiriliyor</string>
     <string name="analyze_step_keygen">Anahtarlar üretiliyor</string>
     <string name="analyze_step_upload">Anahtarlar yükleniyor %1$d/3</string>
-    <string name="analyze_step_commit">Anahtarlar kaydediliyor</string>
+    <string name="analyze_step_commit">Anahtarlar kaydediliyor, birkaç dakika sürebilir</string>
+    <string name="analyze_step_wait_key_op">Önceki anahtar işlemi bekleniyor</string>
+    <string name="analyze_fail_key_op">Önceki anahtar işlemi sürüyor, sonra deneyin</string>
+    <string name="analyze_fail_job_slow">Gönderim çok yavaş, iş hakkı düşülmedi</string>
     <string name="analyze_step_embed">Gömme</string>
     <string name="analyze_step_encrypt">Şifreleniyor</string>
     <string name="analyze_step_queued">Sırada</string>

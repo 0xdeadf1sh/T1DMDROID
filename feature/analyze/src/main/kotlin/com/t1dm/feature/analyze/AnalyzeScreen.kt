@@ -178,8 +178,8 @@ fun AnalyzeScreen(
         state.progress?.let { ProgressLine(it, actions.cancel) }
         if (state.running && state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.takeUnless { it.kind == Fail.ORIGIN && mismatch }?.let { e ->
-            // A slow link pauses the upload and keeps the parts sent: not an error.
-            if (e.kind == Fail.SLOW) Text(failLine(e)) else ErrorLine(failLine(e))
+            // A slow link or a key operation still running pauses setup, parts kept: not an error.
+            if (e.kind == Fail.SLOW || e.kind == Fail.KEY_OP_BUSY) Text(failLine(e)) else ErrorLine(failLine(e))
         }
         state.outcome?.let { o ->
             if (o.job.resumed || sentPhoto == null || sentPhoto !== photo) JobLine(o.job)
@@ -414,6 +414,7 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
         Step.DOWNLOAD -> stringResource(R.string.analyze_step_download)
         Step.KEYGEN -> stringResource(R.string.analyze_step_keygen)
         Step.UPLOAD -> stringResource(R.string.analyze_step_upload, p.part)
+        Step.WAIT_KEY_OP -> stringResource(R.string.analyze_step_wait_key_op)
         Step.COMMIT -> stringResource(R.string.analyze_step_commit)
         Step.EMBED -> stringResource(R.string.analyze_step_embed)
         Step.ENCRYPT -> stringResource(R.string.analyze_step_encrypt)
@@ -667,6 +668,8 @@ internal fun failText(f: Fail) = when (f) {
     Fail.COOLDOWN -> R.string.analyze_fail_cooldown_later
     Fail.BUSY -> R.string.analyze_fail_busy
     Fail.SLOW -> R.string.analyze_fail_slow
+    Fail.KEY_OP_BUSY -> R.string.analyze_fail_key_op
+    Fail.JOB_SLOW -> R.string.analyze_fail_job_slow
     Fail.NO_KEYS -> R.string.analyze_fail_no_keys
     Fail.KEYS_MISMATCH -> R.string.analyze_fail_keys_mismatch
     Fail.KEYS_LOST -> R.string.analyze_fail_keys_lost

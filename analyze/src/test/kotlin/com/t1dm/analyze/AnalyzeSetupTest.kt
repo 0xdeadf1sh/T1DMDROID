@@ -367,6 +367,40 @@ class AnalyzeSetupTest {
     }
 
     @Test
+    fun `a 429 while another key operation runs is a wait on it, not too many jobs`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        val running = json("""{"error":"too_many_pending","detail":"another key operation is running"}""", 429)
+        enqueue("POST /v1/keys/commit", *Array(4) { running })
+        c.awaitIdle()
+        c.setup()
+        until("waiting on the key operation") { c.state.value.progress?.step == Step.WAIT_KEY_OP || !c.state.value.running }
+        c.awaitIdle()
+        assertEquals(Fail.KEY_OP_BUSY, c.state.value.error?.kind)
+        assertEquals(4, seen.count { it == "POST /v1/keys/commit" })
+        assertEquals(AnalyzeFiles.PARTS.toSet(), files.uploadedParts())
+        assertFalse(files.commitUnanswered)
+        seen.clear()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(listOf("POST /v1/keys/commit"), keyTraffic())
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
+    fun `a job body refused as too slow is named and leaves no record`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("POST /v1/jobs", json("""{"error":"bad_request","detail":"body slower than 32 KiB/s"}""", 400))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.JOB_SLOW, c.state.value.error?.kind)
+        assertEquals(1, seen.count { it.startsWith("POST /v1/jobs") })
+        assertTrue(files.pendingJobs().isEmpty())
+        assertEquals(0, c.state.value.pending)
+    }
+
+    @Test
     fun `a cooldown on submit sends one request and records nothing`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)

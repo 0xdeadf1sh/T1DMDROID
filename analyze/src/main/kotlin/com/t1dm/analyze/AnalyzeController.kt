@@ -141,7 +141,10 @@ class AnalyzeController(
             uploadMissing()
             progress(Step.COMMIT)
             val err: IOException = try {
-                val r = busyRetry { api.commitKeys(id) }
+                val r = keyOp {
+                    progress(Step.COMMIT)
+                    api.commitKeys(id)
+                }
                 live()
                 files.commitUnanswered = false
                 if (!r.hasKeysId || r.keysId == id) break
@@ -479,7 +482,10 @@ class AnalyzeController(
             val n = AnalyzeFiles.PARTS.indexOf(part) + 1
             progress(Step.UPLOAD, 0, f.length(), n)
             try {
-                busyRetry { api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) } }
+                keyOp {
+                    progress(Step.UPLOAD, 0, f.length(), n)
+                    api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) }
+                }
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: a part sent too slowly ends in 400 bad_request.
                 if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.SLOW)
@@ -561,7 +567,13 @@ class AnalyzeController(
         val outer = currentCoroutineContext().job
         // Once the body is out the server may charge: the 202 and its record are not cancellable.
         val p = withContext(NonCancellable) {
-            val id = busyRetry(outer) { api.submit(spec.model, ct, outer) }
+            val id = try {
+                busyRetry(outer) { api.submit(spec.model, ct, outer) }
+            } catch (e: ApiException) {
+                // SPEC §3 body timeouts: the body is read before a job is reserved, so no charge.
+                if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.JOB_SLOW, e.detail)
+                throw e
+            }
             val rec = spec.copy(id = id, submittedAt = clock())
             live()
             files.savePending(rec)
@@ -645,6 +657,21 @@ class AnalyzeController(
         first?.let { throw it }
     }
 
+    /** SPEC §3 Keys: one key PUT or commit per token, so a bare 429 waits on the running one. */
+    private suspend fun <T> keyOp(block: suspend () -> T): T = try {
+        busyRetry {
+            try {
+                block()
+            } catch (e: ApiException) {
+                if (keyOpRunning(e)) progress(Step.WAIT_KEY_OP)
+                throw e
+            }
+        }
+    } catch (e: ApiException) {
+        if (keyOpRunning(e)) throw Refusal(Fail.KEY_OP_BUSY)
+        throw e
+    }
+
     private suspend fun <T> getRetry(block: suspend () -> T): T = retrying(null, ::transient, block)
 
     /** SPEC §3 slots: 503 `busy` and 429 `too_many_pending` precede the body read; retry later. */
@@ -724,6 +751,9 @@ class AnalyzeController(
             is ApiException -> e.status >= 500 || e.status == 429
             else -> true
         }
+
+        private fun keyOpRunning(e: ApiException) =
+            e.status == 429 && e.code == "too_many_pending" && (e.retryAfterS ?: 0) == 0L
 
         fun busy(e: ApiException): Boolean =
             (e.status == 503 && e.code == "busy") || (e.status == 429 && e.code == "too_many_pending")

@@ -45,7 +45,10 @@
     <string name="analyze_step_download">Downloading models</string>
     <string name="analyze_step_keygen">Generating keys</string>
     <string name="analyze_step_upload">Uploading keys %1$d/3</string>
-    <string name="analyze_step_commit">Registering keys</string>
+    <string name="analyze_step_commit">Registering keys, can take several minutes</string>
+    <string name="analyze_step_wait_key_op">Waiting for the previous key operation</string>
+    <string name="analyze_fail_key_op">Previous key operation still running, try later</string>
+    <string name="analyze_fail_job_slow">Too slow to send, job not charged</string>
     <string name="analyze_step_embed">Embedding</string>
     <string name="analyze_step_encrypt">Encrypting</string>
     <string name="analyze_step_queued">Queued</string>

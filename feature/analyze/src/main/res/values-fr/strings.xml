@@ -45,7 +45,10 @@
     <string name="analyze_step_download">Téléchargement des modèles</string>
     <string name="analyze_step_keygen">Génération des clés</string>
     <string name="analyze_step_upload">Envoi des clés %1$d/3</string>
-    <string name="analyze_step_commit">Enregistrement des clés</string>
+    <string name="analyze_step_commit">Enregistrement des clés, peut prendre plusieurs minutes</string>
+    <string name="analyze_step_wait_key_op">Attente de l\'opération de clés précédente</string>
+    <string name="analyze_fail_key_op">Opération de clés précédente en cours, réessayer plus tard</string>
+    <string name="analyze_fail_job_slow">Envoi trop lent, tâche non décomptée</string>
     <string name="analyze_step_embed">Plongement</string>
     <string name="analyze_step_encrypt">Chiffrement</string>
     <string name="analyze_step_queued">En file</string>
