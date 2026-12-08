@@ -155,7 +155,7 @@ class MigrationConstantsTest {
 
     @Test
     fun `the schema version, the last migration and the newest exported schema agree`() {
-        assertEquals(41, AppDatabase.SCHEMA_VERSION)
+        assertEquals(42, AppDatabase.SCHEMA_VERSION)
         assertEquals(AppDatabase.SCHEMA_VERSION, MigrationRunner.ALL.last().endVersion)
         schemaText(AppDatabase.SCHEMA_VERSION)
     }
@@ -466,6 +466,22 @@ class MigrationConstantsTest {
             .filterNot { it.isSynthetic || it.name.startsWith('$') }
             .map { it.name }
             .toSet()
+    }
+
+    @Test
+    fun `v42 drops bg_infill and every table it touches is still declared`() {
+        val sql = MigrationRunner.SQL_41_42_DROP_FILLS
+        assertEquals("DROP TABLE IF EXISTS `bg_infill`", sql.first())
+        val v42 = schemaText(42)
+        assertFalse("bg_infill is still declared", v42.contains("\"tableName\": \"bg_infill\""))
+        for (table in listOf("cgm_reading", "sample", "lora")) {
+            assertTrue("$table is not declared at v42", v42.contains("\"tableName\": \"$table\""))
+            assertTrue("no v42 statement touches $table", sql.any { it.contains("`$table`") })
+        }
+        // Names, not ordinals, are stored: Converters writes enum names.
+        assertTrue(sql.any { it.contains("`provenance` = 'RECONSTRUCTED'") })
+        assertTrue(sql.any { it.contains("`bgProvenance` = 'RECONSTRUCTED'") })
+        assertTrue(sql.any { it.contains("`kind` <> 'FORECAST'") })
     }
 
     @Test

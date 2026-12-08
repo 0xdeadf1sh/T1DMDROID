@@ -151,7 +151,7 @@ sealed interface FanScan {
     data class Out(val kind: PredictiveCrossing.Kind, val step: Int, val edgeMgdl: Double) : FanScan
 }
 
-/** One value, no call site passes the same row twice; keeps reconstruction off the lock screen. */
+/** One value, no call site passes the same row twice; keeps gap fills off the lock screen. */
 data class GlanceReadings private constructor(
     /** Newest row, whatever its provenance. */
     val latest: CgmReading?,

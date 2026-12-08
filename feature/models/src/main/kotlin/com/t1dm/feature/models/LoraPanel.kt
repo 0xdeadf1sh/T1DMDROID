@@ -36,26 +36,7 @@ import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.LoraObjective
-import com.t1dm.core.model.MaskGeometry
 import kotlin.math.roundToInt
-
-@Composable
-fun MaskGeometry.label(): String = stringResource(
-    when (this) {
-        MaskGeometry.FORECAST -> R.string.models_lora_forecast
-        MaskGeometry.INFILL -> R.string.models_lora_infill
-        MaskGeometry.BACKCAST -> R.string.models_lora_backcast
-    },
-)
-
-@Composable
-private fun MaskGeometry.lowerLabel(): String = stringResource(
-    when (this) {
-        MaskGeometry.FORECAST -> R.string.models_lora_forecast_lc
-        MaskGeometry.INFILL -> R.string.models_lora_infill_lc
-        MaskGeometry.BACKCAST -> R.string.models_lora_backcast_lc
-    },
-)
 
 data class LoraFitSpec(
     val name: String,
@@ -67,7 +48,6 @@ data class LoraFitSpec(
     val targetL1: Boolean = true,
     val targetL2: Boolean = true,
     val objective: LoraObjective = LoraObjective.DOSE_RESPONSE,
-    val kind: MaskGeometry = MaskGeometry.FORECAST,
 )
 
 /** Held-out metric, frozen → adapter; null [objective] falls back to held-out pinball. */
@@ -128,7 +108,6 @@ data class LoraAdapter(
     val objective: LoraObjective? = null,
     val metricBefore: Double? = null,
     val metricAfter: Double? = null,
-    val kind: MaskGeometry = MaskGeometry.FORECAST,
 )
 
 data class LoraPanelState(
@@ -260,7 +239,7 @@ fun LoraPanel(
                     Text(
                         stringResource(
                             R.string.models_lora_summary,
-                            a.kind.label(), a.rank, a.nParams, a.nTrain, a.nHoldout,
+                            stringResource(R.string.models_lora_forecast), a.rank, a.nParams, a.nTrain, a.nHoldout,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -365,7 +344,7 @@ fun LoraPanel(
             text = {
                 Text(
                     if (a.attached) {
-                        stringResource(R.string.models_lora_delete_attached, a.name, a.kind.lowerLabel())
+                        stringResource(R.string.models_lora_delete_attached, a.name, stringResource(R.string.models_lora_forecast_lc))
                     } else {
                         stringResource(R.string.models_lora_delete_body, a.name)
                     },
@@ -403,7 +382,6 @@ private fun FitDialog(defaultName: String, onDismiss: () -> Unit, onFit: (LoraFi
     var tL1 by remember { mutableStateOf(true) }
     var tL2 by remember { mutableStateOf(true) }
     var objective by remember { mutableStateOf(LoraObjective.DOSE_RESPONSE) }
-    var kind by remember { mutableStateOf(MaskGeometry.FORECAST) }
     val noSite = !tHidden && !tL0 && !tL1 && !tL2
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -416,23 +394,14 @@ private fun FitDialog(defaultName: String, onDismiss: () -> Unit, onFit: (LoraFi
                     singleLine = true,
                     label = { Text(stringResource(R.string.models_lora_name)) },
                 )
-                Text(stringResource(R.string.models_lora_runs_on), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.models_lora_objective), style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (k in listOf(MaskGeometry.FORECAST, MaskGeometry.INFILL, MaskGeometry.BACKCAST)) {
-                        FilterChip(kind == k, { kind = k }, { Text(k.label()) })
-                    }
-                }
-                // RMSE and DTS read forecast horizons; a fill adapter fits on pinball alone.
-                if (kind == MaskGeometry.FORECAST) {
-                    Text(stringResource(R.string.models_lora_objective), style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for ((o, label) in listOf(
-                            LoraObjective.MEAN_RMSE to "RMSE",
-                            LoraObjective.DTS_A to "DTS A",
-                            LoraObjective.DOSE_RESPONSE to stringResource(R.string.models_lora_dose_response_chip),
-                        )) {
-                            FilterChip(objective == o, { objective = o }, { Text(label) })
-                        }
+                    for ((o, label) in listOf(
+                        LoraObjective.MEAN_RMSE to "RMSE",
+                        LoraObjective.DTS_A to "DTS A",
+                        LoraObjective.DOSE_RESPONSE to stringResource(R.string.models_lora_dose_response_chip),
+                    )) {
+                        FilterChip(objective == o, { objective = o }, { Text(label) })
                     }
                 }
                 Text(
@@ -490,7 +459,6 @@ private fun FitDialog(defaultName: String, onDismiss: () -> Unit, onFit: (LoraFi
                             targetL1 = tL1,
                             targetL2 = tL2,
                             objective = objective,
-                            kind = kind,
                         ),
                     )
                 },

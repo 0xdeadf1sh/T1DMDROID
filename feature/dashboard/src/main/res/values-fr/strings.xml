@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dashboard_model_tape">Modèles</string>
-    <string name="dashboard_fill_forecast">Prévision</string>
-    <string name="dashboard_fill_backcast">Rétroprévision</string>
-    <string name="dashboard_fill_infill">Comblement</string>
     <string name="dashboard_cut">Couper</string>
     <string name="dashboard_cut_count">Couper %1$d</string>
     <string name="dashboard_cancel">Annuler</string>
     <string name="dashboard_cut_title">Couper %1$d de %2$s à %3$s</string>
     <string name="dashboard_cut_undo_note">L\'annulation reste possible jusqu\'à la fermeture de l\'app</string>
     <string name="dashboard_done">Terminé</string>
-    <string name="dashboard_demote">Rétrograder</string>
-    <string name="dashboard_promote">Promouvoir</string>
-    <string name="dashboard_discard">Abandonner</string>
     <string name="dashboard_undo">Annuler</string>
     <string name="dashboard_redo">Rétablir</string>
-    <string name="dashboard_fills">Comblements</string>
 
     <string name="dashboard_roll_30_min">30 min</string>
     <string name="dashboard_roll_h_30_min">%1$d h 30 min</string>

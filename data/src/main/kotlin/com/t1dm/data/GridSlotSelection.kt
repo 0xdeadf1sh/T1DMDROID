@@ -3,26 +3,11 @@ package com.t1dm.data
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.db.CgmReadingEntity
-import com.t1dm.data.db.SampleEntity
 import kotlin.math.abs
-
-/** Any source's; legacy NULL provenance counts as measured. */
-internal fun sampleHoldsMeasurement(sample: SampleEntity?): Boolean =
-    sample != null && sample.bgMgdl != null &&
-        sample.bgProvenance != ReadingProvenance.INTERPOLATED &&
-        sample.bgProvenance != ReadingProvenance.RECONSTRUCTED
-
-/** [supersedesGridSlot]'s reconstruction rule on `sample`: a hole or another reconstruction. */
-internal fun reconstructionTakesSample(sample: SampleEntity?): Boolean =
-    sample == null || sample.bgMgdl == null || sample.bgProvenance == ReadingProvenance.RECONSTRUCTED
 
 /** One source: NORMAL beats suppressed, then nearest |rxWallMs-tsMs|, then earliest. */
 internal fun supersedesGridSlot(stored: CgmReadingEntity?, incoming: CgmReadingEntity): Boolean {
     if (stored == null) return true
-    // Reconstruction fills a hole only, else it'd steal the slot via the early-out below.
-    if (incoming.provenance == ReadingProvenance.RECONSTRUCTED) {
-        return stored.bgMgdl == null || stored.provenance == ReadingProvenance.RECONSTRUCTED
-    }
     // A gap-fill line never displaces a usable measurement; a suppressed one it still may.
     if (incoming.provenance == ReadingProvenance.INTERPOLATED && stored.provenance == ReadingProvenance.MEASURED) {
         return stored.flag != ReadingFlag.NORMAL || stored.bgMgdl == null

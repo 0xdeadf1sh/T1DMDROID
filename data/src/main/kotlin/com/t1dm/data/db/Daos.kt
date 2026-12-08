@@ -120,7 +120,7 @@ interface CgmReadingDao {
     @Query("SELECT * FROM cgm_reading WHERE sourceId = :sourceId ORDER BY tsMs DESC LIMIT 1")
     fun observeLatest(sourceId: String): Flow<CgmReadingEntity?>
 
-    /** The newest REAL measurement — never an interpolation and never a promoted reconstruction. */
+    /** The newest REAL measurement — never an interpolation. */
     @Query(
         "SELECT * FROM cgm_reading WHERE sourceId = :sourceId AND bgMgdl IS NOT NULL " +
             "AND provenance = 'MEASURED' AND flag = 'NORMAL' ORDER BY tsMs DESC LIMIT 1",
@@ -180,23 +180,9 @@ interface CgmReadingDao {
     )
     suspend fun divideRatesByTen(prefix: String, beforeMs: Long): Int
 
-    /** Demotion must use this: a promoted row is filed under whoever was authoritative then. */
+    /** Every source's row at one slot. */
     @Query("SELECT * FROM cgm_reading WHERE tsMs = :ts")
     suspend fun allAt(ts: Long): List<CgmReadingEntity>
-
-    /** Promotion refuses when null, or the promoted rows would be the source's only rows. */
-    @Query(
-        "SELECT MAX(tsMs) FROM cgm_reading WHERE sourceId = :sourceId AND bgMgdl IS NOT NULL " +
-            "AND provenance = 'MEASURED' AND flag = 'NORMAL'",
-    )
-    suspend fun newestMeasuredTs(sourceId: String): Long?
-
-    /** Null is what makes a span a BACKCAST: drawable, never promotable. */
-    @Query(
-        "SELECT MAX(tsMs) FROM cgm_reading WHERE sourceId = :sourceId AND tsMs < :ts " +
-            "AND bgMgdl IS NOT NULL AND provenance = 'MEASURED' AND flag = 'NORMAL'",
-    )
-    suspend fun newestMeasuredBefore(sourceId: String, ts: Long): Long?
 
     /** Nearest, preferring left (inference.md §7.4); never clock zone, may span DST or flight. */
     @Query(
@@ -298,7 +284,7 @@ interface SampleDao {
     @Query(
         "SELECT COUNT(*) AS n, COALESCE(MAX(updatedAt), 0) AS maxUpdatedAt, " +
             "COUNT(bgMgdl) AS nBg, COUNT(steps) AS nSteps, COUNT(mood) AS nMood, " +
-            "COALESCE(SUM(bgMgdl IS NOT NULL AND bgProvenance IN ('INTERPOLATED', 'RECONSTRUCTED')), 0) " +
+            "COALESCE(SUM(bgMgdl IS NOT NULL AND bgProvenance = 'INTERPOLATED'), 0) " +
             "AS nNotMeasured FROM sample WHERE ts BETWEEN :fromMs AND :toMs",
     )
     suspend fun windowFingerprint(fromMs: Long, toMs: Long): SampleWindowFingerprint
@@ -794,74 +780,6 @@ interface PaintStrokeDao {
 }
 
 @Dao
-interface BgInfillDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(rows: List<BgInfillEntity>)
-
-    @Query("SELECT * FROM bg_infill WHERE ts BETWEEN :fromMs AND :toMs ORDER BY ts")
-    suspend fun inRange(fromMs: Long, toMs: Long): List<BgInfillEntity>
-
-    @Query("SELECT * FROM bg_infill WHERE ts BETWEEN :fromMs AND :toMs ORDER BY ts")
-    fun observeRange(fromMs: Long, toMs: Long): Flow<List<BgInfillEntity>>
-
-    @Query("DELETE FROM bg_infill WHERE ts BETWEEN :fromMs AND :toMs")
-    suspend fun deleteRange(fromMs: Long, toMs: Long)
-
-    /** Promoted rows exempt: only copy of a promoted sample's band; demotion reads span here. */
-    @Query("DELETE FROM bg_infill WHERE modelId = :modelId AND promotedAtMs IS NULL")
-    suspend fun deleteByModel(modelId: String)
-
-    /** A fill over a since-edited curve describes history that's gone; promoted rows exempt. */
-    @Query("DELETE FROM bg_infill WHERE ts >= :fromMs AND promotedAtMs IS NULL")
-    suspend fun deleteFrom(fromMs: Long)
-
-    @Query("SELECT * FROM bg_infill WHERE ts = :ts")
-    suspend fun at(ts: Long): BgInfillEntity?
-
-    @Query("SELECT * FROM bg_infill WHERE spanStartMs = :spanStartMs ORDER BY ts")
-    suspend fun span(spanStartMs: Long): List<BgInfillEntity>
-
-    /** Null demotes. */
-    @Query("UPDATE bg_infill SET promotedAtMs = :atMs WHERE spanStartMs = :spanStartMs")
-    suspend fun markPromoted(spanStartMs: Long, atMs: Long?)
-
-    /** Promoted guard is in the statement: the one removal reachable; demotion reads span here. */
-    @Query("DELETE FROM bg_infill WHERE spanStartMs = :spanStartMs AND promotedAtMs IS NULL")
-    suspend fun deleteSpanIfUnpromoted(spanStartMs: Long): Int
-
-    @Query("UPDATE bg_infill SET mgdl = :mgdl, tau = :tau WHERE ts = :ts")
-    suspend fun setLineAt(ts: Long, mgdl: Double, tau: Double)
-
-    /** For a measurement landing there, which makes the fill stale by construction. */
-    @Query("DELETE FROM bg_infill WHERE ts = :ts")
-    suspend fun deleteAt(ts: Long)
-
-    /** The archive's source: this table is the only place a promoted fill's band exists. */
-    @Query("SELECT * FROM bg_infill WHERE promotedAtMs IS NOT NULL ORDER BY ts")
-    suspend fun allPromoted(): List<BgInfillEntity>
-
-    /** Each span's first surviving row: the head can be deleted by a landing measurement. */
-    @Query(
-        "SELECT * FROM bg_infill AS h WHERE ts = " +
-            "(SELECT MIN(ts) FROM bg_infill AS b WHERE b.spanStartMs = h.spanStartMs) " +
-            "AND ts BETWEEN :fromMs AND :toMs ORDER BY ts DESC",
-    )
-    fun observeSpanHeads(fromMs: Long, toMs: Long): Flow<List<BgInfillEntity>>
-
-    @Query("SELECT COUNT(*) FROM bg_infill WHERE spanStartMs = :spanStartMs")
-    suspend fun spanSize(spanStartMs: Long): Int
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertIgnoreAll(rows: List<BgInfillEntity>): List<Long>
-
-    @Query("DELETE FROM bg_infill")
-    suspend fun deleteAll()
-
-    @Query("SELECT COUNT(*) FROM bg_infill")
-    suspend fun count(): Int
-}
-
-@Dao
 interface LoraDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(row: LoraEntity): Long
@@ -901,14 +819,11 @@ interface LoraDao {
     @Query("SELECT * FROM lora WHERE id = :id")
     suspend fun byId(id: Long): LoraEntity?
 
-    @Query("SELECT * FROM lora WHERE modelId = :modelId AND kind = :kind AND attached = 1 LIMIT 1")
-    suspend fun attachedFor(modelId: String, kind: String): LoraEntity?
+    @Query("SELECT * FROM lora WHERE modelId = :modelId AND attached = 1 LIMIT 1")
+    suspend fun attachedFor(modelId: String): LoraEntity?
 
     @Query("UPDATE lora SET attached = 0, updatedAtMs = :nowMs WHERE modelId = :modelId")
     suspend fun detachAll(modelId: String, nowMs: Long)
-
-    @Query("UPDATE lora SET attached = 0, updatedAtMs = :nowMs WHERE modelId = :modelId AND kind = :kind")
-    suspend fun detachKind(modelId: String, kind: String, nowMs: Long)
 
     @Query("UPDATE lora SET attached = 1, updatedAtMs = :nowMs WHERE id = :id")
     suspend fun attach(id: Long, nowMs: Long)

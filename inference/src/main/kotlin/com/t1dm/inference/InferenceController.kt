@@ -13,8 +13,6 @@ import com.t1dm.core.model.LoraTrainOpts
 import com.t1dm.core.model.LoraTrainResult
 import com.t1dm.core.model.LoraWeights
 import com.t1dm.core.model.GraphInput
-import com.t1dm.core.model.MaskGeometry
-import com.t1dm.core.model.MaskSpan
 import com.t1dm.core.model.Forecast
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.InferenceCause
@@ -459,71 +457,13 @@ class InferenceController(
         return e
     }
 
-    /** [forecast] holds EVERY decoded slot incl. infill, not just horizon; none reaches alarms. */
-    data class MaskedRun(
-        val modelId: String,
-        val forecast: Forecast,
-        val status: ForecastStatus,
-        val nCtx: Int,
-        val t: Int,
-        val padPatches: Int,
-        val firstForecastPatch: Int,
-        val gridStartMs: Long,
-        val anchorTsMs: Long,
-        val synthetic: Boolean,
-        val loraAttached: Boolean,
-        val latencyMs: Double,
-    )
-
     fun headState(modelId: String): HeadCache.State? =
         installed[modelId]?.let { heads.stateOf(it) }
 
-    /** [spans] are context-relative patch indices; a disagreeing head refuses the unadapted fan. */
-    suspend fun runMasked(
-        modelId: String,
-        series: BgSeries,
-        channels: ModelChannels,
-        future: ModelChannels?,
-        spans: List<MaskSpan>,
-        withForecast: Boolean,
-        lora: LoraWeights?,
-        synthetic: Boolean,
-    ): MaskedRun = cycleMutex.withLock {
-        val entry = entryLocked(modelId) ?: error("model $modelId is not installed")
-        if (!entry.real) error("model $modelId has no working .pte")
-        val desc = entry.bundle.descriptor
-        val gi = buildGraphInput(desc, series.mgdl, channels, future, spans, smoothingWindow(), withForecast)
-        val t0 = System.nanoTime()
-        val out = withContext(dispatchers.inference) { entry.backend.run(entry.handle, GraphIo.tensors(gi)) }
-        val latMs = (System.nanoTime() - t0) / 1_000_000.0
-        val headRaw = verifiedHeadRaw(entry, gi, out, lora)
-        val forecast = withContext(dispatchers.default) {
-            native.assembleDecode(
-                desc, headRaw, gi.anchors, gi.slotPatch, gi.nMasked, CARRY_SPREAD,
-                gi.slotHasLeft, gi.slotHasRight,
-            )
-        }
-        val status = withContext(dispatchers.default) { native.forecastDegeneracyCheck(desc, forecast) }
-        MaskedRun(
-            modelId = modelId,
-            forecast = forecast,
-            status = status,
-            nCtx = gi.nCtx,
-            t = gi.t,
-            padPatches = gi.t - gi.nCtx - (if (withForecast) predSteps(desc) / desc.patchSize else 0),
-            firstForecastPatch = gi.firstForecastPatch,
-            gridStartMs = series.gridStartMs,
-            anchorTsMs = series.anchorTsMs,
-            synthetic = synthetic,
-            loraAttached = lora != null,
-            latencyMs = latMs,
-        )
-    }
-
     /** Caller holds [cycleMutex]: the head is shared, and [lora] is set on it for one forward. */
     private suspend fun verifiedHeadRaw(entry: Entry, gi: GraphInput, out: GraphOutput, lora: LoraWeights?): List<Double> {
-        val steps = stepStates(entry.bundle, gi, out, needed = lora != null)
-        heads.verify(entry.bundle, steps, out.headRaw, gi.mSlots)
+        val steps = stepStates(entry.bundle, out, needed = lora != null)
+        heads.verify(entry.bundle, steps, out.headRaw, gi.nHorizon)
         if (lora == null) return out.headRaw.map { it.toDouble() }
         val state = heads.stateOf(entry.bundle)
         if (state !is HeadCache.State.Ready) {
@@ -532,7 +472,7 @@ class InferenceController(
         val input = steps ?: error("the graph emitted no hidden state to adapt")
         state.head.setLora(lora)
         return try {
-            withContext(dispatchers.default) { state.head.forward(input, gi.mSlots) }
+            withContext(dispatchers.default) { state.head.forward(input, gi.nHorizon) }
         } finally {
             state.head.setLora(null)
         }
@@ -594,7 +534,7 @@ class InferenceController(
                 input.series.mgdl,
                 buildDoseChannels(input.series, input.context),
                 buildFutureChannels(input.series, desc, input.future),
-                emptyList(),
+                input.series.gapPatches,
                 window,
             )
             val headRaw = cycleMutex.withLock {
@@ -629,7 +569,6 @@ class InferenceController(
         val dense get() = src.dense
         val n = src.dense.mgdl.size
         private val measuredPre = prefix(n) { !target[it].isNaN() }
-        private val reconstructedPre = prefix(n) { dense.gridStartMs + it * GRID_MS in src.reconstructed }
         private val onsetPre: IntArray
 
         init {
@@ -641,7 +580,6 @@ class InferenceController(
         fun stepOf(ms: Long): Int = Math.floorDiv(ms - dense.gridStartMs, GRID_MS).toInt()
         fun msOf(step: Int): Long = dense.gridStartMs + step * GRID_MS
         fun measured(from: Int, to: Int) = count(measuredPre, from, to)
-        fun reconstructed(from: Int, to: Int) = count(reconstructedPre, from, to)
         fun onsets(from: Int, to: Int) = count(onsetPre, from, to)
 
         /** Measured slots in `[fromMs, toMs)`, clipped to this grid. */
@@ -664,18 +602,17 @@ class InferenceController(
 
     private class FitWindow(val grid: Int, val w: Int, val atEvent: Boolean, val spanStartMs: Long)
 
-    /** Oldest-first for a chronological split; no event inside the span, a gapped span DROPPED. */
+    /** Oldest-first for a chronological split; no event in the horizon, a gapped one DROPPED. */
     suspend fun loraSamples(
         modelId: String,
         maxWindows: Int,
-        kind: MaskGeometry,
         onWindow: ((done: Int, total: Int) -> Unit)? = null,
     ): LoraWindows {
         // Captured under the lock, re-checked pre-forward: a refresh can close it mid-replay.
         val entry = cycleMutex.withLock { entryLocked(modelId) } ?: error("model $modelId is not installed")
         val desc = entry.bundle.descriptor
         val predSteps = predSteps(desc)
-        val shape = loraSpanShape(kind, desc.minContextPatches, desc.patchSize, predSteps, desc.maskSpanMax)
+        val shape = loraSpanShape(desc.minContextPatches, desc.patchSize, predSteps)
             ?: return LoraWindows(emptyList(), 0)
         val ctxSteps = shape.ctxSteps
         // Without the log no span can be shown free of events, so no window is admissible.
@@ -707,10 +644,8 @@ class InferenceController(
                 val e = s + shape.spanLen
                 if (g.onsets(s, e) > 0 || g.measured(s, e) != e - s) return false
                 // ANCHOR must be measured: pinball target and both guard reads key off it.
-                val anchor = anchorStepOf(w, w + ctxSteps, shape.startPatch, shape.spanPatches, desc.patchSize)
+                val anchor = w + ctxSteps - 1
                 if (anchor !in 0 until g.n || g.target[anchor].isNaN()) return false
-                // No reconstruction anywhere in context; a carried-forward slot stays admissible.
-                if (g.reconstructed(w, w + ctxSteps) > 0) return false
                 // Overlapping sensors: the one earlier in the list, authoritative first, keeps it.
                 val a = g.msOf(w)
                 val b = g.msOf(w + shape.winLen)
@@ -719,10 +654,10 @@ class InferenceController(
             val tried = HashSet<Int>()
             fun offer(w: Int) {
                 if (!tried.add(w) || !admissible(w)) return
-                val beside = boundaryStep(kind, shape, w)
+                val beside = boundaryStep(shape, w)
                 found.add(FitWindow(k, w, g.onsets(beside, beside + 1) > 0, g.msOf(w + shape.spanOff)))
             }
-            for (c in clusters) offer(eventWindowStart(kind, shape, g.stepOf(c.first), g.stepOf(c.last)))
+            for (c in clusters) offer(eventWindowStart(shape, g.stepOf(c.last)))
             var w = g.n - shape.winLen
             while (w >= 0) {
                 offer(w)
@@ -744,17 +679,11 @@ class InferenceController(
             val ctxFrom = fw.w
             val o = ctxFrom + ctxSteps
             val window = ch.slice(ctxFrom, o)
-            val isForecastWindow = kind == MaskGeometry.FORECAST
             // Doses that ACTUALLY happened are the window's plan, not a no-event baseline.
-            val ahead = if (isForecastWindow) ch.slice(o, o + predSteps) else null
+            val ahead = ch.slice(o, o + predSteps)
+            val gaps = gapPatchesOf(ctxSteps, desc.patchSize) { !g.target[ctxFrom + it].isNaN() }
             val gi = buildGraphInput(
-                desc,
-                g.dense.mgdl.copyOfRange(ctxFrom, o),
-                window,
-                ahead,
-                if (isForecastWindow) emptyList() else listOf(MaskSpan(shape.startPatch!!, shape.spanPatches)),
-                smoothingWindow(),
-                withForecast = isForecastWindow,
+                desc, g.dense.mgdl.copyOfRange(ctxFrom, o), window, ahead, gaps, smoothingWindow(),
             )
             val spanFrom = ctxFrom + shape.spanOff
             val spanTarget = g.target.copyOfRange(spanFrom, spanFrom + shape.spanLen)
@@ -762,30 +691,18 @@ class InferenceController(
             val steps = cycleMutex.withLock {
                 if (entryOrNullLocked(modelId) !== entry) return LoraWindows(out, nAtEvent)
                 val run = withContext(dispatchers.inference) { entry.backend.run(entry.handle, GraphIo.tensors(gi)) }
-                stepStates(entry.bundle, gi, run, needed = true)
-                    .also { heads.verify(entry.bundle, it, run.headRaw, gi.mSlots) }
+                stepStates(entry.bundle, run, needed = true)
+                    .also { heads.verify(entry.bundle, it, run.headRaw, gi.nHorizon) }
             }
             val hidden = steps ?: return LoraWindows(out, nAtEvent)
             val d = desc.dModel * desc.patchSize
 
-            // +1u on the horizon, FORECAST only; blind never reads it: no verdict, no attach.
-            val stimulus = if (ahead == null || desc.blind) {
-                null
-            } else {
-                probeInsulin?.probe(PROBE_DOSE_U, ahead.size)
-            }
-            val probed = if (stimulus == null || ahead == null) null else ahead.plusProbe(stimulus, desc)
-            val hiddenPert = if (probed == null) {
-                null
-            } else {
+            // +1u on the horizon; blind never reads it: no verdict, no attach.
+            val stimulus = if (desc.blind) null else probeInsulin?.probe(PROBE_DOSE_U, ahead.size)
+            val hiddenPert = stimulus?.let { s ->
                 val giPert = buildGraphInput(
-                    desc,
-                    g.dense.mgdl.copyOfRange(ctxFrom, o),
-                    window,
-                    probed,
-                    emptyList(),
+                    desc, g.dense.mgdl.copyOfRange(ctxFrom, o), window, ahead.plusProbe(s, desc), gaps,
                     smoothingWindow(),
-                    withForecast = true,
                 )
                 val runPert = cycleMutex.withLock {
                     if (entryOrNullLocked(modelId) !== entry) return LoraWindows(out, nAtEvent)
@@ -793,25 +710,22 @@ class InferenceController(
                         entry.backend.run(entry.handle, GraphIo.tensors(giPert))
                     }
                 }
-                stepStates(entry.bundle, giPert, runPert, needed = true)
+                stepStates(entry.bundle, runPert, needed = true)
             }
 
             out.add(
                 LoraSample(
-                    hidden = hidden.take(gi.nMasked * d),
-                    anchors = gi.anchors.take(gi.nMasked),
+                    hidden = hidden.take(gi.nHorizon * d),
+                    anchor = gi.anchor,
                     targetBg = spanTarget.toList(),
-                    nSlots = gi.nMasked,
+                    nPatches = gi.nHorizon,
                     // Either the WHOLE window or nothing; the crate refuses a truncated pairing.
-                    hiddenPert = if (hiddenPert != null && hiddenPert.size >= gi.nMasked * d) {
-                        hiddenPert.take(gi.nMasked * d)
+                    hiddenPert = if (hiddenPert != null && hiddenPert.size >= gi.nHorizon * d) {
+                        hiddenPert.take(gi.nHorizon * d)
                     } else {
                         emptyList()
                     },
                     probeDoseU = PROBE_DOSE_U,
-                    isForecast = isForecastWindow,
-                    hasLeft = gi.slotHasLeft.first(),
-                    hasRight = gi.slotHasRight.first(),
                 ),
             )
             if (fw.atEvent) nAtEvent++
@@ -1240,28 +1154,22 @@ class InferenceController(
                     ((state as? HeadCache.State.Unusable)?.why ?: "no head file"),
             )
         }
-        val steps = stepStates(entry.bundle, gi, out, needed = true)
+        val steps = stepStates(entry.bundle, out, needed = true)
             ?: error("adapter attached to ${entry.bundle.id} but the graph emits no hidden state")
         state.head.setLora(w)
         return try {
-            withContext(dispatchers.default) { state.head.forward(steps, gi.mSlots) }
+            withContext(dispatchers.default) { state.head.forward(steps, gi.nHorizon) }
         } finally {
             state.head.setLora(null)
         }
     }
 
-    /** Head's per-step input, null with no hidden. Skipped when [needed] false, parity settled. */
-    private suspend fun stepStates(
-        bundle: ModelBundle,
-        gi: GraphInput,
-        out: GraphOutput,
-        needed: Boolean,
-    ): List<Double>? {
+    /** Head's per-step input; null with no hidden or no usable head, or once parity is settled. */
+    private suspend fun stepStates(bundle: ModelBundle, out: GraphOutput, needed: Boolean): List<Double>? {
         val hidden = out.hidden ?: return null
         if (!needed && !heads.needsVerify(bundle)) return null
-        return withContext(dispatchers.default) {
-            native.stepStates(bundle.descriptor, hidden.toList(), gi.slotPatch, gi.attnMask.toList())
-        }
+        val state = heads.stateOf(bundle) as? HeadCache.State.Ready ?: return null
+        return withContext(dispatchers.default) { state.head.stepStates(hidden.toList()) }
     }
 
     /** Dose path scores the SAME forecaster the panel draws; a THROWN adapter fails it closed. */
@@ -1283,7 +1191,7 @@ class InferenceController(
         record: Boolean = true,
     ): ModelPrediction {
         val desc = entry.bundle.descriptor
-        val gi = buildGraphInput(desc, series.mgdl, doseChannels, futureChannels, emptyList(), smoothingWindow())
+        val gi = buildGraphInput(desc, series.mgdl, doseChannels, futureChannels, series.gapPatches, smoothingWindow())
         val input = GraphIo.tensors(gi)
 
         val t0 = System.nanoTime()
@@ -1294,7 +1202,7 @@ class InferenceController(
             recordCumulative(entry.bundle.id, latMs)
         }
 
-        heads.verify(entry.bundle, stepStates(entry.bundle, gi, out, needed = false), out.headRaw, gi.mSlots)
+        heads.verify(entry.bundle, stepStates(entry.bundle, out, needed = false), out.headRaw, gi.nHorizon)
         val adapted = adaptedHeadRaw(entry, gi, out)
         val (forecast, anchorBg, status) = decode(desc, adapted ?: out.headRaw.map { it.toDouble() }, gi)
 
@@ -1323,17 +1231,11 @@ class InferenceController(
     private data class Decoded(val forecast: Forecast, val anchorBg: Double, val status: ForecastStatus)
 
     private suspend fun decode(desc: ModelDescriptor, headRaw: List<Double>, gi: GraphInput): Decoded {
-        // Slice by patch, not count: an added infill span can't shift which rows panel/calc read.
         val forecast: Forecast = withContext(dispatchers.default) {
-            val all = native.assembleDecode(
-                desc, headRaw, gi.anchors, gi.slotPatch, gi.nMasked, CARRY_SPREAD,
-                gi.slotHasLeft, gi.slotHasRight,
-            )
-            native.forecastSlice(all, gi.firstForecastPatch, gi.t)
+            native.assembleDecode(desc, headRaw, gi.anchor, CARRY_SPREAD)
         }
-        val anchorBg = gi.anchors.getOrElse(gi.slotPatch.indexOf(gi.firstForecastPatch)) { Double.NaN }
         val status = withContext(dispatchers.default) { native.forecastDegeneracyCheck(desc, forecast) }
-        return Decoded(forecast, anchorBg, status)
+        return Decoded(forecast, gi.anchor, status)
     }
 
     /** Fail-OPEN: null unless desc has a time section AND a matching flat tensor. Never throws. */
@@ -1365,7 +1267,7 @@ class InferenceController(
                 val doseChannels = buildDoseChannels(series)
                 val futureChannels = buildFutureChannels(series, desc)
                 val gi = buildGraphInput(
-                    desc, series.mgdl, doseChannels, futureChannels, emptyList(), smoothingWindow(),
+                    desc, series.mgdl, doseChannels, futureChannels, series.gapPatches, smoothingWindow(),
                 )
                 val out = withContext(dispatchers.inference) {
                     entry.backend.run(entry.handle, GraphIo.tensors(gi))
@@ -1422,13 +1324,12 @@ class InferenceController(
         mgdl: DoubleArray,
         ch: ModelChannels,
         future: ModelChannels?,
-        maskSpans: List<MaskSpan>,
+        gapPatches: List<Int>,
         smoothingWindow: Int,
-        withForecast: Boolean = true,
     ): GraphInput =
         withContext(dispatchers.default) {
             val predSteps = predSteps(desc)
-            val announced = future?.takeIf { withForecast && !desc.blind }?.series(desc)?.map { s ->
+            val announced = future?.takeIf { !desc.blind }?.series(desc)?.map { s ->
                 List(predSteps) { s.getOrElse(it) { 0.0 } }
             }
             native.buildGraphInput(
@@ -1436,8 +1337,7 @@ class InferenceController(
                 mgdl.toList(),
                 ch.series(desc).map { it.toList() },
                 announced,
-                maskSpans,
-                withForecast = withForecast,
+                gapPatches,
                 smoothingWindow = smoothingWindow,
             )
         }

@@ -176,11 +176,7 @@
     <string name="models_pdf_panel_mae">MAE %1$s | kalıcılık %2$s mg/dL</string>
 
     <string name="models_lora_forecast">Tahmin</string>
-    <string name="models_lora_infill">Doldurma</string>
-    <string name="models_lora_backcast">Geriye tahmin</string>
     <string name="models_lora_forecast_lc">tahmin</string>
-    <string name="models_lora_infill_lc">doldurma</string>
-    <string name="models_lora_backcast_lc">geriye tahmin</string>
     <string name="models_lora_metric_rmse">medyan RMSE %1$s -&gt; %2$s mg/dL</string>
     <string name="models_lora_metric_dts">medyan DTS A %1$s -&gt; %2$s%%</string>
     <string name="models_lora_metric_pinball">pinball %1$s -&gt; %2$s</string>
@@ -208,7 +204,6 @@
     <string name="models_lora_delete_body">\"%1$s\" silinsin mi? Yedek olmadan bir fit geri getirilemez.</string>
     <string name="models_lora_fit_title">Adaptör fit et</string>
     <string name="models_lora_name">Ad</string>
-    <string name="models_lora_runs_on">Çalıştığı yer</string>
     <string name="models_lora_objective">Hedef</string>
     <string name="models_lora_dose_response_chip">Doz yanıtı</string>
     <string name="models_lora_rank">Rank %1$d</string>

@@ -40,7 +40,7 @@ interface CgmConsoleHost {
     fun sealFrame(kind: Int, sequence: Int, plaintext: ByteArray): CgmFrameResult<ByteArray>
 }
 
-/** [measured]: measured, valid values; the rest are gap fills, reconstructions and warm-up rows. */
+/** [measured]: measured, valid values; the rest are gap fills and warm-up rows. */
 class CgmReadingStats(val total: Int, val measured: Int, val firstMs: Long?, val lastMs: Long?)
 
 /** [channel] null = unassembled, every packet kind tried. */

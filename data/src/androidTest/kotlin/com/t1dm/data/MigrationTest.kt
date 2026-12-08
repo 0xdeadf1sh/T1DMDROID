@@ -945,6 +945,62 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate41To42_fillsTheirPromotionsAndSpanAdaptersGo() {
+        helper.createDatabase(41).use { db ->
+            fun reading(ts: Long, provenance: String) = db.execSQL(
+                "INSERT INTO `cgm_reading` (`sourceId`,`tsMs`,`bgMgdl`,`provenance`,`flag`,`tzOffsetMin`," +
+                    "`rxWallMs`) VALUES ('s', $ts, 120, '$provenance', 'NORMAL', 0, $ts)",
+            )
+            reading(300_000L, "MEASURED")
+            reading(600_000L, "RECONSTRUCTED")
+            reading(900_000L, "INTERPOLATED")
+            fun sample(ts: Long, provenance: String) = db.execSQL(
+                "INSERT INTO `sample` (`ts`,`tzOffsetMin`,`bgMgdl`,`bgProvenance`,`bgFlag`,`steps`,`updatedAt`) " +
+                    "VALUES ($ts, 0, 120, '$provenance', 'NORMAL', 40, 1)",
+            )
+            sample(300_000L, "MEASURED")
+            sample(600_000L, "RECONSTRUCTED")
+            fun lora(name: String, kind: String) = db.execSQL(
+                "INSERT INTO `lora` (`modelId`,`name`,`blob`,`rank`,`alpha`,`targets`,`nParams`,`nTrain`," +
+                    "`nHoldout`,`epochs`,`holdoutBefore`,`holdoutAfter`,`improved`,`attached`,`createdAtMs`," +
+                    "`updatedAtMs`,`kind`) VALUES ('m', '$name', x'00', 4, 8.0, 12, 1, 1, 1, 1, 1.0, 1.0, 0, 1, " +
+                    "1, 1, '$kind')",
+            )
+            lora("f", "FORECAST")
+            lora("i", "INFILL")
+            lora("b", "BACKCAST")
+            db.execSQL(
+                "INSERT INTO `bg_infill` (`ts`,`mgdl`,`lo90`,`hi90`,`modelId`,`createdAtMs`) " +
+                    "VALUES (600000, 120.0, 100.0, 140.0, 'm', 1)",
+            )
+        }
+        val db = helper.runMigrationsAndValidate(42, listOf(MigrationRunner.MIGRATION_41_42))
+        assertEquals(0, countTables(db, "bg_infill"))
+        assertEquals(
+            "only the reconstruction leaves",
+            listOf(300_000, 900_000),
+            listOf(
+                countRows(db, "SELECT MIN(`tsMs`) FROM `cgm_reading`"),
+                countRows(db, "SELECT MAX(`tsMs`) FROM `cgm_reading`"),
+            ),
+        )
+        assertEquals(2, countRows(db, "SELECT COUNT(*) FROM `cgm_reading`"))
+        assertEquals(
+            "the reconstructed sample keeps its row and loses its BG",
+            1,
+            countRows(
+                db,
+                "SELECT COUNT(*) FROM `sample` WHERE `ts` = 600000 AND `bgMgdl` IS NULL " +
+                    "AND `bgProvenance` IS NULL AND `steps` = 40",
+            ),
+        )
+        assertEquals(1, countRows(db, "SELECT COUNT(*) FROM `sample` WHERE `bgMgdl` = 120"))
+        assertEquals(1, countRows(db, "SELECT COUNT(*) FROM `lora`"))
+        assertEquals(1, countRows(db, "SELECT COUNT(*) FROM `lora` WHERE `kind` = 'FORECAST'"))
+        db.close()
+    }
+
+    @Test
     fun migrate1To33_fullChain() {
         helper.createDatabase(1).close()
         helper.runMigrationsAndValidate(

@@ -147,21 +147,19 @@ class RollingForecaster(
         for (r in 0 until nRolls) {
             val base = r * predSteps
             val pred = futureDoses.map { sliceOrPad(it, base, predSteps) }
+            // The window slides by a whole horizon per roll; a gap slides out of it.
+            val gaps = series.gapPatches.map { it - r * (predSteps / desc.patchSize) }.filter { it >= 0 }
 
             val forecast: Forecast = try {
                 withContext(dispatchers.default) {
                     val built = native.buildGraphInput(
                         desc, bg.toList(), doses.map { it.toList() },
-                        pred.takeUnless { desc.blind }, emptyList(), true, smoothingWindow,
+                        pred.takeUnless { desc.blind }, gaps, smoothingWindow,
                     )
                     val out = withContext(dispatchers.inference) { model.run(GraphIo.tensors(built)) }
                     // Not a fallback: `adapt` throws if an attached adapter cannot be applied.
                     val head = model.adapt(out, built) ?: out.headRaw.map { it.toDouble() }
-                    val all = native.assembleDecode(
-                        desc, head, built.anchors, built.slotPatch, built.nMasked, carrySpread,
-                        built.slotHasLeft, built.slotHasRight,
-                    )
-                    native.forecastSlice(all, built.firstForecastPatch, built.t)
+                    native.assembleDecode(desc, head, built.anchor, carrySpread)
                 }
             } catch (t: Throwable) {
                 Timber.tag(TAG).w(t, "roll %d failed for candidate %s U", r, request.candidateU)

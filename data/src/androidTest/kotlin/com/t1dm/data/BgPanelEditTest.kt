@@ -14,15 +14,11 @@ import com.t1dm.core.model.CgmSourceId
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.db.AppDatabase
-import com.t1dm.data.db.BgInfillEntity
 import com.t1dm.data.db.bgTombstoneId
-import com.t1dm.data.db.toBlob
-import com.t1dm.data.db.toDoubleList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -85,22 +81,6 @@ class BgPanelEditTest {
         tzOffsetMin = 60,
         rxWallMs = ts,
         rssi = null,
-    )
-
-    private fun fan(centre: Double) = List(7) { k -> centre + (k - 3) * 12.0 }
-
-    private fun fill(ts: Long, spanStart: Long, mgdl: Double = 120.0) = BgInfillEntity(
-        ts = ts,
-        mgdl = mgdl,
-        lo90 = mgdl - 36.0,
-        hi90 = mgdl + 36.0,
-        modelId = "m.pte",
-        createdAtMs = now,
-        spanStartMs = spanStart,
-        bandsMgdl = fan(mgdl).toBlob(),
-        // Not real risk-space values; only the round trip is under test.
-        bandsRisk = fan(mgdl / 100.0).toBlob(),
-        tau = 0.5,
     )
 
     private suspend fun seedThreeReadings() {
@@ -170,42 +150,6 @@ class BgPanelEditTest {
         assertEquals(101, db.cgmReadingDao().byTs(src.value, t0)?.bgMgdl)
     }
 
-
-    @Test
-    fun a_cut_drops_the_unpromoted_fills_that_followed_it() = runTest {
-        seedThreeReadings()
-        val spanStart = t0 + 5 * step
-        repo.saveInfill(listOf(fill(spanStart, spanStart)))
-        assertEquals(1, db.bgInfillDao().span(spanStart).size)
-
-        repo.cutBgRange(t0, t0, now)
-
-        assertEquals(
-            "a reconstruction of a curve that has changed describes a history that no longer exists",
-            0,
-            db.bgInfillDao().span(spanStart).size,
-        )
-    }
-
-    @Test
-    fun a_drawn_span_can_be_discarded_and_a_promoted_one_cannot() = runTest {
-        repo.upsertSource(descriptor(), authoritative = true, nowMs = t0)
-        repo.upsertReading(measured(t0, 100))
-        repo.upsertReading(measured(t0 + 3 * step, 140))
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart), fill(spanStart + step, spanStart)))
-
-        // This table holds the only copy of a promoted sample's band.
-        assertTrue(repo.promoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-        assertFalse("a promoted span refuses the discard", repo.discardInfillSpan(spanStart))
-        assertEquals(2, db.bgInfillDao().span(spanStart).size)
-
-        assertTrue("demote reports how many rows left the record", repo.demoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-        assertTrue("once demoted it can be thrown away", repo.discardInfillSpan(spanStart))
-        assertEquals(0, db.bgInfillDao().span(spanStart).size)
-        assertFalse("and discarding a span that is gone reports so", repo.discardInfillSpan(spanStart))
-    }
-
     /** Stored forecast records what the model SAID; invalidateForecastDerivedInTx skips it. */
     @Test
     fun a_cut_keeps_the_forecasts_that_were_already_made() = runTest {
@@ -241,100 +185,5 @@ class BgPanelEditTest {
             1,
             repo.predictionsForModelInRange("m.pte", src, t0, now).size,
         )
-    }
-
-    /** Cutting RECONSTRUCTED while bg_infill calls it promoted leaves the band deletable. */
-    @Test
-    fun a_cut_refuses_to_cross_a_promoted_span() = runTest {
-        repo.upsertSource(descriptor(), authoritative = true, nowMs = t0)
-        repo.upsertReading(measured(t0, 100))
-        repo.upsertReading(measured(t0 + 3 * step, 140))
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart), fill(spanStart + step, spanStart)))
-        assertTrue(repo.promoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-
-        val thrown = runCatching { repo.cutBgRange(t0, t0 + 3 * step, now) }.exceptionOrNull()
-        assertTrue("the cut is refused", thrown is IllegalStateException)
-        assertNotNull("and the measurement beside it is untouched", db.cgmReadingDao().byTs(src.value, t0))
-        assertEquals(2, db.bgInfillDao().span(spanStart).size)
-        assertTrue(db.bgInfillDao().span(spanStart).all { it.promotedAtMs != null })
-
-        assertTrue(repo.demoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-        assertEquals(2, repo.cutBgRange(t0, t0 + 3 * step, now).size)
-    }
-
-    /** Measurement replaces reconstruction in place, promoted row spared; demotion must succeed. */
-    @Test
-    fun a_span_the_sensor_superseded_can_still_be_demoted_and_discarded() = runTest {
-        repo.upsertSource(descriptor(), authoritative = true, nowMs = t0)
-        repo.upsertReading(measured(t0, 100))
-        repo.upsertReading(measured(t0 + 2 * step, 140))
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart)))
-        assertTrue(repo.promoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-
-        repo.upsertReading(measured(spanStart, 130))
-        assertEquals(
-            ReadingProvenance.MEASURED,
-            db.cgmReadingDao().byTs(src.value, spanStart)?.provenance,
-        )
-
-        assertTrue(repo.demoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-        assertTrue(
-            "nothing of it is stored, so nothing of it is promoted",
-            db.bgInfillDao().span(spanStart).all { it.promotedAtMs == null },
-        )
-        assertTrue("and it can now be thrown away", repo.discardInfillSpan(spanStart))
-
-        assertEquals(1, repo.cutBgRange(spanStart, spanStart, now).size)
-    }
-
-    /** Recording the level keeps a later promotion from being read as the median. */
-    @Test
-    fun moving_the_line_records_its_level_and_leaves_the_fan_alone() = runTest {
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart, 120.0), fill(spanStart + step, spanStart, 130.0)))
-        val fanBefore = db.bgInfillDao().span(spanStart).map { it.bandsMgdl.toDoubleList() }
-
-        assertTrue(repo.retauInfillSpan(spanStart, 0.75, listOf(132.0, 142.0)))
-
-        val rows = db.bgInfillDao().span(spanStart)
-        assertEquals(listOf(132.0, 142.0), rows.map { it.mgdl })
-        assertEquals(listOf(0.75, 0.75), rows.map { it.tau })
-        assertEquals("the emitted fan is untouched", fanBefore, rows.map { it.bandsMgdl.toDoubleList() })
-        assertEquals("and so are its outer edges", listOf(84.0, 94.0), rows.map { it.lo90 })
-    }
-
-    /** A line of the wrong length is a fan read against the wrong span, and it is refused whole. */
-    @Test
-    fun a_line_that_does_not_match_the_span_is_refused() = runTest {
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart), fill(spanStart + step, spanStart)))
-        assertFalse(repo.retauInfillSpan(spanStart, 0.75, listOf(132.0)))
-        assertEquals(listOf(0.5, 0.5), db.bgInfillDao().span(spanStart).map { it.tau })
-    }
-
-    /** A promoted span's line is a stored sample. Moving it would rewrite history from a slider. */
-    @Test
-    fun a_promoted_span_refuses_the_sweep() = runTest {
-        repo.upsertSource(descriptor(), authoritative = true, nowMs = t0)
-        repo.upsertReading(measured(t0, 100))
-        repo.upsertReading(measured(t0 + 2 * step, 140))
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart)))
-        assertTrue(repo.promoteInfillSpan(spanStart, now) is PromoteResult.Promoted)
-
-        assertFalse(repo.retauInfillSpan(spanStart, 0.9, listOf(156.0)))
-        assertEquals(0.5, db.bgInfillDao().span(spanStart).single().tau, 0.0)
-    }
-
-    @Test
-    fun the_stored_fan_keeps_its_seven_levels() = runTest {
-        val spanStart = t0 + step
-        repo.saveInfill(listOf(fill(spanStart, spanStart, 120.0)))
-        val row = db.bgInfillDao().span(spanStart).single()
-        assertEquals(7, row.bandsMgdl.toDoubleList().size)
-        assertEquals(7, row.bandsRisk.toDoubleList().size)
-        assertEquals(fan(120.0), row.bandsMgdl.toDoubleList())
     }
 }

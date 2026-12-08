@@ -109,7 +109,6 @@
     <string name="app_trend_fitted">S</string>
     <string name="app_reading_suffix_warmup">"  * préchauffage"</string>
     <string name="app_reading_suffix_interpolated">"  * interpolée"</string>
-    <string name="app_reading_suffix_reconstructed">"  * reconstruite"</string>
     <string name="app_no_source">aucune source</string>
     <string name="app_reading_age_s">il y a %1$2d s</string>
     <string name="app_reading_age_m">il y a %1$2d min</string>
@@ -176,9 +175,6 @@
     <string name="app_reach_link_connecting">connexion - %1$s</string>
 
     <!-- BG panel mask and edits -->
-    <string name="app_mask_no_model">Aucun modèle sélectionné</string>
-    <string name="app_mask_reconstructing">Reconstruction...</string>
-    <string name="app_mask_reconstruction_failed">Reconstruction échouée</string>
     <string name="app_mask_cut_failed">Coupe échouée</string>
     <string name="app_mask_nothing_stored">Rien d\'enregistré ici</string>
     <plurals name="app_mask_cut_readings">
@@ -192,15 +188,8 @@
         <item quantity="other">%1$d lectures restaurées</item>
     </plurals>
     <string name="app_mask_undo_failed">Annulation échouée</string>
-    <string name="app_mask_fill_removed">Comblement retiré</string>
-    <string name="app_mask_fill_gone">Ce comblement a déjà disparu</string>
-    <string name="app_mask_fill_promoted">Comblement promu - le rétrograder d\'abord</string>
-    <string name="app_mask_discard_failed">Abandon échoué</string>
-    <string name="app_mask_move_line_failed">Déplacement de la ligne impossible</string>
-    <string name="app_mask_promotion_failed">Promotion échouée</string>
-    <string name="app_mask_demotion_failed">Rétrogradation échouée</string>
 
-    <!-- Adapters and fills -->
+    <!-- Adapters -->
     <string name="app_lab_model_not_loaded">Modèle non chargé</string>
     <string name="app_lab_no_head_fit">Ce modèle n\'a pas de fichier de tête - aucun adaptateur ne peut s\'attacher</string>
     <string name="app_lab_no_head_adapt">Ce modèle n\'a pas de fichier de tête - rien à adapter</string>
@@ -227,43 +216,6 @@
     <string name="app_lab_no_files">Aucun fichier %1$s dans %2$s</string>
     <string name="app_lab_imported">%1$d importé(s)</string>
     <string name="app_lab_imported_refused">%1$d importé(s), %2$d refusé(s)</string>
-    <string name="app_lab_adapter_unreadable">Adaptateur attaché illisible - le détacher d\'abord</string>
-    <string name="app_lab_not_enough_history">Historique insuffisant</string>
-    <string name="app_lab_gap_outside">La lacune est hors de la fenêtre</string>
-    <string name="app_lab_gap_no_fit">La lacune ne tient pas dans une fenêtre</string>
-    <string name="app_lab_span_off_patch">La plage ne tombe pas sur une limite de patch</string>
-    <string name="app_lab_refused">Refusé : %1$s</string>
-    <string name="app_lab_forecast_drawn">Prévision tracée</string>
-    <string name="app_lab_gap_at_edge">La lacune est au bord de la fenêtre</string>
-    <string name="app_lab_gap_too_long">La lacune dépasse les %1$d créneaux de la tête</string>
-    <plurals name="app_lab_gap_spans">
-        <item quantity="one">La lacune couvre %1$d patch ; le modèle a été entraîné jusqu\'à %2$d</item>
-        <item quantity="many">La lacune couvre %1$d patchs ; le modèle a été entraîné jusqu\'à %2$d</item>
-        <item quantity="other">La lacune couvre %1$d patchs ; le modèle a été entraîné jusqu\'à %2$d</item>
-    </plurals>
-    <string name="app_lab_nothing_to_fill">Rien à combler</string>
-    <string name="app_lab_span_already_promoted">Plage déjà promue</string>
-    <plurals name="app_lab_filled_steps">
-        <item quantity="one">%1$d pas comblé</item>
-        <item quantity="many">%1$d pas comblés</item>
-        <item quantity="other">%1$d pas comblés</item>
-    </plurals>
-    <string name="app_lab_span_gone">Plage disparue</string>
-    <string name="app_lab_span_promoted_demote">Plage promue - la rétrograder d\'abord</string>
-    <string name="app_lab_fill_predates_fan">Ce comblement a été tracé avant la conservation de l\'éventail</string>
-    <string name="app_lab_tau">tau %1$s</string>
-    <string name="app_lab_fill_discarded">Comblement abandonné</string>
-    <string name="app_lab_span_promoted">Plage promue</string>
-    <plurals name="app_lab_promoted_steps">
-        <item quantity="one">%1$d pas promu</item>
-        <item quantity="many">%1$d pas promus</item>
-        <item quantity="other">%1$d pas promus</item>
-    </plurals>
-    <plurals name="app_lab_demoted_steps">
-        <item quantity="one">%1$d pas rétrogradé</item>
-        <item quantity="many">%1$d pas rétrogradés</item>
-        <item quantity="other">%1$d pas rétrogradés</item>
-    </plurals>
     <string name="app_lora_fit_failed">Ajustement échoué</string>
     <string name="app_lora_attach_failed">Attachement échoué</string>
     <string name="app_lora_override_failed">Forçage échoué</string>

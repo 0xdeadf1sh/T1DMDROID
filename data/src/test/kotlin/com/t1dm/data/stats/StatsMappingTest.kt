@@ -59,11 +59,10 @@ class StatsMappingTest {
     }
 
     @Test
-    fun toStatSample_drops_a_gap_fill_and_a_reconstruction_but_keeps_a_measurement() {
+    fun toStatSample_drops_a_gap_fill_but_keeps_a_measurement() {
         fun bg(p: ReadingProvenance?) = sample(ts = 0L, bg = 142, steps = null, mood = null, provenance = p)
             .toStatSample().bgMgdl
         assertEquals(0.0, bg(ReadingProvenance.INTERPOLATED), 0.0)
-        assertEquals(0.0, bg(ReadingProvenance.RECONSTRUCTED), 0.0)
         assertEquals(142.0, bg(ReadingProvenance.MEASURED), 0.0)
         assertEquals(142.0, bg(null), 0.0)
     }

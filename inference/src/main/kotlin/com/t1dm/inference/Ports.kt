@@ -13,18 +13,27 @@ data class BgSeries(
     val anchorTsMs: Long,
     val gridStartMs: Long,
     val sourceId: String? = null,
+    /** Patches of [mgdl] with no reading at all, ascending; masked, not carried (§7.3). */
+    val gapPatches: List<Int> = emptyList(),
 ) {
     override fun equals(other: Any?): Boolean =
         other is BgSeries && anchorTsMs == other.anchorTsMs && gridStartMs == other.gridStartMs &&
-            sourceId == other.sourceId && mgdl.contentEquals(other.mgdl)
+            sourceId == other.sourceId && mgdl.contentEquals(other.mgdl) && gapPatches == other.gapPatches
 
     override fun hashCode(): Int {
         var h = mgdl.contentHashCode()
         h = 31 * h + anchorTsMs.hashCode()
         h = 31 * h + gridStartMs.hashCode()
         h = 31 * h + (sourceId?.hashCode() ?: 0)
+        h = 31 * h + gapPatches.hashCode()
         return h
     }
+}
+
+/** Patches of a `nSteps` grid with no measured step; the last patch never qualifies (§7.4). */
+fun gapPatchesOf(nSteps: Int, patchSize: Int, measured: (step: Int) -> Boolean): List<Int> {
+    val nPatches = nSteps / patchSize
+    return (0 until nPatches - 1).filter { p -> (0 until patchSize).none { measured(p * patchSize + it) } }
 }
 
 /** Null port: counterfactual branch doesn't run — no verdict, ABSENT, attach refused. */
@@ -36,10 +45,10 @@ fun interface ProbeInsulinPort {
 class ProbeDose(val action: DoubleArray, val point: PointDose)
 
 interface BgHistoryProvider {
-    /** Newest-last mg/dL, ≤maxSteps steps, null under minSteps. May splice reconstructed gaps. */
+    /** Newest-last mg/dL, ≤maxSteps steps, null under minSteps. */
     suspend fun recentBgSeries(maxSteps: Int, minSteps: Int): BgSeries?
 
-    /** Dose-scoring series: no reconstructed sample, so a model's output never feeds advice. */
+    /** Dose-scoring series. */
     suspend fun dosingBgSeries(maxSteps: Int, minSteps: Int): BgSeries?
 
     /** MEASURED (non-interpolated, NORMAL) in trailing windowSteps slots; WARMUP numerator. */
@@ -48,13 +57,10 @@ interface BgHistoryProvider {
     /** Fit input: gaps stay NaN, never carried forward (SPEC/invariants.md §1). Default null. */
     suspend fun fitBgSeries(maxSteps: Int, minSteps: Int): BgSeries? = null
 
-    /** Slots holding the model's own output; never a fit target/window (SPEC/invariants.md §1). */
-    suspend fun reconstructedSlots(maxSteps: Int): Set<Long> = emptySet()
-
     /** Active sensors other than the authoritative one; each is forecast for display only. */
     suspend fun otherActiveSourceIds(): List<String> = emptyList()
 
-    /** [recentBgSeries] for one sensor; no fills, they live in the authoritative stream only. */
+    /** [recentBgSeries] for one sensor. */
     suspend fun sourceBgSeries(sourceId: String, maxSteps: Int, minSteps: Int): BgSeries? = null
 
     /** [measuredStepsInWindow] for one sensor. */
@@ -64,13 +70,12 @@ interface BgHistoryProvider {
     suspend fun fitSources(maxSteps: Int, minSteps: Int): List<FitSource> {
         val dense = recentBgSeries(maxSteps, minSteps) ?: return emptyList()
         val measured = fitBgSeries(maxSteps, minSteps) ?: return emptyList()
-        val fromModel = runCatching { reconstructedSlots(maxSteps) }.getOrElse { emptySet() }
-        return listOf(FitSource(dense, measured, fromModel))
+        return listOf(FitSource(dense, measured))
     }
 }
 
-/** One sensor: [dense] as the model reads it, [measured] NaN at gaps, [reconstructed] slot ms. */
-class FitSource(val dense: BgSeries, val measured: BgSeries, val reconstructed: Set<Long>)
+/** One sensor: [dense] as the model reads it, [measured] NaN at gaps. */
+class FitSource(val dense: BgSeries, val measured: BgSeries)
 
 /** A fit's windows; [nAtEvent] of them sit right beside a meal or bolus. */
 class LoraWindows(val samples: List<LoraSample>, val nAtEvent: Int)

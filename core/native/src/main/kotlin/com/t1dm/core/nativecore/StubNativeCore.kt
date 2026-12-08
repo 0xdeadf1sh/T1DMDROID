@@ -25,7 +25,6 @@ import com.t1dm.core.model.LoraSample
 import com.t1dm.core.model.LoraTrainOpts
 import com.t1dm.core.model.LoraTrainResult
 import com.t1dm.core.model.LoraWeights
-import com.t1dm.core.model.MaskSpan
 import com.t1dm.core.model.StatSample
 import com.t1dm.core.model.CurveEvent
 import com.t1dm.core.model.CurveKind
@@ -82,31 +81,16 @@ open class StubNativeCore : NativeCore {
         bg: List<Double>,
         doses: List<List<Double>>,
         announced: List<List<Double>>?,
-        maskSpans: List<MaskSpan>,
-        withForecast: Boolean,
+        gapPatches: List<Int>,
         smoothingWindow: Int,
     ): GraphInput = TODO("Phase 2: native build_graph_input")
 
     override fun assembleDecode(
         desc: ModelDescriptor,
         headRaw: List<Double>,
-        anchors: List<Double>,
-        slotPatch: List<Int>,
-        nMasked: Int,
+        anchor: Double,
         carrySpread: List<Double>,
-        hasLeft: List<Boolean>,
-        hasRight: List<Boolean>,
     ): Forecast = TODO("Phase 2: native assemble_decode")
-
-    override fun stepStates(
-        desc: ModelDescriptor,
-        hidden: List<Float>,
-        slotPatch: List<Int>,
-        attnMask: List<Float>,
-    ): List<Double> = TODO("Phase 2: native step_states")
-
-    override fun forecastSlice(f: Forecast, fromPatch: Int, toPatch: Int): Forecast =
-        TODO("Phase 2: native forecast_slice")
 
     override fun bandLine(desc: ModelDescriptor, f: Forecast, tau: Double): List<Double> =
         TODO("Phase 2: native band_line")

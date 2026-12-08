@@ -166,7 +166,6 @@ class ExportSinkTest {
     fun `glucose leaves measured readings only, flagged as measured`() {
         assertNull(ExportTables.glucose(sample(0L, null, null)))
         assertNull(ExportTables.glucose(sample(0L, 100, ReadingProvenance.INTERPOLATED)))
-        assertNull(ExportTables.glucose(sample(0L, 100, ReadingProvenance.RECONSTRUCTED)))
         assertEquals(
             listOf(Cell.Str("1970-01-01T00:00:00+00:00"), Cell.Whole(100), Cell.Str("measured"), Cell.Bool(false)),
             ExportTables.glucose(sample(0L, 100, ReadingProvenance.MEASURED)),

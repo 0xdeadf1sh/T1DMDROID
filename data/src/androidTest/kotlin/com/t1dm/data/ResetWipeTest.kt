@@ -17,7 +17,6 @@ import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.db.AppDatabase
 import com.t1dm.data.db.BasalScheduleEntity
-import com.t1dm.data.db.BgInfillEntity
 import com.t1dm.data.db.CgmAdvertRawEntity
 import com.t1dm.data.db.DoseEventEntity
 import com.t1dm.data.db.DoseKind
@@ -194,15 +193,6 @@ class ResetWipeTest {
                 createdAtMs = now, updatedAtMs = now,
             ),
         )
-        db.bgInfillDao().upsert(
-            listOf(
-                BgInfillEntity(
-                    ts = now, mgdl = 120.0, lo90 = 110.0, hi90 = 130.0, modelId = "m",
-                    createdAtMs = now, spanStartMs = now,
-                ),
-            ),
-        )
-
         repo.putKv("ui.theme", "umbrella", now)
         repo.putKv("watch.paired", "1", now)
         repo.putKv("watch.keymaterial", "iv:ct", now)
@@ -222,7 +212,6 @@ class ResetWipeTest {
         assertEquals(1L, count("logged_exercise"))
         assertEquals(1L, count("event_tombstone"))
         assertEquals(1L, count("lora"))
-        assertEquals(1L, count("bg_infill"))
 
         repo.wipeAllData()
 
@@ -246,7 +235,7 @@ class ResetWipeTest {
             "logged_meal", "basal_schedule", "cgm_advert_raw", "outbox", "prediction",
             "hw_telemetry", "saved_meal", "saved_meal_item", "bg_paint_stroke", "conformal_delta",
             "exercise_session", "exercise_fix", "logged_exercise", "kv",
-            "event_tombstone", "lora", "bg_infill",
+            "event_tombstone", "lora",
         )
     }
 }

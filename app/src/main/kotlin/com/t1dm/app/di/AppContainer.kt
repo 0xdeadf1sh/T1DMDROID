@@ -76,8 +76,6 @@ import com.t1dm.core.model.ZoneLattice
 import com.t1dm.core.model.CgmSourceDescriptor
 import com.t1dm.core.model.CurveKind
 import com.t1dm.core.model.GamePropDensity
-import com.t1dm.core.model.MaskGeometry
-import com.t1dm.core.model.ReconstructedBg
 import com.t1dm.core.model.CurveEvent
 import com.t1dm.core.model.InferenceCause
 import com.t1dm.core.model.InsulinFamily
@@ -120,13 +118,11 @@ import com.t1dm.core.design.exerciseKindLabel
 import com.t1dm.core.model.ActiveExercise
 import com.t1dm.core.model.ExerciseSession
 import com.t1dm.app.stats.AppStatsSource
-import com.t1dm.core.model.SpanLinePreview
 import com.t1dm.data.BgCut
 import com.t1dm.data.T1dmRepository
 import com.t1dm.ui.graph.OverlayInput
 import com.t1dm.ui.graph.StepsFrame
 import com.t1dm.ui.graph.MaskControls
-import com.t1dm.ui.graph.MaskSelection
 import com.t1dm.data.backup.ArchiveCounts
 import com.t1dm.data.backup.ArchiveResult
 import com.t1dm.data.backup.NotAnArchiveException
@@ -196,7 +192,6 @@ import com.t1dm.inference.RawDoses
 import com.t1dm.inference.ZooController
 import com.t1dm.inference.ZooDescriptor
 import com.t1dm.data.curve.DoseSnapshot
-import com.t1dm.data.db.BgInfillEntity
 import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.BacktestStop
 import com.t1dm.core.model.ModelComparison
@@ -847,9 +842,8 @@ class AppContainer(context: Context) {
             },
             // Deserialization failure ⇒ null ⇒ frozen model, never half-applied.
             eventOnsets = EventOnsetSource { fromMs, toMs -> channelBuilder.eventOnsets(fromMs, toMs) },
-            // The forecast adapter only; a fill reads its own kind in LabController.runSpan.
             loraStore = LoraStore { modelId ->
-                repository.attachedLora(modelId, MaskGeometry.FORECAST)?.let { row ->
+                repository.attachedLora(modelId)?.let { row ->
                     nativeCore.loraDeserialize(row.blob)
                         ?: null.also { Timber.w("adapter %d for %s failed to load; running frozen", row.id, modelId) }
                 }
@@ -1163,7 +1157,7 @@ class AppContainer(context: Context) {
     }
 
     /** One sensor's whole record, newest first; the live series takes its rows by count. */
-    private class BacktestStream(val source: CgmSourceId, val newestFirst: List<CgmReading>, val withFills: Boolean) {
+    private class BacktestStream(val source: CgmSourceId, val newestFirst: List<CgmReading>) {
         val indexOf = HashMap<Long, Int>(newestFirst.size * 2).apply {
             newestFirst.forEachIndexed { i, r -> put(r.tsMs, i) }
         }
@@ -1176,19 +1170,11 @@ class AppContainer(context: Context) {
         val streams: List<BacktestStream>,
         val origins: List<BacktestOrigin>,
         val doses: DoseSnapshot,
-        val infills: List<BgInfillEntity>,
         val since: Long,
         val now: Long,
     ) {
-        private val infillCreatedAt = infills.associate { it.ts to it.createdAtMs }
-
-        /** On the phone when the anchor arrived; a promoted reconstruction counts from its slot. */
-        fun known(r: CgmReading, asOfMs: Long): Boolean =
-            if (r.provenance == ReadingProvenance.RECONSTRUCTED) {
-                (infillCreatedAt[r.tsMs] ?: Long.MAX_VALUE) <= asOfMs
-            } else {
-                r.rxWallMs <= asOfMs
-            }
+        /** On the phone when the anchor arrived. */
+        fun known(r: CgmReading, asOfMs: Long): Boolean = r.rxWallMs <= asOfMs
 
         fun asOf(o: BacktestOrigin): Long =
             maxOf(o.tsMs, o.stream.newestFirst[o.stream.indexOf.getValue(o.tsMs)].rxWallMs)
@@ -1209,13 +1195,11 @@ class AppContainer(context: Context) {
         val now = System.currentTimeMillis()
         val sourceIds = repository.allSourceIds()
         if (sourceIds.isEmpty()) return null to BacktestRefusal.NO_SENSOR
-        // Fills live in the authoritative sensor's stream only, as the live cycle reads them.
-        val authoritative = repository.authoritativeSourceId()
         val since = days?.let { now - it.toLong() * 86_400_000L } ?: 0L
         val lastOrigin = now - ACCURACY_HORIZONS_MIN.max() * 60_000L
         val inWindow = sourceIds.filter { (repository.readingExtent(it)?.newestMs ?: -1L) >= since }
         val streams = inWindow.map { id ->
-            BacktestStream(id, repository.readingsInRange(id, 0L, now).asReversed(), withFills = id == authoritative)
+            BacktestStream(id, repository.readingsInRange(id, 0L, now).asReversed())
         }
         val origins = streams.flatMap { s ->
             s.newestFirst.asReversed()
@@ -1226,7 +1210,7 @@ class AppContainer(context: Context) {
         val contextFrom = origins.minOf { it.tsMs } - contextSteps * CurveEngine.STEP_MS
         val horizonEnd = origins.maxOf { it.tsMs } + horizonMs + CurveEngine.STEP_MS
         val doses = doseStore.snapshot(contextFrom - ChannelBuilder.PAD_MS, horizonEnd)
-        return BacktestPlan(streams, origins, doses, repository.infillInRange(0L, now), since, now) to null
+        return BacktestPlan(streams, origins, doses, since, now) to null
     }
 
     /** A zoo model's plan, or a transformer's; one model of either kind per run. */
@@ -1318,7 +1302,6 @@ class AppContainer(context: Context) {
     ): Pair<BacktestRaw?, BacktestRefusal?> {
         val maxSteps = desc.maxContextPatches * desc.patchSize
         val minSteps = desc.minContextPatches * desc.patchSize
-        val infills = plan.infills
         val doses = plan.doses
         fun known(r: CgmReading, asOfMs: Long) = plan.known(r, asOfMs)
 
@@ -1333,15 +1316,7 @@ class AppContainer(context: Context) {
                 if (known(newestFirst[j], asOf)) rows += newestFirst[j]
                 j++
             }
-            assembleBgSeries(rows, o.stream.source.value, maxSteps, minSteps, withReconstructed = true) { from, to ->
-                if (!o.stream.withFills) {
-                    emptyMap()
-                } else {
-                    infills.asSequence()
-                        .filter { it.ts in from..to && it.createdAtMs <= asOf }
-                        .associate { it.ts to it.mgdl }
-                }
-            }?.let { series ->
+            assembleBgSeries(rows, o.stream.source.value, maxSteps, minSteps)?.let { series ->
                 val builder = ChannelBuilder(curveEngine, doses.at(asOf))
                 InferenceController.BacktestInput(
                     cycleTsMs = o.tsMs,
@@ -1696,8 +1671,6 @@ class AppContainer(context: Context) {
             native = nativeCore,
             controller = inferenceController,
             repository = repository,
-            history = RoomBgHistoryProvider(repository, registry),
-            channels = { gridStartMs, nSteps -> dashboardCurveChannels(gridStartMs, nSteps) },
             adaptersDir = { adaptersDir },
         )
     }
@@ -1713,72 +1686,17 @@ class AppContainer(context: Context) {
     /** LoraPanelState holds Strings; resolved here so a locale switch takes the next update. */
     private fun UiText.str(): String = resolve(appContext)
 
-    /** What the selected model's descriptor permits a mask to be; null hides the control. */
+    /** The cut selector's grid; null hides the control when nothing has been measured. */
     suspend fun maskControls(): MaskControls? {
-        val desc = inferenceController.selectedModelInfo()?.takeIf { it.real }?.descriptor
         val src = repository.authoritativeSourceId() ?: return null
-        val span = desc?.let { it.minContextPatches * it.patchSize } ?: CUT_ONLY_CONTEXT_STEPS
-        val rows = repository.recentReadings(src, span)
-        val newestMeasured = rows.firstOrNull {
-            isRealMeasurement(it.provenance, it.flag) && it.bgMgdl != null
-        }?.tsMs ?: return null
-        // No model, no patch geometry: fall back to the five-minute grid the store keys.
-        if (desc == null) {
-            return MaskControls(
-                patchMs = 300_000L,
-                maxSpans = 1,
-                maxSpanPatches = CUT_ONLY_CONTEXT_STEPS,
-                maxMaskedPatches = CUT_ONLY_CONTEXT_STEPS,
-                forecastPatches = 0,
-                newestMeasuredMs = newestMeasured,
-                contextFloorMs = rows.minOfOrNull { it.tsMs } ?: newestMeasured,
-                fromDescriptor = false,
-            )
-        }
-        val patchMs = desc.patchSize.toLong() * 300_000L
-        return MaskControls(
-            patchMs = patchMs,
-            maxSpans = desc.maskMaxSpans,
-            maxSpanPatches = desc.maskSpanMax,
-            maxMaskedPatches = desc.maxMaskedPatches,
-            forecastPatches = desc.predictionHorizonHours * 12 / desc.patchSize,
-            newestMeasuredMs = newestMeasured,
-            contextFloorMs = rows.minOfOrNull { it.tsMs } ?: newestMeasured,
-        )
-    }
-
-    fun panelReconstructed(fromMs: Long, toMs: Long): Flow<List<ReconstructedBg>> =
-        repository.observeReconstructed(fromMs, toMs)
-
-    /** [selection] is the edit bar's stretch; [geometry] is derived from it. One at a time. */
-    fun runPanelMask(selection: MaskSelection, geometry: MaskGeometry) {
-        // The SAME model [maskControls] took the geometry from.
-        val modelId = inferenceController.selectedModelInfo()?.takeIf { it.real }?.id ?: run {
-            _panelMaskNote.value = UiText.res(R.string.app_mask_no_model)
-            return
-        }
-        appScope.launch {
-            _panelMaskNote.value = UiText.res(R.string.app_mask_reconstructing)
-            val note = runCatching {
-                labController.runSpan(modelId, selection.startMs, selection.endMs, geometry)
-            }.getOrElse { it.toUiText(R.string.app_mask_reconstruction_failed) }
-            // Undoable only when a span landed: an undo for a refusal would take back another edit.
-            if (geometry != MaskGeometry.FORECAST &&
-                repository.reconstructedSpanSize(selection.startMs) > 0
-            ) {
-                pushBgEdit(BgEdit.Fill(selection.startMs))
-            }
-            _panelMaskNote.value = note
-        }
+        val rows = repository.recentReadings(src, CUT_ONLY_CONTEXT_STEPS)
+        if (rows.none { isRealMeasurement(it.provenance, it.flag) && it.bgMgdl != null }) return null
+        return MaskControls(patchMs = 300_000L, maxSpanPatches = CUT_ONLY_CONTEXT_STEPS)
     }
 
     // Held here, not in the composable: an edit outlives the screen. Session-scoped on purpose.
 
-    private sealed interface BgEdit {
-        data class Cut(val rows: List<BgCut>) : BgEdit
-
-        data class Fill(val spanStartMs: Long) : BgEdit
-    }
+    private class BgEdit(val rows: List<BgCut>)
 
     private val bgEdits = ArrayDeque<BgEdit>()
     private val _bgEditDepth = MutableStateFlow(0)
@@ -1807,7 +1725,7 @@ class AppContainer(context: Context) {
                 _panelMaskNote.value = UiText.res(R.string.app_mask_nothing_stored)
                 return@launch
             }
-            pushBgEdit(BgEdit.Cut(cut))
+            pushBgEdit(BgEdit(cut))
             _panelMaskNote.value = UiText.plural(R.plurals.app_mask_cut_readings, cut.size)
         }
     }
@@ -1816,76 +1734,15 @@ class AppContainer(context: Context) {
         appScope.launch {
             val edit = bgEdits.removeLastOrNull() ?: return@launch
             _bgEditDepth.value = bgEdits.size
-            _panelMaskNote.value = when (edit) {
-                is BgEdit.Cut -> runCatching {
-                    repository.restoreBgCut(edit.rows, System.currentTimeMillis())
-                    UiText.plural(R.plurals.app_mask_restored_readings, edit.rows.size)
-                }.getOrElse { it.toUiText(R.string.app_mask_undo_failed) }
-
-                is BgEdit.Fill -> runCatching {
-                    // A promoted span reverses by demoting; one a later cut dropped is gone.
-                    UiText.res(
-                        when {
-                            repository.discardInfillSpan(edit.spanStartMs) -> R.string.app_mask_fill_removed
-                            repository.infillSpan(edit.spanStartMs).isEmpty() -> R.string.app_mask_fill_gone
-                            else -> R.string.app_mask_fill_promoted
-                        },
-                    )
-                }.getOrElse { it.toUiText(R.string.app_mask_undo_failed) }
-            }
-        }
-    }
-
-    fun discardSpan(spanStartMs: Long) {
-        appScope.launch {
-            _panelMaskNote.value = runCatching { labController.discard(spanStartMs) }
-                .getOrElse { it.toUiText(R.string.app_mask_discard_failed) }
-        }
-    }
-
-    /** Move a drawn span's line to the fan's τ-th quantile, and store the level it landed on. */
-    fun retauSpan(spanStartMs: Long, tau: Double) {
-        appScope.launch {
-            _panelMaskNote.value = runCatching { labController.retau(spanStartMs, tau) }
-                .getOrElse { it.toUiText(R.string.app_mask_move_line_failed) }
-            _tauPreview.value = null
-        }
-    }
-
-    private val _tauPreview = MutableStateFlow<SpanLinePreview?>(null)
-
-    /** The line the τ slider is currently over, before it is committed. Drawing only. */
-    val tauPreview: StateFlow<SpanLinePreview?> = _tauPreview.asStateFlow()
-
-    /** Cancelled by the next tick: a slider emits faster than a fan can be read and decoded. */
-    private var tauPreviewJob: Job? = null
-
-    fun previewTau(spanStartMs: Long, tau: Double) {
-        tauPreviewJob?.cancel()
-        tauPreviewJob = appScope.launch {
-            val preview = runCatching { labController.previewTau(spanStartMs, tau) }.getOrNull()
-            if (preview != null) _tauPreview.value = preview
+            _panelMaskNote.value = runCatching {
+                repository.restoreBgCut(edit.rows, System.currentTimeMillis())
+                UiText.plural(R.plurals.app_mask_restored_readings, edit.rows.size)
+            }.getOrElse { it.toUiText(R.string.app_mask_undo_failed) }
         }
     }
 
     fun clearPanelMask() {
         _panelMaskNote.value = null
-    }
-
-    fun promoteSpan(spanStartMs: Long) {
-        appScope.launch {
-            _panelMaskNote.value =
-                runCatching { labController.promote(spanStartMs) }
-                    .getOrElse { it.toUiText(R.string.app_mask_promotion_failed) }
-        }
-    }
-
-    fun demoteSpan(spanStartMs: Long) {
-        appScope.launch {
-            _panelMaskNote.value =
-                runCatching { labController.demote(spanStartMs) }
-                    .getOrElse { it.toUiText(R.string.app_mask_demotion_failed) }
-        }
     }
 
     suspend fun refreshLoraPanel(modelId: String) {
@@ -2032,9 +1889,8 @@ class AppContainer(context: Context) {
             runCatching { repository.deletePredictionsForModel(modelId) }
             // Correction was fitted on this model's forecasts; means nothing without them.
             runCatching { repository.deleteBandCalibration(modelId) }
-            // An adapter outlives nothing it was fitted on, and a fill is that model's own guess.
+            // An adapter outlives nothing it was fitted on.
             runCatching { repository.deleteLorasForModel(modelId) }
-            runCatching { repository.clearInfillForModel(modelId) }
         }
         refreshZoo()
         reevaluateInferenceNow()
@@ -2645,11 +2501,9 @@ class AppContainer(context: Context) {
             .maxByOrNull { it.tsMs }
         // `newest` is the newest row outright: filtered, warmup goes false on one measured row.
         val newest = recent.maxByOrNull { it.tsMs }!!
-        // A promoted reconstruction counts as fabricated; fields are only the §3.6-F disclosure.
+        // Fields are only the §3.6-F disclosure.
         val fabricated = recent.count {
-            it.provenance == ReadingProvenance.INTERPOLATED ||
-                it.provenance == ReadingProvenance.RECONSTRUCTED ||
-                it.flag == ReadingFlag.WARMUP
+            it.provenance == ReadingProvenance.INTERPOLATED || it.flag == ReadingFlag.WARMUP
         }
         return AnchorInfo(
             lastMeasuredTsMs = lastMeasured?.tsMs,

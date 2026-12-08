@@ -47,9 +47,9 @@ internal object ExportTables {
     const val ROUTE_TABLE = "exercise_route"
     const val INTAKE_TABLE = "medication_intakes"
 
-    private val NOT_MEASURED = setOf(ReadingProvenance.INTERPOLATED, ReadingProvenance.RECONSTRUCTED)
+    private val NOT_MEASURED = setOf(ReadingProvenance.INTERPOLATED)
 
-    /** Null for an empty, gap-filled or reconstructed slot: only measured readings leave. */
+    /** Null for an empty or gap-filled slot: only measured readings leave. */
     fun glucose(r: SampleEntity): List<Cell>? {
         val bg = r.bgMgdl ?: return null
         if (r.bgProvenance in NOT_MEASURED) return null

@@ -1,17 +1,9 @@
 package com.t1dm.ui.graph
 
-import com.t1dm.core.model.MaskGeometry
-
-/** Every bound is from the model descriptor; fromDescriptor=false falls to the 5-min grid. */
+/** The edit bar's selection grid: [patchMs] wide steps, at most [maxSpanPatches] of them. */
 data class MaskControls(
     val patchMs: Long,
-    val maxSpans: Int,
     val maxSpanPatches: Int,
-    val maxMaskedPatches: Int,
-    val forecastPatches: Int,
-    val newestMeasuredMs: Long,
-    val contextFloorMs: Long,
-    val fromDescriptor: Boolean = true,
 )
 
 /** Half-open `[startMs, endMs)`, both ends on absolute patch boundaries. */
@@ -22,43 +14,22 @@ data class MaskSelection(val startMs: Long, val endMs: Long) {
 /** Absolute boundaries, not window-relative: a window-derived one would move under a pan. */
 internal fun snapDown(ms: Long, patchMs: Long): Long = Math.floorDiv(ms, patchMs) * patchMs
 
-/** `SPEC/inference.md` §4. Derived from where the span sits, never chosen. */
-fun geometryOf(sel: MaskSelection, c: MaskControls): MaskGeometry = when {
-    sel.endMs > c.newestMeasuredMs -> MaskGeometry.FORECAST
-    sel.startMs <= c.contextFloorMs -> MaskGeometry.BACKCAST
-    else -> MaskGeometry.INFILL
-}
-
 /** One stretch, snapped to patches; clamps past the longest span, shrinking toward the anchor. */
 fun selectionOf(dragFromMs: Long, dragToMs: Long, c: MaskControls): MaskSelection? {
     if (c.patchMs <= 0L) return null
     val lo = snapDown(minOf(dragFromMs, dragToMs), c.patchMs)
     // Exclusive end, so a drag inside one patch still selects that patch.
     val hi = snapDown(maxOf(dragFromMs, dragToMs), c.patchMs) + c.patchMs
-    // One span, so the cap is the smaller of the longest run and the whole masked budget.
-    val cap = minOf(c.maxSpanPatches, c.maxMaskedPatches).coerceAtLeast(1)
+    val cap = c.maxSpanPatches.coerceAtLeast(1)
     val patches = ((hi - lo) / c.patchMs).toInt().coerceAtLeast(1)
     val forward = dragToMs >= dragFromMs
     val capped = cap.toLong() * c.patchMs
     // Which end the finger settled on is which end survives the clamp.
-    val sel = when {
+    return when {
         patches <= cap -> MaskSelection(lo, hi)
         forward -> MaskSelection(lo, lo + capped)
         else -> MaskSelection(hi - capped, hi)
     }
-    return forecastClamped(sel, c)
-}
-
-/** A forecast's length is the descriptor's horizon, not the drag. Clamped, not refused. */
-private fun forecastClamped(sel: MaskSelection, c: MaskControls): MaskSelection {
-    if (sel.endMs <= c.newestMeasuredMs) return sel
-    if (c.forecastPatches <= 0) return sel
-    // The horizon starts at the patch after the one holding the newest measurement.
-    val horizonEnd = snapDown(c.newestMeasuredMs, c.patchMs) + c.patchMs +
-        c.forecastPatches.toLong() * c.patchMs
-    if (sel.endMs <= horizonEnd) return sel
-    // Trim the end, not the start: moving the start would lengthen the stretch past the cap.
-    return MaskSelection(sel.startMs, maxOf(horizonEnd, sel.startMs + c.patchMs))
 }
 
 /** The pointer handler is keyed on this; a re-key cancels a gesture in flight. */

@@ -55,9 +55,6 @@ class GraphFrame internal constructor(
         const val FLAG_INTERPOLATED = 1
         const val FLAG_WARMUP = 2
 
-        /** Own flag: pixel-identical to sensor signal; markers hide at 6h+, so line carries it. */
-        const val FLAG_RECONSTRUCTED = 3
-
         val EMPTY = GraphFrame(
             t0Ms = 0L, tzOffsetMin = 0, unit = UnitSpace.MgDl,
             xs = FloatArray(0), ys = FloatArray(0), flags = IntArray(0),
@@ -102,7 +99,6 @@ fun buildGraphFrame(
         flags[i] = when {
             r.flag == ReadingFlag.WARMUP -> GraphFrame.FLAG_WARMUP
             r.provenance == ReadingProvenance.INTERPOLATED -> GraphFrame.FLAG_INTERPOLATED
-            r.provenance == ReadingProvenance.RECONSTRUCTED -> GraphFrame.FLAG_RECONSTRUCTED
             else -> GraphFrame.FLAG_MEASURED
         }
     }

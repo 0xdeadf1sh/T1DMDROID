@@ -59,7 +59,7 @@ data class ModelDescriptor(
     val blind: Boolean,
     val ropeBase: Int,
     val quantileSpreadMin: Double,
-    /** β of the span-tied spreads, SPEC/inference.md §8.1. */
+    /** β of the horizon-tied spreads, SPEC/inference.md §8.1. */
     val spreadTieBeta: Double,
     val negFill: Double,
     val predictionHorizonHours: Int,
@@ -69,14 +69,9 @@ data class ModelDescriptor(
     val nInputFeatures: Int,
     /** The exported graph's fixed sequence length `T`; the window is left-padded into it. */
     val seqLen: Int,
-    /** `M` — the head's slot count, and the cap on the masked set a caller may ask for. */
-    val maxMaskedPatches: Int,
-    /** Most/longest span the sampler ever drew; past either, the model has never seen it. */
-    val maskMaxSpans: Int,
-    val maskSpanMax: Int,
     /** Trunk width — the length of one patch's hidden state. */
     val dModel: Int,
-    /** The architecture the checkpoint was trained under; only `risk-v5` parses. */
+    /** The architecture the checkpoint was trained under; only `risk-v7` parses. */
     val archVersion: String,
     /** The risk transform THIS checkpoint was trained under; the sole decode authority. */
     val kovatchev: KovatchevParams,
@@ -91,37 +86,27 @@ data class ModelDescriptor(
 /** [descriptor] null iff the parse refused, and then [reason] is the crate's own refusal text. */
 data class DescriptorParse(val descriptor: ModelDescriptor?, val reason: String?)
 
-/** CONTEXT-relative: patch 0 is the oldest real context patch, ignoring left-padding. */
-data class MaskSpan(val startPatch: Int, val length: Int)
-
-/** [patches]=T·PATCH·N_FEAT, [attnMask]=T·T, [slotSel]=M·T; only first [nMasked] slots real. */
+/** [patches]=T·PATCH·N_FEAT, [attnMask]=T·T; the horizon is the last [nHorizon] patches. */
 data class GraphInput(
     val nCtx: Int,
     val t: Int,
     val patchDim: Int,
-    val mSlots: Int,
-    val nMasked: Int,
+    val nHorizon: Int,
     val patches: FloatArray,
     val attnMask: FloatArray,
-    val slotSel: FloatArray,
-    val anchors: List<Double>,
-    val slotPatch: List<Int>,
+    /** mg/dL, the last context step. */
+    val anchor: Double,
     val firstForecastPatch: Int,
-    /** Per masked slot: its span reads a neighbour left / right (§8.2); shapes §8.1's growth. */
-    val slotHasLeft: List<Boolean>,
-    val slotHasRight: List<Boolean>,
 ) {
     override fun equals(other: Any?): Boolean =
         other is GraphInput &&
             nCtx == other.nCtx && t == other.t && patchDim == other.patchDim &&
-            mSlots == other.mSlots && nMasked == other.nMasked &&
+            nHorizon == other.nHorizon &&
             patches.contentEquals(other.patches) && attnMask.contentEquals(other.attnMask) &&
-            slotSel.contentEquals(other.slotSel) && anchors == other.anchors &&
-            slotPatch == other.slotPatch && firstForecastPatch == other.firstForecastPatch &&
-            slotHasLeft == other.slotHasLeft && slotHasRight == other.slotHasRight
+            anchor == other.anchor && firstForecastPatch == other.firstForecastPatch
 
     override fun hashCode(): Int =
-        (((nCtx * 31 + t) * 31 + nMasked) * 31 + patches.contentHashCode()) * 31 + slotPatch.hashCode()
+        ((nCtx * 31 + t) * 31 + nHorizon) * 31 + patches.contentHashCode()
 }
 
 /** Step-major P·S: risk in [medianRisk]/[qTauRisk], f_inv mg/dL in [medianBg]/[bandsMgdl]. */
@@ -130,8 +115,6 @@ data class Forecast(
     val qTauRisk: List<Double>,
     val medianBg: List<Double>,
     val bandsMgdl: List<Double>,
-    /** Absolute patch each slot came from: locates a chart span, tells infill from forecast. */
-    val slotPatch: List<Int> = emptyList(),
 )
 
 /** Why a forecast is unfit to drive a rail/alert (§3.6-B). [OK] ⇒ eligible. */
@@ -158,28 +141,23 @@ data class LoraWeights(
     val params: List<Double>,
 )
 
-/** The slots must be ONE contiguous span. */
+/** One horizon's step states, [nPatches]·PATCH·d_model; [anchor] and [targetBg] mg/dL. */
 data class LoraSample(
     val hidden: List<Double>,
-    val anchors: List<Double>,
+    val anchor: Double,
     val targetBg: List<Double>,
-    val nSlots: Int,
+    val nPatches: Int,
     /** Same window with a probe dose injected; empty if unpaired, else dose response nulls out. */
     val hiddenPert: List<Double> = emptyList(),
     /** Units injected into [hiddenPert]; the guard divides by it. */
     val probeDoseU: Double = 0.0,
-    /** True for the trailing-forecast geometry — the only one the guard measures on. */
-    val isForecast: Boolean = true,
-    /** The span's readable neighbours (§8.2), which shape its band's growth (§8.1). */
-    val hasLeft: Boolean,
-    val hasRight: Boolean,
 )
 
 /** What a fit minimises, picks its epoch on, and calls `improved`; stored by name. */
 enum class LoraObjective {
-    /** Median-line RMSE, mg/dL, mean over the crate's objective horizons; forecast windows only. */
+    /** Median-line RMSE, mg/dL, mean over the crate's objective horizons. */
     MEAN_RMSE,
-    /** Median-line DTS zone-A share, %, same horizons; forecast windows only. */
+    /** Median-line DTS zone-A share, %, same horizons. */
     DTS_A,
     /** Pinball; the returned epoch must pass the held-out dose-response guard. */
     DOSE_RESPONSE,

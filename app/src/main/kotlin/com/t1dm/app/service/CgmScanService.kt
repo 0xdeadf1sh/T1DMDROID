@@ -321,7 +321,7 @@ class CgmScanService : LifecycleService() {
             }
             val theme = container.settingsStore.themeId
             combine(
-                // Pair, not newest row: a promoted reconstruction is a row like any other.
+                // Pair, not newest row: a gap fill is a row like any other.
                 container.glanceReadings.onStart { emit(GlanceReadings.EMPTY to null) },
                 container.inferenceState,
                 container.statsRepository.unitSpace.onStart { emit(UnitSpace.MgDl) },

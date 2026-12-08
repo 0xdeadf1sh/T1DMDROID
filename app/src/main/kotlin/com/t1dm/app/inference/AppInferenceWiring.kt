@@ -27,25 +27,18 @@ class RoomBgHistoryProvider(
     private val registry: ConnectedCgmRegistry,
 ) : BgHistoryProvider {
 
-    override suspend fun dosingBgSeries(maxSteps: Int, minSteps: Int): BgSeries? =
-        series(maxSteps, minSteps, withReconstructed = false)
+    override suspend fun dosingBgSeries(maxSteps: Int, minSteps: Int): BgSeries? = series(maxSteps, minSteps)
 
-    override suspend fun recentBgSeries(maxSteps: Int, minSteps: Int): BgSeries? =
-        series(maxSteps, minSteps, withReconstructed = true)
+    override suspend fun recentBgSeries(maxSteps: Int, minSteps: Int): BgSeries? = series(maxSteps, minSteps)
 
-    private suspend fun series(maxSteps: Int, minSteps: Int, withReconstructed: Boolean): BgSeries? {
+    private suspend fun series(maxSteps: Int, minSteps: Int): BgSeries? {
         val srcId = registry.authoritative.value ?: repository.authoritativeSourceId() ?: return null
         return assembleBgSeries(
             repository.recentReadings(srcId, maxSteps + BG_SERIES_ROW_MARGIN),
             srcId.value,
             maxSteps,
             minSteps,
-            withReconstructed,
-        ) { start, anchor ->
-            runCatching {
-                repository.infillInRange(start, anchor).associate { it.ts to it.mgdl }
-            }.getOrElse { emptyMap() }
-        }
+        )
     }
 
     /** MEASURED only; uncovered slot stays NaN, not carried forward (SPEC/invariants.md §1). */
@@ -62,28 +55,21 @@ class RoomBgHistoryProvider(
     override suspend fun sourceBgSeries(sourceId: String, maxSteps: Int, minSteps: Int): BgSeries? {
         val id = CgmSourceId(sourceId)
         val readings = repository.recentReadings(id, maxSteps + BG_SERIES_ROW_MARGIN)
-        return assembleBgSeries(readings, sourceId, maxSteps, minSteps, withReconstructed = true) { _, _ ->
-            emptyMap()
-        }
+        return assembleBgSeries(readings, sourceId, maxSteps, minSteps)
     }
 
     override suspend fun sourceMeasuredStepsInWindow(sourceId: String, windowSteps: Int): Int =
         measuredStepsOf(CgmSourceId(sourceId), windowSteps)
 
-    /** Fills are spliced into the authoritative sensor's stream only, so only it reads them. */
     override suspend fun fitSources(maxSteps: Int, minSteps: Int): List<FitSource> {
         val authoritative = registry.authoritative.value ?: repository.authoritativeSourceId()
         val ids = listOfNotNull(authoritative) + repository.allSourceIds().filter { it != authoritative }
         val out = ArrayList<FitSource>(ids.size)
         for (id in ids) {
             val readings = repository.recentReadings(id, maxSteps + BG_SERIES_ROW_MARGIN)
-            val withFills = id == authoritative
-            val dense = assembleBgSeries(readings, id.value, maxSteps, minSteps, withReconstructed = true) { a, b ->
-                if (!withFills) emptyMap()
-                else runCatching { repository.infillInRange(a, b).associate { it.ts to it.mgdl } }.getOrElse { emptyMap() }
-            } ?: continue
+            val dense = assembleBgSeries(readings, id.value, maxSteps, minSteps) ?: continue
             val measured = measuredSeries(readings, id, maxSteps, minSteps) ?: continue
-            out.add(FitSource(dense, measured, reconstructedOf(readings, withFills)))
+            out.add(FitSource(dense, measured))
         }
         return out
     }
@@ -106,45 +92,6 @@ class RoomBgHistoryProvider(
         val out = DoubleArray(nSteps) { Double.NaN }
         for (i in 0 until nSteps) byTs[start + i * GRID_MS]?.let { out[i] = it }
         return BgSeries(out, anchorTsMs = anchor, gridStartMs = start, sourceId = srcId.value)
-    }
-
-    /** Model-output slots: counts RECONSTRUCTED rows and unpromoted bg_infill values. */
-    override suspend fun reconstructedSlots(maxSteps: Int): Set<Long> {
-        if (maxSteps <= 0) return emptySet()
-        val srcId = registry.authoritative.value ?: repository.authoritativeSourceId() ?: return emptySet()
-        return reconstructedOf(repository.recentReadings(srcId, maxSteps + BG_SERIES_ROW_MARGIN), withFills = true)
-    }
-
-    private suspend fun reconstructedOf(readings: List<CgmReading>, withFills: Boolean): Set<Long> {
-        if (readings.isEmpty()) return emptySet()
-        val covered = HashSet<Long>()
-        val fromModel = HashSet<Long>()
-        for (r in readings) {
-            if (r.bgMgdl == null || r.flag != ReadingFlag.NORMAL) continue
-            covered.add(r.tsMs)
-            if (r.provenance == ReadingProvenance.RECONSTRUCTED) fromModel.add(r.tsMs)
-        }
-        val oldest = readings.minOf { it.tsMs }
-        val newest = readings.maxOf { it.tsMs }
-        val fills = if (withFills) {
-            runCatching { repository.infillInRange(oldest, newest) }.getOrElse { emptyList() }
-        } else {
-            emptyList()
-        }
-        for (f in fills) {
-            covered.add(f.ts)
-            fromModel.add(f.ts)
-        }
-        if (fromModel.isEmpty()) return emptySet()
-        // Carried like [series]: a reconstruction stands in until something else covers the slot.
-        val out = HashSet<Long>(fromModel)
-        var ts = oldest
-        var carrying = false
-        while (ts <= newest) {
-            if (covered.contains(ts)) carrying = fromModel.contains(ts) else if (carrying) out.add(ts)
-            ts += GRID_MS
-        }
-        return out
     }
 
     /** WARMUP-gate numerator: distinct slots holding real sensor signal. */

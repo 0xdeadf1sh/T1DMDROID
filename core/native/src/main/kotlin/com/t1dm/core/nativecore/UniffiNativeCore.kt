@@ -22,7 +22,6 @@ import com.t1dm.core.model.LoraObjective
 import com.t1dm.core.model.LoraTrainReport
 import com.t1dm.core.model.LoraTrainResult
 import com.t1dm.core.model.LoraWeights
-import com.t1dm.core.model.MaskSpan
 import com.t1dm.core.model.CarState
 import com.t1dm.core.model.CarTuning
 import com.t1dm.core.model.RunState
@@ -91,11 +90,9 @@ import uniffi.t1dm_core.advancedStats as uniffiAdvancedStats
 import uniffi.t1dm_core.clinicalCuts as uniffiClinicalCuts
 import uniffi.t1dm_core.advertCrc32 as uniffiAdvertCrc32
 import uniffi.t1dm_core.assembleDecode as uniffiAssembleDecode
-import uniffi.t1dm_core.stepStates as uniffiStepStates
 import uniffi.t1dm_core.bateman as uniffiBateman
 import uniffi.t1dm_core.bucketize as uniffiBucketize
 import uniffi.t1dm_core.buildGraphInput as uniffiBuildGraphInput
-import uniffi.t1dm_core.forecastSlice as uniffiForecastSlice
 import uniffi.t1dm_core.bandLine as uniffiBandLine
 import uniffi.t1dm_core.bandLineAt as uniffiBandLineAt
 import uniffi.t1dm_core.loraNew as uniffiLoraNew
@@ -107,7 +104,6 @@ import uniffi.t1dm_core.HeadModel as UniffiHeadModel
 import uniffi.t1dm_core.HeadSpec as UniffiHeadSpec
 import uniffi.t1dm_core.HeadTensorSpec as UniffiHeadTensorSpec
 import uniffi.t1dm_core.GraphInput as UniffiGraphInput
-import uniffi.t1dm_core.MaskSpan as UniffiMaskSpan
 import uniffi.t1dm_core.LoraConfig as UniffiLoraConfig
 import uniffi.t1dm_core.LoraWeights as UniffiLoraWeights
 import uniffi.t1dm_core.LoraSample as UniffiLoraSample
@@ -241,36 +237,18 @@ class UniffiNativeCore : NativeCore {
         bg: List<Double>,
         doses: List<List<Double>>,
         announced: List<List<Double>>?,
-        maskSpans: List<MaskSpan>,
-        withForecast: Boolean,
+        gapPatches: List<Int>,
         smoothingWindow: Int,
     ): GraphInput = uniffiBuildGraphInput(
-        desc.toUniffi(), bg, doses, announced,
-        maskSpans.map { it.toUniffi() }, withForecast, smoothingWindow,
+        desc.toUniffi(), bg, doses, announced, gapPatches, smoothingWindow,
     ).toModel()
 
     override fun assembleDecode(
         desc: ModelDescriptor,
         headRaw: List<Double>,
-        anchors: List<Double>,
-        slotPatch: List<Int>,
-        nMasked: Int,
+        anchor: Double,
         carrySpread: List<Double>,
-        hasLeft: List<Boolean>,
-        hasRight: List<Boolean>,
-    ): Forecast = uniffiAssembleDecode(
-        desc.toUniffi(), headRaw, anchors, slotPatch, nMasked, carrySpread, hasLeft, hasRight,
-    ).toModel()
-
-    override fun stepStates(
-        desc: ModelDescriptor,
-        hidden: List<Float>,
-        slotPatch: List<Int>,
-        attnMask: List<Float>,
-    ): List<Double> = uniffiStepStates(desc.toUniffi(), hidden, slotPatch, attnMask)
-
-    override fun forecastSlice(f: Forecast, fromPatch: Int, toPatch: Int): Forecast =
-        uniffiForecastSlice(f.toUniffi(), fromPatch, toPatch).toModel()
+    ): Forecast = uniffiAssembleDecode(desc.toUniffi(), headRaw, anchor, carrySpread).toModel()
 
     override fun bandLine(desc: ModelDescriptor, f: Forecast, tau: Double): List<Double> =
         uniffiBandLine(desc.toUniffi(), f.toUniffi(), tau)
@@ -282,8 +260,9 @@ class UniffiNativeCore : NativeCore {
     private class UniffiHead(val inner: UniffiHeadModel) : NativeHead {
         override fun setLora(w: LoraWeights?) = inner.setLora(w?.toUniffi())
         override fun hasLora(): Boolean = inner.hasLora()
-        override fun forward(stepStates: List<Double>, nSlots: Int): List<Double> =
-            inner.forward(stepStates, nSlots)
+        override fun stepStates(hidden: List<Float>): List<Double> = inner.stepStates(hidden)
+        override fun forward(stepStates: List<Double>, nPatches: Int): List<Double> =
+            inner.forward(stepStates, nPatches)
         override fun close() = inner.destroy()
     }
 
@@ -1055,9 +1034,6 @@ private fun UniffiModelDescriptor.toModel(): ModelDescriptor = ModelDescriptor(
     patchSize = patchSize,
     nInputFeatures = nInputFeatures,
     seqLen = seqLen,
-    maxMaskedPatches = maxMaskedPatches,
-    maskMaxSpans = maskMaxSpans,
-    maskSpanMax = maskSpanMax,
     dModel = dModel,
     archVersion = archVersion,
     kovatchev = kovatchev.toModel(),
@@ -1081,9 +1057,6 @@ private fun ModelDescriptor.toUniffi(): UniffiModelDescriptor = UniffiModelDescr
     patchSize = patchSize,
     nInputFeatures = nInputFeatures,
     seqLen = seqLen,
-    maxMaskedPatches = maxMaskedPatches,
-    maskMaxSpans = maskMaxSpans,
-    maskSpanMax = maskSpanMax,
     dModel = dModel,
     archVersion = archVersion,
     kovatchev = kovatchev.toUniffi(),
@@ -1096,19 +1069,12 @@ private fun UniffiGraphInput.toModel(): GraphInput = GraphInput(
     nCtx = nCtx,
     t = t,
     patchDim = patchDim,
-    mSlots = mSlots,
-    nMasked = nMasked,
+    nHorizon = nHorizon,
     patches = patches.toFloatArray(),
     attnMask = attnMask.toFloatArray(),
-    slotSel = slotSel.toFloatArray(),
-    anchors = anchors,
-    slotPatch = slotPatch,
+    anchor = anchor,
     firstForecastPatch = firstForecastPatch,
-    slotHasLeft = slotHasLeft,
-    slotHasRight = slotHasRight,
 )
-
-private fun MaskSpan.toUniffi(): UniffiMaskSpan = UniffiMaskSpan(startPatch, length)
 
 private fun HeadTensorSpec.toUniffi(): UniffiHeadTensorSpec = UniffiHeadTensorSpec(name, shape)
 
@@ -1153,7 +1119,7 @@ private fun UniffiLoraWeights.toModel(): LoraWeights =
     LoraWeights(config.toModel(), headSha256, dModel, hidden, outDim, params)
 
 private fun LoraSample.toUniffi(): UniffiLoraSample =
-    UniffiLoraSample(hidden, anchors, targetBg, nSlots, hiddenPert, probeDoseU, isForecast, hasLeft, hasRight)
+    UniffiLoraSample(hidden, anchor, targetBg, nPatches, hiddenPert, probeDoseU)
 
 private fun LoraObjective.toUniffi(): UniffiLoraObjective = when (this) {
     LoraObjective.MEAN_RMSE -> UniffiLoraObjective.MEAN_RMSE
@@ -1225,7 +1191,6 @@ private fun UniffiForecast.toModel(): Forecast = Forecast(
     qTauRisk = qTauRisk,
     medianBg = medianBg,
     bandsMgdl = bandsMgdl,
-    slotPatch = slotPatch,
 )
 
 private fun Forecast.toUniffi(): UniffiForecast = UniffiForecast(
@@ -1233,7 +1198,6 @@ private fun Forecast.toUniffi(): UniffiForecast = UniffiForecast(
     qTauRisk = qTauRisk,
     medianBg = medianBg,
     bandsMgdl = bandsMgdl,
-    slotPatch = slotPatch,
 )
 
 /** The crate's own text; the generated `message` wraps it in `reason=`, which no UI wants. */

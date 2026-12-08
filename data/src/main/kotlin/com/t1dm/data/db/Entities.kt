@@ -8,7 +8,6 @@ import androidx.room.TypeConverters
 import com.t1dm.core.model.BackendId
 import com.t1dm.core.model.CurveKind
 import com.t1dm.core.model.EventTombstone
-import com.t1dm.core.model.ReconstructedBg
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
@@ -421,55 +420,6 @@ data class ConformalDeltaEntity(
     val sourceId: String?,
 )
 
-/** Not a reading (SPEC/invariants.md §1). spanStartMs=run's ts0; promotedAtMs null unpromoted. */
-@Entity(tableName = "bg_infill", indices = [Index(value = ["spanStartMs"])])
-data class BgInfillEntity(
-    @PrimaryKey val ts: Long,
-    val mgdl: Double,
-    val lo90: Double,
-    val hi90: Double,
-    val modelId: String,
-    val createdAtMs: Long,
-    @ColumnInfo(defaultValue = "0") val spanStartMs: Long = 0,
-    val promotedAtMs: Long? = null,
-    // defaultValue must match MIGRATION_23_24's DDL; Kotlin default alone won't cover it.
-
-    /** Seven mg/dL levels per slot, ascending τ. Empty on a pre-v24 row. */
-    @ColumnInfo(typeAffinity = ColumnInfo.BLOB, defaultValue = "x''")
-    val bandsMgdl: ByteArray = ByteArray(0),
-    /** Same fan in risk space, where tau interpolates (mg/dL crosses the warp). Empty pre-v24. */
-    @ColumnInfo(typeAffinity = ColumnInfo.BLOB, defaultValue = "x''")
-    val bandsRisk: ByteArray = ByteArray(0),
-    /** Which quantile [mgdl] is the line at; every pre-v24 row is the median. */
-    @ColumnInfo(defaultValue = "0.5") val tau: Double = 0.5,
-) {
-    // Hand-written: the two blobs would make the generated `equals` reference-compare.
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is BgInfillEntity) return false
-        return ts == other.ts && mgdl == other.mgdl && lo90 == other.lo90 && hi90 == other.hi90 &&
-            modelId == other.modelId && createdAtMs == other.createdAtMs &&
-            spanStartMs == other.spanStartMs && promotedAtMs == other.promotedAtMs &&
-            bandsMgdl.contentEquals(other.bandsMgdl) && bandsRisk.contentEquals(other.bandsRisk) &&
-            tau == other.tau
-    }
-
-    override fun hashCode(): Int {
-        var h = ts.hashCode()
-        h = 31 * h + mgdl.hashCode()
-        h = 31 * h + lo90.hashCode()
-        h = 31 * h + hi90.hashCode()
-        h = 31 * h + modelId.hashCode()
-        h = 31 * h + createdAtMs.hashCode()
-        h = 31 * h + spanStartMs.hashCode()
-        h = 31 * h + (promotedAtMs?.hashCode() ?: 0)
-        h = 31 * h + bandsMgdl.contentHashCode()
-        h = 31 * h + bandsRisk.contentHashCode()
-        h = 31 * h + tau.hashCode()
-        return h
-    }
-}
-
 /** blob: t1dm-core::lora_serialize. modelId: only model it attaches to; attached repo-enforced. */
 @Entity(tableName = "lora", indices = [Index(value = ["modelId"])])
 data class LoraEntity(
@@ -514,7 +464,7 @@ data class LoraEntity(
     /** Held-out objective metric, frozen head then adapter; null when not recorded. */
     val metricBefore: Double? = null,
     val metricAfter: Double? = null,
-    /** `MaskGeometry` by name: the one run shape this adapter applies to. */
+    /** Always FORECAST since v42; the column outlives the span adapters it once told apart. */
     @ColumnInfo(defaultValue = "FORECAST") val kind: String = "FORECAST",
 ) {
     override fun equals(other: Any?): Boolean =
@@ -677,18 +627,3 @@ private fun ByteArray?.rescaledBy(from: Double, to: Double): ByteArray? {
     return toDoubleList().map { it * factor }.toBlob()
 }
 
-fun BgInfillEntity.toModel(): ReconstructedBg = ReconstructedBg(
-    tsMs = ts,
-    mgdl = mgdl,
-    lo90 = lo90,
-    hi90 = hi90,
-    modelId = modelId,
-    spanStartMs = if (spanStartMs == 0L) ts else spanStartMs,
-    promoted = promotedAtMs != null,
-    // Only the expected-width fan is handed on; other lengths would draw a shape nothing emitted.
-    bands = bandsMgdl.toDoubleList().takeIf { it.size == FAN_LEVELS }.orEmpty(),
-    tau = tau,
-)
-
-/** The quantile levels the head emits (`SPEC/invariants.md` §6). */
-internal const val FAN_LEVELS = 7

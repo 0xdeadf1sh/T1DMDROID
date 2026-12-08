@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dashboard_model_tape">Models</string>
-    <string name="dashboard_fill_forecast">Forecast</string>
-    <string name="dashboard_fill_backcast">Backcast</string>
-    <string name="dashboard_fill_infill">Fill</string>
     <string name="dashboard_cut">Cut</string>
     <string name="dashboard_cut_count">Cut %1$d</string>
     <string name="dashboard_cancel">Cancel</string>
     <string name="dashboard_cut_title">Cut %1$d from %2$s-%3$s</string>
     <string name="dashboard_cut_undo_note">Undo holds until you leave the app</string>
     <string name="dashboard_done">Done</string>
-    <string name="dashboard_demote">Demote</string>
-    <string name="dashboard_promote">Promote</string>
-    <string name="dashboard_discard">Discard</string>
     <string name="dashboard_undo">Undo</string>
     <string name="dashboard_redo">Redo</string>
-    <string name="dashboard_fills">Fills</string>
 
     <string name="dashboard_roll_30_min">30 min</string>
     <string name="dashboard_roll_h_30_min">%1$d h 30 min</string>

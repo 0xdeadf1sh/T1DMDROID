@@ -60,16 +60,16 @@ class HeadCache(private val native: NativeCore) {
     fun needsVerify(bundle: ModelBundle): Boolean =
         (stateOf(bundle) as? State.Ready)?.maxDelta?.isNaN() == true
 
-    /** Once per model; stepStates is step_states over hidden. TOL is loose, fp32-vs-fp64 only. */
+    /** Once per model; stepStates is the head's own over hidden. TOL: fp32-vs-fp64 only. */
     @Synchronized
-    fun verify(bundle: ModelBundle, stepStates: List<Double>?, headRaw: FloatArray, mSlots: Int) {
+    fun verify(bundle: ModelBundle, stepStates: List<Double>?, headRaw: FloatArray, nPatches: Int) {
         val state = stateOf(bundle) as? State.Ready ?: return
         if (!state.maxDelta.isNaN()) return // already verified
         val steps = stepStates ?: run {
             set(bundle.id, State.Unusable(UiText.res(R.string.inference_head_no_hidden)))
             return
         }
-        val ours = runCatching { state.head.forward(steps, mSlots) }.getOrElse {
+        val ours = runCatching { state.head.forward(steps, nPatches) }.getOrElse {
             set(bundle.id, State.Unusable(UiText.res(R.string.inference_head_forward_failed, it.message.toString())))
             return
         }

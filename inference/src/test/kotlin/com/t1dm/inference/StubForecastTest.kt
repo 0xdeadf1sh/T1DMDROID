@@ -48,24 +48,6 @@ class StubForecastTest {
     }
 
     @Test
-    fun `a fill on a stub-served model is refused`() = runTest {
-        val dir = tmp.newFolder("models")
-        seedModel(dir, "a", pte = false)
-        val controller = controller(dir, RecordingPredictions())
-        controller.refreshModels()
-        val series = flatSeries()
-
-        val err = runCatching {
-            controller.runMasked(
-                "a", series, ModelChannels.zero(series.mgdl.size), null, emptyList(),
-                withForecast = false, lora = null, synthetic = false,
-            )
-        }.exceptionOrNull()
-
-        assertTrue("$err", err is IllegalStateException)
-    }
-
-    @Test
     fun `the stub runs nothing`() {
         val err = runCatching { StubBackend().run(StubBackend().load(fixtureDescriptor(), File("x")), emptyTensors()) }
             .exceptionOrNull()

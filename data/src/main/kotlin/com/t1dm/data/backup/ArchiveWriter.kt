@@ -30,7 +30,6 @@ data class ArchiveCounts(
     val loggedExercise: Int = 0,
     val exerciseFixes: Int = 0,
     val tombstones: Int = 0,
-    val infills: Int = 0,
     val measurements: Int = 0,
     val medications: Int = 0,
     val medicationIntakes: Int = 0,
@@ -38,7 +37,7 @@ data class ArchiveCounts(
     val total: Int
         get() = readings + samples + doses + meals + basal + foods + savedMeals +
             savedItems + insulinTypes + strokes + sources + conformal +
-            loras + exerciseSessions + loggedExercise + exerciseFixes + tombstones + infills + measurements +
+            loras + exerciseSessions + loggedExercise + exerciseFixes + tombstones + measurements +
             medications + medicationIntakes
 }
 
@@ -272,12 +271,8 @@ class ArchiveWriter(private val db: AppDatabase) {
         val tombstones = db.eventTombstoneDao().all()
         for (r in tombstones) Archive.write(rw, r)
 
-        val infills = db.bgInfillDao().allPromoted()
-        for (r in infills) Archive.write(rw, r)
-
         return counts.copy(
             tombstones = tombstones.size,
-            infills = infills.size,
             basal = basal.size,
             foods = foods.size,
             savedMeals = savedMeals.size,
@@ -310,7 +305,6 @@ class ArchiveWriter(private val db: AppDatabase) {
         rw.put(Archive.T_LOGGED_EXERCISE, c.loggedExercise)
         rw.put(Archive.T_EXERCISE_FIX, c.exerciseFixes)
         rw.put(Archive.T_TOMBSTONE, c.tombstones)
-        rw.put(Archive.T_INFILL, c.infills)
         rw.put(Archive.T_MEASUREMENT, c.measurements)
         rw.put(Archive.T_MEDICATION, c.medications)
         rw.put(Archive.T_MEDICATION_INTAKE, c.medicationIntakes)

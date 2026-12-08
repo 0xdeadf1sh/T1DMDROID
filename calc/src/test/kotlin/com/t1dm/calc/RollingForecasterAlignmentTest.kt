@@ -19,7 +19,6 @@ import com.t1dm.core.model.LoraSample
 import com.t1dm.core.model.LoraTrainOpts
 import com.t1dm.core.model.LoraTrainResult
 import com.t1dm.core.model.LoraWeights
-import com.t1dm.core.model.MaskSpan
 import com.t1dm.inference.backend.GraphTensors
 import com.t1dm.inference.backend.GraphOutput
 import kotlinx.coroutines.Dispatchers
@@ -56,11 +55,8 @@ class RollingForecasterAlignmentTest {
         patchSize = 6,
         nInputFeatures = 4,
         seqLen = 12,                  // maxContextPatches + predPatches
-        maxMaskedPatches = 12,
-        maskMaxSpans = 3,
-        maskSpanMax = 8,
         dModel = 32,
-        archVersion = "risk-v5",
+        archVersion = "risk-v7",
         kovatchev = KovatchevParams(
             scale = 2.2211457449985317,
             power = 1.084,
@@ -367,8 +363,7 @@ class RollingForecasterAlignmentTest {
             bg: List<Double>,
             doses: List<List<Double>>,
             announced: List<List<Double>>?,
-            maskSpans: List<MaskSpan>,
-            withForecast: Boolean,
+            gapPatches: List<Int>,
             smoothingWindow: Int,
         ): GraphInput {
             buildContextCalls += BuildContextCall(
@@ -377,54 +372,34 @@ class RollingForecasterAlignmentTest {
             val patches = bg.size / desc.patchSize
             val predPatches = desc.predictionHorizonHours * 12 / desc.patchSize
             val t = patches + predPatches
-            val m = desc.maxMaskedPatches
             return GraphInput(
                 nCtx = patches,
                 t = t,
                 patchDim = desc.patchSize * desc.nInputFeatures,
-                mSlots = m,
-                nMasked = predPatches,
+                nHorizon = predPatches,
                 patches = FloatArray(t * desc.patchSize * desc.nInputFeatures),
                 attnMask = FloatArray(t * t),
-                slotSel = FloatArray(m * t),
-                anchors = List(m) { bg.lastOrNull() ?: 120.0 },
-                slotPatch = List(m) { if (it < predPatches) patches + it else -1 },
+                anchor = bg.lastOrNull() ?: 120.0,
                 firstForecastPatch = patches,
-                slotHasLeft = List(predPatches) { true },
-                slotHasRight = List(predPatches) { false },
             )
         }
-
-        override fun stepStates(
-            desc: ModelDescriptor,
-            hidden: List<Float>,
-            slotPatch: List<Int>,
-            attnMask: List<Float>,
-        ): List<Double> = List(slotPatch.size * desc.patchSize * desc.dModel) { 0.0 }
 
         override fun assembleDecode(
             desc: ModelDescriptor,
             headRaw: List<Double>,
-            anchors: List<Double>,
-            slotPatch: List<Int>,
-            nMasked: Int,
+            anchor: Double,
             carrySpread: List<Double>,
-            hasLeft: List<Boolean>,
-            hasRight: List<Boolean>,
         ): Forecast {
             carryCalls.add(carrySpread)
-            val steps = nMasked * desc.patchSize
+            val steps = desc.predictionHorizonHours * 12
             val nq = 7
             return Forecast(
                 medianRisk = List(steps) { 0.0 },
                 qTauRisk = List(steps * nq) { RISK_ROW[it % nq] },
                 medianBg = List(steps) { 120.0 },
                 bandsMgdl = List(steps * nq) { 110.0 + (it % nq) * 2.0 },
-                slotPatch = slotPatch.take(nMasked),
             )
         }
-
-        override fun forecastSlice(f: Forecast, fromPatch: Int, toPatch: Int): Forecast = f
 
         override fun bandLine(desc: ModelDescriptor, f: Forecast, tau: Double): List<Double> = f.medianBg
         override fun bandLineAt(desc: ModelDescriptor, qTauRisk: List<Double>, tau: Double): List<Double> =

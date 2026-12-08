@@ -1,6 +1,5 @@
 package com.t1dm.ui.graph
 
-import com.t1dm.core.model.MaskGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -9,21 +8,7 @@ class MaskSelectionTest {
     private val patchMs = 6 * 300_000L // 30 min
     private val t0 = 1_700_000_000_000L / patchMs * patchMs
 
-    private fun controls(
-        maxSpans: Int = 3,
-        maxSpanPatches: Int = 4,
-        maxMaskedPatches: Int = 8,
-        newestMeasuredMs: Long = t0 + 40 * patchMs,
-        contextFloorMs: Long = t0,
-    ) = MaskControls(
-        patchMs = patchMs,
-        maxSpans = maxSpans,
-        maxSpanPatches = maxSpanPatches,
-        maxMaskedPatches = maxMaskedPatches,
-        forecastPatches = 4,
-        newestMeasuredMs = newestMeasuredMs,
-        contextFloorMs = contextFloorMs,
-    )
+    private fun controls(maxSpanPatches: Int = 4) = MaskControls(patchMs = patchMs, maxSpanPatches = maxSpanPatches)
 
     @Test
     fun a_drag_snaps_to_absolute_patch_boundaries() {
@@ -55,7 +40,7 @@ class MaskSelectionTest {
     }
 
     @Test
-    fun a_too_long_drag_is_clamped_to_the_models_own_cap() {
+    fun a_too_long_drag_is_clamped_to_the_cap() {
         val c = controls(maxSpanPatches = 4)
         val out = selectionOf(t0 + 2 * patchMs, t0 + 20 * patchMs, c)!!
         assertEquals(4, out.patches(patchMs))
@@ -76,29 +61,6 @@ class MaskSelectionTest {
         assertEquals(null, selectionOf(t0, t0 + 10 * patchMs, c))
     }
 
-    @Test
-    fun the_total_budget_clamps_a_single_span_when_it_is_the_smaller_limit() {
-        val c = controls(maxSpanPatches = 8, maxMaskedPatches = 3)
-        assertEquals(3, selectionOf(t0, t0 + 20 * patchMs, c)!!.patches(patchMs))
-
-        val other = controls(maxSpanPatches = 2, maxMaskedPatches = 12)
-        assertEquals(2, selectionOf(t0, t0 + 20 * patchMs, other)!!.patches(patchMs))
-    }
-
-    @Test
-    fun a_forecast_selection_is_clamped_to_the_horizon() {
-        val newest = t0 + 10 * patchMs
-        val c = controls(maxSpanPatches = 8, newestMeasuredMs = newest)
-        val horizonEnd = newest + patchMs + 4 * patchMs // forecastPatches = 4 in `controls`
-
-        val out = selectionOf(newest - patchMs, newest + 30 * patchMs, c)!!
-        assertEquals(horizonEnd, out.endMs)
-        assertEquals(MaskGeometry.FORECAST, geometryOf(out, c))
-
-        val past = selectionOf(t0, t0 + 2 * patchMs, c)!!
-        assertEquals(t0 + 3 * patchMs, past.endMs)
-    }
-
     /** endMs exclusive: anchor a left-handle drag on endMs-patchMs, or the right edge grows. */
     @Test
     fun a_left_handle_resize_holds_the_right_edge() {
@@ -112,30 +74,5 @@ class MaskSelectionTest {
         val other = selectionOf(sel.startMs, t0 + 10 * patchMs, c)!!
         assertEquals("the left edge did not move", sel.startMs, other.startMs)
         assertEquals(t0 + 11 * patchMs, other.endMs)
-    }
-
-    @Test
-    fun the_geometry_is_derived_from_where_the_span_sits() {
-        val c = controls(newestMeasuredMs = t0 + 40 * patchMs, contextFloorMs = t0)
-
-        assertEquals(
-            MaskGeometry.INFILL,
-            geometryOf(MaskSelection(t0 + 5 * patchMs, t0 + 7 * patchMs), c),
-        )
-        assertEquals(
-            "nothing brackets it on the left",
-            MaskGeometry.BACKCAST,
-            geometryOf(MaskSelection(t0, t0 + 2 * patchMs), c),
-        )
-        assertEquals(
-            "it runs past the newest measurement",
-            MaskGeometry.FORECAST,
-            geometryOf(MaskSelection(t0 + 39 * patchMs, t0 + 42 * patchMs), c),
-        )
-        // Exclusive end: the last patch is bracketed on the right.
-        assertEquals(
-            MaskGeometry.INFILL,
-            geometryOf(MaskSelection(t0 + 38 * patchMs, t0 + 40 * patchMs), c),
-        )
     }
 }

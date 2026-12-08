@@ -72,7 +72,7 @@ class AppLinkGlanceSource(
 
     override suspend fun currentGlance(nowMs: Long): LinkPush? {
         val src = repository.authoritativeSourceId() ?: return null
-        // 36 rows, not 1: the newest MEASUREMENT can sit behind a promoted reconstruction.
+        // 36 rows, not 1: the newest MEASUREMENT can sit behind gap fills.
         val rows = repository.recentReadings(src, 36)
         val readings = GlanceReadings.create(rows)
         val latest = readings.latest ?: return null
@@ -172,7 +172,6 @@ class AppLinkExtendedSource(
             if (i !in 0 until slots || r.flag == ReadingFlag.INVALID || bg !in 0..MAX_SLOT_MGDL) continue
             mgdl[i] = bg
             provenance[i] = when {
-                r.provenance == ReadingProvenance.RECONSTRUCTED -> LinkProvenance.RECONSTRUCTED
                 r.provenance == ReadingProvenance.INTERPOLATED -> LinkProvenance.INTERPOLATED
                 r.flag == ReadingFlag.WARMUP -> LinkProvenance.WARMUP
                 else -> LinkProvenance.MEASURED

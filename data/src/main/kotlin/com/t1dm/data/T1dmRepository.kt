@@ -16,12 +16,10 @@ import com.t1dm.core.model.isRealMeasurement
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.ForecastWindow
 import com.t1dm.core.model.ForecastWindowSet
-import com.t1dm.core.model.MaskGeometry
 import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.PaintStroke
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
-import com.t1dm.core.model.ReconstructedBg
 import com.t1dm.core.model.RecentMeal
 import com.t1dm.data.backup.ArchiveCounts
 import com.t1dm.data.backup.ArchiveReader
@@ -71,7 +69,6 @@ import com.t1dm.data.db.toIntake
 import com.t1dm.data.db.toMedication
 import com.t1dm.data.db.actingUntilMs
 import com.t1dm.data.db.bgTombstoneId
-import com.t1dm.data.db.toModel as infillToModel
 import com.t1dm.data.db.affectsChannel
 import com.t1dm.data.db.curveAfterEdit
 import com.t1dm.data.db.toModel as tombstoneToModel
@@ -85,7 +82,6 @@ import com.t1dm.data.db.OutboxKind
 import com.t1dm.data.db.OutboxState
 import com.t1dm.data.db.PaintStrokeDao
 import com.t1dm.data.db.PredictionEntity
-import com.t1dm.data.db.BgInfillEntity
 import com.t1dm.data.db.ConformalDeltaEntity
 import com.t1dm.data.db.LoraEntity
 import com.t1dm.data.db.toBlob
@@ -160,7 +156,6 @@ class T1dmRepository(
     private val paintStrokes get() = db.paintStrokeDao()
     private val conformalDeltas get() = db.conformalDeltaDao()
     private val loras get() = db.loraDao()
-    private val infills get() = db.bgInfillDao()
     private val exerciseSessions get() = db.exerciseSessionDao()
     private val tombstones get() = db.eventTombstoneDao()
     private val exerciseFixes get() = db.exerciseFixDao()
@@ -322,7 +317,7 @@ class T1dmRepository(
     fun observeLatestReading(sourceId: CgmSourceId): Flow<CgmReading?> =
         readings.observeLatest(sourceId.value).map { it?.toModel() }.distinctUntilChanged()
 
-    /** MEASURED rows only; a promoted reconstruction is ordinary, would reach the lock screen. */
+    /** MEASURED rows only. */
     fun observeLastMeasuredReading(sourceId: CgmSourceId): Flow<CgmReading?> =
         readings.observeLatestMeasured(sourceId.value).map { it?.toModel() }.distinctUntilChanged()
 
@@ -360,11 +355,6 @@ class T1dmRepository(
             readings.upsert(entity)
             val authoritative = sources.authoritativeSourceId()
             if (authoritative == reading.sourceId.value && reading.flag != ReadingFlag.INVALID) {
-                // A real measurement stales an unpromoted fill; PROMOTED spans are spared.
-                if (isRealMeasurement(reading.provenance, reading.flag)) {
-                    val fill = infills.at(reading.tsMs)
-                    if (fill != null && fill.promotedAtMs == null) infills.deleteAt(reading.tsMs)
-                }
                 projectBg(reading)
                 // Fed here, not via mergeSampleInTx; else steps/mood re-queue unchanged BG.
                 if (nightscoutBridgeEnabled) {
@@ -554,7 +544,6 @@ class T1dmRepository(
     /** Single owner of this decision; runs in caller's tx, only for channel-affecting changes. */
     private suspend fun invalidateForecastDerivedInTx(affectedFromMs: Long) {
         predictions.deleteFrom(affectedFromMs)
-        infills.deleteFrom(affectedFromMs)
         // Fit window meets affectedFromMs exactly at fittedAtMs>=that; blanket delete looks wrong.
         for (row in conformalDeltas.all()) {
             if (row.fittedAtMs >= affectedFromMs) conformalDeltas.deleteByModel(row.modelId)
@@ -1262,8 +1251,8 @@ class T1dmRepository(
 
     suspend fun loraById(id: Long): LoraEntity? = withContext(io) { loras.byId(id) }
 
-    suspend fun attachedLora(modelId: String, kind: MaskGeometry): LoraEntity? =
-        withContext(io) { loras.attachedFor(modelId, kind.name) }
+    suspend fun attachedLora(modelId: String): LoraEntity? =
+        withContext(io) { loras.attachedFor(modelId) }
 
     suspend fun saveLora(row: LoraEntity): Long = withContext(io) { loras.upsert(row) }
 
@@ -1293,9 +1282,9 @@ class T1dmRepository(
     suspend fun markLoraHistoryMutated(nowMs: Long) =
         withContext(io) { loras.markHistoryMutated(nowMs) }
 
-    /** At most one adapter per model and kind: each run shape reads exactly one row. */
-    suspend fun attachLora(id: Long, modelId: String, kind: String, nowMs: Long) = inWriteTx {
-        loras.detachKind(modelId, kind, nowMs)
+    /** At most one adapter per model: the forecast reads exactly one row. */
+    suspend fun attachLora(id: Long, modelId: String, nowMs: Long) = inWriteTx {
+        loras.detachAll(modelId, nowMs)
         loras.attach(id, nowMs)
     }
 
@@ -1306,178 +1295,6 @@ class T1dmRepository(
     suspend fun deleteLorasForModel(modelId: String) = withContext(io) { loras.deleteByModel(modelId) }
 
 
-    /** ts order, span key = first row's ts; false if any slot already holds a PROMOTED fill. */
-    suspend fun saveInfill(rows: List<BgInfillEntity>): Boolean = withContext(io) {
-        if (rows.isEmpty()) return@withContext false
-        inWriteTx {
-            for (r in rows) {
-                if (infills.at(r.ts)?.promotedAtMs != null) return@inWriteTx false
-            }
-            val spanStart = rows.first().ts
-            infills.upsert(rows.map { if (it.spanStartMs == 0L) it.copy(spanStartMs = spanStart) else it })
-            true
-        }
-    }
-
-    fun observeReconstructed(fromMs: Long, toMs: Long): Flow<List<ReconstructedBg>> =
-        infills.observeRange(fromMs, toMs).map { rows -> rows.map { it.infillToModel() } }
-
-    suspend fun reconstructedInRange(fromMs: Long, toMs: Long): List<ReconstructedBg> =
-        withContext(io) { infills.inRange(fromMs, toMs).map { it.infillToModel() } }
-
-    /** One row per reconstructed run. */
-    fun observeReconstructedSpans(fromMs: Long, toMs: Long): Flow<List<ReconstructedBg>> =
-        infills.observeSpanHeads(fromMs, toMs).map { rows -> rows.map { it.infillToModel() } }
-
-    /** Oldest first. */
-    suspend fun infillSpan(spanStartMs: Long): List<BgInfillEntity> =
-        withContext(io) { infills.span(spanStartMs) }
-
-    suspend fun reconstructedSpanSize(spanStartMs: Long): Int =
-        withContext(io) { infills.spanSize(spanStartMs) }
-
-    /** Stays flagged RECONSTRUCTED (no alarms/dose/scoring); bypasses upsertReading. */
-    suspend fun promoteInfillSpan(spanStartMs: Long, nowMs: Long): PromoteResult = withContext(io) {
-        inWriteTx {
-            val rows = infills.span(spanStartMs)
-            if (rows.isEmpty()) return@inWriteTx PromoteResult.Refused(R.string.data_span_gone)
-            if (rows.any { it.promotedAtMs != null }) {
-                return@inWriteTx PromoteResult.Refused(R.string.data_span_already_promoted)
-            }
-            val src = sources.authoritativeSourceId()
-                ?: return@inWriteTx PromoteResult.Refused(R.string.data_span_no_authoritative)
-
-            // Fails closed: no measurement behind it, a glance surface would show a model's number.
-            val newestMeasured = readings.newestMeasuredTs(src)
-                ?: return@inWriteTx PromoteResult.Refused(R.string.data_span_no_measured)
-            if (rows.any { it.ts >= newestMeasured }) {
-                // Forbids promoting a forecast span; it would read as the current BG.
-                return@inWriteTx PromoteResult.Refused(R.string.data_span_not_past)
-            }
-
-            // Forbids a backcast: a one-sided reconstruction extends history on a single anchor.
-            if (readings.newestMeasuredBefore(src, rows.first().ts) == null) {
-                return@inWriteTx PromoteResult.Refused(R.string.data_span_nothing_before)
-            }
-
-            for (row in rows) {
-                val stored = readings.byTs(src, row.ts)
-                if ((stored != null && stored.provenance == ReadingProvenance.MEASURED) ||
-                    sampleHoldsMeasurement(samples.byTs(row.ts))
-                ) {
-                    return@inWriteTx PromoteResult.Refused(R.string.data_span_slot_measured)
-                }
-                if (!row.mgdl.isFinite() || !row.lo90.isFinite() || !row.hi90.isFinite() ||
-                    row.lo90 > row.mgdl || row.mgdl > row.hi90 || row.mgdl <= 0.0
-                ) {
-                    return@inWriteTx PromoteResult.Refused(R.string.data_span_band_degenerate)
-                }
-            }
-
-            var written = 0
-            for (row in rows) {
-                // Nearest bracketing measurement, left-pref (§7.4); own offset, not clock's zone.
-                val tz = readings.tzOffsetNearest(src, row.ts) ?: 0
-                val entity = CgmReadingEntity(
-                    sourceId = src,
-                    tsMs = row.ts,
-                    bgMgdl = Math.round(row.mgdl).toInt(),
-                    trendTenthsPerMin = null,
-                    minFromStart = null,
-                    quality = null,
-                    provenance = ReadingProvenance.RECONSTRUCTED,
-                    flag = ReadingFlag.NORMAL,
-                    tzOffsetMin = tz,
-                    // Never received, no receive instant of its own; gets no raw-sample row either.
-                    rxWallMs = row.ts,
-                    rssi = null,
-                )
-                // Counts what was written, not considered; rule also spares an INTERPOLATED row.
-                if (!supersedesGridSlot(readings.byTs(src, row.ts), entity)) continue
-                readings.upsert(entity)
-                written++
-                val slot = samples.byTs(row.ts)
-                // Else demotion would null another sensor's gap-fill.
-                if (!reconstructionTakesSample(slot)) continue
-                val base = slot ?: emptySample(row.ts, tz, row.ts)
-                samples.upsert(
-                    base.copy(
-                        bgMgdl = entity.bgMgdl,
-                        // Null, not source id; bgSource asserts which sensor produced it, none did.
-                        bgSource = null,
-                        bgProvenance = ReadingProvenance.RECONSTRUCTED,
-                        bgFlag = ReadingFlag.NORMAL,
-                        // Cleared with the value it belonged to; a reconstruction was not measured.
-                        bgMeasuredAtMs = null,
-                        tzOffsetMin = tz,
-                        updatedAt = maxOf(base.updatedAt + 1, nowMs),
-                    ),
-                )
-            }
-            if (written == 0) return@inWriteTx PromoteResult.Refused(R.string.data_span_all_filled)
-            infills.markPromoted(spanStartMs, nowMs)
-            PromoteResult.Promoted(written)
-        }.also { if (it is PromoteResult.Promoted) _logEvents.update { t -> t + 1 } }
-    }
-
-    /** Removes only still-RECONSTRUCTED rows; resolved across every source, not just current. */
-    suspend fun demoteInfillSpan(spanStartMs: Long, nowMs: Long): PromoteResult = withContext(io) {
-        inWriteTx {
-            val rows = infills.span(spanStartMs)
-            if (rows.isEmpty()) return@inWriteTx PromoteResult.Refused(R.string.data_span_gone)
-            if (rows.all { it.promotedAtMs == null }) {
-                return@inWriteTx PromoteResult.Refused(R.string.data_span_not_promoted)
-            }
-            var removed = 0
-            for (row in rows) {
-                val stored = readings.allAt(row.ts)
-                    .filter { it.provenance == ReadingProvenance.RECONSTRUCTED }
-                if (stored.isEmpty()) continue
-                for (r in stored) readings.deleteAt(r.sourceId, row.ts)
-                val sample = samples.byTs(row.ts)
-                if (sample != null && sample.bgProvenance == ReadingProvenance.RECONSTRUCTED) {
-                    samples.upsert(
-                        sample.copy(
-                            bgMgdl = null,
-                            bgSource = null,
-                            bgProvenance = null,
-                            bgFlag = null,
-                            updatedAt = maxOf(sample.updatedAt + 1, nowMs),
-                        ),
-                    )
-                }
-                removed++
-            }
-            // removed==0 is legitimate, not a refusal; a real measurement can supersede the fill.
-            infills.markPromoted(spanStartMs, null)
-            PromoteResult.Promoted(removed)
-        }.also { _logEvents.update { t -> t + 1 } }
-    }
-
-
-    suspend fun infillInRange(fromMs: Long, toMs: Long): List<BgInfillEntity> =
-        withContext(io) { infills.inRange(fromMs, toMs) }
-
-    fun observeInfill(fromMs: Long, toMs: Long): Flow<List<BgInfillEntity>> =
-        infills.observeRange(fromMs, toMs)
-
-    /** Refuses a PROMOTED span; this table holds the only copy of its band. Demote first. */
-    suspend fun discardInfillSpan(spanStartMs: Long): Boolean = withContext(io) {
-        infills.deleteSpanIfUnpromoted(spanStartMs) > 0
-    }
-
-    /** line: mg/dL per span row, oldest first, at tau; refuses a promoted span. */
-    suspend fun retauInfillSpan(spanStartMs: Long, tau: Double, line: List<Double>): Boolean =
-        withContext(io) {
-            inWriteTx {
-                val rows = infills.span(spanStartMs)
-                if (rows.isEmpty() || rows.any { it.promotedAtMs != null }) return@inWriteTx false
-                if (rows.size != line.size) return@inWriteTx false
-                rows.forEachIndexed { i, r -> infills.setLineAt(r.ts, line[i], tau) }
-                true
-            }
-        }
-
     /** Returned rows are the whole of what restoreBgCut needs, captured before the delete. */
     suspend fun cutBgRange(fromMs: Long, toMs: Long, nowMs: Long): List<BgCut> = withContext(io) {
         requireGrid(fromMs)
@@ -1487,10 +1304,6 @@ class T1dmRepository(
             var ts = fromMs
             while (ts <= toMs) {
                 val slotReadings = readings.allAt(ts)
-                // A stored reconstruction refuses whole; keyed on the row, not the promoted band.
-                if (slotReadings.any { it.provenance == ReadingProvenance.RECONSTRUCTED }) {
-                    throw IllegalStateException("Demote the reconstruction in this stretch first")
-                }
                 val row = samples.byTs(ts)
                 if (slotReadings.isNotEmpty() || row?.bgMgdl != null) {
                     cuts.add(
@@ -1532,8 +1345,6 @@ class T1dmRepository(
                     ),
                 )
             }
-            // Unpromoted fills only, not invalidateForecastDerivedInTx (that drops prediction too).
-            if (cuts.isNotEmpty()) infills.deleteFrom(fromMs)
         }
         if (cuts.isNotEmpty()) _logEvents.update { t -> t + 1 }
         cuts
@@ -1558,14 +1369,9 @@ class T1dmRepository(
                     )
                 }
             }
-            infills.deleteFrom(cuts.minOf { it.ts })
         }
         _logEvents.update { t -> t + 1 }
     }
-
-    suspend fun clearInfillForModel(modelId: String) = withContext(io) { infills.deleteByModel(modelId) }
-
-    suspend fun infillCount(): Int = withContext(io) { infills.count() }
 
     /** Oldest first: the order the tracking charts plot in. */
     fun observeTwinScans(): Flow<List<TwinScan>> = twinScans.observeAll().map { rows -> rows.map { it.toTwinScan() } }
@@ -1861,7 +1667,6 @@ class T1dmRepository(
             paintStrokes.deleteAll()
             conformalDeltas.deleteAll()
             loras.deleteAll()
-            infills.deleteAll()
             // A deletion outlives what it deleted; left behind, it would veto a later restore.
             tombstones.deleteAll()
             exerciseFixes.deleteAll()

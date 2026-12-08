@@ -4,7 +4,6 @@ import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,11 +12,11 @@ import org.junit.Test
 class BgSeriesAssemblyTest {
 
     @Test
-    fun `a gap carries the last value and the series ends on whole patches`() = runTest {
+    fun `a gap carries the last value and the series ends on whole patches`() {
         // 13 slots, slot 5 missing: 13 steps trims to 12, dropping the oldest.
         val rows = (0 until 13).filter { it != 5 }.map { reading(it, 100 + it) }.asReversed()
 
-        val s = assembleBgSeries(rows, SRC, maxSteps = 100, minSteps = 6, withReconstructed = true) { _, _ -> emptyMap() }!!
+        val s = assembleBgSeries(rows, SRC, maxSteps = 100, minSteps = 6)!!
 
         assertEquals(slot(1), s.gridStartMs)
         assertArrayEquals(
@@ -25,40 +24,39 @@ class BgSeriesAssemblyTest {
             s.mgdl,
             0.0,
         )
+        assertEquals("one missing slot leaves its patch measured", emptyList<Int>(), s.gapPatches)
     }
 
     @Test
-    fun `dosing drops a reconstruction and never reads a fill`() = runTest {
-        val rows = ((0 until 11).map { reading(it, 100) } +
-            reading(11, 250, ReadingProvenance.RECONSTRUCTED)).asReversed()
-        var fillsRead = false
+    fun `a patch of interpolated slots is a gap and the anchor stays on the last measurement`() {
+        // Patch 1 (slots 6..11) holds only interpolations; patch 2 ends on one measured row.
+        val rows = ((0 until 6).map { reading(it, 100) } +
+            (6 until 12).map { reading(it, 140, ReadingProvenance.INTERPOLATED) } +
+            reading(12, 150) +
+            (13 until 18).map { reading(it, 160, ReadingProvenance.INTERPOLATED) }).asReversed()
 
-        val dosing = assembleBgSeries(rows, SRC, 100, 6, withReconstructed = false) { _, _ -> fillsRead = true; emptyMap() }!!
+        val s = assembleBgSeries(rows, SRC, 18, 6)!!
 
-        assertEquals(slot(10), dosing.gridStartMs + (dosing.mgdl.size - 1) * 300_000L)
-        assertEquals(100.0, dosing.mgdl.last(), 0.0)
-        assertEquals(false, fillsRead)
-        val inference = assembleBgSeries(rows, SRC, 100, 6, withReconstructed = true) { _, _ -> emptyMap() }!!
-        assertEquals(250.0, inference.mgdl.last(), 0.0)
+        assertEquals(listOf(1), s.gapPatches)
+        assertEquals(slot(12), s.anchorTsMs)
     }
 
     @Test
-    fun `a fill stands in for an uncovered slot and the anchor stays on the last measurement`() = runTest {
-        val rows = ((0 until 12).filter { it != 7 }.map { reading(it, 100) } +
-            reading(12, 180, ReadingProvenance.INTERPOLATED)).asReversed()
+    fun `the last patch is never a gap`() {
+        val rows = ((0 until 6).map { reading(it, 100) } +
+            (6 until 12).map { reading(it, 140, ReadingProvenance.INTERPOLATED) }).asReversed()
 
-        val s = assembleBgSeries(rows, SRC, 12, 6, withReconstructed = true) { _, _ -> mapOf(slot(7) to 140.0) }!!
+        val s = assembleBgSeries(rows, SRC, 12, 6)!!
 
-        assertEquals(140.0, s.mgdl[6], 0.0)
-        assertEquals(slot(11), s.anchorTsMs)
+        assertEquals(emptyList<Int>(), s.gapPatches)
     }
 
     @Test
-    fun `an empty first slot carries a margin row, never a later reading`() = runTest {
+    fun `an empty first slot carries a margin row, never a later reading`() {
         // maxSteps 12 puts slot 0 before the window; slot 1 opens it empty.
         val rows = (listOf(reading(0, 180)) + (2..12).map { reading(it, 90) }).asReversed()
 
-        val s = assembleBgSeries(rows, SRC, maxSteps = 12, minSteps = 6, withReconstructed = true) { _, _ -> emptyMap() }!!
+        val s = assembleBgSeries(rows, SRC, maxSteps = 12, minSteps = 6)!!
 
         assertEquals(slot(1), s.gridStartMs)
         assertEquals(180.0, s.mgdl[0], 0.0)
@@ -66,9 +64,9 @@ class BgSeriesAssemblyTest {
     }
 
     @Test
-    fun `too few rows is no series`() = runTest {
+    fun `too few rows is no series`() {
         val rows = (0 until 5).map { reading(it, 100) }.asReversed()
-        assertNull(assembleBgSeries(rows, SRC, 100, 6, withReconstructed = true) { _, _ -> emptyMap() })
+        assertNull(assembleBgSeries(rows, SRC, 100, 6))
     }
 
     private fun slot(i: Int) = T0 + i * 300_000L

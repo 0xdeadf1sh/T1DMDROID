@@ -15,10 +15,10 @@ What follows is only what is true of **this app** and of no other consumer.
 
 The numerics are Rust, in `crates/t1dm-core/src/preproc.rs`: the descriptor
 parse, normalize/denormalize, the risk transform pair, the whole graph input
-(the left-pad, the masked-patch fill, the attention mask, the slot selection and
-the per-slot anchors), the per-span quantile assembly, and the degeneracy check.
+(the left-pad, the horizon and gap fill, the attention mask and the anchor), the
+quantile assembly, and the degeneracy check.
 That crate is the numeric authority; Kotlin orchestrates and never re-implements
-a step of it — `:inference` copies the crate's three float buffers into direct
+a step of it — `:inference` copies the crate's two float buffers into direct
 NIO buffers and reasons about no geometry at all. The exported graph is cut at
 `head_raw`; everything on either side of that cut is the crate's work, in fp64.
 
@@ -32,6 +32,16 @@ without a `kovatchev` block is rejected rather than defaulted, and the physical
 bounds it carries are what the rail-pinned degeneracy check tests against; given
 the wrong range that check cannot fire at all.
 
+## Gaps in the context
+
+A context patch with no measured reading is a gap (`SPEC/inference.md` §7.3):
+masked, not carried forward. `assembleBgSeries` names the gap patches; a step
+inside a patch that has at least one measured reading is still carried forward.
+An interpolated slot is not a reading. The newest patch always holds the newest
+measured reading, so it is never a gap. The rolling forecast slides each gap out
+of the window with the context. A fit window's gaps come from the fit series in
+the same way.
+
 ## Input layouts and the blind policy
 
 The descriptor's `inputs` block picks the layout (`SPEC/inference.md` §6–7.3).
@@ -44,8 +54,9 @@ serves a model of either layout.
   event. The future zone holds only doses whose onset falls in it: announced
   carbs, a candidate bolus, a dose logged ahead of time. A dose given before the
   window has no event in it, however long its action.
-- **Blind.** No announced dose reaches the graph, and every masked patch carries
-  the no-dose fill. The rolling forecast still feeds each roll's doses back as
+- **Blind.** No announced dose reaches the graph, and every horizon patch carries
+  the no-dose fill; a gap keeps its logged doses. The rolling forecast still
+  feeds each roll's doses back as
   context for the next. The dose advisor refuses (`Model blind to future doses`),
   the sensitivity probe withholds, and an adapter fit runs no +1 U probe, so it
   carries no verdict and attach is refused.
@@ -125,7 +136,7 @@ per model in the `conformal_delta` table.
   which §8.4's exchangeability argument does not cover; accepted because nothing
   the sweep draws is read by anything.
 - **A rolled band takes the correction off the whole panel.** The on-demand roll
-  extends past the 2 h masked set the delta is fitted against, and §8.4 forbids
+  extends past the 2 h horizon the delta is fitted against, and §8.4 forbids
   broadcasting a delta to another protocol, so the roll's tail can never wear one.
   For as long as a rolled band is drawn, the BG panel's forecast overlay and its
   hindsight sweep drop the correction too, on the same rule as above: one basis per
@@ -141,12 +152,13 @@ per model in the `conformal_delta` table.
 The base weights are baked into the `.pte` and are never written. What the export
 gives instead is a seam: the graph emits `hidden` — the trunk's final-normed state
 for every patch — and the head's own weights ship beside the artifact as a flat
-fp32 file. `preproc::step_states` gathers each span's nodes out of `hidden` and
-splines them into the head's per-step input; `crates/t1dm-core/src/head.rs` re-runs
-the head over those states and puts a low-rank adapter in front of it.
+fp32 file, `step_weight` last. `HeadModel::step_states` takes the last
+`PREDICTION_PATCHES + 1` rows of `hidden` and maps them through `step_weight` into
+the head's per-step input; `crates/t1dm-core/src/head.rs` re-runs the head over
+those states and puts a low-rank adapter in front of it.
 
 - **Where it attaches.** A rank-`r` bottleneck on the step state, and a rank-`r`
-  delta on each of the head's three `Linear`s. The spline is a fixed linear mix of
+  delta on each of the head's three `Linear`s. `step_weight` is a linear mix of
   nodes and the site is linear, so this is the same function as the node-state
   adapter `SPEC/inference.md` §3.1 describes. `B` starts at zero, so a fresh
   adapter is exactly the identity and attaching one changes no forecast until it
@@ -154,31 +166,27 @@ the head over those states and puts a low-rank adapter in front of it.
 - **What it cannot do.** The trunk's attention and FFN blocks are frozen inside
   the graph and no gradient reaches them. This adapts the representation the head
   reads and the head itself; it does not retrain the model.
-- **One kind per adapter.** An adapter is a forecast, infill or backcast adapter
-  and runs only on that shape: the forecast one in the cycle, the dose path and the
-  backtest, the other two in the BG panel's fills of their shape. One per kind may
-  be attached to a model at once.
-- **Which windows it sees.** Windows of the adapter's own kind only, from up to a
-  year of every sensor's measured readings, authoritative sensor first; a window whose
-  time another sensor earlier in that order has measured is left to that sensor. No
-  meal or bolus may start inside the predicted span. Candidates sit on an hourly
-  grid, and beside each meal or bolus: the span opens on the step after it, or, for
-  a backcast, closes on the step before it. Onsets at most 15 min apart are one
-  event; basal is not an event.
+- **One adapter per model.** It runs wherever the model does: the cycle, the dose
+  path and the backtest.
+- **Which windows it sees.** Forecast windows from up to a year of every sensor's
+  measured readings, authoritative sensor first; a window whose time another sensor
+  earlier in that order has measured is left to that sensor. No meal or bolus may
+  start inside the horizon. Candidates sit on an hourly grid, and beside each meal
+  or bolus: the horizon opens on the step after it. Onsets at most 15 min apart are
+  one event; basal is not an event.
 - **How it is fitted.** Those windows are replayed through the graph to
   recover their hidden states — not stored, since they are a function of the model
   and would go stale the moment the artifact was replaced — and paired with the BG
-  that actually followed. A window whose span carries a gap is dropped. The loss
-  is read on the ASSEMBLED fan and is set by the objective the fit is asked for:
+  that actually followed. A window whose horizon carries a gap is dropped; a context
+  gap is masked as the cycle masks it. The loss is read on the ASSEMBLED fan and is
+  set by the objective the fit is asked for:
   - **RMSE** — the median line's squared error in mg/dL at every step through
     120 min, plus the pinball loss of the six other levels with the median held,
-    each divided by its frozen training mean. Forecast windows only: an infill or
-    a backcast has no 30, 60 or 120 min horizon. A model whose horizon stops short
+    each divided by its frozen training mean. A model whose horizon stops short
     of 120 min is refused.
   - **DTS A** — the same, with the DTS error grid's `|risk|` in place of the
     squared error.
   - **Dose response** — the pinball loss over the seven levels, in risk space.
-    The only objective an infill or backcast adapter fits on.
 
   The gradient is analytic through the assembly and is gated by a
   finite-difference check in the crate's tests.
@@ -196,7 +204,7 @@ the head over those states and puts a low-rank adapter in front of it.
   that is checked once per model at first run. A mismatch disables
   the adapter path for that model rather than forecasting differently from
   everything already stored.
-- **Attaching a forecast adapter changes what the model is.** The adapted fan is the one the panel
+- **Attaching an adapter changes what the model is.** The adapted fan is the one the panel
   draws, the one that is stored and pushed, the one the alarm engine classifies and
   the one the dose calculator rolls — there is one forecaster, not a display variant
   and a real one. Attaching or detaching keeps the band correction and the stored
@@ -220,57 +228,14 @@ end of a selection is a handle that resizes it.
 
 - **Cut** erases every stored BG on the grid in the selection. It is the only
   operation in the app that destroys measured physiologic data on purpose.
-- **Fill** reconstructs the selection. Forecast, backcast and infill are the same
-  artifact under a different `slot_sel`, so this needs no second inference path —
-  it passes a masked set the cycle never asks for. The geometry is derived from
-  where the stretch sits and named on the button; it is never chosen.
-- **τ** reads the fan the model already emitted at an arbitrary level, in the
-  crate, in risk space, between the two published levels that bracket τ. It moves
-  the drawn line through the fan and records which level it landed on, so a
-  promotion of it cannot later be read as the median.
-- **Undo** takes back the last cut or fill. It holds in memory for the session,
-  and undoing a cut restores the rows with their provenance.
-- **Fills** hides the reconstruction overlay without discarding anything.
+- **Undo** takes back the last cut. It holds in memory for the session, and
+  restores the rows with their provenance.
 
-A gap in the sensor signal is a hole, and a seven-day context with a hole in it is
-a context the model never saw. A fill masks the gap's patches INSIDE a window that
-has real evidence on both sides of it — the whole advantage of an infill over a
-forecast — and stores the reconstruction in its own `bg_infill` table.
-
-**A fill is not a reading.** It conditions the cycle forecast, and that fan is
-drawn, stored, scored by the accuracy suite and the band fit, pushed to the link
-and read by the predictive alerts. It never reaches the threshold alarms, the
-statistics, the dose calculator or a fit: `fitBgSeries`, the series a model is
-FITTED on, never sees one, and neither does `dosingBgSeries` — a dose scored
-partly on a model's own reconstruction would close a loop between an output and
-the advice derived from it. The BG panel draws a fill as its quantile fan with a dashed line over it, in
-the surface's own muted ink and never in a glucose colour. A row that predates the
-fan columns has two band edges and nothing between them, and draws as the single
-band it is. A span nobody wants is **discarded**; the fan and the row go with it.
-
-**A fill can be PROMOTED into the record** from the panel's edit bar, and it is then
-stored as a sample flagged reconstructed. The flag is for life: the
-value may never clear an alarm, feed a dose, count as measured context for a cold
-start, or enter a statistic. A backcast may not be promoted at all — nothing
-brackets it on the left, so storing one extends the history backwards on a single
-anchor.
-
-**A promoted sample is neither a fit TARGET nor a fit WINDOW'S CONTEXT.**
-The fit's measured series excludes it from the target, and the replay drops any window whose
-context holds a reconstruction at all — promoted into `cgm_reading`, or spliced in
-from `bg_infill`. The provider names those slots (`FitSource.reconstructed`) rather than
-the replay inferring them, because the fit series is `NaN` at an ordinary sensor
-gap too: testing it for `NaN` across the window cannot tell the rule's subject from
-a dropout, and refusing both leaves a record with one sensor change contributing no
-usable window at all. A carried-forward slot stays admissible — a model is
-CONDITIONED on a dense context by design.
-
-**And the window's ANCHOR must be measured.** `build_graph_input` anchors a masked
-run on one step — the last step of the patch to its left, or the first step of the
-patch to its right where there is no left one — and the pinball target, the frozen
-baseline and both of the guard's terminal reads are all measured from it. A carried
-value sitting there is a flat stretch that never happened being used as the
-reference every residual is taken against.
+**A fit window's ANCHOR must be measured.** `build_graph_input` anchors the
+forecast on the last context step, and the pinball target, the frozen baseline and
+both of the guard's terminal reads are all measured from it. A carried value
+sitting there is a flat stretch that never happened being used as the reference
+every residual is taken against.
 
 ## The counterfactual guard
 
@@ -291,8 +256,6 @@ Two things stand against it, and they are independent:
   FROZEN model's. It is read on the assembled fan and in risk space, for the same
   two reasons the pinball term is, and on the median column alone: pinning the
   spreads would fight the pinball term's freedom to widen this patient's bands.
-  Windows at infill and backcast geometry carry no counterfactual: the response is
-  read at a horizon's terminal step, and an infill has none.
 - **A verdict at attach.** After the fit, the same response is measured on held-out
   forecast windows. The RATIO is taken in risk space — the space the distillation
   term is formed in, so the guard reads the quantity the fit optimises, and a pure
@@ -302,9 +265,7 @@ Two things stand against it, and they are independent:
   are stored on the adapter's row, and attach is refused STRUCTURALLY — in
   `LabController.attach`, not merely in the panel — on Blocked, on Inconclusive,
   and on an adapter nobody has measured at all. An adapter arriving by import or by
-  an archive restore is in that last state, and silence is not a pass. An infill or
-  backcast adapter needs no verdict: the probe reads a forecast horizon, and a fill
-  never reaches the dose calculator.
+  an archive restore is in that last state, and silence is not a pass.
 
 The refusal is overridable by a deliberate second action, which sticks to that
 adapter's row: a re-fit makes a fresh row with no override.
@@ -317,12 +278,11 @@ that is the sensitivity probe's job and stays there.
 
 One exported model, one backend: fp32 CPU via XNNPACK, which the stock ExecuTorch
 runtime registers and which `InferenceFactory` is the sole place to register. It
-takes `(patches, attn_mask, slot_sel)` and returns `(head_raw, time_logits,
-hidden)`; the masked set crosses as a one-hot selection matrix, so no int64
-tensor crosses the runtime boundary.
+takes `(patches, attn_mask)` and returns `(head_raw, time_logits, hidden)`, one
+`head_raw` row per horizon patch.
 
 `ModelStore` admits only an `executorch_xnnpack` descriptor, so a model built for
 another delegate never loads. A model whose `.pte` is absent or will not load is
-held by the `StubBackend`, which runs nothing: that model publishes, stores and
-fills nothing, the Models note names the file, and the dose calculator refuses
+held by the `StubBackend`, which runs nothing: that model publishes and stores
+nothing, the Models note names the file, and the dose calculator refuses
 (§3.6-E).

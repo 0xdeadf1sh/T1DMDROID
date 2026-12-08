@@ -176,11 +176,7 @@
     <string name="models_pdf_panel_mae">MAE %1$s | Persistenz %2$s mg/dL</string>
 
     <string name="models_lora_forecast">Prognose</string>
-    <string name="models_lora_infill">Füllung</string>
-    <string name="models_lora_backcast">Rückschau</string>
     <string name="models_lora_forecast_lc">Prognose</string>
-    <string name="models_lora_infill_lc">Füllung</string>
-    <string name="models_lora_backcast_lc">Rückschau</string>
     <string name="models_lora_metric_rmse">Median-RMSE %1$s -&gt; %2$s mg/dL</string>
     <string name="models_lora_metric_dts">Median-DTS A %1$s -&gt; %2$s%%</string>
     <string name="models_lora_metric_pinball">Pinball %1$s -&gt; %2$s</string>
@@ -208,7 +204,6 @@
     <string name="models_lora_delete_body">\"%1$s\" löschen? Eine Anpassung ist ohne Sicherung nicht wiederherstellbar.</string>
     <string name="models_lora_fit_title">Adapter anpassen</string>
     <string name="models_lora_name">Name</string>
-    <string name="models_lora_runs_on">Läuft auf</string>
     <string name="models_lora_objective">Ziel</string>
     <string name="models_lora_dose_response_chip">Dosisantwort</string>
     <string name="models_lora_rank">Rang %1$d</string>

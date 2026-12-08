@@ -3,7 +3,6 @@ package com.t1dm.inference
 import com.t1dm.core.common.NativeHead
 import com.t1dm.core.model.HeadSpec
 import com.t1dm.core.model.LoraWeights
-import com.t1dm.core.model.ModelDescriptor
 import com.t1dm.inference.backend.GraphOutput
 import com.t1dm.inference.backend.GraphTensors
 import com.t1dm.inference.backend.LoadedModel
@@ -38,27 +37,19 @@ class AdapterLockTest {
         val inRun = AtomicBoolean(false)
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val head = RecordingHead(inRun)
         val scope = CoroutineScope(Dispatchers.Default)
         val inference = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
         lateinit var controller: InferenceController
         lateinit var info: InferenceController.SelectedModelInfo
         var rival: Job? = null
+        val head = RecordingHead(inRun) {
+            // Unlocked here, this forward would be inside the backend when the adapter is set.
+            if (rival == null) rival = scope.launch { controller.runSelectedAuthority(info, emptyTensors()) }
+            entered.await(500, TimeUnit.MILLISECONDS)
+        }
 
         val core = object : DescriptorCore(fixtureDescriptor(fixtureHeadSpec(HEAD_FILE))) {
             override fun headOpen(bytes: ByteArray, spec: HeadSpec): NativeHead = head
-
-            override fun stepStates(
-                desc: ModelDescriptor,
-                hidden: List<Float>,
-                slotPatch: List<Int>,
-                attnMask: List<Float>,
-            ): List<Double> {
-                // Unlocked here, this forward would be inside the backend when the adapter is set.
-                if (rival == null) rival = scope.launch { controller.runSelectedAuthority(info, emptyTensors()) }
-                entered.await(500, TimeUnit.MILLISECONDS)
-                return List(SLOTS) { 0.0 }
-            }
         }
         controller = InferenceController(
             native = core,
@@ -94,7 +85,10 @@ class AdapterLockTest {
         assertEquals(0, head.setsDuringForward)
     }
 
-    private class RecordingHead(private val inRun: AtomicBoolean) : NativeHead {
+    private class RecordingHead(
+        private val inRun: AtomicBoolean,
+        private val onStepStates: () -> Unit,
+    ) : NativeHead {
         @Volatile var sets = 0
         @Volatile var setsDuringForward = 0
         private var lora: LoraWeights? = null
@@ -107,7 +101,12 @@ class AdapterLockTest {
 
         override fun hasLora(): Boolean = lora != null
 
-        override fun forward(stepStates: List<Double>, nSlots: Int): List<Double> = List(stepStates.size) { 0.0 }
+        override fun stepStates(hidden: List<Float>): List<Double> {
+            onStepStates()
+            return List(SLOTS) { 0.0 }
+        }
+
+        override fun forward(stepStates: List<Double>, nPatches: Int): List<Double> = List(stepStates.size) { 0.0 }
 
         override fun close() = Unit
     }

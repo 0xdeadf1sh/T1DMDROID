@@ -1,11 +1,11 @@
 {
-  "schema_version": 1,
-  "id": "d16-sim",
+  "schema_version": 2,
+  "id": "d16-dilate",
   "engine": "executorch_xnnpack_fp32",
-  "executorch_version": "1.3.1",
-  "artifact": "d16-sim.xnnpack.pte",
+  "executorch_version": "1.3.1+cpu",
+  "artifact": "d16-dilate.xnnpack.pte",
   "precision": "fp32",
-  "arch_version": "risk-v5",
+  "arch_version": "risk-v7",
   "io": {
     "input_patches": {
       "name": "patches",
@@ -16,7 +16,7 @@
       ],
       "dtype": "fp32",
       "layout": "step-major: flat = t*N_INPUT_FEATURES + feat",
-      "note": "already-normalized; graph starts from z-space patches"
+      "note": "already-normalized; graph starts from z-space patches. The horizon is the last PREDICTION_PATCHES rows, bg withheld and the bg_masked bit set; a context patch with no CGM is flagged the same way and is never the last context patch"
     },
     "input_mask": {
       "name": "attn_mask",
@@ -30,40 +30,30 @@
       "block": -30000.0,
       "note": "the sole additive term on the attention logits; position enters through RoPE alone, so nothing is pre-combined here"
     },
-    "input_slot_sel": {
-      "name": "slot_sel",
-      "shape": [
-        12,
-        340
-      ],
-      "dtype": "fp32",
-      "kind": "one-hot selection",
-      "note": "row j is one-hot at the patch head slot j reads, in ascending patch order; surplus slots repeat patch 0 and their outputs are discarded. A selection matmul, not a gather, so no int64 tensor crosses the runtime boundary."
-    },
     "output_head_raw": {
       "name": "head_raw",
       "output_index": 0,
       "shape": [
         1,
-        12,
+        4,
         6,
         7
       ],
       "dtype": "fp32",
       "space": "kovatchev-risk",
-      "note": "(B, M, S, 1+2*N_SPREADS): col0 median delta; 1..3 tau>.5 spreads .75/.9/.95; 4..6 tau<.5 spreads .25/.1/.05. One row per head slot, in slot_sel order."
+      "note": "(B, P, S, 1+2*N_SPREADS): col0 median delta; 1..3 tau>.5 spreads .75/.9/.95; 4..6 tau<.5 spreads .25/.1/.05. Row p is horizon patch p, the window's last PREDICTION_PATCHES in order."
     },
     "output_time_logits": {
       "name": "time_logits",
       "output_index": 1,
       "shape": [
         1,
-        12,
+        4,
         12
       ],
       "dtype": "fp32",
       "space": "raw-logits",
-      "note": "(B, M, N_BINS): per-slot hour-of-day bin logits from the co-trained time probe; softmax over the N_BINS hour-of-day circle downstream (Rust). Present iff the time section below is present."
+      "note": "(B, P, N_BINS): per-horizon-patch hour-of-day bin logits from the co-trained time probe; softmax over the N_BINS hour-of-day circle downstream (Rust). Present iff the time section below is present."
     },
     "output_hidden": {
       "name": "hidden",
@@ -75,7 +65,7 @@
       ],
       "dtype": "fp32",
       "space": "trunk-hidden",
-      "note": "(B, T, D_MODEL) final-normed hidden state per PATCH \u2014 the adapter seam. A span's spline nodes are its masked patches plus the visible neighbour on each side, so the seam carries the whole window: gather the nodes, build the step weights, and feed the head block's weights to reproduce head_raw, with or without a low-rank adapter."
+      "note": "(B, T, D_MODEL) final-normed hidden state per PATCH \u2014 the adapter seam. The nodes are the last PREDICTION_PATCHES + 1 rows: the last context patch, then the horizon. Apply the head block's step_weight to them and feed its MLP to reproduce head_raw, with or without a low-rank adapter."
     }
   },
   "time": {
@@ -83,12 +73,12 @@
     "output_name": "time_logits",
     "shape": [
       1,
-      12,
+      4,
       12
     ],
     "n_bins": 12,
     "bin_hours": 2.0,
-    "layout": "per head slot: row j = the hour-of-day bin logits of the patch slot_sel row j selected",
+    "layout": "per horizon patch: row p = the hour-of-day bin logits of horizon patch p",
     "value_kind": "raw logits (softmax over the N_BINS-bin hour-of-day circle)",
     "bin_centers_hours": [
       1.0,
@@ -107,9 +97,9 @@
     "circle": "bin k center angle th_k = 2*pi*center_hour_k/24; hour 0 at angle 0, increasing with hour",
     "reduction": "origin_slot",
     "reduction_detail": {
-      "slot_index": "the slot holding the FIRST forecast patch \u2014 with an infill span in the masked set that is no longer slot 0",
+      "slot_index": 0,
       "steps": [
-        "probs = softmax(time_logits[0, origin_slot, :])",
+        "probs = softmax(time_logits[0, 0, :])",
         "res = sum_k probs[k] * (cos th_k, sin th_k)   # th_k = 2*pi*center_hour_k/24",
         "hour = (atan2(res.sin, res.cos) mod 2*pi) * 24/(2*pi)",
         "R = hypot(res.cos, res.sin)   # in [0,1], concentration/confidence"
@@ -129,21 +119,11 @@
     "N_INPUT_FEATURES": 4,
     "PATCH_DIM": 24,
     "PREDICTION_PATCHES": 4,
-    "MIN_CONTEXT_PATCHES": 168,
+    "MIN_CONTEXT_PATCHES": 48,
     "MAX_CONTEXT_PATCHES": 336,
     "ARCH_MAX_CONTEXT_PATCHES": 336,
-    "MAX_MASKED_PATCHES": 12,
-    "MASK_MAX_SPANS": 3,
-    "MASK_SPAN_LENGTHS": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8
-    ],
+    "HEAD_ROWS": "the last PREDICTION_PATCHES patches",
+    "SPLINE_NODES": 5,
     "D_MODEL": 16,
     "N_LAYERS": 16,
     "N_HEADS": 1,
@@ -165,18 +145,36 @@
       2
     ]
   },
+  "inputs": {
+    "layout": "curves",
+    "masked_channel_policy": "announced",
+    "channels": [
+      {
+        "name": "bg_absolute",
+        "transform": "kovatchev"
+      },
+      {
+        "name": "carb_intake",
+        "transform": "log1p"
+      },
+      {
+        "name": "insulin_combined",
+        "transform": "log1p"
+      }
+    ]
+  },
   "normalization_stats": {
     "bg_absolute": {
-      "mean": 0.15341974821878263,
-      "std": 1.3557943523904168
+      "mean": 0.15462544974122547,
+      "std": 1.0604166602508778
     },
     "carb_intake": {
-      "mean": 0.33553558020512375,
-      "std": 0.49800338988953075
+      "mean": 0.2789949640387876,
+      "std": 0.4557762468369288
     },
     "insulin_combined": {
-      "mean": 0.13096254514925837,
-      "std": 0.12402183555016418
+      "mean": 0.10866761317145504,
+      "std": 0.09156040707619355
     }
   },
   "constants": {
@@ -185,7 +183,7 @@
     "NORMALIZE_STD_FLOOR": 1e-08,
     "BG_QUANTILE_SPREAD_MIN": 0.001,
     "SPREAD_TIE_BETA": 1.0,
-    "SPREAD_GROWTH": "sqrt-side-distance",
+    "SPREAD_GROWTH": "sqrt-origin-distance",
     "N_SPREADS": 3,
     "N_QUANTILES": 7,
     "QUANTILE_LEVELS": [
@@ -215,13 +213,13 @@
     "note": "simulator-fit delta omitted for real CGM; raw bands are bit-identical (INFERENCE.md \u00a78.4)"
   },
   "head": {
-    "file": "d16-sim.head.bin",
+    "file": "d16-dilate.head.bin",
     "dtype": "fp32",
     "byte_order": "little",
     "layout": "flat C-contiguous tensors concatenated in the order listed below",
     "activation": "silu",
-    "sha256": "934e2f5106f297714b7fedf154e62f7571fa927f142175a309ef94e5f3385af2",
-    "bytes": 2652,
+    "sha256": "039f01607a4741f8dec1b2fff123e14a528861b39ebbd36f16665c90721eb305",
+    "bytes": 3132,
     "d_model": 16,
     "hidden": 16,
     "out_dim": 7,
@@ -264,14 +262,21 @@
         "shape": [
           7
         ]
+      },
+      {
+        "name": "step_weight",
+        "shape": [
+          24,
+          5
+        ]
       }
     ],
-    "note": "head_raw[b,m,s,:] = l2(silu(l1(silu(l0(H[b,m,s]))))), H the step state at the centre of step s of masked patch m: the cubic B-spline over that span's node states, gathered from hidden",
-    "decoder": "bspline-centre-nodes"
+    "note": "head_raw[b,p,s,:] = l2(silu(l1(silu(l0(H[b,p,s]))))), H the step state of step s of horizon patch p: row p*S+s of step_weight applied to the last PREDICTION_PATCHES + 1 rows of hidden",
+    "decoder": "learned-step-weights"
   },
   "model_card": {
-    "param_count": 31591,
-    "val_step": 0,
+    "param_count": 31371,
+    "val_step": 9999,
     "reference_metrics": {
       "source": "sim-validation",
       "note": "held-out simulator validation at the exported checkpoint (T1DMAI train.py); reference only, not on-device realized accuracy",
@@ -281,28 +286,28 @@
         120
       ],
       "rmse_mgdl": [
-        null,
-        null,
-        null
+        15.3636,
+        22.6862,
+        33.0134
       ],
       "mard_pct": [
-        null,
-        null,
-        null
+        7.7377,
+        11.2239,
+        21.7584
       ],
       "clarke_a_pct": [
-        null,
-        null,
-        null
+        96.5,
+        85.2,
+        71.2
       ],
       "coverage90": [
-        null,
-        null,
-        null
+        0.88,
+        0.883,
+        0.91
       ],
-      "clarke_ab_pct": null,
-      "tod_mae_h": null,
-      "tod_mae_hiconf_h": null
+      "clarke_ab_pct": 97.9958,
+      "tod_mae_h": 0.357,
+      "tod_mae_hiconf_h": 0.2701
     }
   }
 }

@@ -1,4 +1,4 @@
-//! fp64 pre/post-processing, INFERENCE.md §§6-8; graph cut at head_raw (B,M,6,7) risk space.
+//! fp64 pre/post-processing, INFERENCE.md §§6-8; graph cut at head_raw (B,P,6,7) risk space.
 
 use std::collections::BTreeMap;
 
@@ -19,11 +19,11 @@ const LOG_RATIO_FLOOR: f64 = 1e-6;
 /// Per side of the median.
 const N_SPREADS: usize = 3;
 /// The only architecture this build decodes.
-const ARCH_VERSION: &str = "risk-v5";
+const ARCH_VERSION: &str = "risk-v7";
 /// SPEC/inference.md §8.1's spread growth profile.
-const SPREAD_GROWTH: &str = "sqrt-side-distance";
-/// The only `head.decoder` this build implements — the spline of INFERENCE.md §8.2.
-const HEAD_DECODER: &str = "bspline-centre-nodes";
+const SPREAD_GROWTH: &str = "sqrt-origin-distance";
+/// The only `head.decoder` this build implements — the learned map of INFERENCE.md §8.2.
+pub(crate) const HEAD_DECODER: &str = "learned-step-weights";
 const N_QUANTILES: usize = 1 + 2 * N_SPREADS;
 /// z-score denominator (INFERENCE.md §6).
 const STD_FLOOR: f64 = 1e-8;
@@ -177,7 +177,7 @@ pub struct ModelDescriptor {
     pub rope_base: i32,
     /// Additive floor on each softplus spread.
     pub quantile_spread_min: f64,
-    /// β of the span-tied spreads, SPEC/inference.md §8.1; required.
+    /// β of the horizon-tied spreads, SPEC/inference.md §8.1; required.
     pub spread_tie_beta: f64,
     /// Blocked-position fill, fp16-safe.
     pub neg_fill: f64,
@@ -188,13 +188,8 @@ pub struct ModelDescriptor {
     pub n_input_features: i32,
     /// T: window left-padded into it so future patches sit at the right edge, matching RoPE.
     pub seq_len: i32,
-    /// `M` — the head's slot count, and the cap on the masked set a caller may ask for.
-    pub max_masked_patches: i32,
-    /// The most spans, and the longest span, the training sampler ever drew.
-    pub mask_max_spans: i32,
-    pub mask_span_max: i32,
     pub d_model: i32,
-    /// The architecture the checkpoint was trained under; only `risk-v5` decodes through here.
+    /// The architecture the checkpoint was trained under; only `risk-v7` decodes through here.
     pub arch_version: String,
     /// INFERENCE.md §5.
     pub kovatchev: KovatchevParams,
@@ -357,14 +352,8 @@ struct GeometryDto {
     min_context_patches: i32,
     #[serde(rename = "MAX_CONTEXT_PATCHES")]
     max_context_patches: i32,
-    #[serde(rename = "MAX_MASKED_PATCHES")]
-    max_masked_patches: i32,
     #[serde(rename = "D_MODEL")]
     d_model: i32,
-    #[serde(rename = "MASK_MAX_SPANS", default = "default_mask_max_spans")]
-    mask_max_spans: i32,
-    #[serde(rename = "MASK_SPAN_LENGTHS", default)]
-    mask_span_lengths: Vec<i32>,
 }
 
 #[derive(Deserialize)]
@@ -415,10 +404,6 @@ struct DescriptorDto {
     head: Option<HeadSpec>,
 }
 
-fn default_mask_max_spans() -> i32 {
-    3
-}
-
 /// SPEC §2.4. Never panics: malformed JSON or a missing field returns `Err(CoreError::Decode)`.
 #[uniffi::export]
 pub fn parse_descriptor(json: String) -> Result<ModelDescriptor, CoreError> {
@@ -437,12 +422,12 @@ pub fn parse_descriptor(json: String) -> Result<ModelDescriptor, CoreError> {
             ),
         });
     }
-    // risk-v4 would decode smooth, finite, wrong: its median used a per-span DCT subspace.
+    // risk-v5 would decode finite and wrong: its masked set and step states were per span.
     if d.arch_version != ARCH_VERSION {
         return Err(CoreError::Decode {
             reason: format!(
-                "arch_version {:?} is not {ARCH_VERSION}; this build decodes the B-spline \
-                 step-state head and cannot run another architecture",
+                "arch_version {:?} is not {ARCH_VERSION}; this build decodes the trailing-horizon \
+                 head and cannot run another architecture",
                 d.arch_version
             ),
         });
@@ -508,9 +493,6 @@ pub fn parse_descriptor(json: String) -> Result<ModelDescriptor, CoreError> {
         patch_size: g.patch_size,
         n_input_features: g.n_input_features,
         seq_len: g.t,
-        max_masked_patches: g.max_masked_patches,
-        mask_max_spans: g.mask_max_spans,
-        mask_span_max: g.mask_span_lengths.iter().copied().max().unwrap_or(8),
         d_model: g.d_model,
         arch_version: d.arch_version,
         kovatchev: d.kovatchev,
@@ -520,13 +502,7 @@ pub fn parse_descriptor(json: String) -> Result<ModelDescriptor, CoreError> {
     };
 
     // Decode-critical drift is refused, not trusted.
-    for (name, v) in [
-        ("seq_len", desc.seq_len),
-        ("max_masked_patches", desc.max_masked_patches),
-        ("d_model", desc.d_model),
-        ("mask_max_spans", desc.mask_max_spans),
-        ("mask_span_max", desc.mask_span_max),
-    ] {
+    for (name, v) in [("seq_len", desc.seq_len), ("d_model", desc.d_model)] {
         // A negative dimension casts to a colossal usize and the allocation aborts the process.
         if v < 1 {
             return Err(CoreError::Decode {
@@ -779,93 +755,35 @@ pub fn denormalize_sample(desc: &ModelDescriptor, z: Vec<f64>) -> Result<Vec<f64
     Ok(out)
 }
 
-/// CONTEXT-relative patch coordinates: patch 0 is the oldest real context patch supplied.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct MaskSpan {
-    pub start_patch: i32,
-    pub length: i32,
-}
-
 /// patches step-major: (patch·PATCH_SIZE+step)·n_feat+feat; attn_mask T·T, 0=attend/neg_fill=block.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct GraphInput {
     pub n_ctx: i32,
     pub t: i32,
     pub patch_dim: i32,
-    pub m_slots: i32,
-    pub n_masked: i32,
+    /// P: the horizon is always the window's last `n_horizon` patches.
+    pub n_horizon: i32,
     pub patches: Vec<f32>,
     pub attn_mask: Vec<f32>,
-    pub slot_sel: Vec<f32>,
-    pub anchors: Vec<f64>,
-    pub slot_patch: Vec<i32>,
-    /// Absolute patch index, or `-1` when the window carries no future zone.
+    /// mg/dL, the last context step (§7.4).
+    pub anchor: f64,
+    /// Absolute patch index of the first horizon patch.
     pub first_forecast_patch: i32,
-    /// Per masked slot: its span has a readable neighbour left / right (§8.2), for §8.1's growth.
-    pub slot_has_left: Vec<bool>,
-    pub slot_has_right: Vec<bool>,
 }
 
-/// Spans never abut (separator anchors them); a visible future patch would fake a z=0 observation.
-fn resolve_mask_spans(
-    desc: &ModelDescriptor,
-    spans: &[MaskSpan],
-    n_ctx: usize,
-    n_real: usize,
-) -> Result<Vec<(usize, usize)>, CoreError> {
-    let mut out: Vec<(usize, usize)> = Vec::with_capacity(spans.len() + 1);
-    for sp in spans {
-        if sp.length < 1 {
+/// Ascending, unique, context-relative; the last context patch carries the anchor, so never a gap.
+fn resolve_gaps(gaps: &[i32], n_ctx: usize) -> Result<Vec<usize>, CoreError> {
+    let mut out: Vec<usize> = Vec::with_capacity(gaps.len());
+    for &g in gaps {
+        if g < 0 || g as usize + 1 >= n_ctx {
             return Err(CoreError::Internal {
-                reason: format!("mask span length {} must be >= 1", sp.length),
+                reason: format!("gap patch {g} is not a context patch left of the anchor patch"),
             });
         }
-        if sp.start_patch < 0 || (sp.start_patch as usize) + (sp.length as usize) > n_ctx {
-            return Err(CoreError::Internal {
-                reason: format!(
-                    "mask span ({}, {}) leaves the {n_ctx} observed context patches",
-                    sp.start_patch, sp.length
-                ),
-            });
-        }
-        out.push((sp.start_patch as usize, sp.length as usize));
+        out.push(g as usize);
     }
-    out.sort_by_key(|(s, _)| *s);
-    if n_real > n_ctx {
-        out.push((n_ctx, n_real - n_ctx)); // the future zone
-    }
-    if out.is_empty() {
-        return Err(CoreError::Internal {
-            reason: "masked set is empty - the head must be given at least one masked patch"
-                .into(),
-        });
-    }
-    let mut prev_end: i64 = -2;
-    for (start, length) in &out {
-        if (*start as i64) <= prev_end + 1 {
-            return Err(CoreError::Internal {
-                reason: format!(
-                    "masked spans abut or overlap at patch {start}; one visible patch must \
-                     separate neighbours"
-                ),
-            });
-        }
-        prev_end = (*start + *length - 1) as i64;
-    }
-    let total: usize = out.iter().map(|(_, l)| *l).sum();
-    if total > desc.max_masked_patches as usize {
-        return Err(CoreError::Internal {
-            reason: format!(
-                "masked set of {total} patches exceeds the head's {} slots",
-                desc.max_masked_patches
-            ),
-        });
-    }
-    if total >= n_real {
-        return Err(CoreError::Internal {
-            reason: "every patch of the window is masked; nothing is left to anchor on".into(),
-        });
-    }
+    out.sort_unstable();
+    out.dedup();
     Ok(out)
 }
 
@@ -876,8 +794,7 @@ pub fn build_graph_input(
     bg: Vec<f64>,
     doses: Vec<Vec<f64>>,
     announced: Option<Vec<Vec<f64>>>,
-    mask_spans: Vec<MaskSpan>,
-    with_forecast: bool,
+    gap_patches: Vec<i32>,
     smoothing_window: i32,
 ) -> Result<GraphInput, CoreError> {
     let bg_window = validate_window(smoothing_window)?;
@@ -907,22 +824,18 @@ pub fn build_graph_input(
     }
     let t = desc.seq_len as usize;
     let p = desc.prediction_patches()?;
-    let n_real = if with_forecast { n_ctx + p } else { n_ctx };
+    let n_real = n_ctx + p;
     if n_real > t {
         return Err(CoreError::Internal {
             reason: format!("window of {n_real} patches does not fit the graph's T={t}"),
         });
     }
-    let m = desc.max_masked_patches as usize;
-    let spans = resolve_mask_spans(desc, &mask_spans, n_ctx, n_real)?;
+    let gaps = resolve_gaps(&gap_patches, n_ctx)?;
     let pred_steps = p * PATCH_SIZE;
     if let Some(a) = &announced {
         let refuse = |reason: String| Err(CoreError::Internal { reason });
         if desc.blind {
             return refuse("a blind model reads no announced dose".into());
-        }
-        if !with_forecast {
-            return refuse("announced doses supplied for a window with no future zone".into());
         }
         if a.len() != n_dose || a.iter().any(|v| v.len() != pred_steps) {
             let lens: Vec<usize> = a.iter().map(Vec::len).collect();
@@ -932,17 +845,13 @@ pub fn build_graph_input(
         }
     }
 
-    // Filter BG per visible run: a masked span's own BG must not leak across it.
+    // Filter BG per visible run: a gap's own BG must not leak across it.
     let mut sm_bg = vec![0.0f64; n];
     {
         let mut masked_step = vec![false; n];
-        for (start, length) in &spans {
-            for q in *start..(*start + *length) {
-                if q < n_ctx {
-                    for step in 0..PATCH_SIZE {
-                        masked_step[q * PATCH_SIZE + step] = true;
-                    }
-                }
+        for &q in &gaps {
+            for step in 0..PATCH_SIZE {
+                masked_step[q * PATCH_SIZE + step] = true;
             }
         }
         let mut i = 0usize;
@@ -982,42 +891,31 @@ pub fn build_graph_input(
 
     // No-event baseline is normalize(0); a literal z=0 would fake a phantom dose via log1p.
     let no_dose: Vec<f32> = (0..n_dose).map(|k| normalize_feat(desc, 1 + k, 0.0) as f32).collect();
-    if with_forecast {
-        for j in 0..pred_steps {
-            let patch = pad0 + n_ctx + j / PATCH_SIZE;
-            let base = (patch * PATCH_SIZE + j % PATCH_SIZE) * n_feat;
-            patches[base] = 0.0; // BG withheld
-            for k in 0..n_dose {
-                patches[base + 1 + k] = match &announced {
-                    Some(a) => normalize_feat(desc, 1 + k, a[k][j]) as f32,
-                    None => no_dose[k],
-                };
-            }
+    for j in 0..pred_steps {
+        let patch = pad0 + n_ctx + j / PATCH_SIZE;
+        let base = (patch * PATCH_SIZE + j % PATCH_SIZE) * n_feat;
+        for k in 0..n_dose {
+            patches[base + 1 + k] = match &announced {
+                Some(a) => normalize_feat(desc, 1 + k, a[k][j]) as f32,
+                None => no_dose[k],
+            };
         }
     }
 
     let mut visible = vec![true; t];
-    for i in 0..pad0 {
-        visible[i] = false; // a pad row is neither visible nor masked
+    for v in visible.iter_mut().take(pad0) {
+        *v = false; // a pad row is neither visible nor masked
     }
-    let mut slot_patch_real: Vec<i32> = Vec::with_capacity(m);
-    for (start, length) in &spans {
-        for q in *start..(*start + *length) {
-            let patch = pad0 + q;
-            visible[patch] = false;
-            slot_patch_real.push(patch as i32);
-            for step in 0..PATCH_SIZE {
-                let base = (patch * PATCH_SIZE + step) * n_feat;
-                patches[base] = 0.0;
-                patches[base + bit] = 1.0;
-                // Trained so: a blind model saw the fill in every masked patch, CGM gaps included.
-                if desc.blind {
-                    patches[base + 1..base + 1 + n_dose].copy_from_slice(&no_dose);
-                }
-            }
+    // A gap keeps its logged doses under either policy; only the horizon's are withheld.
+    let withheld = gaps.iter().map(|&q| pad0 + q).chain(pad0 + n_ctx..pad0 + n_real);
+    for patch in withheld {
+        visible[patch] = false;
+        for step in 0..PATCH_SIZE {
+            let base = (patch * PATCH_SIZE + step) * n_feat;
+            patches[base] = 0.0;
+            patches[base + bit] = 1.0;
         }
     }
-    let n_masked = slot_patch_real.len();
 
     // SPEC/inference.md §4.
     let mut attn = vec![desc.neg_fill as f32; t * t];
@@ -1037,227 +935,26 @@ pub fn build_graph_input(
         }
     }
 
-    // Surplus slots repeat patch 0 and are discarded downstream.
-    let mut slot_sel = vec![0.0f32; m * t];
-    let mut slot_patch = vec![0i32; m];
-    for j in 0..m {
-        let patch = if j < n_masked { slot_patch_real[j] as usize } else { 0 };
-        slot_sel[j * t + patch] = 1.0;
-        slot_patch[j] = if j < n_masked { slot_patch_real[j] } else { -1 };
-    }
-
-    // Left-preferring anchor; must be VISIBLE — a masked feat 0 decodes to a plausible mg/dL.
-    let mut anchors = vec![0.0f64; m];
-    for (start, length) in &spans {
-        let left = *start as i64 - 1;
-        let right = *start + *length;
-        let cell = if left >= 0 && visible[pad0 + left as usize] {
-            Some((left as usize, PATCH_SIZE - 1))
-        } else if right < n_ctx && visible[pad0 + right] {
-            Some((right, 0))
-        } else {
-            None
-        };
-        let (cp, cs) = cell.ok_or_else(|| CoreError::Internal {
-            reason: format!(
-                "masked span ({start}, {length}) has no visible neighbour to anchor on"
-            ),
-        })?;
-        let a = denormalize_bg(desc, ctx_bg_z[cp * PATCH_SIZE + cs]);
-        for j in 0..*length {
-            let slot = slot_patch_real
-                .iter()
-                .position(|&x| x as usize == pad0 + *start + j)
-                .expect("span slots were just pushed");
-            anchors[slot] = a;
-        }
-    }
-    // Padded slots need a legal mg/dL anchor — the forward asserts every slot clears the floor.
-    let fill = anchors[0];
-    for a in anchors.iter_mut().skip(n_masked) {
-        *a = fill;
-    }
-    let (slot_has_left, slot_has_right) = slot_sides(&slot_patch[..n_masked], &attn, t);
+    // Must be VISIBLE: a gap's feat 0 decodes to a plausible mg/dL.
+    let anchor = denormalize_bg(desc, ctx_bg_z[n - 1]);
 
     Ok(GraphInput {
         n_ctx: n_ctx as i32,
         t: t as i32,
         patch_dim: (PATCH_SIZE * n_feat) as i32,
-        m_slots: m as i32,
-        n_masked: n_masked as i32,
+        n_horizon: p as i32,
         patches,
         attn_mask: attn,
-        slot_sel,
-        anchors,
-        slot_patch,
-        first_forecast_patch: if with_forecast { (pad0 + n_ctx) as i32 } else { -1 },
-        slot_has_left,
-        slot_has_right,
+        anchor,
+        first_forecast_patch: (pad0 + n_ctx) as i32,
     })
 }
 
-/// §8.1: g = √d / mean √d over a span of `n` steps, d the steps to the nearest readable side.
-pub(crate) fn spread_growth(n: usize, has_left: bool, has_right: bool) -> Vec<f64> {
-    let root: Vec<f64> = (0..n)
-        .map(|p| {
-            let d = match (has_left, has_right) {
-                (true, true) => (p + 1).min(n - p),
-                (true, false) => p + 1,
-                (false, true) => n - p,
-                (false, false) => 1,
-            };
-            (d as f64).sqrt()
-        })
-        .collect();
+/// §8.1: g = √d / mean √d over `n` steps, d = p + 1 the steps from the forecast origin.
+pub(crate) fn spread_growth(n: usize) -> Vec<f64> {
+    let root: Vec<f64> = (1..=n).map(|d| (d as f64).sqrt()).collect();
     let mean = root.iter().sum::<f64>() / n as f64;
     root.iter().map(|r| r / mean).collect()
-}
-
-/// Per masked slot, its span's §8.2 neighbour on each side: what §8.1's growth reads.
-pub(crate) fn slot_sides(slot_patch: &[i32], attn_mask: &[f32], t: usize) -> (Vec<bool>, Vec<bool>) {
-    let mut left = vec![false; slot_patch.len()];
-    let mut right = vec![false; slot_patch.len()];
-    for sp in span_geometry(slot_patch, attn_mask, t) {
-        for j in sp.first_slot..sp.first_slot + sp.length {
-            left[j] = sp.has_left;
-            right[j] = sp.has_right;
-        }
-    }
-    (left, right)
-}
-
-/// Cubic B-spline step weights, row-major (l·PATCH_SIZE, n_nodes) (INFERENCE.md §8.2).
-pub(crate) fn bspline_step_weights(l: usize, has_left: bool, has_right: bool) -> Vec<f64> {
-    let s = PATCH_SIZE;
-    let lo: i64 = if has_left { 0 } else { 1 };
-    let hi: i64 = if has_right { l as i64 + 1 } else { l as i64 };
-    let n_nodes = (hi - lo + 1) as usize;
-    let mut w = vec![0.0f64; l * s * n_nodes];
-    for i in 1..=l as i64 {
-        for j in 0..s {
-            let dc = (j as f64 - (s as f64 - 1.0) / 2.0) / s as f64;
-            let (k, u) = if dc < 0.0 { (i - 1, dc + 1.0) } else { (i, dc) };
-            let basis = [
-                (1.0 - u).powi(3) / 6.0,
-                (3.0 * u.powi(3) - 6.0 * u * u + 4.0) / 6.0,
-                (-3.0 * u.powi(3) + 3.0 * u * u + 3.0 * u + 1.0) / 6.0,
-                u.powi(3) / 6.0,
-            ];
-            let row = ((i - 1) as usize * s + j) * n_nodes;
-            for (b, o) in basis.iter().zip([-1i64, 0, 1, 2]) {
-                let col = ((k + o).clamp(lo, hi) - lo) as usize;
-                w[row + col] += b;
-            }
-        }
-    }
-    w
-}
-
-/// One span of the masked set: head slot it starts at, its length, and node status each side.
-pub(crate) struct SpanGeom {
-    pub(crate) first_slot: usize,
-    pub(crate) length: usize,
-    pub(crate) has_left: bool,
-    pub(crate) has_right: bool,
-}
-
-/// Node brackets per span; a neighbour is a node only if attn_mask lets it be read (no pad rows).
-pub(crate) fn span_geometry(slot_patch: &[i32], attn_mask: &[f32], t: usize) -> Vec<SpanGeom> {
-    let patch = |j: usize| -> usize { slot_patch[j].max(0) as usize };
-    let attends = |row: usize, col: usize| -> bool {
-        attn_mask
-            .get(row * t + col)
-            .is_some_and(|v| *v == 0.0)
-    };
-    let mut spans: Vec<SpanGeom> = Vec::new();
-    for j in 0..slot_patch.len() {
-        // A padded slot sits at patch 0 and cannot continue a span (no predecessor at patch −1).
-        let continues = j > 0
-            && slot_patch[j] >= 0
-            && slot_patch[j - 1] >= 0
-            && slot_patch[j] == slot_patch[j - 1] + 1;
-        if continues {
-            spans.last_mut().expect("a span precedes any continuation").length += 1;
-        } else {
-            spans.push(SpanGeom { first_slot: j, length: 1, has_left: false, has_right: false });
-        }
-    }
-    for sp in spans.iter_mut() {
-        let first = patch(sp.first_slot);
-        let last = patch(sp.first_slot + sp.length - 1);
-        sp.has_left = first > 0 && attends(first, first - 1);
-        sp.has_right = last + 1 < t && attends(last, last + 1);
-    }
-    spans
-}
-
-/// Head's per-step input (m_slots·PATCH_SIZE·d_model) fp64, slot-major (INFERENCE.md §8.2).
-#[uniffi::export]
-pub fn step_states(
-    desc: &ModelDescriptor,
-    hidden: Vec<f32>,
-    slot_patch: Vec<i32>,
-    attn_mask: Vec<f32>,
-) -> Result<Vec<f64>, CoreError> {
-    let t = desc.seq_len as usize;
-    let d = desc.d_model as usize;
-    if hidden.len() != t * d {
-        return Err(CoreError::Internal {
-            reason: format!("hidden has {} values, want t {t} x d_model {d}", hidden.len()),
-        });
-    }
-    if attn_mask.len() != t * t {
-        return Err(CoreError::Internal {
-            reason: format!("attn_mask has {} values, want t^2 {}", attn_mask.len(), t * t),
-        });
-    }
-    if slot_patch.is_empty() || slot_patch.len() > desc.max_masked_patches as usize {
-        return Err(CoreError::Internal {
-            reason: format!(
-                "slot_patch holds {} slots, want 1..={}",
-                slot_patch.len(),
-                desc.max_masked_patches
-            ),
-        });
-    }
-    if slot_patch.iter().any(|&p| p >= t as i32) {
-        return Err(CoreError::Internal {
-            reason: format!("a slot names a patch outside the graph's T={t}"),
-        });
-    }
-    let node = |patch: usize| -> &[f32] { &hidden[patch * d..(patch + 1) * d] };
-    let mut out = vec![0.0f64; slot_patch.len() * PATCH_SIZE * d];
-    for sp in span_geometry(&slot_patch, &attn_mask, t) {
-        let w = bspline_step_weights(sp.length, sp.has_left, sp.has_right);
-        let first = slot_patch[sp.first_slot].max(0) as usize;
-        let n_nodes = sp.length + usize::from(sp.has_left) + usize::from(sp.has_right);
-        // Nodes lo..=hi ascending: left neighbour (if any), the span's own patches, then right.
-        let mut nodes: Vec<&[f32]> = Vec::with_capacity(n_nodes);
-        if sp.has_left {
-            nodes.push(node(first - 1));
-        }
-        for i in 0..sp.length {
-            nodes.push(node(slot_patch[sp.first_slot + i].max(0) as usize));
-        }
-        if sp.has_right {
-            nodes.push(node(first + sp.length));
-        }
-        for i in 0..sp.length {
-            for j in 0..PATCH_SIZE {
-                let row = &w[(i * PATCH_SIZE + j) * n_nodes..(i * PATCH_SIZE + j + 1) * n_nodes];
-                let dst = ((sp.first_slot + i) * PATCH_SIZE + j) * d;
-                for (n, &weight) in row.iter().enumerate() {
-                    if weight == 0.0 {
-                        continue;
-                    }
-                    for c in 0..d {
-                        out[dst + c] += weight * nodes[n][c] as f64;
-                    }
-                }
-            }
-        }
-    }
-    Ok(out)
 }
 
 /// Matches PyTorch `F.softplus` (beta=1, threshold=20).
@@ -1269,27 +966,22 @@ fn softplus(x: f64) -> f64 {
     }
 }
 
-/// Step-major over decoded slots (i=slot·PATCH_SIZE+step); slot_patch tells infill from forecast.
+/// Step-major over the horizon: i = patch·PATCH_SIZE + step.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Forecast {
     pub median_risk: Vec<f64>,
     pub q_tau_risk: Vec<f64>,
     pub median_bg: Vec<f64>,
     pub bands_mgdl: Vec<f64>,
-    pub slot_patch: Vec<i32>,
 }
 
-/// head_raw is M·PATCH_SIZE·7 risk-space: col0 median delta, 1-3 τ>.5, 4-6 τ<.5, INFERENCE §8.1.
+/// head_raw is P·PATCH_SIZE·7 risk-space: col0 median delta, 1-3 τ>.5, 4-6 τ<.5, INFERENCE §8.1.
 #[uniffi::export]
 pub fn assemble_decode(
     desc: &ModelDescriptor,
     head_raw: Vec<f64>,
-    anchors: Vec<f64>,
-    slot_patch: Vec<i32>,
-    n_masked: i32,
+    anchor: f64,
     carry_spread: Vec<f64>,
-    has_left: Vec<bool>,
-    has_right: Vec<bool>,
 ) -> Result<Forecast, CoreError> {
     let stride = PATCH_SIZE * N_QUANTILES;
     if head_raw.is_empty() || head_raw.len() % stride != 0 {
@@ -1300,30 +992,8 @@ pub fn assemble_decode(
             ),
         });
     }
-    let m = head_raw.len() / stride;
-    let n_masked = n_masked as usize;
-    if n_masked == 0 || n_masked > m {
-        return Err(CoreError::Internal {
-            reason: format!("n_masked {n_masked} outside 1..={m} head slots"),
-        });
-    }
-    if has_left.len() < n_masked || has_right.len() < n_masked {
-        return Err(CoreError::Internal {
-            reason: format!(
-                "need {n_masked} side flags, got {} left and {} right",
-                has_left.len(),
-                has_right.len()
-            ),
-        });
-    }
-    if anchors.len() < n_masked || slot_patch.len() < n_masked {
-        return Err(CoreError::Internal {
-            reason: format!(
-                "need {n_masked} anchors and slot indices, got {} and {}",
-                anchors.len(),
-                slot_patch.len()
-            ),
-        });
+    if !anchor.is_finite() {
+        return Err(CoreError::Internal { reason: format!("anchor {anchor} is not finite") });
     }
     let carry: [f64; 2 * N_SPREADS] = match carry_spread.len() {
         0 => [0.0; 2 * N_SPREADS],
@@ -1350,39 +1020,22 @@ pub fn assemble_decode(
     let kov = desc.kovatchev;
     let floor = desc.quantile_spread_min;
     let beta = desc.spread_tie_beta;
-    let n_steps = n_masked * PATCH_SIZE;
+    let n_steps = head_raw.len() / N_QUANTILES;
+    let anchor_risk = kov.f(anchor.clamp(kov.bg_clamp_min, kov.bg_clamp_max));
 
-    let mut median = vec![0.0f64; n_steps];
-    for (i, mi) in median.iter_mut().enumerate() {
-        let anchor = kov.f(anchors[i / PATCH_SIZE].clamp(kov.bg_clamp_min, kov.bg_clamp_max));
-        *mi = anchor + head_raw[i * N_QUANTILES];
-    }
+    let median: Vec<f64> = (0..n_steps).map(|i| anchor_risk + head_raw[i * N_QUANTILES]).collect();
 
-    // SPEC/inference.md §8.1: each level's spread is its span mean · g · (1 + β·|delta|).
-    let mut span_mean = vec![[0.0f64; 2 * N_SPREADS]; n_masked];
-    let mut growth = vec![1.0f64; n_steps];
-    let mut start = 0usize;
-    while start < n_masked {
-        let mut end = start + 1;
-        while end < n_masked && slot_patch[end] == slot_patch[end - 1] + 1 {
-            end += 1;
+    // SPEC/inference.md §8.1: each level's spread is its horizon mean · g · (1 + β·|delta|).
+    let mut mean = [0.0f64; 2 * N_SPREADS];
+    for i in 0..n_steps {
+        for (k, s) in mean.iter_mut().enumerate() {
+            *s += softplus(head_raw[i * N_QUANTILES + 1 + k]) + floor;
         }
-        let mut sum = [0.0f64; 2 * N_SPREADS];
-        for i in start * PATCH_SIZE..end * PATCH_SIZE {
-            for (k, s) in sum.iter_mut().enumerate() {
-                *s += softplus(head_raw[i * N_QUANTILES + 1 + k]) + floor;
-            }
-        }
-        let n = ((end - start) * PATCH_SIZE) as f64;
-        for slot in span_mean.iter_mut().take(end).skip(start) {
-            for (k, s) in sum.iter().enumerate() {
-                slot[k] = s / n;
-            }
-        }
-        let g = spread_growth((end - start) * PATCH_SIZE, has_left[start], has_right[start]);
-        growth[start * PATCH_SIZE..end * PATCH_SIZE].copy_from_slice(&g);
-        start = end;
     }
+    for s in mean.iter_mut() {
+        *s /= n_steps as f64;
+    }
+    let growth = spread_growth(n_steps);
 
     let mut median_risk = vec![0.0f64; n_steps];
     let mut q_tau_risk = vec![0.0f64; n_steps * N_QUANTILES];
@@ -1394,7 +1047,6 @@ pub fn assemble_decode(
         let mut dn = [0.0f64; N_SPREADS];
         let mut cs_up = 0.0f64;
         let mut cs_dn = 0.0f64;
-        let mean = &span_mean[i / PATCH_SIZE];
         let scale = growth[i] * (1.0 + beta * head_raw[i * N_QUANTILES].abs());
         for k in 0..N_SPREADS {
             cs_up += mean[k] * scale;
@@ -1425,57 +1077,7 @@ pub fn assemble_decode(
         q_tau_risk,
         median_bg,
         bands_mgdl,
-        slot_patch: slot_patch[..n_masked].to_vec(),
     })
-}
-
-/// Rows whose slot sits in [from_patch, to_patch); a masked set may hold infill + forecast at once.
-#[uniffi::export]
-pub fn forecast_slice(f: &Forecast, from_patch: i32, to_patch: i32) -> Result<Forecast, CoreError> {
-    let n = f.slot_patch.len() * PATCH_SIZE;
-    if f.median_risk.len() != n
-        || f.median_bg.len() != n
-        || f.q_tau_risk.len() != n * N_QUANTILES
-        || f.bands_mgdl.len() != n * N_QUANTILES
-    {
-        return Err(CoreError::Internal {
-            reason: format!(
-                "forecast arrays do not match {} slots x {PATCH_SIZE} steps",
-                f.slot_patch.len()
-            ),
-        });
-    }
-    let keep: Vec<usize> = f
-        .slot_patch
-        .iter()
-        .enumerate()
-        .filter(|(_, &p)| p >= from_patch && p < to_patch)
-        .map(|(i, _)| i)
-        .collect();
-    if keep.is_empty() {
-        return Err(CoreError::Internal {
-            reason: format!("no decoded slot lies in patches [{from_patch}, {to_patch})"),
-        });
-    }
-    let mut out = Forecast {
-        median_risk: Vec::with_capacity(keep.len() * PATCH_SIZE),
-        q_tau_risk: Vec::with_capacity(keep.len() * PATCH_SIZE * N_QUANTILES),
-        median_bg: Vec::with_capacity(keep.len() * PATCH_SIZE),
-        bands_mgdl: Vec::with_capacity(keep.len() * PATCH_SIZE * N_QUANTILES),
-        slot_patch: keep.iter().map(|&i| f.slot_patch[i]).collect(),
-    };
-    for &slot in &keep {
-        for step in 0..PATCH_SIZE {
-            let i = slot * PATCH_SIZE + step;
-            out.median_risk.push(f.median_risk[i]);
-            out.median_bg.push(f.median_bg[i]);
-            for k in 0..N_QUANTILES {
-                out.q_tau_risk.push(f.q_tau_risk[i * N_QUANTILES + k]);
-                out.bands_mgdl.push(f.bands_mgdl[i * N_QUANTILES + k]);
-            }
-        }
-    }
-    Ok(out)
 }
 
 /// The fan at arbitrary τ, mg/dL: linear interpolation in RISK space, then f_inv; no category use.
@@ -1661,7 +1263,7 @@ fn time_of_day_resultant(probs: &[f64], bin_hours: f64) -> (f64, f64) {
     (hour, r)
 }
 
-/// time_logits (M,n_bins) row-major, row per slot; reads row 0, the origin unless infill precedes.
+/// time_logits (P,n_bins) row-major, row per horizon patch; reads row 0, the origin.
 #[uniffi::export]
 pub fn decode_time(time_logits: Vec<f64>, n_bins: i32, bin_hours: f64) -> Result<PredictedTime, CoreError> {
     if n_bins <= 0 {
@@ -1711,7 +1313,7 @@ mod tests {
 
     /// T1DMAI's reference for the same inputs; regenerated by `T1DMAI/exporters/rust_golden.py`.
     const PIPELINE: &str = include_str!("testdata/pipeline_golden.json");
-    /// The same cases for an events, blind checkpoint, against `REFERENCE_DESCRIPTOR_EVENTS`.
+    /// Events, blind risk-v5 export, keys hand-moved to v7; read: gap-free forecast's input only.
     const PIPELINE_EVENTS: &str = include_str!("testdata/pipeline_golden_events.json");
     const REFERENCE_DESCRIPTOR_EVENTS: &str = include_str!("testdata/reference_descriptor_events.json");
 
@@ -1728,13 +1330,8 @@ mod tests {
     }
 
     /// A case added to the generator and not named here fails the count check below.
-    const CASES: [&str; 5] = [
-        "forecast",
-        "infill",
-        "infill_no_forecast",
-        "span_ladder",
-        "span_ladder_long",
-    ];
+    const CASES: [&str; 4] =
+        ["forecast", "forecast_gap", "forecast_full_context", "forecast_synthetic_head"];
 
     #[test]
     fn every_golden_case_is_exercised() {
@@ -1766,56 +1363,19 @@ mod tests {
 
     /// At the reference's own unfiltered window: T1DMAI applies no smoother.
     fn built(c: &Value, d: &ModelDescriptor) -> GraphInput {
-        let spans: Vec<MaskSpan> = c["mask_spans"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|s| MaskSpan {
-                start_patch: s[0].as_i64().unwrap() as i32,
-                length: s[1].as_i64().unwrap() as i32,
-            })
-            .collect();
-        build_graph_input(
-            d,
-            f64s(&c["raw_bg"]),
-            raw_doses(c),
-            None,
-            spans,
-            c["with_forecast"].as_bool().unwrap(),
-            1,
-        )
-        .expect("golden case must build")
+        let gaps: Vec<i32> = c
+            .get("gap_patches")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().map(|v| v.as_i64().unwrap() as i32).collect())
+            .unwrap_or_default();
+        build_graph_input(d, f64s(&c["raw_bg"]), raw_doses(c), None, gaps, 1)
+            .expect("golden case must build")
     }
 
-    /// The reference's own head output and anchors; feeding ours would let two errors cancel.
+    /// The reference's own head output and anchor; feeding ours would let two errors cancel.
     fn decoded(c: &Value, d: &ModelDescriptor) -> Forecast {
-        let n_masked = c["n_masked"].as_i64().unwrap() as i32;
-        let (left, right) = golden_sides(c);
-        assemble_decode(
-            d,
-            f64s(&c["head_raw"]),
-            f64s(&c["anchors"]),
-            c["slot_patch"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap() as i32).collect(),
-            n_masked,
-            vec![],
-            left,
-            right,
-        )
-        .expect("golden decode")
-    }
-
-    /// Per-slot side flags from the reference's own per-span node record.
-    fn golden_sides(c: &Value) -> (Vec<bool>, Vec<bool>) {
-        let n = c["n_masked"].as_u64().unwrap() as usize;
-        let (mut left, mut right) = (vec![false; n], vec![false; n]);
-        for sp in c["spans"].as_array().unwrap() {
-            let first = sp["first_slot"].as_u64().unwrap() as usize;
-            for j in first..first + sp["length"].as_u64().unwrap() as usize {
-                left[j] = sp["has_left"].as_bool().unwrap();
-                right[j] = sp["has_right"].as_bool().unwrap();
-            }
-        }
-        (left, right)
+        assemble_decode(d, f64s(&c["head_raw"]), c["anchor"].as_f64().unwrap(), vec![])
+            .expect("golden decode")
     }
 
     fn f64s(v: &Value) -> Vec<f64> {
@@ -1870,14 +1430,12 @@ mod tests {
         assert_eq!(d.n_input_features, N_FEAT as i32);
         assert_eq!(d.seq_len, d.max_context_patches + 4);
         assert!(d.max_context_patches >= d.min_context_patches);
-        assert!(d.max_masked_patches >= 4, "the head must hold at least a forecast");
         assert!(d.d_model > 0);
         assert!(d.doses.iter().all(|c| c.stat.std > 0.0));
         let head = d.head.as_ref().expect("the reference export ships a head file");
         assert_eq!(head.out_dim, N_QUANTILES as i32, "the head emits one row per step");
         assert_eq!(head.decoder, HEAD_DECODER);
         assert_eq!(head.sha256.len(), 64);
-        // It predates the inputs block, and so reads as the layout it was trained on.
         assert_eq!(d.input_layout, InputLayout::Curves);
         assert!(!d.blind);
         let names: Vec<&str> = d.doses.iter().map(|c| c.name.as_str()).collect();
@@ -1930,29 +1488,29 @@ mod tests {
         let doses = vec![vec![0.0; n]; d.doses.len()];
         let announced = vec![vec![0.0; pred_steps]; d.doses.len()];
         let call = |a: Option<Vec<Vec<f64>>>| {
-            build_graph_input(&d, vec![120.0; n], doses.clone(), a, vec![], true, 1)
+            build_graph_input(&d, vec![120.0; n], doses.clone(), a, vec![], 1)
         };
         assert!(call(Some(announced)).is_err());
         assert!(call(None).is_ok());
     }
 
-    /// A dose inside a masked context span is withheld too: training blinded CGM gaps as well.
+    /// Blind withholds the horizon's doses only; a gap keeps what the patient logged.
     #[test]
-    fn a_blind_model_withholds_doses_in_masked_context_spans() {
+    fn a_blind_model_keeps_a_gaps_logged_doses() {
         let d = events_descriptor();
         let n = d.min_context_patches as usize * PATCH_SIZE;
         let mut doses = vec![vec![0.0; n]; d.doses.len()];
-        let span = MaskSpan { start_patch: 10, length: 2 };
         let step = 10 * PATCH_SIZE + 3;
         doses[0][step] = 40.0;
         doses[1][step] = 70.0;
-        let gi = build_graph_input(&d, vec![120.0; n], doses, None, vec![span], true, 1).unwrap();
+        let gi = build_graph_input(&d, vec![120.0; n], doses, None, vec![10, 11], 1).unwrap();
         let pad0 = gi.t as usize - gi.n_ctx as usize - d.prediction_patches().unwrap();
         let base = (pad0 * PATCH_SIZE + step) * d.n_feat();
-        for k in 0..d.doses.len() {
-            let fill = normalize_feat(&d, 1 + k, 0.0) as f32;
-            assert_eq!(gi.patches[base + 1 + k], fill, "feat {}", 1 + k);
+        for (k, x) in [(0, 40.0), (1, 70.0)] {
+            let logged = normalize_feat(&d, 1 + k, x) as f32;
+            assert_eq!(gi.patches[base + 1 + k], logged, "feat {}", 1 + k);
         }
+        assert_eq!(gi.patches[base], 0.0);
         assert_eq!(gi.patches[base + d.n_feat() - 1], 1.0);
     }
 
@@ -2071,65 +1629,56 @@ mod tests {
         }
     }
 
-    /// §8.1's g: averages 1, grows away from the readable side, √n wider at a forecast's end.
+    /// §8.1's g: averages 1, grows from the origin, √n wider at the horizon's end.
     #[test]
-    fn growth_profile_per_geometry() {
+    fn growth_profile_opens_from_the_origin() {
         let n = 24;
-        let fc = spread_growth(n, true, false);
-        let bc = spread_growth(n, false, true);
-        let inf = spread_growth(n, true, true);
-        assert!(fc.windows(2).all(|w| w[1] > w[0]) && bc.windows(2).all(|w| w[1] < w[0]));
-        assert!((0..n).all(|p| (inf[p] - inf[n - 1 - p]).abs() < 1e-12) && inf[0] < inf[n / 2]);
-        for g in [&fc, &bc, &inf, &spread_growth(n, false, false)] {
-            assert!((g.iter().sum::<f64>() / n as f64 - 1.0).abs() < 1e-12);
-        }
-        assert!((fc[n - 1] / fc[0] - (n as f64).sqrt()).abs() < 1e-12);
+        let g = spread_growth(n);
+        assert!(g.windows(2).all(|w| w[1] > w[0]));
+        assert!((g.iter().sum::<f64>() / n as f64 - 1.0).abs() < 1e-12);
+        assert!((g[n - 1] / g[0] - (n as f64).sqrt()).abs() < 1e-12);
     }
 
-    /// §8.1: per span, every edge offset is the span-mean spread cumsum times g · (1 + β·|delta|).
+    /// §8.1: every edge offset is the horizon-mean spread cumsum times g · (1 + β·|delta|).
     #[test]
-    fn spreads_are_span_means_scaled_by_the_median_excursion() {
+    fn spreads_are_horizon_means_scaled_by_the_median_excursion() {
         let d = ModelDescriptor { spread_tie_beta: 0.7, ..test_descriptor() };
-        let slots = vec![10, 11, 20];
-        let mut head = vec![0.0f64; 3 * PATCH_SIZE * N_QUANTILES];
+        let n = 4 * PATCH_SIZE;
+        let mut head = vec![0.0f64; n * N_QUANTILES];
         for (i, h) in head.iter_mut().enumerate() {
             *h = ((i * 37 % 23) as f64 - 11.0) / 7.0;
         }
-        let (left, right) = (vec![true; 3], vec![true, true, false]);
-        let f = assemble_decode(&d, head.clone(), vec![120.0; 3], slots, 3, vec![], left, right)
-            .unwrap();
-        let grow: Vec<f64> = [spread_growth(2 * PATCH_SIZE, true, true), spread_growth(PATCH_SIZE, true, false)]
-            .concat();
-        for (span, lo, hi) in [(0, 0, 2 * PATCH_SIZE), (1, 2 * PATCH_SIZE, 3 * PATCH_SIZE)] {
-            let mut mean = [0.0f64; 2 * N_SPREADS];
-            for i in lo..hi {
-                for (k, m) in mean.iter_mut().enumerate() {
-                    *m += (softplus(head[i * N_QUANTILES + 1 + k]) + d.quantile_spread_min)
-                        / (hi - lo) as f64;
-                }
+        let f = assemble_decode(&d, head.clone(), 120.0, vec![]).unwrap();
+        let grow = spread_growth(n);
+        let mut mean = [0.0f64; 2 * N_SPREADS];
+        for i in 0..n {
+            for (k, m) in mean.iter_mut().enumerate() {
+                *m += (softplus(head[i * N_QUANTILES + 1 + k]) + d.quantile_spread_min) / n as f64;
             }
-            for i in lo..hi {
-                let scale = grow[i] * (1.0 + 0.7 * head[i * N_QUANTILES].abs());
-                let row = i * N_QUANTILES;
-                let m = f.q_tau_risk[row + 3];
-                let (mut up, mut dn) = (0.0, 0.0);
-                for k in 0..N_SPREADS {
-                    up += mean[k] * scale;
-                    dn += mean[N_SPREADS + k] * scale;
-                    let (got_up, got_dn) = (f.q_tau_risk[row + 4 + k] - m, m - f.q_tau_risk[row + 2 - k]);
-                    assert!((got_up - up).abs() < 1e-12, "span {span} step {i} up {k}");
-                    assert!((got_dn - dn).abs() < 1e-12, "span {span} step {i} dn {k}");
-                }
+        }
+        for i in 0..n {
+            let scale = grow[i] * (1.0 + 0.7 * head[i * N_QUANTILES].abs());
+            let row = i * N_QUANTILES;
+            let m = f.q_tau_risk[row + 3];
+            let (mut up, mut dn) = (0.0, 0.0);
+            for k in 0..N_SPREADS {
+                up += mean[k] * scale;
+                dn += mean[N_SPREADS + k] * scale;
+                let (got_up, got_dn) = (f.q_tau_risk[row + 4 + k] - m, m - f.q_tau_risk[row + 2 - k]);
+                assert!((got_up - up).abs() < 1e-12, "step {i} up {k}");
+                assert!((got_dn - dn).abs() < 1e-12, "step {i} dn {k}");
             }
         }
     }
 
-    /// risk-v4 decodes finite/plausible/wrong here: its median was a per-span DCT projection.
+    /// risk-v5 decodes finite/plausible/wrong here: its step states were a per-span spline.
     #[test]
     fn parse_descriptor_refuses_an_earlier_architecture() {
-        let mut v: Value = serde_json::from_str(REFERENCE_DESCRIPTOR).unwrap();
-        v["arch_version"] = serde_json::json!("risk-v4");
-        assert!(matches!(parse_descriptor(v.to_string()), Err(CoreError::Decode { .. })));
+        for old in ["risk-v4", "risk-v5"] {
+            let mut v: Value = serde_json::from_str(REFERENCE_DESCRIPTOR).unwrap();
+            v["arch_version"] = serde_json::json!(old);
+            assert!(matches!(parse_descriptor(v.to_string()), Err(CoreError::Decode { .. })));
+        }
 
         let mut v: Value = serde_json::from_str(REFERENCE_DESCRIPTOR).unwrap();
         v.as_object_mut().unwrap().remove("arch_version");
@@ -2137,7 +1686,7 @@ mod tests {
 
         // A decoder this build does not implement is refused, never assumed to be this one.
         let mut v: Value = serde_json::from_str(REFERENCE_DESCRIPTOR).unwrap();
-        v["head"]["decoder"] = serde_json::json!("step-basis-dct");
+        v["head"]["decoder"] = serde_json::json!("bspline-centre-nodes");
         assert!(matches!(parse_descriptor(v.to_string()), Err(CoreError::Decode { .. })));
 
         // A sidecar synced without the head block decodes `head_raw` alone and needs no name.
@@ -2195,9 +1744,7 @@ mod tests {
         let flat = vec![0.0f64; 4 * PATCH_SIZE * N_QUANTILES];
         for kov in [OTHER_KOVATCHEV, SHIPPED_KOVATCHEV] {
             let d = ModelDescriptor { kovatchev: kov, ..test_descriptor() };
-            let f =
-                assemble_decode(&d, flat.clone(), vec![120.0; 4], vec![0, 1, 2, 3], 4, vec![], vec![true; 4], vec![false; 4])
-                    .unwrap();
+            let f = assemble_decode(&d, flat.clone(), 120.0, vec![]).unwrap();
             for v in &f.median_bg {
                 assert!((v - 120.0).abs() < 1e-6, "anchor round trip under {kov:?} gave {v}");
             }
@@ -2221,7 +1768,6 @@ mod tests {
             q_tau_risk: (0..n * N_QUANTILES).map(|k| (k % N_QUANTILES) as f64).collect(),
             median_bg: vec![bg; n],
             bands_mgdl: (0..n * N_QUANTILES).map(|k| bg + (k % N_QUANTILES) as f64).collect(),
-            slot_patch: (0..(n / PATCH_SIZE) as i32).collect(),
         };
         let shipped = ModelDescriptor { kovatchev: SHIPPED_KOVATCHEV, ..test_descriptor() };
         let other = ModelDescriptor { kovatchev: OTHER_KOVATCHEV, ..test_descriptor() };
@@ -2344,14 +1890,11 @@ mod tests {
         for (i, h) in head.iter_mut().enumerate() {
             *h = ((i % 5) as f64 - 2.0) * 0.3; // asymmetric on both sides
         }
-        let anchors = vec![120.0; 4];
-        let slots = vec![0, 1, 2, 3];
-        let bare = assemble_decode(&d, head.clone(), anchors.clone(), slots.clone(), 4, vec![], vec![true; 4], vec![false; 4])
-            .unwrap();
+        let dec = |carry: Vec<f64>| assemble_decode(&d, head.clone(), 120.0, carry);
+        let bare = dec(vec![]).unwrap();
         // [up .75 .9 .95 | dn .25 .1 .05]
         let carry = vec![0.10, 0.20, 0.30, 0.40, 0.50, 0.60];
-        let per = assemble_decode(&d, head.clone(), anchors.clone(), slots.clone(), 4, carry.clone(), vec![true; 4], vec![false; 4])
-            .unwrap();
+        let per = dec(carry.clone()).unwrap();
 
         for i in 0..bare.median_risk.len() {
             let row = i * N_QUANTILES;
@@ -2371,19 +1914,13 @@ mod tests {
             }
         }
 
-        let one = assemble_decode(&d, head.clone(), anchors.clone(), slots.clone(), 4, vec![0.37], vec![true; 4], vec![false; 4])
-            .unwrap();
-        let six = assemble_decode(&d, head.clone(), anchors.clone(), slots.clone(), 4, vec![0.37; 6], vec![true; 4], vec![false; 4])
-            .unwrap();
+        let one = dec(vec![0.37]).unwrap();
+        let six = dec(vec![0.37; 6]).unwrap();
         assert_eq!(one.q_tau_risk, six.q_tau_risk);
-        assert_eq!(bare.q_tau_risk, assemble_decode(&d, head.clone(), anchors.clone(), slots.clone(), 4, vec![0.0], vec![true; 4], vec![false; 4]).unwrap().q_tau_risk);
+        assert_eq!(bare.q_tau_risk, dec(vec![0.0]).unwrap().q_tau_risk);
 
         for bad in [vec![0.1, 0.2], vec![0.0; 7], vec![-0.1; 6], vec![f64::NAN; 6]] {
-            assert!(
-                assemble_decode(&d, head.clone(), anchors.clone(), slots.clone(), 4, bad.clone(), vec![true; 4], vec![false; 4])
-                    .is_err(),
-                "carry {bad:?} must be refused"
-            );
+            assert!(dec(bad.clone()).is_err(), "carry {bad:?} must be refused");
         }
     }
 
@@ -2406,7 +1943,7 @@ mod tests {
         for i in 0..24 {
             head[i * 7] = 100.0;
         }
-        let f = assemble_decode(&d, head, vec![120.0; 4], vec![0, 1, 2, 3], 4, vec![], vec![true; 4], vec![false; 4]).unwrap();
+        let f = assemble_decode(&d, head, 120.0, vec![]).unwrap();
         let hi = d.kovatchev.bg_clamp_max;
         assert!(f.median_bg.iter().all(|&v| (v - hi).abs() < 1e-6));
         assert_eq!(forecast_degeneracy_check(&test_descriptor(), &f), ForecastStatus::RailPinned);
@@ -2430,7 +1967,6 @@ mod tests {
             q_tau_risk: q,
             median_bg,
             bands_mgdl: b,
-            slot_patch: (0..(n / PATCH_SIZE) as i32).collect(),
         };
         assert_eq!(forecast_degeneracy_check(&test_descriptor(), &f), ForecastStatus::CollapsedBand);
     }
@@ -2553,10 +2089,10 @@ mod tests {
 
     #[test]
     fn graph_input_matches_the_reference_pipeline() {
-        check_graph_input(&pipeline(), &test_descriptor());
+        check_graph_input(&pipeline(), &test_descriptor(), &CASES);
     }
 
-    /// Ten feats, log-ratio descriptors, and the no-dose fill in every masked patch.
+    /// Ten feats, log-ratio descriptors, and the no-dose fill across the horizon.
     #[test]
     fn events_blind_graph_input_matches_the_reference_pipeline() {
         let g = pipeline_events();
@@ -2564,23 +2100,17 @@ mod tests {
         assert_eq!(g["input_layout"], "events");
         assert_eq!(g["masked_channel_policy"], "blind");
         assert_eq!(g["n_input_features"].as_i64().unwrap() as usize, d.n_feat());
-        check_graph_input(&g, &d);
-        for name in CASES {
-            let c = case_in(&g, name);
-            let f = decoded(&c, &d);
-            assert_close(&f.median_risk, &f64s(&c["median_risk"]), 1e-8, &format!("{name}: median"));
-        }
+        check_graph_input(&g, &d, &["forecast"]);
     }
 
-    fn check_graph_input(g: &Value, d: &ModelDescriptor) {
+    fn check_graph_input(g: &Value, d: &ModelDescriptor, names: &[&str]) {
         use sha2::{Digest, Sha256};
         let tol = g["tolerances"]["patches"].as_f64().unwrap();
-        assert_eq!(g["cases"].as_array().unwrap().len(), CASES.len());
-        for name in CASES {
+        let anchor_tol = g["tolerances"]["anchor"].as_f64().unwrap_or(1e-3);
+        for &name in names {
             let c = case_in(g, name);
             let gi = built(&c, d);
             assert_eq!(gi.t, c["t"].as_i64().unwrap() as i32, "{name}: T");
-            assert_eq!(gi.n_masked, c["n_masked"].as_i64().unwrap() as i32, "{name}: n_masked");
 
             let want = f64s(&c["patches_f32"]);
             let got: Vec<f64> = gi.patches.iter().map(|v| *v as f64).collect();
@@ -2593,28 +2123,8 @@ mod tests {
                 c["attn_sha256"].as_str().unwrap(),
                 "{name}: attention pattern"
             );
-
-            let want_slots: Vec<i32> = c["slot_patch"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|v| v.as_i64().unwrap() as i32)
-                .collect();
-            assert_eq!(&gi.slot_patch[..want_slots.len()], &want_slots[..], "{name}: slot_patch");
-            let n = want_slots.len();
-            assert_close(
-                &gi.anchors[..n],
-                &f64s(&c["anchors"]),
-                1e-3,
-                &format!("{name}: anchors"),
-            );
-
-            let t = gi.t as usize;
-            for (j, patch) in gi.slot_patch.iter().enumerate() {
-                let row = &gi.slot_sel[j * t..(j + 1) * t];
-                assert_eq!(row.iter().filter(|v| **v != 0.0).count(), 1, "{name}: slot {j}");
-                let want = if *patch < 0 { 0 } else { *patch as usize };
-                assert_eq!(row[want], 1.0, "{name}: slot {j} selects patch {want}");
+            if let Some(a) = c["anchor"].as_f64() {
+                assert_close(&[gi.anchor], &[a], anchor_tol, &format!("{name}: anchor"));
             }
         }
     }
@@ -2640,17 +2150,16 @@ mod tests {
         }
     }
 
-    /// span_ladder holds spans of 1,2,3,4 patches at once — no single forecast reaches that mix.
     #[test]
     fn the_median_is_the_anchor_plus_the_heads_own_delta() {
         let d = test_descriptor();
-        for name in ["span_ladder", "span_ladder_long", "infill"] {
+        for name in CASES {
             let c = case(name);
             let f = decoded(&c, &d);
             let head = f64s(&c["head_raw"]);
-            let anchors = f64s(&c["anchors"]);
+            let anchor = d.kovatchev.f(c["anchor"].as_f64().unwrap());
             for i in 0..f.median_risk.len() {
-                let want = d.kovatchev.f(anchors[i / PATCH_SIZE]) + head[i * N_QUANTILES];
+                let want = anchor + head[i * N_QUANTILES];
                 assert!(
                     (f.median_risk[i] - want).abs() < 1e-12,
                     "{name}[{i}]: median {} is not anchor + delta {want}",
@@ -2700,86 +2209,35 @@ mod tests {
         for name in CASES {
             let c = case(name);
             if c["hidden_f32"].is_null() {
-                continue; // a synthetic-head ladder never ran the trunk
+                continue; // a synthetic head never ran the trunk
             }
             let gi = built(&c, &d);
             let hidden: Vec<f32> =
                 c["hidden_f32"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as f32).collect();
-            let states =
-                step_states(&d, hidden, gi.slot_patch.clone(), gi.attn_mask.clone()).expect("step states");
-            let got = head.forward(states, gi.m_slots).expect("head re-run");
-            // Only the real slots: a padded slot's row is discarded before it reaches a decode.
-            let n = gi.n_masked as usize * PATCH_SIZE * N_QUANTILES;
-            assert_close(&got[..n], &f64s(&c["head_raw"])[..n], tol, &format!("{name}: head_raw"));
+            let states = head.step_states(hidden).expect("step states");
+            let got = head.forward(states, gi.n_horizon).expect("head re-run");
+            assert_close(&got, &f64s(&c["head_raw"]), tol, &format!("{name}: head_raw"));
             ran += 1;
         }
         assert!(ran >= 2, "only {ran} cases carried a hidden state to rebuild from");
     }
 
-    #[test]
-    fn every_spline_row_sums_to_one() {
-        for l in 1..=8usize {
-            for has_left in [false, true] {
-                for has_right in [false, true] {
-                    let n_nodes = l + usize::from(has_left) + usize::from(has_right);
-                    let w = bspline_step_weights(l, has_left, has_right);
-                    assert_eq!(w.len(), l * PATCH_SIZE * n_nodes);
-                    for r in 0..l * PATCH_SIZE {
-                        let s: f64 = w[r * n_nodes..(r + 1) * n_nodes].iter().sum();
-                        assert!(
-                            (s - 1.0).abs() < 1e-12,
-                            "L={l} left={has_left} right={has_right} row {r} sums to {s}"
-                        );
-                        assert!(
-                            w[r * n_nodes..(r + 1) * n_nodes].iter().all(|v| *v >= 0.0),
-                            "a cubic B-spline weight went negative"
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    /// T1DMAI's node bracket: a neighbour is a node only where the span's edge patch can read it.
-    #[test]
-    fn span_geometry_matches_the_reference() {
-        let d = test_descriptor();
-        for name in CASES {
-            let c = case(name);
-            let gi = built(&c, &d);
-            let got = span_geometry(&gi.slot_patch[..gi.n_masked as usize], &gi.attn_mask, gi.t as usize);
-            let want = c["spans"].as_array().unwrap();
-            assert_eq!(got.len(), want.len(), "{name}: span count");
-            for (g, w) in got.iter().zip(want) {
-                assert_eq!(g.first_slot as i64, w["first_slot"].as_i64().unwrap(), "{name}: first_slot");
-                assert_eq!(g.length as i64, w["length"].as_i64().unwrap(), "{name}: length");
-                assert_eq!(g.has_left, w["has_left"].as_bool().unwrap(), "{name}: has_left");
-                assert_eq!(g.has_right, w["has_right"].as_bool().unwrap(), "{name}: has_right");
-            }
-        }
-    }
-
-    /// A padded slot reads patch 0 and is its own span, as the graph's `slot_sel` makes it.
-    #[test]
-    fn a_padded_slot_is_a_singleton_span_at_patch_zero() {
-        let t = 8usize;
-        let attn = vec![0.0f32; t * t];
-        let spans = span_geometry(&[3, 4, -1, -1], &attn, t);
-        assert_eq!(spans.len(), 3);
-        assert_eq!((spans[0].first_slot, spans[0].length), (0, 2));
-        assert_eq!((spans[1].first_slot, spans[1].length), (2, 1));
-        assert_eq!((spans[2].first_slot, spans[2].length), (3, 1));
-        assert!(!spans[1].has_left, "patch 0 has no left neighbour");
+    /// The horizon and every gap are masked; nothing else is.
+    fn masked_patches(c: &Value) -> std::collections::HashSet<i32> {
+        let (t, pad0) = (c["t"].as_i64().unwrap() as i32, c["pad0"].as_i64().unwrap() as i32);
+        let n_ctx = c["n_ctx"].as_i64().unwrap() as i32;
+        let gaps = c["gap_patches"].as_array().unwrap().iter().map(|g| pad0 + g.as_i64().unwrap() as i32);
+        gaps.chain(pad0 + n_ctx..t).collect()
     }
 
     #[test]
     fn masked_patches_withhold_bg_and_announce_themselves() {
         let d = test_descriptor();
-        let c = case("infill");
+        let c = case("forecast_gap");
         let gi = built(&c, &d);
         let stride = PATCH_SIZE * N_FEAT;
-        let masked: std::collections::HashSet<i32> =
-            gi.slot_patch.iter().copied().filter(|p| *p >= 0).collect();
+        let masked = masked_patches(&c);
+        assert!(masked.len() > d.prediction_patches().unwrap(), "the case carries no gap");
         for patch in 0..gi.t {
             let bit = gi.patches[patch as usize * stride + BG_MASKED_FEAT];
             if masked.contains(&patch) {
@@ -2798,12 +2256,11 @@ mod tests {
     #[test]
     fn attention_never_lets_evidence_read_a_prediction() {
         let d = test_descriptor();
-        let c = case("infill");
+        let c = case("forecast_gap");
         let gi = built(&c, &d);
         let t = gi.t as usize;
-        let masked: std::collections::HashSet<i32> =
-            gi.slot_patch.iter().copied().filter(|p| *p >= 0).collect();
-        let pad0 = t - (gi.n_ctx as usize) - if gi.first_forecast_patch >= 0 { 4 } else { 0 };
+        let masked = masked_patches(&c);
+        let pad0 = t - gi.n_ctx as usize - gi.n_horizon as usize;
         let mut checked = 0;
         for row in pad0..t {
             if masked.contains(&(row as i32)) {
@@ -2839,25 +2296,26 @@ mod tests {
             v[block][key] = val;
             parse_descriptor(v.to_string())
         };
-        for key in ["T", "MAX_MASKED_PATCHES", "D_MODEL"] {
+        for key in ["T", "D_MODEL"] {
             assert!(bad("geometry", key, serde_json::json!(-1)).is_err(), "{key} = -1");
             assert!(bad("geometry", key, serde_json::json!(0)).is_err(), "{key} = 0");
         }
         assert!(bad("geometry", "T", serde_json::json!(4)).is_err());
     }
 
-    /// Over the whole series, the filter would leak a masked span's glucose into the next patch.
+    /// Over the whole series, the filter would leak a gap's glucose into the next patch.
     #[test]
     fn withheld_bg_never_reaches_a_visible_patch_through_the_filter() {
         let d = test_descriptor();
         let n_ctx = d.min_context_patches as usize;
         let n = n_ctx * PATCH_SIZE;
-        let span = MaskSpan { start_patch: 40, length: 2 };
-        let masked_from = span.start_patch as usize * PATCH_SIZE;
-        let masked_to = masked_from + span.length as usize * PATCH_SIZE;
+        let gaps = [30i32, 31];
+        let masked_from = gaps[0] as usize * PATCH_SIZE;
+        let masked_to = (gaps[1] as usize + 1) * PATCH_SIZE;
+        let pad0 = d.seq_len as usize - n_ctx - d.prediction_patches().unwrap();
 
         let build = |bg: Vec<f64>| {
-            build_graph_input(&d, bg, vec![vec![0.0; n]; 2], None, vec![span], false, 7)
+            build_graph_input(&d, bg, vec![vec![0.0; n]; 2], None, gaps.to_vec(), 7)
                 .expect("window builds")
         };
         let base: Vec<f64> = (0..n).map(|i| 120.0 + (i % 17) as f64).collect();
@@ -2868,10 +2326,10 @@ mod tests {
         let a = build(base);
         let b = build(perturbed);
 
-        assert_eq!(a.anchors, b.anchors, "an anchor moved with the BG that was withheld");
+        assert_eq!(a.anchor, b.anchor, "the anchor moved with the BG that was withheld");
         for i in 0..a.patches.len() {
             let patch = i / (PATCH_SIZE * N_FEAT);
-            let is_masked = a.slot_patch.iter().any(|p| *p == patch as i32);
+            let is_masked = gaps.iter().any(|g| pad0 + *g as usize == patch);
             if !is_masked {
                 assert_eq!(
                     a.patches[i], b.patches[i],
@@ -2882,29 +2340,21 @@ mod tests {
     }
 
     #[test]
-    fn build_graph_input_rejects_an_impossible_masked_set() {
+    fn build_graph_input_rejects_an_impossible_gap() {
         let d = test_descriptor();
-        let n = d.min_context_patches as usize * PATCH_SIZE;
-        let bg = vec![120.0; n];
-        let z = vec![vec![0.0; n]; 2];
-        let call = |spans: Vec<MaskSpan>, with_forecast: bool| {
-            build_graph_input(&d, bg.clone(), z.clone(), None, spans, with_forecast, 1)
+        let n_ctx = d.min_context_patches;
+        let n = n_ctx as usize * PATCH_SIZE;
+        let call = |gaps: Vec<i32>| {
+            build_graph_input(&d, vec![120.0; n], vec![vec![0.0; n]; 2], None, gaps, 1)
         };
-        let sp = |s: i32, l: i32| MaskSpan { start_patch: s, length: l };
-        // abutting spans
-        assert!(call(vec![sp(10, 2), sp(12, 2)], false).is_err());
-        // abuts the future zone
-        assert!(call(vec![sp(d.min_context_patches - 2, 2)], true).is_err());
-        // more masked patches than slots
-        let too_many: Vec<MaskSpan> =
-            (0..d.max_masked_patches + 1).map(|i| sp(i * 2, 1)).collect();
-        assert!(call(too_many, false).is_err());
-        // off the end of the observed context
-        assert!(call(vec![sp(d.min_context_patches - 1, 4)], false).is_err());
-        // nothing masked at all
-        assert!(call(vec![], false).is_err());
-        assert!(call(vec![], true).is_ok());
-        assert!(call(vec![sp(20, 3)], true).is_ok());
+        // the anchor patch, off either end
+        assert!(call(vec![n_ctx - 1]).is_err());
+        assert!(call(vec![n_ctx]).is_err());
+        assert!(call(vec![-1]).is_err());
+        assert!(call(vec![]).is_ok());
+        assert!(call(vec![0, 20, 21, n_ctx - 2]).is_ok());
+        // Order and repeats do not matter.
+        assert_eq!(call(vec![21, 20, 20]).unwrap(), call(vec![20, 21]).unwrap());
     }
 
     #[test]
@@ -2913,11 +2363,11 @@ mod tests {
         let short = (d.min_context_patches as usize - 1) * PATCH_SIZE;
         let bg = vec![120.0; short];
         let z = vec![vec![0.0; short]; 2];
-        assert!(build_graph_input(&d, bg, z, None, vec![], true, 1).is_err());
+        assert!(build_graph_input(&d, bg, z, None, vec![], 1).is_err());
         // ragged channels; a missing channel; a history that does not tile the patch
         let n = d.min_context_patches as usize * PATCH_SIZE;
         let call = |bg_n: usize, doses: Vec<Vec<f64>>| {
-            build_graph_input(&d, vec![120.0; bg_n], doses, None, vec![], true, 1)
+            build_graph_input(&d, vec![120.0; bg_n], doses, None, vec![], 1)
         };
         assert!(call(n, vec![vec![0.0; n - 1], vec![0.0; n]]).is_err());
         assert!(call(n, vec![vec![0.0; n]]).is_err());
@@ -2934,10 +2384,8 @@ mod tests {
         let carb: Vec<f64> = (0..pred_steps).map(|i| i as f64 * 0.5).collect();
         let announced = vec![carb.clone(), vec![0.0; pred_steps]];
         let ctx = vec![vec![0.0; n]; 2];
-        let gi = build_graph_input(
-            &d, vec![120.0; n], ctx.clone(), Some(announced.clone()), vec![], true, 1,
-        )
-        .unwrap();
+        let gi = build_graph_input(&d, vec![120.0; n], ctx.clone(), Some(announced), vec![], 1)
+            .unwrap();
         let t = gi.t as usize;
         let first = gi.first_forecast_patch as usize;
         assert_eq!(first, t - 4);
@@ -2951,15 +2399,7 @@ mod tests {
             assert_eq!(gi.patches[base], 0.0, "future BG must stay withheld");
         }
         // A caller error, not a silently ignored argument.
-        let span = vec![MaskSpan { start_patch: 10, length: 2 }];
-        assert!(build_graph_input(
-            &d, vec![120.0; n], ctx.clone(), Some(announced), span, false, 1,
-        )
-        .is_err());
-        assert!(build_graph_input(
-            &d, vec![120.0; n], ctx, Some(vec![carb]), vec![], true, 1,
-        )
-        .is_err());
+        assert!(build_graph_input(&d, vec![120.0; n], ctx, Some(vec![carb]), vec![], 1).is_err());
     }
 
     #[test]
@@ -3016,37 +2456,5 @@ mod tests {
         assert!(band_line_at(&d, vec![0.1; N_QUANTILES - 1], 0.5).is_err());
         // Empty is a whole number of steps — zero of them.
         assert_eq!(band_line_at(&d, vec![], 0.5).unwrap().len(), 0);
-    }
-
-    #[test]
-    fn forecast_slice_separates_an_infill_from_the_forecast() {
-        let d = test_descriptor();
-        let c = case("infill");
-        let gi = built(&c, &d);
-        let f = decoded(&c, &d);
-        let first = gi.first_forecast_patch;
-        let fc = forecast_slice(&f, first, gi.t).unwrap();
-        assert_eq!(fc.slot_patch, (first..gi.t).collect::<Vec<i32>>());
-        assert_eq!(fc.median_bg.len(), 4 * PATCH_SIZE);
-        let infill = forecast_slice(&f, 0, first).unwrap();
-        assert!(infill.slot_patch.iter().all(|p| *p < first));
-        assert_eq!(infill.median_bg.len() + fc.median_bg.len(), f.median_bg.len());
-        // An empty range is an error, not an empty forecast nothing checks.
-        assert!(forecast_slice(&f, first, first).is_err());
-    }
-
-    #[test]
-    fn forecast_slice_refuses_mis_sized_forecast() {
-        // Two slots named, one slot of values: slot 1 would index past the end.
-        let f = Forecast {
-            median_risk: vec![0.0; PATCH_SIZE],
-            q_tau_risk: vec![0.0; PATCH_SIZE * N_QUANTILES],
-            median_bg: vec![100.0; PATCH_SIZE],
-            bands_mgdl: vec![100.0; PATCH_SIZE * N_QUANTILES],
-            slot_patch: vec![0, 1],
-        };
-        assert!(forecast_slice(&f, 0, 2).is_err());
-        let ragged_fan = Forecast { q_tau_risk: vec![0.0; PATCH_SIZE * N_QUANTILES - 1], slot_patch: vec![0], ..f };
-        assert!(forecast_slice(&ragged_fan, 0, 1).is_err());
     }
 }

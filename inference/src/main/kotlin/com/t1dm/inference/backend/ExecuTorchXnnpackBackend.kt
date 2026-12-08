@@ -29,13 +29,11 @@ class ExecuTorchXnnpackBackend : InferenceBackend {
         val model = m as EtModel
         val patches = Tensor.fromBlob(x.patches, longArrayOf(1, x.t.toLong(), x.patchDim.toLong()))
         val mask = Tensor.fromBlob(x.mask, longArrayOf(x.t.toLong(), x.t.toLong()))
-        val slotSel = Tensor.fromBlob(x.slotSel, longArrayOf(x.mSlots.toLong(), x.t.toLong()))
-        val out: Array<EValue> =
-            model.module.forward(EValue.from(patches), EValue.from(mask), EValue.from(slotSel))
+        val out: Array<EValue> = model.module.forward(EValue.from(patches), EValue.from(mask))
         require(out.isNotEmpty() && out[0].isTensor) { "backend returned no head_raw tensor" }
         val head = out[0].toTensor().dataAsFloatArray
-        require(head.size == x.mSlots * PATCH_SIZE * N_Q) {
-            "head_raw size ${head.size} != M*S*7${x.mSlots * PATCH_SIZE * N_Q}"
+        require(head.size == x.nHorizon * PATCH_SIZE * N_Q) {
+            "head_raw size ${head.size} != P*S*7${x.nHorizon * PATCH_SIZE * N_Q}"
         }
         // Time probe and adapter seam, both optional: an export emitting neither leaves them null.
         fun optional(i: Int): FloatArray? =

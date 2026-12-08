@@ -2,7 +2,6 @@ package com.t1dm.data.backup
 
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
-import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.db.AppDatabase
 import com.t1dm.data.db.BasalScheduleEntity
 import com.t1dm.data.db.CgmReadingEntity
@@ -124,6 +123,8 @@ class ArchiveReader(private val db: AppDatabase) {
     private suspend fun consume(o: JsonObject, s: MergeState) {
         when (o.tag()) {
             Archive.T_READING -> {
+                // Dropped, not skipped: risk-v7 retired reconstructions, and v42 deleted them.
+                if (o.str("pv") == Archive.RETIRED_PROVENANCE) return
                 val r = runCatching { Archive.readReading(o) }.getOrNull() ?: return s.skip()
                 s.readings.add(r)
                 if (s.readings.size >= Archive.BATCH) flushReadings(s)
@@ -155,12 +156,8 @@ class ArchiveReader(private val db: AppDatabase) {
                 }
                 s.applied = s.applied.copy(tombstones = s.applied.tombstones + 1)
             }
-            // Merge-only: a local row at that slot is this install's own.
-            Archive.T_INFILL -> {
-                val r = runCatching { Archive.readInfill(o) }.getOrNull() ?: return s.skip()
-                tx { db.bgInfillDao().insertIgnoreAll(listOf(r)) }
-                s.applied = s.applied.copy(infills = s.applied.infills + 1)
-            }
+            // A pre-v42 archive's fill bands; nothing reads them any more.
+            Archive.T_INFILL -> Unit
             Archive.T_MEASUREMENT -> {
                 val r = runCatching { Archive.readMeasurement(o) }.getOrNull() ?: return s.skip()
                 s.measurements.add(r)
@@ -214,6 +211,8 @@ class ArchiveReader(private val db: AppDatabase) {
                 if (r == null) s.skip() else s.conformal.add(r)
             }
             Archive.T_LORA -> {
+                // A pre-v42 fill adapter: no run shape reads it any more, so it is dropped.
+                if ((o.str("knd") ?: Archive.LORA_KIND) != Archive.LORA_KIND) return
                 val r = runCatching { Archive.readLora(o) }.getOrNull()
                 if (r == null) s.skip() else s.loras.add(r)
             }
@@ -332,10 +331,8 @@ class ArchiveReader(private val db: AppDatabase) {
     private suspend fun recut(t: EventTombstoneEntity) {
         val sample = db.sampleDao().byTs(t.tsMs)
         if (sample != null && sample.updatedAt > t.updatedAt) return
-        for (r in db.cgmReadingDao().allAt(t.tsMs)) {
-            if (cutRetires(r.provenance)) db.cgmReadingDao().deleteAt(r.sourceId, r.tsMs)
-        }
-        if (sample != null && sample.bgMgdl != null && cutRetires(sample.bgProvenance)) {
+        for (r in db.cgmReadingDao().allAt(t.tsMs)) db.cgmReadingDao().deleteAt(r.sourceId, r.tsMs)
+        if (sample != null && sample.bgMgdl != null) {
             db.sampleDao().upsert(sample.withoutBg(t.updatedAt))
         }
     }
@@ -345,7 +342,7 @@ class ArchiveReader(private val db: AppDatabase) {
         val all = s.readings.toList()
         s.readings.clear()
         val ix = deletions(s)
-        val rows = all.filterNot { cutRetires(it.provenance) && bgTombstoneId(it.tsMs) in ix }
+        val rows = all.filterNot { bgTombstoneId(it.tsMs) in ix }
         s.skipped += all.size - rows.size
         if (rows.isEmpty()) return
         val added = tx { db.cgmReadingDao().insertIgnoreAll(rows).count { it != -1L } }
@@ -357,7 +354,7 @@ class ArchiveReader(private val db: AppDatabase) {
         if (s.samples.isEmpty()) return
         val ix = deletions(s)
         val rows = s.samples.map { r ->
-            val stamp = ix[bgTombstoneId(r.ts)]?.takeIf { r.bgMgdl != null && cutRetires(r.bgProvenance) }
+            val stamp = ix[bgTombstoneId(r.ts)]?.takeIf { r.bgMgdl != null }
             if (stamp == null) r else r.withoutBg(stamp)
         }
         s.samples.clear()
@@ -615,9 +612,6 @@ class ArchiveReader(private val db: AppDatabase) {
 
     internal companion object {
         const val BUF = 1 shl 16
-
-        /** A cut refuses a slot holding a RECONSTRUCTED row, so it never retired one. */
-        private fun cutRetires(provenance: ReadingProvenance?) = provenance != ReadingProvenance.RECONSTRUCTED
 
         private fun SampleEntity.withoutBg(cutAtMs: Long) = copy(
             bgMgdl = null,

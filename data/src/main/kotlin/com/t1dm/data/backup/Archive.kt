@@ -3,10 +3,8 @@ package com.t1dm.data.backup
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.data.db.BasalScheduleEntity
-import com.t1dm.data.db.BgInfillEntity
 import com.t1dm.data.db.CgmReadingEntity
 import com.t1dm.data.db.EventTombstoneEntity
-import com.t1dm.data.db.FAN_LEVELS
 import com.t1dm.data.db.CgmSourceEntity
 import com.t1dm.data.db.ConformalDeltaEntity
 import com.t1dm.data.db.LoraEntity
@@ -78,8 +76,14 @@ object Archive {
     /** Without it a restore resurrects everything the patient deleted. */
     const val T_TOMBSTONE = "tombstone"
 
-    /** The only copy of a promoted reconstruction's 90% band. */
+    /** Fill bands, written before v42; read past, never written. */
     const val T_INFILL = "infill"
+
+    /** The one adapter kind since v42; written so an older build reads the archive as before. */
+    const val LORA_KIND = "FORECAST"
+
+    /** A reading provenance written before v42; such a row is dropped on restore. */
+    const val RETIRED_PROVENANCE = "RECONSTRUCTED"
 
     /** Manual and camera health readings; absent from archives written before v39. */
     const val T_MEASUREMENT = "measurement"
@@ -238,15 +242,21 @@ object Archive {
         w.close()
     }
 
-    fun readSample(o: JsonObject) = SampleEntity(
+    fun readSample(o: JsonObject): SampleEntity {
+        // The slot's other channels survive; only its retired BG is left out.
+        val retired = o.str("pv") == RETIRED_PROVENANCE
+        return readSampleFields(o, keepBg = !retired)
+    }
+
+    private fun readSampleFields(o: JsonObject, keepBg: Boolean) = SampleEntity(
         ts = o.long("ts") ?: err("sample", "ts"),
         tzOffsetMin = o.int("tz") ?: err("sample", "tz"),
-        bgMgdl = o.int("bg"),
+        bgMgdl = o.int("bg")?.takeIf { keepBg },
         // Absent pre-column: honest, since that archive has no record of which sensor produced it.
-        bgSource = o.str("bs"),
-        bgProvenance = o.str("pv")?.let(ReadingProvenance::valueOf),
-        bgFlag = o.str("fl")?.let(ReadingFlag::valueOf),
-        bgMeasuredAtMs = o.long("bmat"),
+        bgSource = o.str("bs")?.takeIf { keepBg },
+        bgProvenance = o.str("pv")?.takeIf { keepBg }?.let(ReadingProvenance::valueOf),
+        bgFlag = o.str("fl")?.takeIf { keepBg }?.let(ReadingFlag::valueOf),
+        bgMeasuredAtMs = o.long("bmat")?.takeIf { keepBg },
         steps = o.int("st"),
         mood = o.int("md"),
         hr = o.int("hr"),
@@ -336,51 +346,6 @@ object Archive {
         fatG = o.dbl("fg"),
         kcal = o.dbl("kc"),
     )
-
-    fun write(w: RecordWriter, r: BgInfillEntity) {
-        w.open(T_INFILL)
-        w.put("ts", r.ts)
-        w.put("mid", r.mgdl)
-        w.put("lo", r.lo90)
-        w.put("hi", r.hi90)
-        w.put("m", r.modelId)
-        w.put("ca", r.createdAtMs)
-        w.put("sp", r.spanStartMs)
-        w.putOrSkip("pa", r.promotedAtMs)
-        w.putBlobOrSkip("bm", r.bandsMgdl.takeIf { it.isNotEmpty() })
-        w.putBlobOrSkip("br", r.bandsRisk.takeIf { it.isNotEmpty() })
-        w.put("tau", r.tau)
-        w.close()
-    }
-
-    fun readInfill(o: JsonObject): BgInfillEntity {
-        // Absent in an older archive: fanless at the median, as MIGRATION_23_24 backfills.
-        val tau = o.dbl("tau") ?: 0.5
-        if (!(tau > 0.0 && tau < 1.0)) throw IllegalArgumentException("infill tau $tau is outside (0, 1)")
-        return BgInfillEntity(
-            ts = o.long("ts") ?: err("infill", "ts"),
-            mgdl = o.dbl("mid") ?: err("infill", "mid"),
-            lo90 = o.dbl("lo") ?: err("infill", "lo"),
-            hi90 = o.dbl("hi") ?: err("infill", "hi"),
-            modelId = o.str("m") ?: err("infill", "m"),
-            createdAtMs = o.long("ca") ?: err("infill", "ca"),
-            spanStartMs = o.long("sp") ?: o.long("ts") ?: 0L,
-            // Restored PROMOTED as written: sample rows carry RECONSTRUCTED; the two must agree.
-            promotedAtMs = o.long("pa") ?: o.long("ca"),
-            bandsMgdl = readFan(o, "bm"),
-            bandsRisk = readFan(o, "br"),
-            tau = tau,
-        )
-    }
-
-    /** Refused at the door like a misshapen conformal delta: any other length draws no fan. */
-    private fun readFan(o: JsonObject, k: String): ByteArray {
-        val blob = o.blob(k) ?: return ByteArray(0)
-        if (blob.isNotEmpty() && blob.size != FAN_LEVELS * Double.SIZE_BYTES) {
-            throw IllegalArgumentException("infill $k is ${blob.size} bytes, not $FAN_LEVELS f64")
-        }
-        return blob
-    }
 
     fun write(w: RecordWriter, r: EventTombstoneEntity) {
         w.open(T_TOMBSTONE)
@@ -673,7 +638,7 @@ object Archive {
         r.objective?.let { w.put("obj", it) }
         r.metricBefore?.let { w.put("mb", it) }
         r.metricAfter?.let { w.put("ma", it) }
-        w.put("knd", r.kind)
+        w.put("knd", LORA_KIND)
         w.close()
     }
 
@@ -717,8 +682,7 @@ object Archive {
             objective = o.str("obj"),
             metricBefore = o.dbl("mb"),
             metricAfter = o.dbl("ma"),
-            // Absent in a pre-v32 archive: every adapter then ran on the forecast.
-            kind = o.str("knd") ?: "FORECAST",
+            kind = LORA_KIND,
         )
     }
 

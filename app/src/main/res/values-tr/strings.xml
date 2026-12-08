@@ -104,7 +104,6 @@
     <string name="app_trend_fitted">S</string>
     <string name="app_reading_suffix_warmup">"  * ısınma"</string>
     <string name="app_reading_suffix_interpolated">"  * enterpolasyon"</string>
-    <string name="app_reading_suffix_reconstructed">"  * yeniden oluşturulmuş"</string>
     <string name="app_no_source">kaynak yok</string>
     <string name="app_reading_age_s">%1$2d sn önce</string>
     <string name="app_reading_age_m">%1$2d dk önce</string>
@@ -163,9 +162,6 @@
     <string name="app_reach_link_error">bağlantı hatası - yeniden eşleme gerekli</string>
     <string name="app_reach_link_connecting">bağlanıyor - %1$s</string>
 
-    <string name="app_mask_no_model">Model seçilmedi</string>
-    <string name="app_mask_reconstructing">Yeniden oluşturuluyor...</string>
-    <string name="app_mask_reconstruction_failed">Yeniden oluşturma başarısız</string>
     <string name="app_mask_cut_failed">Kesme başarısız</string>
     <string name="app_mask_nothing_stored">Orada kayıtlı bir şey yok</string>
     <plurals name="app_mask_cut_readings">
@@ -177,13 +173,6 @@
         <item quantity="other">%1$d okuma geri yüklendi</item>
     </plurals>
     <string name="app_mask_undo_failed">Geri alma başarısız</string>
-    <string name="app_mask_fill_removed">Dolgu kaldırıldı</string>
-    <string name="app_mask_fill_gone">Bu dolgu zaten yok</string>
-    <string name="app_mask_fill_promoted">Dolgu yükseltilmiş - önce düşürün</string>
-    <string name="app_mask_discard_failed">Atma başarısız</string>
-    <string name="app_mask_move_line_failed">Çizgi taşınamadı</string>
-    <string name="app_mask_promotion_failed">Yükseltme başarısız</string>
-    <string name="app_mask_demotion_failed">Düşürme başarısız</string>
 
     <string name="app_lab_model_not_loaded">Model yüklü değil</string>
     <string name="app_lab_no_head_fit">Bu modelde head dosyası yok - adaptör takılamaz</string>
@@ -208,39 +197,6 @@
     <string name="app_lab_no_files">%1$s dosyası yok: %2$s</string>
     <string name="app_lab_imported">İçe aktarıldı: %1$d</string>
     <string name="app_lab_imported_refused">İçe aktarıldı: %1$d, reddedildi: %2$d</string>
-    <string name="app_lab_adapter_unreadable">Takılı adaptör okunamadı - önce çıkarın</string>
-    <string name="app_lab_not_enough_history">Yeterli geçmiş yok</string>
-    <string name="app_lab_gap_outside">Boşluk pencerenin dışında</string>
-    <string name="app_lab_gap_no_fit">Boşluk tek pencereye sığmıyor</string>
-    <string name="app_lab_span_off_patch">Aralık yama sınırına denk gelmiyor</string>
-    <string name="app_lab_refused">Reddedildi: %1$s</string>
-    <string name="app_lab_forecast_drawn">Tahmin çizildi</string>
-    <string name="app_lab_gap_at_edge">Boşluk pencere kenarında</string>
-    <string name="app_lab_gap_too_long">Boşluk, head yuva sayısından (%1$d) uzun</string>
-    <plurals name="app_lab_gap_spans">
-        <item quantity="one">Boşluk %1$d yamaya yayılıyor; model %2$d yamaya kadar eğitildi</item>
-        <item quantity="other">Boşluk %1$d yamaya yayılıyor; model %2$d yamaya kadar eğitildi</item>
-    </plurals>
-    <string name="app_lab_nothing_to_fill">Doldurulacak bir şey yok</string>
-    <string name="app_lab_span_already_promoted">Aralık zaten yükseltilmiş</string>
-    <plurals name="app_lab_filled_steps">
-        <item quantity="one">%1$d adım dolduruldu</item>
-        <item quantity="other">%1$d adım dolduruldu</item>
-    </plurals>
-    <string name="app_lab_span_gone">Aralık yok</string>
-    <string name="app_lab_span_promoted_demote">Aralık yükseltilmiş - önce düşürün</string>
-    <string name="app_lab_fill_predates_fan">Bu dolgu, yelpaze saklanmadan önce çizildi</string>
-    <string name="app_lab_tau">tau %1$s</string>
-    <string name="app_lab_fill_discarded">Dolgu atıldı</string>
-    <string name="app_lab_span_promoted">Aralık yükseltilmiş</string>
-    <plurals name="app_lab_promoted_steps">
-        <item quantity="one">%1$d adım yükseltildi</item>
-        <item quantity="other">%1$d adım yükseltildi</item>
-    </plurals>
-    <plurals name="app_lab_demoted_steps">
-        <item quantity="one">%1$d adım düşürüldü</item>
-        <item quantity="other">%1$d adım düşürüldü</item>
-    </plurals>
     <string name="app_lora_fit_failed">Fit başarısız</string>
     <string name="app_lora_attach_failed">Takma başarısız</string>
     <string name="app_lora_override_failed">Geçersiz kılma başarısız</string>

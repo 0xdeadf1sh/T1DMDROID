@@ -108,7 +108,6 @@
     <string name="app_trend_fitted">S</string>
     <string name="app_reading_suffix_warmup">"  * warmup"</string>
     <string name="app_reading_suffix_interpolated">"  * interpolated"</string>
-    <string name="app_reading_suffix_reconstructed">"  * reconstructed"</string>
     <string name="app_no_source">no source</string>
     <string name="app_reading_age_s">%1$2ds ago</string>
     <string name="app_reading_age_m">%1$2dm ago</string>
@@ -174,9 +173,6 @@
     <string name="app_reach_link_connecting">connecting - %1$s</string>
 
     <!-- BG panel mask and edits -->
-    <string name="app_mask_no_model">No model selected</string>
-    <string name="app_mask_reconstructing">Reconstructing...</string>
-    <string name="app_mask_reconstruction_failed">Reconstruction failed</string>
     <string name="app_mask_cut_failed">Cut failed</string>
     <string name="app_mask_nothing_stored">Nothing stored there</string>
     <plurals name="app_mask_cut_readings">
@@ -188,15 +184,8 @@
         <item quantity="other">Restored %1$d readings</item>
     </plurals>
     <string name="app_mask_undo_failed">Undo failed</string>
-    <string name="app_mask_fill_removed">Fill removed</string>
-    <string name="app_mask_fill_gone">That fill is already gone</string>
-    <string name="app_mask_fill_promoted">Fill was promoted - demote it first</string>
-    <string name="app_mask_discard_failed">Discard failed</string>
-    <string name="app_mask_move_line_failed">Could not move the line</string>
-    <string name="app_mask_promotion_failed">Promotion failed</string>
-    <string name="app_mask_demotion_failed">Demotion failed</string>
 
-    <!-- Adapters and fills -->
+    <!-- Adapters -->
     <string name="app_lab_model_not_loaded">Model not loaded</string>
     <string name="app_lab_no_head_fit">This model ships no head file - no adapter can attach</string>
     <string name="app_lab_no_head_adapt">This model ships no head file - nothing to adapt</string>
@@ -220,39 +209,6 @@
     <string name="app_lab_no_files">No %1$s files in %2$s</string>
     <string name="app_lab_imported">Imported %1$d</string>
     <string name="app_lab_imported_refused">Imported %1$d, refused %2$d</string>
-    <string name="app_lab_adapter_unreadable">Attached adapter could not be read - detach it first</string>
-    <string name="app_lab_not_enough_history">Not enough history</string>
-    <string name="app_lab_gap_outside">Gap is outside the window</string>
-    <string name="app_lab_gap_no_fit">Gap does not fit one window</string>
-    <string name="app_lab_span_off_patch">Span does not land on a patch boundary</string>
-    <string name="app_lab_refused">Refused: %1$s</string>
-    <string name="app_lab_forecast_drawn">Forecast drawn</string>
-    <string name="app_lab_gap_at_edge">Gap sits at the window edge</string>
-    <string name="app_lab_gap_too_long">Gap is longer than the head\'s %1$d slots</string>
-    <plurals name="app_lab_gap_spans">
-        <item quantity="one">Gap spans %1$d patches; the model was trained to %2$d</item>
-        <item quantity="other">Gap spans %1$d patches; the model was trained to %2$d</item>
-    </plurals>
-    <string name="app_lab_nothing_to_fill">Nothing to fill</string>
-    <string name="app_lab_span_already_promoted">Span already promoted</string>
-    <plurals name="app_lab_filled_steps">
-        <item quantity="one">Filled %1$d steps</item>
-        <item quantity="other">Filled %1$d steps</item>
-    </plurals>
-    <string name="app_lab_span_gone">Span is gone</string>
-    <string name="app_lab_span_promoted_demote">Span is promoted - demote it first</string>
-    <string name="app_lab_fill_predates_fan">This fill was drawn before the fan was kept</string>
-    <string name="app_lab_tau">tau %1$s</string>
-    <string name="app_lab_fill_discarded">Fill discarded</string>
-    <string name="app_lab_span_promoted">Span is promoted</string>
-    <plurals name="app_lab_promoted_steps">
-        <item quantity="one">Promoted %1$d steps</item>
-        <item quantity="other">Promoted %1$d steps</item>
-    </plurals>
-    <plurals name="app_lab_demoted_steps">
-        <item quantity="one">Demoted %1$d steps</item>
-        <item quantity="other">Demoted %1$d steps</item>
-    </plurals>
     <string name="app_lora_fit_failed">Fit failed</string>
     <string name="app_lora_attach_failed">Attach failed</string>
     <string name="app_lora_override_failed">Override failed</string>

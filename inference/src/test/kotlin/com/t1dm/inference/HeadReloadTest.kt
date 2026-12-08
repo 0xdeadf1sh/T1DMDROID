@@ -52,7 +52,9 @@ class HeadReloadTest {
 
         override fun hasLora(): Boolean = false
 
-        override fun forward(stepStates: List<Double>, nSlots: Int): List<Double> = emptyList()
+        override fun stepStates(hidden: List<Float>): List<Double> = emptyList()
+
+        override fun forward(stepStates: List<Double>, nPatches: Int): List<Double> = emptyList()
 
         override fun close() {
             closed = true

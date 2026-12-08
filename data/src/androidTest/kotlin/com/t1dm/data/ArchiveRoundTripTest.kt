@@ -595,6 +595,24 @@ class ArchiveRoundTripTest {
         assertTrue(target.measurementDao().clientIds().isEmpty())
     }
 
+    /** risk-v7 retired fills: a pre-v42 reconstruction and its band are dropped, not counted. */
+    @Test
+    fun aPreV42ArchiveRestoresWithoutItsReconstructions() = runTest {
+        val text = """
+            {"format":"t1dm.archive","version":1,"createdAtMs":$NOW,"schema":41,"app":"0.99.90"}
+            {"t":"reading","s":"$SOURCE_ID","ts":$T0,"bg":120,"pv":"MEASURED","fl":"NORMAL","tz":0,"rx":$T0}
+            {"t":"reading","s":"$SOURCE_ID","ts":${T0 + 300_000L},"bg":125,"pv":"RECONSTRUCTED","fl":"NORMAL","tz":0,"rx":${T0 + 300_000L}}
+            {"t":"infill","ts":${T0 + 300_000L},"mid":125.0,"lo":100.0,"hi":150.0,"m":"m.pte","ca":1,"sp":${T0 + 300_000L},"pa":2}
+            {"t":"end","reading":2,"infill":1}
+        """.trimIndent()
+        val result = restoreInto(target, text.toByteArray())
+        assertFalse(result.truncated)
+        assertEquals(0, result.skipped)
+        assertEquals(1, result.applied.readings)
+        assertNotNull(target.cgmReadingDao().byTs(SOURCE_ID, T0))
+        assertNull(target.cgmReadingDao().byTs(SOURCE_ID, T0 + 300_000L))
+    }
+
     @Test
     fun anUncompressedArchiveStillRestores() = runTest {
         populate(source)

@@ -861,6 +861,21 @@ object MigrationRunner {
         }
     }
 
+    /** risk-v7 decodes the trailing forecast alone: fills, their promotions, span adapters go. */
+    internal val SQL_41_42_DROP_FILLS: List<String> = listOf(
+        "DROP TABLE IF EXISTS `bg_infill`",
+        "DELETE FROM `cgm_reading` WHERE `provenance` = 'RECONSTRUCTED'",
+        "UPDATE `sample` SET `bgMgdl` = NULL, `bgSource` = NULL, `bgProvenance` = NULL, `bgFlag` = NULL " +
+            "WHERE `bgProvenance` = 'RECONSTRUCTED'",
+        "DELETE FROM `lora` WHERE `kind` <> 'FORECAST'",
+    )
+
+    val MIGRATION_41_42 = object : Migration(41, 42) {
+        override fun migrate(connection: SQLiteConnection) {
+            SQL_41_42_DROP_FILLS.forEach(connection::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -902,6 +917,7 @@ object MigrationRunner {
         MIGRATION_38_39,
         MIGRATION_39_40,
         MIGRATION_40_41,
+        MIGRATION_41_42,
     )
 
     fun <T : RoomDatabase> configure(builder: RoomDatabase.Builder<T>): RoomDatabase.Builder<T> =

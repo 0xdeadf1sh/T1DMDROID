@@ -133,4 +133,4 @@ internal fun SampleEntity.toStatSample(): StatSample = StatSample(
     mood = mood,
 )
 
-private val NOT_MEASURED = setOf(ReadingProvenance.RECONSTRUCTED, ReadingProvenance.INTERPOLATED)
+private val NOT_MEASURED = setOf(ReadingProvenance.INTERPOLATED)

@@ -34,7 +34,6 @@ import kotlinx.coroutines.Dispatchers
         PaintStrokeEntity::class,
         ConformalDeltaEntity::class,
         LoraEntity::class,
-        BgInfillEntity::class,
         ExerciseSessionEntity::class,
         ExerciseFixEntity::class,
         EventTombstoneEntity::class,
@@ -45,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
         MedicationEntity::class,
         MedicationIntakeEntity::class,
     ],
-    version = 41,
+    version = 42,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -71,7 +70,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun paintStrokeDao(): PaintStrokeDao
     abstract fun conformalDeltaDao(): ConformalDeltaDao
     abstract fun loraDao(): LoraDao
-    abstract fun bgInfillDao(): BgInfillDao
     abstract fun exerciseSessionDao(): ExerciseSessionDao
     abstract fun exerciseFixDao(): ExerciseFixDao
     abstract fun eventTombstoneDao(): EventTombstoneDao
@@ -86,7 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
         const val NAME = "t1dm.db"
 
         /** Must equal `@Database(version)`; a bump lands on every branch, sharing one db file. */
-        const val SCHEMA_VERSION = 41
+        const val SCHEMA_VERSION = 42
 
         /** [FoodFts] isn't a Room entity: fresh installs create it, upgrades via MIGRATION_4_5. */
         fun build(context: Context): AppDatabase =

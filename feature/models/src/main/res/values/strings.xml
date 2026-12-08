@@ -181,11 +181,7 @@
 
     <!-- Adapters -->
     <string name="models_lora_forecast">Forecast</string>
-    <string name="models_lora_infill">Infill</string>
-    <string name="models_lora_backcast">Backcast</string>
     <string name="models_lora_forecast_lc">forecast</string>
-    <string name="models_lora_infill_lc">infill</string>
-    <string name="models_lora_backcast_lc">backcast</string>
     <string name="models_lora_metric_rmse">median RMSE %1$s -&gt; %2$s mg/dL</string>
     <string name="models_lora_metric_dts">median DTS A %1$s -&gt; %2$s%%</string>
     <string name="models_lora_metric_pinball">pinball %1$s -&gt; %2$s</string>
@@ -213,7 +209,6 @@
     <string name="models_lora_delete_body">Delete \"%1$s\"? A fit cannot be recovered without a backup.</string>
     <string name="models_lora_fit_title">Fit adapter</string>
     <string name="models_lora_name">Name</string>
-    <string name="models_lora_runs_on">Runs on</string>
     <string name="models_lora_objective">Objective</string>
     <string name="models_lora_dose_response_chip">Dose response</string>
     <string name="models_lora_rank">Rank %1$d</string>

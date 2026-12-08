@@ -96,11 +96,8 @@ internal fun fixtureDescriptor(head: HeadSpec? = null) = ModelDescriptor(
     patchSize = 6,
     nInputFeatures = 4,
     seqLen = 12,
-    maxMaskedPatches = 12,
-    maskMaxSpans = 3,
-    maskSpanMax = 8,
     dModel = 4,
-    archVersion = "risk-v5",
+    archVersion = "risk-v7",
     kovatchev = KovatchevParams(
         scale = 2.2211457449985317,
         power = 1.084,
@@ -121,7 +118,7 @@ internal fun fixtureHeadSpec(file: String) = HeadSpec(
     dModel = 4,
     hidden = 4,
     outDim = 7,
-    decoder = "last",
+    decoder = "learned-step-weights",
     tensors = emptyList(),
 )
 
@@ -141,23 +138,17 @@ internal fun emptyGraphInput() = GraphInput(
     nCtx = 0,
     t = 0,
     patchDim = 0,
-    mSlots = 0,
-    nMasked = 0,
+    nHorizon = 0,
     patches = FloatArray(0),
     attnMask = FloatArray(0),
-    slotSel = FloatArray(0),
-    anchors = emptyList(),
-    slotPatch = emptyList(),
+    anchor = 120.0,
     firstForecastPatch = 0,
-    slotHasLeft = emptyList(),
-    slotHasRight = emptyList(),
 )
 
 internal fun emptyTensors() = GraphTensors(
     patches = FloatBuffer.allocate(0),
     mask = FloatBuffer.allocate(0),
-    slotSel = FloatBuffer.allocate(0),
     t = 0,
     patchDim = 0,
-    mSlots = 0,
+    nHorizon = 0,
 )

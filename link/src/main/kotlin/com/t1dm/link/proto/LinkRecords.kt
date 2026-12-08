@@ -5,11 +5,10 @@ import com.t1dm.core.model.ForecastStatus
 /** What one push carries; SPEC/link.md §5.2. All but [GLANCE] reach EXTENDED peripherals only. */
 enum class LinkRecordKind { GLANCE, HISTORY_RECENT, HISTORY_DAY, FORECAST, STATS, DISPLAY }
 
-/** Provenance codes of §5.4. */
+/** Provenance codes of §5.4 this phone sends; it never sends 2. */
 object LinkProvenance {
     const val MEASURED = 0
     const val INTERPOLATED = 1
-    const val RECONSTRUCTED = 2
     const val WARMUP = 3
 }
 

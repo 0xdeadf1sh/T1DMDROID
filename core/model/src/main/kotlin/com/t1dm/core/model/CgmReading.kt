@@ -7,9 +7,6 @@ enum class ReadingProvenance {
 
     /** A gap-fill value (linear interpolation across a dropout); never clears an alarm. */
     INTERPOLATED,
-
-    /** Model-reconstructed, patient-promoted (SPEC/invariants.md §1); never alarm/context/stat. */
-    RECONSTRUCTED,
 }
 
 /** Presentation/gating classification of a reading (§3.1). */
@@ -35,7 +32,7 @@ data class CgmReading(
     val provenance: ReadingProvenance,
     val flag: ReadingFlag,
     val tzOffsetMin: Int,
-    // Pre-snap: receipt, or the record's own sample clock; a gap-fill's or reconstruction's slot.
+    // Pre-snap: receipt, or the record's own sample clock; a gap-fill's slot.
     val rxWallMs: Long,
     val rssi: Int?,
     // Unsnapped instant tsMs came from: receipt passively, the sensor's own clock when connected.

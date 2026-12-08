@@ -17,16 +17,10 @@ class NightscoutMappersTest {
 
     /** Fail closed: sgv claims sensor signal; the host has no route to take a record back out. */
     @Test
-    fun `a promoted reconstruction is never bridged`() {
-        val recon = sample(112).copy(bgProvenance = ReadingProvenance.RECONSTRUCTED)
-        assertNull("a reconstruction must not reach the bridge", recon.toNsEntry(null))
-        assertEquals(112, sample(112).toNsEntry(null)?.sgv)
-    }
-
-    @Test
     fun `a gap-fill is never bridged`() {
         val fill = sample(112).copy(bgProvenance = ReadingProvenance.INTERPOLATED)
         assertNull("a gap-fill must not reach the bridge", fill.toNsEntry(null))
+        assertEquals(112, sample(112).toNsEntry(null)?.sgv)
     }
 
     @Test

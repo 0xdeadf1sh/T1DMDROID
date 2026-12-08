@@ -82,9 +82,6 @@ import com.t1dm.core.design.LogEdit
 import com.t1dm.core.design.LoggedEntryDialog
 import com.t1dm.core.design.argbWithAlpha
 import com.t1dm.core.design.crossfadeOnSwap
-import com.t1dm.core.model.MaskGeometry
-import com.t1dm.core.model.ReconstructedBg
-import com.t1dm.core.model.SpanLinePreview
 import com.t1dm.ui.graph.MaskControls
 import com.t1dm.ui.graph.MaskSelection
 import com.t1dm.core.design.rememberHapticDetent
@@ -112,7 +109,6 @@ import com.t1dm.ui.graph.CurveOverlayToggles
 import com.t1dm.ui.graph.OverlayInput
 import com.t1dm.ui.graph.GlucoseGraph
 import com.t1dm.ui.graph.GraphInsets
-import com.t1dm.ui.graph.geometryOf
 import com.t1dm.ui.graph.PaintControls
 import com.t1dm.ui.graph.PaintFrame
 import com.t1dm.ui.graph.PredictedClock
@@ -157,29 +153,15 @@ fun DashboardScreen(
     /** Null leaves the tapped-mark dialog read-only. */
     onEditLog: ((LoggedEntry, LogEdit) -> Unit)? = null,
     onDeleteLog: ((LoggedEntry) -> Unit)? = null,
-    reconstructed: List<ReconstructedBg> = emptyList(),
     /** Non-null puts the panel in edit mode. */
     maskControls: MaskControls? = null,
-    /** The geometry is derived from where the stretch sits, not chosen. */
-    onFillSpan: ((MaskSelection, MaskGeometry) -> Unit)? = null,
-    /** Verbatim from the runner, refusals included. */
+    /** Verbatim from the cut, refusals included. */
     maskNote: String? = null,
     /** Erases BG on the grid [fromMs,toMs]. Null omits the affordance. */
     onCutBg: ((fromMs: Long, toMs: Long) -> Unit)? = null,
     onUndoBgEdit: (() -> Unit)? = null,
     /** The stack lives in `:app`, not here: an edit outlives this composable. */
     canUndoBgEdit: Boolean = false,
-    /** Write the selected span into the record as stored, syncable samples. */
-    onPromoteSpan: ((Long) -> Unit)? = null,
-    onDemoteSpan: ((Long) -> Unit)? = null,
-    /** Throw an unpromoted span away. */
-    onDiscardSpan: ((Long) -> Unit)? = null,
-    /** Moves the line to the fan's τ-th quantile and STORES that level. Fired on release. */
-    onRetauSpan: ((spanStartMs: Long, tau: Double) -> Unit)? = null,
-    /** Reads the fan at a τ the thumb is still travelling through, storing nothing. */
-    onPreviewTau: ((spanStartMs: Long, tau: Double) -> Unit)? = null,
-    /** The uncommitted line, applied over [reconstructed]. */
-    tauPreview: SpanLinePreview? = null,
     // Record start vs readings start; panel loads a window. Null = all loaded, oldest is floor.
     historyFloorMs: Long? = null,
     onExtendHistory: (Long) -> Unit = {},
@@ -445,11 +427,10 @@ fun DashboardScreen(
     val paintScope = rememberCoroutineScope()
     val paintAvailable = onAddPaintStroke != null && onDeletePaintStroke != null
     var paintOn by remember { mutableStateOf(false) }
-    val editAvailable = maskControls != null && (onFillSpan != null || onCutBg != null)
+    val editAvailable = maskControls != null && onCutBg != null
     var editOn by remember(editAvailable) { mutableStateOf(false) }
     // One stretch, not a set: the bar must act on the thing the panel is highlighting.
     var editSelection by remember { mutableStateOf<MaskSelection?>(null) }
-    var showFills by remember { mutableStateOf(true) }
     var confirmCut by remember { mutableStateOf<MaskSelection?>(null) }
     // The panel has `weight`, so this is its complement: shrinking this grows the graph.
     var controlsHeightDp by remember { mutableStateOf(CONTROLS_HEIGHT_MAX_DP) }
@@ -506,28 +487,7 @@ fun DashboardScreen(
         }
     }
 
-    // Rows as drawn (stored fan + uncommitted τ line); one list feeds panel and edit bar.
-    val shown = remember(reconstructed, tauPreview) {
-        val p = tauPreview
-        if (p == null) {
-            reconstructed
-        } else {
-            reconstructed.map { row ->
-                val v = if (row.spanStartMs == p.spanStartMs) p.mgdl[row.tsMs] else null
-                if (v == null) row else row.copy(mgdl = v, tau = p.tau)
-            }
-        }
-    }
     val sel = editSelection
-    val selRows = remember(sel, shown) {
-        sel?.let { r -> shown.filter { it.tsMs >= r.startMs && it.tsMs < r.endMs } }.orEmpty()
-    }
-    // One span, or none: a selection straddling two spans names neither.
-    val selSpan = remember(selRows) {
-        selRows.map { it.spanStartMs }.distinct().singleOrNull()?.let { start ->
-            start to selRows.first()
-        }
-    }
     val cutCount = remember(sel, readings) {
         sel?.let { r ->
             readings.count {
@@ -539,20 +499,6 @@ fun DashboardScreen(
     val editState = BgEditState(
         hasSelection = sel != null,
         cutCount = cutCount,
-        // Named by the geometry it would run: a forecast is not stored and an infill may be.
-        fillLabel = sel?.takeIf { onFillSpan != null && maskControls?.fromDescriptor == true }?.let {
-            when (geometryOf(it, maskControls!!)) {
-                MaskGeometry.FORECAST -> stringResource(R.string.dashboard_fill_forecast)
-                MaskGeometry.BACKCAST -> stringResource(R.string.dashboard_fill_backcast)
-                MaskGeometry.INFILL -> stringResource(R.string.dashboard_fill_infill)
-            }
-        },
-        spanStartMs = selSpan?.first,
-        spanPromoted = selSpan?.second?.promoted == true,
-        // A pre-fan row has two edges and nothing between them; there is no level to sweep to.
-        spanTauSweepable = selSpan != null && selSpan.second.promoted.not() &&
-            selRows.all { it.bands.isNotEmpty() } && onRetauSpan != null,
-        tau = selSpan?.second?.tau ?: 0.5,
         canUndo = canUndoBgEdit,
         busy = false,
     )
@@ -600,21 +546,9 @@ fun DashboardScreen(
                 BgEditBar(
                     state = editState,
                     note = maskNote,
-                    showSpans = showFills,
                     onDone = { editOn = false; editSelection = null },
                     onCut = { editSelection?.let { confirmCut = it } },
-                    onFill = {
-                        val c = maskControls
-                        val s2 = editSelection
-                        if (s2 != null) onFillSpan?.invoke(s2, geometryOf(s2, c))
-                    },
-                    onTau = { t -> editState.spanStartMs?.let { onRetauSpan?.invoke(it, t) } },
-                    onTauPreview = { t -> editState.spanStartMs?.let { onPreviewTau?.invoke(it, t) } },
-                    onPromote = { editState.spanStartMs?.let { onPromoteSpan?.invoke(it) } },
-                    onDemote = { editState.spanStartMs?.let { onDemoteSpan?.invoke(it) } },
-                    onDiscard = { editState.spanStartMs?.let { onDiscardSpan?.invoke(it) } },
                     onUndo = { onUndoBgEdit?.invoke() },
-                    onToggleSpans = { showFills = it },
                 )
             }
         }
@@ -656,7 +590,6 @@ fun DashboardScreen(
             stepsFrame = stepsFrame,
             logMarkers = logMarkers,
             onMarkerTap = { hits -> tappedLogs = hits.mapNotNull { logEntries.getOrNull(it) } },
-            reconstructed = if (showFills) shown else emptyList(),
             kovatchevF = kovatchevF,
             // Null unless the chip is lit: a non-null `maskControls` IS edit mode in the graph.
             maskControls = if (editOn) maskControls else null,

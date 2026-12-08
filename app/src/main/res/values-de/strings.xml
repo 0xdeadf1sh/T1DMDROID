@@ -104,7 +104,6 @@
     <string name="app_trend_fitted">S</string>
     <string name="app_reading_suffix_warmup">"  * Aufwärmen"</string>
     <string name="app_reading_suffix_interpolated">"  * interpoliert"</string>
-    <string name="app_reading_suffix_reconstructed">"  * rekonstruiert"</string>
     <string name="app_no_source">keine Quelle</string>
     <string name="app_reading_age_s">vor %1$2d s</string>
     <string name="app_reading_age_m">vor %1$2d min</string>
@@ -163,9 +162,6 @@
     <string name="app_reach_link_error">Verbindungsfehler - neu koppeln</string>
     <string name="app_reach_link_connecting">verbindet - %1$s</string>
 
-    <string name="app_mask_no_model">Kein Modell gewählt</string>
-    <string name="app_mask_reconstructing">Rekonstruiere...</string>
-    <string name="app_mask_reconstruction_failed">Rekonstruktion fehlgeschlagen</string>
     <string name="app_mask_cut_failed">Ausschneiden fehlgeschlagen</string>
     <string name="app_mask_nothing_stored">Dort nichts gespeichert</string>
     <plurals name="app_mask_cut_readings">
@@ -177,13 +173,6 @@
         <item quantity="other">%1$d Werte wiederhergestellt</item>
     </plurals>
     <string name="app_mask_undo_failed">Rückgängig fehlgeschlagen</string>
-    <string name="app_mask_fill_removed">Füllung entfernt</string>
-    <string name="app_mask_fill_gone">Diese Füllung ist schon weg</string>
-    <string name="app_mask_fill_promoted">Füllung wurde übernommen - zuerst zurückstufen</string>
-    <string name="app_mask_discard_failed">Verwerfen fehlgeschlagen</string>
-    <string name="app_mask_move_line_failed">Linie konnte nicht verschoben werden</string>
-    <string name="app_mask_promotion_failed">Übernahme fehlgeschlagen</string>
-    <string name="app_mask_demotion_failed">Zurückstufen fehlgeschlagen</string>
 
     <string name="app_lab_model_not_loaded">Modell nicht geladen</string>
     <string name="app_lab_no_head_fit">Dieses Modell liefert keine Head-Datei - kein Adapter anhängbar</string>
@@ -208,39 +197,6 @@
     <string name="app_lab_no_files">Keine %1$s-Dateien in %2$s</string>
     <string name="app_lab_imported">%1$d importiert</string>
     <string name="app_lab_imported_refused">%1$d importiert, %2$d abgelehnt</string>
-    <string name="app_lab_adapter_unreadable">Angehängter Adapter nicht lesbar - zuerst lösen</string>
-    <string name="app_lab_not_enough_history">Zu wenig Verlauf</string>
-    <string name="app_lab_gap_outside">Lücke liegt außerhalb des Fensters</string>
-    <string name="app_lab_gap_no_fit">Lücke passt nicht in ein Fenster</string>
-    <string name="app_lab_span_off_patch">Zeitspanne trifft keine Patch-Grenze</string>
-    <string name="app_lab_refused">Abgelehnt: %1$s</string>
-    <string name="app_lab_forecast_drawn">Prognose gezeichnet</string>
-    <string name="app_lab_gap_at_edge">Lücke liegt am Fensterrand</string>
-    <string name="app_lab_gap_too_long">Lücke ist länger als die %1$d Slots des Heads</string>
-    <plurals name="app_lab_gap_spans">
-        <item quantity="one">Lücke umfasst %1$d Patch; das Modell wurde auf %2$d trainiert</item>
-        <item quantity="other">Lücke umfasst %1$d Patches; das Modell wurde auf %2$d trainiert</item>
-    </plurals>
-    <string name="app_lab_nothing_to_fill">Nichts zu füllen</string>
-    <string name="app_lab_span_already_promoted">Zeitspanne bereits übernommen</string>
-    <plurals name="app_lab_filled_steps">
-        <item quantity="one">%1$d Schritt gefüllt</item>
-        <item quantity="other">%1$d Schritte gefüllt</item>
-    </plurals>
-    <string name="app_lab_span_gone">Zeitspanne fehlt</string>
-    <string name="app_lab_span_promoted_demote">Zeitspanne ist übernommen - zuerst zurückstufen</string>
-    <string name="app_lab_fill_predates_fan">Diese Füllung wurde gezeichnet, bevor der Fächer gespeichert wurde</string>
-    <string name="app_lab_tau">tau %1$s</string>
-    <string name="app_lab_fill_discarded">Füllung verworfen</string>
-    <string name="app_lab_span_promoted">Zeitspanne ist übernommen</string>
-    <plurals name="app_lab_promoted_steps">
-        <item quantity="one">%1$d Schritt übernommen</item>
-        <item quantity="other">%1$d Schritte übernommen</item>
-    </plurals>
-    <plurals name="app_lab_demoted_steps">
-        <item quantity="one">%1$d Schritt zurückgestuft</item>
-        <item quantity="other">%1$d Schritte zurückgestuft</item>
-    </plurals>
     <string name="app_lora_fit_failed">Anpassung fehlgeschlagen</string>
     <string name="app_lora_attach_failed">Anhängen fehlgeschlagen</string>
     <string name="app_lora_override_failed">Übersteuern fehlgeschlagen</string>

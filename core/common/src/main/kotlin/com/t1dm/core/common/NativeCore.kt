@@ -14,7 +14,6 @@ import com.t1dm.core.model.LoraSample
 import com.t1dm.core.model.LoraTrainOpts
 import com.t1dm.core.model.LoraTrainResult
 import com.t1dm.core.model.LoraWeights
-import com.t1dm.core.model.MaskSpan
 import com.t1dm.core.model.CarTuning
 import com.t1dm.core.model.GolfTuning
 import com.t1dm.core.model.ClarkeZone
@@ -42,8 +41,11 @@ interface NativeHead : AutoCloseable {
 
     fun hasLora(): Boolean
 
-    /** head_raw for nSlots of stepStates, in assembleDecode's layout; no adapter = graph's own. */
-    fun forward(stepStates: List<Double>, nSlots: Int): List<Double>
+    /** Step states from the graph's `hidden` (T·d_model) through the head's step_weight (§8.2). */
+    fun stepStates(hidden: List<Float>): List<Double>
+
+    /** head_raw for nPatches of stepStates, assembleDecode's layout; no adapter = graph's own. */
+    fun forward(stepStates: List<Double>, nPatches: Int): List<Double>
 }
 
 interface NativeCore {
@@ -82,39 +84,23 @@ interface NativeCore {
     /** Inverse of [normalizeSample]; throws on a log-ratio feat, which has none. */
     fun denormalizeSample(desc: ModelDescriptor, z: List<Double>): List<Double>
 
-    /** §7.2-7.4; [doses]/[announced] hold one series per `desc.doses`; throws on a bad shape. */
+    /** §7.2-7.4; [gapPatches] context-relative, never the last; throws on a bad shape. */
     fun buildGraphInput(
         desc: ModelDescriptor,
         bg: List<Double>,
         doses: List<List<Double>>,
         announced: List<List<Double>>?,
-        maskSpans: List<MaskSpan>,
-        withForecast: Boolean,
+        gapPatches: List<Int>,
         smoothingWindow: Int,
     ): GraphInput
 
-    /** head_raw (M·S·7, risk) -> quantile fan, mg/dL (§8); raw, §8.4 applied downstream. */
+    /** head_raw (P·S·7, risk) -> quantile fan, mg/dL (§8); raw, §8.4 applied downstream. */
     fun assembleDecode(
         desc: ModelDescriptor,
         headRaw: List<Double>,
-        anchors: List<Double>,
-        slotPatch: List<Int>,
-        nMasked: Int,
+        anchor: Double,
         carrySpread: List<Double>,
-        hasLeft: List<Boolean>,
-        hasRight: List<Boolean>,
     ): Forecast
-
-    /** Head per-step input, splined from hidden over span nodes (§8.2); attnMask excludes pads. */
-    fun stepStates(
-        desc: ModelDescriptor,
-        hidden: List<Float>,
-        slotPatch: List<Int>,
-        attnMask: List<Float>,
-    ): List<Double>
-
-    /** The rows of [f] whose slot sits in `[fromPatch, toPatch)`, as a Forecast of its own. */
-    fun forecastSlice(f: Forecast, fromPatch: Int, toPatch: Int): Forecast
 
     /** Fan's line at arbitrary tau, mg/dL: risk-space interp, clamped outside published levels. */
     fun bandLine(desc: ModelDescriptor, f: Forecast, tau: Double): List<Double>

@@ -185,11 +185,7 @@
 
     <!-- Adapters -->
     <string name="models_lora_forecast">Prévision</string>
-    <string name="models_lora_infill">Comblement</string>
-    <string name="models_lora_backcast">Rétroprévision</string>
     <string name="models_lora_forecast_lc">prévision</string>
-    <string name="models_lora_infill_lc">comblement</string>
-    <string name="models_lora_backcast_lc">rétroprévision</string>
     <string name="models_lora_metric_rmse">RMSE médiane %1$s -&gt; %2$s mg/dL</string>
     <string name="models_lora_metric_dts">DTS A médiane %1$s -&gt; %2$s%%</string>
     <string name="models_lora_metric_pinball">pinball %1$s -&gt; %2$s</string>
@@ -217,7 +213,6 @@
     <string name="models_lora_delete_body">Supprimer \"%1$s\" ? Un ajustement est irrécupérable sans sauvegarde.</string>
     <string name="models_lora_fit_title">Ajuster l\'adaptateur</string>
     <string name="models_lora_name">Nom</string>
-    <string name="models_lora_runs_on">S\'exécute sur</string>
     <string name="models_lora_objective">Objectif</string>
     <string name="models_lora_dose_response_chip">Réponse aux doses</string>
     <string name="models_lora_rank">Rang %1$d</string>

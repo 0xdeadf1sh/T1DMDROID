@@ -69,8 +69,6 @@ import com.t1dm.core.design.rememberHapticDetent
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.CurveKind
-import com.t1dm.core.model.MaskGeometry
-import com.t1dm.core.model.ReconstructedBg
 import com.t1dm.core.model.LogMarker
 import com.t1dm.core.model.PaintStroke
 import com.t1dm.core.model.ReadingFlag
@@ -157,9 +155,7 @@ fun GlucoseGraph(
     logMarkers: List<LogMarker> = emptyList(),
     /** Positions in logMarkers of every log behind the mark, all lanes; indices, not markers. */
     onMarkerTap: ((List<Int>) -> Unit)? = null,
-    /** DISPLAY ONLY: nothing here is stored; a fill is written by the edit bar's Fill. */
-    reconstructed: List<ReconstructedBg> = emptyList(),
-    /** mg/dL -> Kovatchev risk from Rust core; null on risk axis draws no reconstruction. */
+    /** mg/dL -> Kovatchev risk from Rust core. */
     kovatchevF: ((Double) -> Double)? = null,
     /** Non-null puts the panel in EDIT mode: one finger drags a stretch, two+ pan/zoom the view. */
     maskControls: MaskControls? = null,
@@ -220,17 +216,12 @@ fun GlucoseGraph(
     // One path for every visible bar: one `drawPath` a frame, not one `drawRect` a bucket.
     val stepBars = remember { StepBarPath() }
     val dash = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f)) }
-    /** Distinct from [dash]: a reconstruction and an interpolation are different claims. */
-    val reconDash = remember { PathEffect.dashPathEffect(floatArrayOf(2f, 5f)) }
     val interpRingStroke = remember { Stroke(width = 1.4f) }
     val smoothedStroke = remember { Stroke(width = 2.2f, cap = StrokeCap.Round) }
     val scrubDotStroke = remember { Stroke(width = 2f) }
     // Reused by the fan's three bands and the rolled band; `reset()` retains capacity.
     val fanPath = remember { Path() }
     val rolledPath = remember { Path() }
-
-    /** Its OWN, not `fanPath`'s: both are drawn in the same pass and would reset each other. */
-    val reconPath = remember { Path() }
     val graphText = rememberGraphText()
     val labelCache = remember(graphText) { GraphLabelCache() }
     // One style: exactly one legend is ever drawn, since "smoothed" is a swap, not an overlay.
@@ -373,22 +364,6 @@ fun GlucoseGraph(
         selProgress.animateTo(1f, tween(SELECTION_TWEEN_MS, easing = FastOutSlowInEasing))
     }
     // Both interpolations resolve in DRAW: Animatable.value is snapshot state, read there only.
-
-    var reconTween by remember { mutableStateOf(ReconTween(emptyList(), emptyList())) }
-    val reconProgress = remember { Animatable(1f) }
-    LaunchedEffect(reconstructed) {
-        val target = reconstructed
-        val drawnNow = lerpReconstruction(reconTween.from, reconTween.to, reconProgress.value)
-        // Only a move is interpolated: crossing slot sets would draw through unspoken slots.
-        if (!sameSlots(drawnNow, target)) {
-            reconTween = ReconTween(target, target)
-            reconProgress.snapTo(1f)
-            return@LaunchedEffect
-        }
-        reconTween = ReconTween(drawnNow, target)
-        reconProgress.snapTo(0f)
-        reconProgress.animateTo(1f, tween(RECON_TWEEN_MS, easing = FastOutSlowInEasing))
-    }
 
     val controls by rememberUpdatedState(paintControls)
     val paintNow by rememberUpdatedState(paint)
@@ -834,8 +809,6 @@ fun GlucoseGraph(
 
             val lineColor = cs.primary
             val interpColor = cs.primary.copy(alpha = 0.45f)
-            // Not a glucose colour: a reconstruction is a model's statement about a slot.
-            val reconColor = cs.onSurfaceVariant.copy(alpha = 0.55f)
             val warmupColor = cs.secondary
             // A SWAP, not an overlay: exactly one trace is ever on screen.
             val swapToSmoothed = showSmoothed && smoothed != null && !smoothed.isEmpty
@@ -980,34 +953,6 @@ fun GlucoseGraph(
                         }
                     }
                 }
-                // Kovatchev is a RISK axis: without the transform, a reconstruction lands off-plot.
-                val recon = lerpReconstruction(reconTween.from, reconTween.to, reconProgress.value)
-                val reconToAxis = mgdlToAxis(frame.unit, kovatchevF)
-                if (recon.isNotEmpty() && reconToAxis != null) {
-                    drawReconstruction(
-                        rows = recon,
-                        xOf = { ts -> ((ts - viewStartMs) * ppm + plotLeft).toFloat() },
-                        // The frame's own unit, through the same transforms the trace used.
-                        yOf = { mgdl -> yToPx(reconToAxis(mgdl.toFloat())) },
-                        // The forecast's own ink: a fill and a forecast are one artifact.
-                        ink = cs.tertiary,
-                        fanColor = cs.tertiary,
-                        plotLeft = plotLeft,
-                        plotRight = plotRight,
-                        // Bracketing slot in px; null where nothing draws (a fill's far end).
-                        anchorPxAt = { ts ->
-                            val i = frame.nearestIndex(ts.toDouble())
-                            when {
-                                i < 0 || kotlin.math.abs(frame.absMs(i) - ts) > GRID_HALF_MS -> null
-                                // Never onto another recon: pinching implies a known meeting point.
-                                frame.flags[i] == GraphFrame.FLAG_RECONSTRUCTED -> null
-                                else -> yToPx(frame.ys[i])
-                            }
-                        },
-                        scratch = reconPath,
-                    )
-                }
-
                 // BG polyline, styled by provenance; gaps broken.
                 if (!swapToSmoothed) for (i in iLo until iHi) {
                     if (frame.breakAfter[i]) continue
@@ -1016,15 +961,12 @@ fun GlucoseGraph(
                     // Two selections, not a Pair: destructuring boxed Color per segment each frame.
                     val warm = fa == GraphFrame.FLAG_WARMUP || fb == GraphFrame.FLAG_WARMUP
                     val interp = fa == GraphFrame.FLAG_INTERPOLATED || fb == GraphFrame.FLAG_INTERPOLATED
-                    // Markers suppress at 6h+; unflagged recon draws as an unbroken measured trace.
-                    val recon = fa == GraphFrame.FLAG_RECONSTRUCTED || fb == GraphFrame.FLAG_RECONSTRUCTED
                     val col = when {
                         warm -> warmupColor
                         interp -> interpColor
-                        recon -> reconColor
                         else -> lineColor
                     }
-                    val effect = if (warm || interp) dash else if (recon) reconDash else null
+                    val effect = if (warm || interp) dash else null
                     drawLine(
                         col,
                         Offset(xToPx(frame.xs[i]), yToPx(frame.ys[i])),
@@ -1042,8 +984,6 @@ fun GlucoseGraph(
                             GraphFrame.FLAG_WARMUP -> drawCircle(warmupColor, r, c)
                             GraphFrame.FLAG_INTERPOLATED ->
                                 drawCircle(interpColor, r, c, style = interpRingStroke)
-                            GraphFrame.FLAG_RECONSTRUCTED ->
-                                drawCircle(reconColor, r, c, style = interpRingStroke)
                             else -> drawCircle(lineColor, r, c)
                         }
                     }
@@ -1579,7 +1519,7 @@ fun DrawScope.drawGraphFurniture(
 
 }
 
-// A drag shorter than this selects nothing; a stray contact used to select and reconstruct a patch.
+// A drag shorter than this selects nothing; a stray contact used to select a patch.
 private const val EDIT_DRAG_SLOP_DP = 16f
 
 /** How far either side of a selection edge counts as grabbing that handle. */
@@ -1590,9 +1530,3 @@ private const val EDIT_HANDLE_W_DP = 3f
 
 /** Short enough that a drag reads as the edge pushed, long enough to smooth a patch jump. */
 private const val SELECTION_TWEEN_MS = 130
-
-/** The τ ladder has 17 stops, so a sweep across it is a run of these rather than one. */
-private const val RECON_TWEEN_MS = 110
-
-/** Half a grid step. Further than this from a slot is a point at some other slot. */
-private const val GRID_HALF_MS = 150_000.0

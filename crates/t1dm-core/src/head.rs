@@ -6,7 +6,9 @@ use sha2::{Digest, Sha256};
 
 use crate::accuracy::{dts_abs_risk_grad, dts_risk, dts_zone_of_abs_risk, horizon_step, DtsZone};
 use crate::curve::DT_MINUTES;
-use crate::preproc::{assemble_decode, spread_growth, HeadSpec, ModelDescriptor, QUANTILE_LEVELS};
+use crate::preproc::{
+    assemble_decode, spread_growth, HeadSpec, ModelDescriptor, HEAD_DECODER, QUANTILE_LEVELS,
+};
 use crate::CoreError;
 
 /// Timesteps per slot.
@@ -95,6 +97,9 @@ pub struct HeadModel {
     l0: Linear,
     l1: Linear,
     l2: Linear,
+    /// (P·S, P+1) row-major: horizon steps from the last P+1 patch states (INFERENCE.md §8.2).
+    step_weight: Vec<f64>,
+    n_horizon: usize,
     d_model: usize,
     hidden: usize,
     lora: Mutex<Option<Lora>>,
@@ -192,11 +197,33 @@ impl HeadModel {
             }
             Ok(Linear { w, b, n_in, n_out })
         };
+        if spec.decoder != HEAD_DECODER {
+            return Err(CoreError::Decode {
+                reason: format!("head decoder {:?} is not {HEAD_DECODER}", spec.decoder),
+            });
+        }
+        let sw_shape = ten
+            .iter()
+            .find(|(n, _, _)| n == "step_weight")
+            .map(|(_, _, s)| s.clone())
+            .unwrap_or_default();
+        let n_horizon = match sw_shape.as_slice() {
+            [rows, cols] if *cols > 1 && *rows as usize == (*cols as usize - 1) * PATCH_SIZE => {
+                *cols as usize - 1
+            }
+            _ => {
+                return Err(CoreError::Decode {
+                    reason: format!("step_weight shaped {sw_shape:?}, want (P*{PATCH_SIZE}, P+1)"),
+                })
+            }
+        };
         Ok(std::sync::Arc::new(HeadModel {
             sha256: digest,
             l0: mk("l0.weight", "l0.bias", d, h)?,
             l1: mk("l1.weight", "l1.bias", h, h)?,
             l2: mk("l2.weight", "l2.bias", h, out)?,
+            step_weight: take("step_weight")?,
+            n_horizon,
             d_model: d,
             hidden: h,
             lora: Mutex::new(None),
@@ -233,14 +260,45 @@ impl HeadModel {
         self.d_model as i32
     }
 
-    /// n_slots*PATCH_SIZE*d_model in, n_slots*PATCH_SIZE*N_QUANTILES out, assemble_decode layout.
-    pub fn forward(&self, step_states: Vec<f64>, n_slots: i32) -> Result<Vec<f64>, CoreError> {
-        let n = n_slots.max(0) as usize;
+    /// P, from step_weight's shape.
+    pub fn n_horizon(&self) -> i32 {
+        self.n_horizon as i32
+    }
+
+    /// hidden (T, d_model) → (P·PATCH_SIZE, d_model) fp64: `step_weight · hidden[T−P−1:]`.
+    pub fn step_states(&self, hidden: Vec<f32>) -> Result<Vec<f64>, CoreError> {
+        let (d, p) = (self.d_model, self.n_horizon);
+        let n_nodes = p + 1;
+        if hidden.is_empty() || hidden.len() % d != 0 || hidden.len() / d < n_nodes {
+            return Err(CoreError::Internal {
+                reason: format!(
+                    "hidden has {} values; want T >= {n_nodes} rows of d_model {d}",
+                    hidden.len()
+                ),
+            });
+        }
+        let first = hidden.len() / d - n_nodes;
+        let mut out = vec![0.0f64; p * PATCH_SIZE * d];
+        for (row, dst) in out.chunks_exact_mut(d).enumerate() {
+            let w = &self.step_weight[row * n_nodes..(row + 1) * n_nodes];
+            for (n, &weight) in w.iter().enumerate() {
+                let node = &hidden[(first + n) * d..(first + n + 1) * d];
+                for (o, &x) in dst.iter_mut().zip(node) {
+                    *o += weight * x as f64;
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// n_patches·PATCH_SIZE·d_model in, ·N_QUANTILES out, assemble_decode's layout.
+    pub fn forward(&self, step_states: Vec<f64>, n_patches: i32) -> Result<Vec<f64>, CoreError> {
+        let n = n_patches.max(0) as usize;
         let n_steps = n * PATCH_SIZE;
         if n == 0 || step_states.len() != n_steps * self.d_model {
             return Err(CoreError::Internal {
                 reason: format!(
-                    "step_states has {} values, want n_slots {n} x {PATCH_SIZE} x d_model {}",
+                    "step_states has {} values, want n_patches {n} x {PATCH_SIZE} x d_model {}",
                     step_states.len(),
                     self.d_model
                 ),
@@ -730,22 +788,17 @@ pub fn lora_deserialize(bytes: Vec<u8>) -> Result<LoraWeights, CoreError> {
     })
 }
 
-/// hidden: n_slots*PATCH_SIZE*d_model states; anchors/target_bg mg/dL; span must be contiguous.
+/// hidden: n_patches·PATCH_SIZE·d_model step states of one horizon; anchor/target_bg mg/dL.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct LoraSample {
     pub hidden: Vec<f64>,
-    pub anchors: Vec<f64>,
+    pub anchor: f64,
     pub target_bg: Vec<f64>,
-    pub n_slots: i32,
+    pub n_patches: i32,
     /// SAME window with a probe dose injected into the masked dose channel; empty when unpaired.
     pub hidden_pert: Vec<f64>,
     /// Units injected into `hidden_pert`; the guard divides by it. Ignored when unpaired.
     pub probe_dose_u: f64,
-    /// Trailing-forecast geometry: the only one the guard measures on.
-    pub is_forecast: bool,
-    /// The span's readable neighbours (§8.2), which shape its band's growth (§8.1).
-    pub has_left: bool,
-    pub has_right: bool,
 }
 
 /// What a fit minimises; it also picks the returned epoch and decides `improved`.
@@ -755,7 +808,7 @@ pub enum LoraObjective {
     MeanRmse,
     /// Median-line DTS zone-A share, %, mean over the same horizons; forecast windows only.
     DtsA,
-    /// Pinball over every geometry; the returned epoch must pass the held-out guard.
+    /// Pinball over the seven levels; the returned epoch must pass the held-out guard.
     DoseResponse,
 }
 
@@ -881,22 +934,22 @@ pub fn lora_train(
     let d = head.d_model;
     let out_dim = N_QUANTILES;
     for (i, s) in samples.iter().enumerate() {
-        let n = s.n_slots.max(0) as usize;
+        let n = s.n_patches.max(0) as usize;
         let want = n * PATCH_SIZE * d;
         if n == 0
             || s.hidden.len() != want
-            || s.anchors.len() != n
+            || !s.anchor.is_finite()
             || s.target_bg.len() != n * PATCH_SIZE
         {
             return Err(CoreError::Internal {
-                reason: format!("sample {i} is malformed for {n} slots of a {d}-wide head"),
+                reason: format!("sample {i} is malformed for {n} patches of a {d}-wide head"),
             });
         }
         // The counterfactual is the whole window or absent, never a shorter branch.
         if !s.hidden_pert.is_empty() && s.hidden_pert.len() != want {
             return Err(CoreError::Internal {
                 reason: format!(
-                    "sample {i}'s counterfactual is {} long, needs {want} for {n} slots",
+                    "sample {i}'s counterfactual is {} long, needs {want} for {n} patches",
                     s.hidden_pert.len(),
                 ),
             });
@@ -914,16 +967,10 @@ pub fn lora_train(
         LoraObjective::DtsA => Some(MedianTerm::AbsDtsRisk),
         LoraObjective::DoseResponse => None,
     };
-    // An infill or backcast has no 30/60/120 min horizon.
-    let samples: Vec<LoraSample> = if median_term.is_some() {
-        samples.into_iter().filter(|s| s.is_forecast).collect()
-    } else {
-        samples
-    };
     let last = steps[steps.len() - 1];
     if median_term.is_some() {
-        if let Some(s) = samples.iter().find(|s| (s.n_slots.max(0) as usize) * PATCH_SIZE <= last) {
-            let steps_have = s.n_slots.max(0) as usize * PATCH_SIZE;
+        if let Some(s) = samples.iter().find(|s| (s.n_patches.max(0) as usize) * PATCH_SIZE <= last) {
+            let steps_have = s.n_patches.max(0) as usize * PATCH_SIZE;
             return Err(CoreError::Internal {
                 reason: format!(
                     "the model forecasts {:.0} min; the objective reads {} min",
@@ -1116,7 +1163,7 @@ pub fn lora_train(
     };
     let improved = n_holdout > 0 && best_epoch > 0;
     // On weights actually RETURNED, held-out only; never refuses the fit, blocks on ATTACH.
-    let guard = if holdout.iter().any(|s| s.is_forecast && !s.hidden_pert.is_empty()) {
+    let guard = if holdout.iter().any(|s| !s.hidden_pert.is_empty()) {
         let returned = Lora::from_weights(&w, d, head.hidden, out_dim)?;
         Some(guard_report(head, desc, holdout, &returned, &GUARD_OPTS_FIT))
     } else {
@@ -1214,11 +1261,10 @@ pub struct LoraTrainResult {
     pub report: LoraTrainReport,
 }
 
-/// Median line of assemble_decode, RISK space: each step anchor plus the head delta.
-fn span_median_risk(desc: &ModelDescriptor, head_raw: &[f64], anchors: &[f64], n: usize) -> Vec<f64> {
-    (0..n * PATCH_SIZE)
-        .map(|i| desc.kovatchev.f(anchors[i / PATCH_SIZE]) + head_raw[i * N_QUANTILES])
-        .collect()
+/// Median line of assemble_decode, RISK space: the anchor plus each step's head delta.
+fn horizon_median_risk(desc: &ModelDescriptor, head_raw: &[f64], anchor: f64, n: usize) -> Vec<f64> {
+    let a = desc.kovatchev.f(anchor);
+    (0..n * PATCH_SIZE).map(|i| a + head_raw[i * N_QUANTILES]).collect()
 }
 
 /// Measures PRESERVATION not correctness: r0/r1 RISK space (ratioed); m0/m1 mg/dL/u (gated only).
@@ -1314,26 +1360,21 @@ pub fn lora_guard(
 ) -> Result<LoraGuardReport, CoreError> {
     let lora = Lora::from_weights(weights, head.d_model, head.hidden, N_QUANTILES)?;
     // Ragged samples refused not indexed: branch_median_risk would panic across FFI.
-    let want = |s: &LoraSample| (s.n_slots.max(0) as usize) * PATCH_SIZE * head.d_model;
+    let want = |s: &LoraSample| (s.n_patches.max(0) as usize) * PATCH_SIZE * head.d_model;
     for s in &samples {
-        // Anchor read PER SLOT; a short list indexes out of bounds, crate aborts on panic.
-        if s.anchors.len() < s.n_slots.max(0) as usize {
+        if !s.anchor.is_finite() {
             return Err(CoreError::Internal {
-                reason: format!(
-                    "guard sample has {} anchors for {} slots",
-                    s.anchors.len(),
-                    s.n_slots,
-                ),
+                reason: format!("guard sample anchor {} is not finite", s.anchor),
             });
         }
         if s.hidden.len() < want(s) || (!s.hidden_pert.is_empty() && s.hidden_pert.len() < want(s)) {
             return Err(CoreError::Internal {
                 reason: format!(
-                    "guard sample has {} step-state and {} perturbed values for {} slots of \
+                    "guard sample has {} step-state and {} perturbed values for {} patches of \
                      d_model {}",
                     s.hidden.len(),
                     s.hidden_pert.len(),
-                    s.n_slots,
+                    s.n_patches,
                     head.d_model,
                 ),
             });
@@ -1353,10 +1394,7 @@ fn guard_report(
     lora: &Lora,
     opts: &LoraGuardOpts,
 ) -> LoraGuardReport {
-    let usable: Vec<&LoraSample> = samples
-        .iter()
-        .filter(|s| s.is_forecast && !s.hidden_pert.is_empty())
-        .collect();
+    let usable: Vec<&LoraSample> = samples.iter().filter(|s| !s.hidden_pert.is_empty()).collect();
     let take = (opts.max_windows.max(0) as usize).min(usable.len());
     let windows = &usable[usable.len() - take..];
 
@@ -1367,7 +1405,7 @@ fn guard_report(
     let mut m1 = Vec::with_capacity(windows.len());
     let kov = desc.kovatchev;
     for s in windows {
-        let n = s.n_slots.max(0) as usize;
+        let n = s.n_patches.max(0) as usize;
         if n == 0 {
             continue;
         }
@@ -1394,7 +1432,7 @@ fn branch_median_risk(
     lora: Option<&Lora>,
     perturbed: bool,
 ) -> Result<Vec<f64>, CoreError> {
-    let n = sample.n_slots.max(0) as usize;
+    let n = sample.n_patches.max(0) as usize;
     let states = if perturbed { &sample.hidden_pert } else { &sample.hidden };
     let mut head_raw = vec![0.0f64; n * PATCH_SIZE * N_QUANTILES];
     let mut a = Activations::new(head.hidden, N_QUANTILES, head.d_model);
@@ -1403,7 +1441,7 @@ fn branch_median_risk(
         head.forward_step(h, lora, &mut a);
         head_raw[i * N_QUANTILES..(i + 1) * N_QUANTILES].copy_from_slice(&a.out);
     }
-    Ok(span_median_risk(desc, &head_raw, &sample.anchors, n))
+    Ok(horizon_median_risk(desc, &head_raw, sample.anchor, n))
 }
 
 fn mean_loss(
@@ -1495,7 +1533,7 @@ fn sample_loss_and_grad(
     distill: Option<&DistillCtx<'_>>,
     mut parts: Option<&mut Parts>,
 ) -> Result<f64, CoreError> {
-    let n = sample.n_slots.max(0) as usize;
+    let n = sample.n_patches.max(0) as usize;
     let n_steps = n * PATCH_SIZE;
 
     let mut acts: Vec<Activations> = Vec::with_capacity(n_steps);
@@ -1508,18 +1546,7 @@ fn sample_loss_and_grad(
         acts.push(a);
     }
 
-    // One contiguous span, so the production assembly applies with a contiguous slot_patch.
-    let slot_patch: Vec<i32> = (0..n as i32).collect();
-    let fan = assemble_decode(
-        desc,
-        head_raw.clone(),
-        sample.anchors.clone(),
-        slot_patch,
-        n as i32,
-        vec![],
-        vec![sample.has_left; n],
-        vec![sample.has_right; n],
-    )?;
+    let fan = assemble_decode(desc, head_raw.clone(), sample.anchor, vec![])?;
     let kov = desc.kovatchev;
     // d loss / d q_tau_risk, and d loss / d median risk from a median-only term.
     let mut dq = vec![0.0f64; n_steps * N_QUANTILES];
@@ -1566,7 +1593,7 @@ fn sample_loss_and_grad(
             raw_p[i * N_QUANTILES..(i + 1) * N_QUANTILES].copy_from_slice(&a.out);
             acts_p.push(a);
         }
-        let m_pert = span_median_risk(desc, &raw_p, &sample.anchors, n);
+        let m_pert = horizon_median_risk(desc, &raw_p, sample.anchor, n);
         let mut acc = 0.0;
         for i in 0..n_steps {
             let m = fan.q_tau_risk[i * N_QUANTILES + N_SPREADS];
@@ -1603,8 +1630,8 @@ fn sample_loss_and_grad(
         let dm: f64 = if median_moves_levels { dq[row..row + N_QUANTILES].iter().sum() } else { 0.0 };
         d_head_raw[row] = dm + d_med[i] + c_distill * err[i];
     }
-    // §8.1, one span: spread_k(i) = mean_k·g_i·(1 + β|delta_i|), the scale holding no gradient.
-    let growth = spread_growth(n_steps, sample.has_left, sample.has_right);
+    // §8.1: spread_k(i) = mean_k·g_i·(1 + β|delta_i|), the scale holding no gradient.
+    let growth = spread_growth(n_steps);
     let mut d_mean = [0.0f64; 2 * N_SPREADS];
     for i in 0..n_steps {
         let row = i * N_QUANTILES;
@@ -1779,6 +1806,7 @@ mod tests {
             ("l1.bias", vec![hidden as i32]),
             ("l2.weight", vec![out_dim as i32, hidden as i32]),
             ("l2.bias", vec![out_dim as i32]),
+            ("step_weight", vec![4 * PATCH_SIZE as i32, 5]),
         ];
         let mut bytes = Vec::new();
         for (_, shape) in &shapes {
@@ -1796,7 +1824,7 @@ mod tests {
             d_model: d_model as i32,
             hidden: hidden as i32,
             out_dim: out_dim as i32,
-            decoder: "bspline-centre-nodes".into(),
+            decoder: HEAD_DECODER.into(),
             tensors: shapes
                 .iter()
                 .map(|(n, s)| HeadTensorSpec { name: (*n).into(), shape: s.clone() })
@@ -1805,19 +1833,16 @@ mod tests {
         (HeadModel::parse(bytes, spec.clone()).expect("head parses"), spec)
     }
 
-    fn sample(d_model: usize, n_slots: usize, seed: u64) -> LoraSample {
+    fn sample(d_model: usize, n_patches: usize, seed: u64) -> LoraSample {
         let mut rng = Rng::new(seed);
         LoraSample {
-            hidden: (0..n_slots * PATCH_SIZE * d_model).map(|_| rng.normal()).collect(),
-            anchors: vec![120.0; n_slots],
+            hidden: (0..n_patches * PATCH_SIZE * d_model).map(|_| rng.normal()).collect(),
+            anchor: 120.0,
             // Well away from the anchor, so no residual sits on the pinball kink.
-            target_bg: (0..n_slots * PATCH_SIZE).map(|i| 190.0 + i as f64).collect(),
-            n_slots: n_slots as i32,
+            target_bg: (0..n_patches * PATCH_SIZE).map(|i| 190.0 + i as f64).collect(),
+            n_patches: n_patches as i32,
             hidden_pert: Vec::new(),
             probe_dose_u: 0.0,
-            is_forecast: true,
-            has_left: true,
-            has_right: false,
         }
     }
 
@@ -1847,7 +1872,8 @@ mod tests {
         let (_, spec) = synthetic_head(8, 6);
         let mut bad = spec.clone();
         bad.sha256 = "0".repeat(64);
-        let bytes = vec![0u8; 4 * (6 * 8 + 6 + 6 * 6 + 6 + N_QUANTILES * 6 + N_QUANTILES)];
+        let bytes =
+            vec![0u8; 4 * (6 * 8 + 6 + 6 * 6 + 6 + N_QUANTILES * 6 + N_QUANTILES + 24 * 5)];
         assert!(HeadModel::parse(bytes.clone(), bad).is_err(), "digest must be checked");
         let mut short = spec.clone();
         short.tensors.pop();
@@ -2064,7 +2090,7 @@ mod tests {
         let mut g_off = vec![0.0f64; w.params.len()];
         let l_off = sample_loss_and_grad(&head, &d, &unpaired, Some(&lora), TrainLoss::Pinball,Some(&mut g_off), None, None).unwrap();
 
-        let d0 = vec![1.0f64; unpaired.n_slots as usize * PATCH_SIZE];
+        let d0 = vec![1.0f64; unpaired.n_patches as usize * PATCH_SIZE];
         let ctx = DistillCtx { d0: &d0, scale: 5.0 };
         let mut g_on = vec![0.0f64; w.params.len()];
         let l_on = sample_loss_and_grad(&head, &d, &unpaired, Some(&lora), TrainLoss::Pinball,Some(&mut g_on), Some(&ctx), None).unwrap();
@@ -2164,14 +2190,13 @@ mod tests {
         assert!(out.report.holdout_loss_before.is_finite());
     }
 
-    /// The anchor is read per slot now, and the crate aborts on panic.
     #[test]
-    fn the_guard_refuses_a_sample_with_too_few_anchors() {
+    fn the_guard_refuses_a_sample_without_a_finite_anchor() {
         let (head, spec) = synthetic_head(8, 6);
         let d = desc();
         let w = lora_new(cfg(), spec.sha256.clone(), 8, 6, 7, 4).unwrap();
         let mut s = sample_paired(8, 4, 11, 12);
-        s.anchors.truncate(1);
+        s.anchor = f64::NAN;
         assert!(lora_guard(&head, &d, vec![s], &w, GUARD_OPTS_FIT).is_err());
     }
 
@@ -2338,7 +2363,7 @@ mod tests {
     }
 
     fn head_raw_of(head: &HeadModel, s: &LoraSample, l: &Lora) -> Vec<f64> {
-        let n_steps = s.n_slots as usize * PATCH_SIZE;
+        let n_steps = s.n_patches as usize * PATCH_SIZE;
         let mut raw = vec![0.0f64; n_steps * N_QUANTILES];
         let mut a = Activations::new(head.hidden, N_QUANTILES, head.d_model);
         for i in 0..n_steps {
@@ -2354,12 +2379,8 @@ mod tests {
         for (i, &r) in raw0_held.iter().enumerate() {
             raw[i * N_QUANTILES] = r;
         }
-        let n = s.n_slots as usize;
-        let fan = assemble_decode(
-            d, raw, s.anchors.clone(), (0..n as i32).collect(), n as i32, vec![],
-            vec![s.has_left; n], vec![s.has_right; n],
-        )
-        .unwrap();
+        let n = s.n_patches as usize;
+        let fan = assemble_decode(d, raw, s.anchor, vec![]).unwrap();
         let mut sink = vec![0.0f64; fan.q_tau_risk.len()];
         pinball(d, &fan.q_tau_risk, &s.target_bg, n * PATCH_SIZE, &SPREAD_LEVELS, 1.0, &mut sink)
     }
@@ -2422,17 +2443,15 @@ mod tests {
     }
 
     #[test]
-    fn a_median_objective_fits_forecast_windows_only_and_picks_on_its_own_metric() {
+    fn a_median_objective_picks_on_its_own_metric() {
         let d = desc();
         let (head, _) = synthetic_head(8, 6);
         for objective in [LoraObjective::MeanRmse, LoraObjective::DtsA] {
-            let samples: Vec<LoraSample> = (0..48)
-                .map(|i| LoraSample { is_forecast: i % 3 != 2, ..sample(8, 4, 100 + i as u64) })
-                .collect();
+            let samples: Vec<LoraSample> = (0..32).map(|i| sample(8, 4, 100 + i as u64)).collect();
             let r = lora_train(&head, &d, samples, cfg(), opts_for(objective, 10, 0.0), None)
                 .expect("training runs")
                 .report;
-            assert_eq!(r.n_train + r.n_holdout, 32, "{objective:?}: infill windows were fitted");
+            assert_eq!(r.n_train + r.n_holdout, 32, "{objective:?}");
             assert_eq!(r.objective, objective);
             assert_eq!(r.metric_history.len(), 10);
             assert!(r.metric_before.is_finite(), "{objective:?}");

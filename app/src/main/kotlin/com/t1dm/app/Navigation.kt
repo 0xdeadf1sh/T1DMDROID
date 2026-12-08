@@ -1044,12 +1044,11 @@ private fun leadGlyphWidth(text: String, style: TextStyle): Dp {
     }
 }
 
-/** A promoted reconstruction is a cgm_reading row like any other; unlabelled reads as measured. */
+/** Unlabelled reads as measured. */
 @Composable
 private fun readingSuffix(r: CgmReading): String = when {
     r.flag == ReadingFlag.WARMUP -> stringResource(R.string.app_reading_suffix_warmup)
     r.provenance == ReadingProvenance.INTERPOLATED -> stringResource(R.string.app_reading_suffix_interpolated)
-    r.provenance == ReadingProvenance.RECONSTRUCTED -> stringResource(R.string.app_reading_suffix_reconstructed)
     else -> ""
 }
 
@@ -1310,26 +1309,18 @@ private fun T1dmNavHost(
             val forecastEndMs = (shownPredictions.firstOrNull { it.selected } ?: inference.selectedPrediction)
                 ?.takeIf { it.horizonSteps > 0 }
                 ?.let { it.anchorTsMs + it.horizonSteps * it.stepMs }
-            // maskControls is null until a model with a descriptor is selected, hiding the gesture.
+            // maskControls is null until something has been measured, hiding the gesture.
             val maskNote by container.panelMaskNote.collectAsState()
             val bgEditDepth by container.bgEditDepth.collectAsState()
-            val tauPreview by container.tauPreview.collectAsState()
             var maskControls by remember { mutableStateOf<MaskControls?>(null) }
-            // Keyed on the newest reading too: the geometry is derived from it, and a cut moves it.
-            LaunchedEffect(
-                inference.predictions.firstOrNull { it.selected }?.modelId,
-                readings.lastOrNull()?.tsMs,
-            ) {
+            // Keyed on the newest reading: a cut can remove the last measurement.
+            LaunchedEffect(readings.lastOrNull()?.tsMs) {
                 maskControls = runCatching { container.maskControls() }.getOrNull()
             }
             val zooModels by container.zooController.models.collectAsState()
             val tapeModels = remember(zooModels, inference.running) {
                 zooModels.map { it.id } + inference.running.map { it.modelId }
             }
-            val reconWindowStart = (historyFloorMs ?: (System.currentTimeMillis() - 86_400_000L))
-            val reconstructed by remember(reconWindowStart) {
-                container.panelReconstructed(reconWindowStart, System.currentTimeMillis() + 86_400_000L)
-            }.collectAsState(emptyList())
             DashboardScreen(
                 readings = readings,
                 swapKey = swapKey,
@@ -1352,20 +1343,11 @@ private fun T1dmNavHost(
                 onDeleteLog = { entry ->
                     container.appScope.launch { container.deleteLoggedEntry(entry) }
                 },
-                // Withheld with the forecast, and for the same reason.
-                reconstructed = if (viewingOther) emptyList() else reconstructed,
                 maskControls = if (viewingOther) null else maskControls,
-                onFillSpan = { sel, geometry -> container.runPanelMask(sel, geometry) },
                 maskNote = maskNote?.text(),
                 onCutBg = container::cutBgRange,
                 onUndoBgEdit = container::undoBgEdit,
                 canUndoBgEdit = bgEditDepth > 0,
-                onPromoteSpan = container::promoteSpan,
-                onDemoteSpan = container::demoteSpan,
-                onDiscardSpan = container::discardSpan,
-                onRetauSpan = container::retauSpan,
-                onPreviewTau = container::previewTau,
-                tauPreview = tauPreview,
                 historyFloorMs = historyFloorMs,
                 onExtendHistory = container::extendHistoryBackTo,
                 forecastEndMs = forecastEndMs,

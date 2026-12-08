@@ -6,21 +6,20 @@ import java.io.File
 import java.nio.FloatBuffer
 
 data class BackendCaps(
-    /** Additive-float struct mask, never a bool one; one-hot selection, never an int64 index. */
+    /** Additive-float struct mask, never a bool one. */
     val maskIsExternalStruct: Boolean = true,
 )
 
-/** Direct buffers at 0: `patches (1,T,PATCH_DIM)` z-space, additive `mask`, one-hot `slotSel`. */
+/** Direct buffers at 0: `patches (1,T,PATCH_DIM)` z-space, additive `mask`. */
 class GraphTensors(
     val patches: FloatBuffer,
     val mask: FloatBuffer,
-    val slotSel: FloatBuffer,
     val t: Int,
     val patchDim: Int,
-    val mSlots: Int,
+    val nHorizon: Int,
 )
 
-/** [headRaw] flat `M·S·7` `(slot,step,level)`; [timeLogits] `(M,nBins)`; [hidden] `(T,DIM)`. */
+/** [headRaw] flat `P·S·7` `(patch,step,level)`; [timeLogits] `(P,nBins)`; [hidden] `(T,DIM)`. */
 class GraphOutput(
     val headRaw: FloatArray,
     val timeLogits: FloatArray? = null,

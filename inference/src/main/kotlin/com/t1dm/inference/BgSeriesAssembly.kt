@@ -6,28 +6,19 @@ import com.t1dm.core.model.ReadingProvenance
 import java.util.TreeMap
 
 private const val GRID_MS = 300_000L
+private const val PATCH_SIZE = 6
 
 /** Rows read past the newest `maxSteps`; the carried value at the window's start comes from them. */
 const val BG_SERIES_ROW_MARGIN = 12
 
-/**
- * [newestFirst]: the newest `maxSteps + BG_SERIES_ROW_MARGIN` rows of one source, unfiltered.
- * WARMUP/INVALID excluded (§3.1), gaps carried, null below [minSteps]. [fills] runs only
- * [withReconstructed], over `[start, anchor]`.
- */
-suspend fun assembleBgSeries(
+/** Newest-first rows of one source; WARMUP/INVALID out (§3.1), gaps carried and named per patch. */
+fun assembleBgSeries(
     newestFirst: List<CgmReading>,
     sourceId: String,
     maxSteps: Int,
     minSteps: Int,
-    withReconstructed: Boolean,
-    fills: suspend (fromMs: Long, toMs: Long) -> Map<Long, Double>,
 ): BgSeries? {
-    // Provenance test stops dosing from swallowing a reconstruction, closing the loop.
-    val readings = newestFirst.filter {
-        it.bgMgdl != null && it.flag == ReadingFlag.NORMAL &&
-            (withReconstructed || it.provenance != ReadingProvenance.RECONSTRUCTED)
-    }
+    val readings = newestFirst.filter { it.bgMgdl != null && it.flag == ReadingFlag.NORMAL }
     if (readings.size < minSteps) return null
 
     val byTs = TreeMap<Long, Double>()
@@ -36,21 +27,21 @@ suspend fun assembleBgSeries(
     val earliest = byTs.firstKey()
 
     var nSteps = ((anchor - earliest) / GRID_MS + 1L).toInt().coerceAtMost(maxSteps)
-    nSteps -= nSteps % 6 // whole patches (PATCH_SIZE = 6)
+    nSteps -= nSteps % PATCH_SIZE
     if (nSteps < minSteps) return null
 
     val start = anchor - (nSteps - 1L) * GRID_MS
-    // A fill stands in for a slot the sensor never covered; no fill reaches a fit series.
-    val filled = if (withReconstructed) fills(start, anchor) else emptyMap()
     val out = DoubleArray(nSteps)
     var last = byTs.floorEntry(start)?.value ?: byTs.firstEntry()?.value ?: out[0]
     for (i in 0 until nSteps) {
-        val ts = start + i * GRID_MS
-        val v = byTs[ts] ?: filled[ts]
+        val v = byTs[start + i * GRID_MS]
         if (v != null) last = v
         out[i] = last
     }
+    // An interpolated slot is not a reading: a patch of them is a gap.
+    val measured = readings.filter { it.provenance == ReadingProvenance.MEASURED }.mapTo(HashSet()) { it.tsMs }
+    val gaps = gapPatchesOf(nSteps, PATCH_SIZE) { (start + it * GRID_MS) in measured }
     // Newest-first input; the last entry would age the anchor (§3.6-D).
     val lastMeasured = readings.firstOrNull { it.provenance == ReadingProvenance.MEASURED }?.tsMs ?: anchor
-    return BgSeries(out, anchorTsMs = lastMeasured, gridStartMs = start, sourceId = sourceId)
+    return BgSeries(out, anchorTsMs = lastMeasured, gridStartMs = start, sourceId = sourceId, gapPatches = gaps)
 }
