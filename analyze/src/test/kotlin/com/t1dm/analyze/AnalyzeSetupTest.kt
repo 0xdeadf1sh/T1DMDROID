@@ -1060,6 +1060,23 @@ class AnalyzeSetupTest {
     }
 
     @Test
+    fun `a submit refused for missing keys offers setup without leaving the screen`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        serverDropsKeys()
+        enqueue("POST /v1/jobs", err(409, "no_keys"))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.NO_KEYS, c.state.value.error?.kind)
+        assertEquals(Keys.LOCAL, c.state.value.keys)
+        assertTrue(files.pendingJobs().isEmpty())
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
     fun `a pending record survives a round trip through its file`() {
         val p = PendingJob(
             JOB, "skin", 16, "{}", token = "tbp",

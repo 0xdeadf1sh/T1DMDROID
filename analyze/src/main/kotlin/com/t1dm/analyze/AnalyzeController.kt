@@ -195,6 +195,12 @@ class AnalyzeController(
         if (generation.get() == opGen) files.commitUnanswered = true
     }
 
+    private fun uncommit() {
+        live()
+        files.isCommitted = false
+        files.clearUploaded()
+    }
+
     private fun markCommitted() {
         live()
         files.isCommitted = true
@@ -363,10 +369,7 @@ class AnalyzeController(
         val ours = me.keys == "ready" && me.keysId != null && me.keysId == local
         val other = me.keys == "ready" && me.keysId != null && me.keysId != local
         when {
-            files.isCommitted && (me.keys != "ready" || other) -> {
-                files.isCommitted = false
-                files.clearUploaded()
-            }
+            files.isCommitted && (me.keys != "ready" || other) -> uncommit()
             !files.isCommitted && ours && files.hasKeySet() && !files.keysLost -> markCommitted()
             me.keys == "none" && !files.isCommitted && files.uploadedParts().isNotEmpty() -> {
                 files.clearUploaded()
@@ -601,6 +604,7 @@ class AnalyzeController(
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: the body is read before a job is reserved, so no charge.
                 if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.JOB_SLOW, e.detail)
+                if (e.status == 409 && e.code == "no_keys") uncommit()
                 throw e
             }
             val rec = spec.copy(id = id, submittedAt = clock())

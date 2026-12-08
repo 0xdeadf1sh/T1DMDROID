@@ -142,6 +142,8 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
   `ready` with a `keys_id` other than the key set's id, the key set is no longer
   counted as committed; it is generated again (the server copies are no longer
   on the phone).
+- `POST /v1/jobs` answered `409 no_keys` likewise stops counting the key set as
+  committed, so the screen offers **Set up** at once.
 - Only `GET` requests (job state, result) are retried on transport errors and
   5xx answers, with the same waits. The HTTP client never re-sends a request by
   itself (`retryOnConnectionFailure(false)`), so a `POST` whose answer is lost is
