@@ -75,6 +75,7 @@ class AnalyzeController(
     private val lock = Mutex()
     private var manifest: List<ModelEntry> = emptyList()
     private var running: Job? = null
+    private var rotStarts = 0
 
     init {
         scope.launch { lock.withLock { publishLocal() } }
@@ -97,6 +98,7 @@ class AnalyzeController(
     /** Pack downloads, key generation, key upload (missing parts only) and commit. */
     fun setup() = launchOp {
         requireFhe()
+        rotStarts = 0
         awaitUnmetered()
         refreshRemote()
         for (e in manifest.filter { it.available }) ensurePack(e)
@@ -114,6 +116,17 @@ class AnalyzeController(
                 null
             } catch (e: ApiException) {
                 e
+            } catch (e: RefusedException) {
+                throw e
+            } catch (e: Refusal) {
+                throw e
+            } catch (e: IOException) {
+                // No answer: the server may have dropped this set and still hold an older one.
+                files.clearUploaded()
+                throw e
+            } catch (e: CancellationException) {
+                files.clearUploaded()
+                throw e
             } ?: break
             if (++attempt >= MAX_COMMITS) throw err
             when (err.code) {
@@ -382,7 +395,19 @@ class AnalyzeController(
             val n = AnalyzeFiles.PARTS.indexOf(part) + 1
             progress(Step.UPLOAD, 0, f.length(), n)
             try {
-                busyRetry { api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) } }
+                busyRetry {
+                    // SPEC §3 Key upload budget: every rot start counts against a daily allowance.
+                    if (part == "rot") {
+                        if (rotStarts >= MAX_ROT_PER_SETUP) throw Refusal(Fail.SERVER, "$MAX_ROT_PER_SETUP rot uploads this setup")
+                        rotStarts++
+                    }
+                    try {
+                        api.putKey(part, f) { sent, total -> progress(Step.UPLOAD, sent, total, n) }
+                    } catch (e: ApiException) {
+                        if (part == "rot" && busy(e)) rotStarts--
+                        throw e
+                    }
+                }
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: a part sent too slowly ends in 400 bad_request.
                 if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.SLOW)
@@ -516,7 +541,7 @@ class AnalyzeController(
             try {
                 collect(p)
             } catch (e: Refusal) {
-                if (e.fail == Fail.KEYS_LOST) throw e
+                if (e.fail == Fail.KEYS_LOST || e.fail == Fail.COOLDOWN) throw e
                 if (first == null) first = e
             } catch (e: IOException) {
                 if (p.expired(clock())) files.dropPending(p.id)
@@ -530,27 +555,33 @@ class AnalyzeController(
         first?.let { throw it }
     }
 
-    private suspend fun <T> getRetry(block: suspend () -> T): T {
+    private suspend fun <T> getRetry(block: suspend () -> T): T = retrying(::transient, block)
+
+    /** SPEC §3 slots: 503 `busy` and 429 `too_many_pending` precede the body read; retry later. */
+    private suspend fun <T> busyRetry(block: suspend () -> T): T =
+        retrying({ it is ApiException && busy(it) }, block)
+
+    /** A `Retry-After` up to [MAX_COOLDOWN_WAIT_S] is waited out; a longer one stops. */
+    private suspend fun <T> retrying(retry: (IOException) -> Boolean, block: suspend () -> T): T {
         var i = 0
+        var cooldowns = 0
         while (true) {
             try {
                 return block()
             } catch (e: IOException) {
-                if (!transient(e) || i >= retryDelaysMs.size) throw e
-                delay(retryDelaysMs[i++])
-            }
-        }
-    }
-
-    /** SPEC §3 slots: 503 `busy` and 429 `too_many_pending` precede the body read; retry later. */
-    private suspend fun <T> busyRetry(block: suspend () -> T): T {
-        var i = 0
-        while (true) {
-            try {
-                return block()
-            } catch (e: ApiException) {
-                if (!busy(e) || i >= retryDelaysMs.size) throw e
-                delay(retryDelaysMs[i++])
+                if (!retry(e)) throw e
+                val http = e as? ApiException
+                val after = http?.retryAfterS?.takeIf { it > 0 }
+                if (http != null && after != null) {
+                    if (after > MAX_COOLDOWN_WAIT_S || cooldowns >= MAX_COOLDOWNS) {
+                        throw Refusal(Fail.COOLDOWN, "${http.status} ${http.code}", after)
+                    }
+                    cooldowns++
+                    delay(after * 1000)
+                } else {
+                    if (i >= retryDelaysMs.size) throw e
+                    delay(retryDelaysMs[i++])
+                }
             }
         }
     }
@@ -558,12 +589,15 @@ class AnalyzeController(
     private fun progress(step: Step, done: Long = 0, total: Long = 0, part: Int = 0) =
         _state.update { it.copy(progress = Progress(step, done, total, part)) }
 
-    private class Refusal(val fail: Fail, detail: String = "") : IOException(detail)
+    private class Refusal(val fail: Fail, detail: String = "", val retryAfterS: Long? = null) : IOException(detail)
 
     companion object {
         private const val TAG = "Analyze"
         private const val POLL_WAIT_S = 30
         private const val MAX_COMMITS = 3
+        private const val MAX_ROT_PER_SETUP = 3
+        private const val MAX_COOLDOWN_WAIT_S = 60L
+        private const val MAX_COOLDOWNS = 3
 
         /** contract_specialists.md §2 dimensions, used for the key set when a pack is absent. */
         val SPECIALIST_LAYOUTS = listOf(
@@ -590,7 +624,7 @@ class AnalyzeController(
             (e.status == 503 && e.code == "busy") || (e.status == 429 && e.code == "too_many_pending")
 
         fun failureOf(e: Throwable): Failure = when (e) {
-            is Refusal -> Failure(e.fail, e.message.orEmpty())
+            is Refusal -> Failure(e.fail, e.message.orEmpty(), e.retryAfterS)
             is RefusedException -> Failure(
                 when (e.reason) {
                     RefusedException.Reason.OFF -> Fail.OFF
@@ -602,20 +636,24 @@ class AnalyzeController(
                     RefusedException.Reason.TOO_LARGE, RefusedException.Reason.BAD_NAME -> Fail.INTERNAL
                 },
             )
-            is ApiException -> Failure(
-                when (e.code) {
-                    "bad_code" -> Fail.BAD_CODE
-                    "rate_limited" -> Fail.RATE_LIMITED
-                    "no_jobs_left" -> Fail.NO_JOBS
-                    "too_many_pending" -> Fail.TOO_MANY
-                    "busy" -> Fail.BUSY
-                    "no_keys", "incomplete", "bad_keys" -> Fail.NO_KEYS
-                    "unauthorized" -> Fail.SIGNED_OUT
-                    "no_model" -> Fail.UNAVAILABLE
-                    else -> Fail.SERVER
-                },
-                "${e.status} ${e.code}",
-            )
+            is ApiException -> if (busy(e) && (e.retryAfterS ?: 0) > 0) {
+                Failure(Fail.COOLDOWN, "${e.status} ${e.code}", e.retryAfterS)
+            } else {
+                Failure(
+                    when (e.code) {
+                        "bad_code" -> Fail.BAD_CODE
+                        "rate_limited" -> Fail.RATE_LIMITED
+                        "no_jobs_left" -> Fail.NO_JOBS
+                        "too_many_pending" -> Fail.TOO_MANY
+                        "busy" -> Fail.BUSY
+                        "no_keys", "incomplete", "bad_keys" -> Fail.NO_KEYS
+                        "unauthorized" -> Fail.SIGNED_OUT
+                        "no_model" -> Fail.UNAVAILABLE
+                        else -> Fail.SERVER
+                    },
+                    "${e.status} ${e.code}",
+                )
+            }
             is KeyLostException -> Failure(Fail.KEYS_LOST, e.message.orEmpty())
             is IntegrityException, is MetaException -> Failure(Fail.PACK, e.message.orEmpty())
             is FheException -> Failure(Fail.INTERNAL, e.message.orEmpty())

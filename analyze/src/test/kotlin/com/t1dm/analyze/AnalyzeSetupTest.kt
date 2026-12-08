@@ -232,7 +232,7 @@ class AnalyzeSetupTest {
     }
 
     @Test
-    fun `a too slow part pauses setup, keeps the parts sent and resumes`() = runBlocking {
+    fun `a too slow part pauses setup until the user sets up again`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = controller(files, FakeFhe())
         enqueue("PUT /v1/keys/rot", err(400, "bad_request"))
@@ -241,6 +241,9 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         assertEquals(Fail.SLOW, c.state.value.error?.kind)
         assertEquals(setOf("cc", "mult"), files.uploadedParts())
+        assertEquals(1, puts().count { it == "PUT /v1/keys/rot" })
+        Thread.sleep(100)
+        assertEquals(1, puts().count { it == "PUT /v1/keys/rot" })
         seen.clear()
         c.setup()
         c.awaitIdle()
@@ -261,6 +264,86 @@ class AnalyzeSetupTest {
         assertEquals(Keys.READY, c.state.value.keys)
         assertEquals(3, seen.count { it == "PUT /v1/keys/cc" })
         assertEquals(3, seen.count { it == "POST /v1/keys/commit" })
+    }
+
+    @Test
+    fun `a short Retry-After is waited out in full`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("POST /v1/keys/commit", err(429, "too_many_pending").setHeader("Retry-After", "1"))
+        c.awaitIdle()
+        val t0 = System.nanoTime()
+        c.setup()
+        c.awaitIdle()
+        val waitedMs = (System.nanoTime() - t0) / 1_000_000
+        assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(2, seen.count { it == "POST /v1/keys/commit" })
+        assertTrue("waited $waitedMs ms", waitedMs >= 950)
+    }
+
+    @Test
+    fun `a long Retry-After stops at once with the wait, keeping the parts sent`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("POST /v1/keys/commit", err(429, "too_many_pending").setHeader("Retry-After", "600"))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        val e = c.state.value.error
+        assertEquals(Fail.COOLDOWN, e?.kind)
+        assertEquals(600L, e?.retryAfterS)
+        assertEquals(1, seen.count { it == "POST /v1/keys/commit" })
+        assertEquals(AnalyzeFiles.PARTS.toSet(), files.uploadedParts())
+    }
+
+    @Test
+    fun `a cooldown on submit sends one request and records nothing`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("POST /v1/jobs", err(429, "too_many_pending").setHeader("Retry-After", "120"))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertEquals(Fail.COOLDOWN, c.state.value.error?.kind)
+        assertEquals(120L, c.state.value.error?.retryAfterS)
+        assertEquals(1, seen.count { it.startsWith("POST /v1/jobs") })
+        assertTrue(files.pendingJobs().isEmpty())
+    }
+
+    @Test
+    fun `one setup starts at most three rot uploads`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        enqueue("POST /v1/keys/commit", *Array(6) { err(409, "incomplete") })
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.NO_KEYS, c.state.value.error?.kind)
+        assertEquals(3, puts().count { it == "PUT /v1/keys/rot" })
+        Thread.sleep(100)
+        assertEquals(3, puts().count { it == "PUT /v1/keys/rot" })
+    }
+
+    @Test
+    fun `a commit without an answer uploads every part again before the next commit`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        enqueue("POST /v1/keys/commit", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.NETWORK, c.state.value.error?.kind)
+        assertTrue(files.uploadedParts().isEmpty())
+        assertEquals(Keys.LOCAL, c.state.value.keys)
+        seen.clear()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(null, c.state.value.error)
+        val order = seen.filter { it.startsWith("PUT") || it == "POST /v1/keys/commit" }
+        assertEquals(listOf("PUT /v1/keys/cc", "PUT /v1/keys/mult", "PUT /v1/keys/rot", "POST /v1/keys/commit"), order)
+        assertEquals(1, fhe.keygens)
+        assertEquals(Keys.READY, c.state.value.keys)
     }
 
     @Test

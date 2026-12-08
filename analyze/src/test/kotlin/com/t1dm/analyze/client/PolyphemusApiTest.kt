@@ -133,6 +133,35 @@ class PolyphemusApiTest {
     }
 
     @Test
+    fun `Retry-After seconds reach the exception`() = runTest {
+        server.enqueue(json(429, """{"error":"too_many_pending","detail":""}""").setHeader("Retry-After", "120"))
+        try {
+            api().commitKeys()
+            fail()
+        } catch (e: ApiException) {
+            assertEquals(120L, e.retryAfterS)
+        }
+        assertEquals(30L, PolyphemusApi.retryAfterSeconds(" 30 "))
+        assertEquals(null, PolyphemusApi.retryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT"))
+        assertEquals(null, PolyphemusApi.retryAfterSeconds("-1"))
+    }
+
+    @Test
+    fun `only the commit waits past the client's read timeout`() = runBlocking {
+        val short = PolyphemusApi.defaultClient().newBuilder().readTimeout(300, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        val a = PolyphemusApi({ ServerConfig(server.url("/").toString(), cleartextHost) }, { token }, { offline }, client = short)
+        val slow = { body: String -> json(200, body).setHeadersDelay(800, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        server.enqueue(slow("""{"keys":"ready"}"""))
+        server.enqueue(slow("""{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
+        assertEquals("ready", a.commitKeys())
+        try {
+            a.me()
+            fail("me must keep the short timeout")
+        } catch (_: IOException) {
+        }
+    }
+
+    @Test
     fun `me and models carry the bearer token`() = runTest {
         server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
         server.enqueue(

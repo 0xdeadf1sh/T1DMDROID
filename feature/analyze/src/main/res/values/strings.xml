@@ -60,7 +60,7 @@
     <string name="analyze_fail_bad_code">Code not accepted</string>
     <string name="analyze_fail_rate_limited">Too many tries, wait 15 min</string>
     <string name="analyze_fail_no_jobs">No jobs left</string>
-    <string name="analyze_fail_too_many">Too many pending, try later</string>
+    <string name="analyze_fail_too_many">Too many pending jobs, try later</string>
     <string name="analyze_fail_busy">Server busy, try later</string>
     <string name="analyze_fail_slow">Connection too slow. Upload kept, Set up resumes</string>
     <string name="analyze_fail_no_keys">Keys not on server, run setup</string>
@@ -164,6 +164,8 @@
 
     <string name="analyze_server_locked">Forget the code to change the server</string>
     <string name="analyze_fail_origin">Code is for another server, nothing sent</string>
+    <string name="analyze_fail_cooldown">Try again in %1$d min</string>
+    <string name="analyze_fail_cooldown_later">Cooldown, try later</string>
     <string name="analyze_step_wifi_vpn">Waiting for Wi-Fi, VPN hides the network</string>
     <string name="analyze_age_photo">Age at photo</string>
     <string name="analyze_taken">Taken %1$s</string>

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.t1dm.analyze.AnalyzeState
 import com.t1dm.analyze.Fail
+import com.t1dm.analyze.Failure
 import com.t1dm.analyze.Keys
 import com.t1dm.analyze.Outcome
 import com.t1dm.analyze.Progress
@@ -64,6 +65,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.ceil
 
 /** What the screen can ask for; the app routes each to the controller or the settings store. */
 class AnalyzeActions(
@@ -164,14 +166,13 @@ fun AnalyzeScreen(
         ServerRow(serverUrl, cleartextAllowed, enabled = !state.busy, locked = state.signedIn, actions.saveServer)
         if (serverUrl.isNullOrBlank()) return@Column
         val mismatch = state.boundOrigin != null && originOf(serverUrl) != state.boundOrigin
-        if (mismatch) ErrorLine(stringResource(R.string.analyze_fail_origin) + " (${state.boundOrigin.orEmpty()})")
+        if (mismatch) ErrorLine(failLine(Failure(Fail.ORIGIN, state.boundOrigin.orEmpty())))
 
         state.progress?.let { ProgressLine(it, actions.cancel) }
         if (state.running && state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.takeUnless { it.kind == Fail.ORIGIN && mismatch }?.let { e ->
-            val text = stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
             // A slow link pauses the upload and keeps the parts sent: not an error.
-            if (e.kind == Fail.SLOW) Text(text) else ErrorLine(text)
+            if (e.kind == Fail.SLOW) Text(failLine(e)) else ErrorLine(failLine(e))
         }
         state.outcome?.let { o ->
             Results(o)
@@ -247,6 +248,15 @@ fun AnalyzeScreen(
 
 @Composable
 private fun ErrorLine(text: String) = Text(text, color = MaterialTheme.colorScheme.error)
+
+@Composable
+private fun failLine(e: Failure): String {
+    val wait = e.retryAfterS
+    if (e.kind == Fail.COOLDOWN && wait != null) {
+        return stringResource(R.string.analyze_fail_cooldown, ceil(wait / 60.0).toInt().coerceAtLeast(1))
+    }
+    return stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
+}
 
 /** The capture date that enters the input; cleared or never known, it enters as unknown. */
 @Composable
@@ -597,6 +607,7 @@ internal fun failText(f: Fail) = when (f) {
     Fail.RATE_LIMITED -> R.string.analyze_fail_rate_limited
     Fail.NO_JOBS -> R.string.analyze_fail_no_jobs
     Fail.TOO_MANY -> R.string.analyze_fail_too_many
+    Fail.COOLDOWN -> R.string.analyze_fail_cooldown_later
     Fail.BUSY -> R.string.analyze_fail_busy
     Fail.SLOW -> R.string.analyze_fail_slow
     Fail.NO_KEYS -> R.string.analyze_fail_no_keys

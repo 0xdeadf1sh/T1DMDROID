@@ -60,7 +60,7 @@
     <string name="analyze_fail_bad_code">Code nicht angenommen</string>
     <string name="analyze_fail_rate_limited">Zu viele Versuche, 15 min warten</string>
     <string name="analyze_fail_no_jobs">Keine Aufträge übrig</string>
-    <string name="analyze_fail_too_many">Zu viel offen, später erneut</string>
+    <string name="analyze_fail_too_many">Zu viele offene Aufträge, später erneut</string>
     <string name="analyze_fail_busy">Server ausgelastet, später erneut</string>
     <string name="analyze_fail_slow">Verbindung zu langsam. Upload bleibt, Einrichten setzt fort</string>
     <string name="analyze_fail_no_keys">Schlüssel nicht auf dem Server, Einrichtung starten</string>
@@ -164,6 +164,8 @@
 
     <string name="analyze_server_locked">Erst den Code vergessen, dann Server ändern</string>
     <string name="analyze_fail_origin">Code gilt für einen anderen Server, nichts gesendet</string>
+    <string name="analyze_fail_cooldown">In %1$d min erneut versuchen</string>
+    <string name="analyze_fail_cooldown_later">Sperrzeit, später erneut</string>
     <string name="analyze_step_wifi_vpn">Warte auf WLAN, VPN verdeckt das Netz</string>
     <string name="analyze_age_photo">Alter beim Foto</string>
     <string name="analyze_taken">Aufgenommen %1$s</string>

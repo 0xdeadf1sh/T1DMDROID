@@ -67,8 +67,13 @@ class RefusedException(val reason: Reason) : IOException("refused: $reason") {
     enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, ORIGIN, TOO_LARGE, BAD_NAME }
 }
 
-/** A non-2xx reply, with the SPEC §1 error code when the body carried one. */
-class ApiException(val status: Int, val code: String, val detail: String) : IOException("HTTP $status $code: $detail")
+/** A non-2xx reply, with the SPEC §1 error code and `Retry-After` seconds when present. */
+class ApiException(
+    val status: Int,
+    val code: String,
+    val detail: String,
+    val retryAfterS: Long? = null,
+) : IOException("HTTP $status $code: $detail")
 
 /** A downloaded file whose size or SHA-256 differs from the manifest. */
 class IntegrityException(message: String) : IOException(message)
@@ -173,8 +178,11 @@ class PolyphemusApi(
         }
     }
 
+    /** SPEC §2: `fast` may take up to 300 s to commit, so this call alone waits longer. */
     suspend fun commitKeys(): String =
-        exec("POST", "/v1/keys/commit", ByteArray(0).toRequestBody(null)) { json(it) }.s("keys")
+        exec("POST", "/v1/keys/commit", ByteArray(0).toRequestBody(null), readTimeoutS = COMMIT_READ_TIMEOUT_S) {
+            json(it)
+        }.s("keys")
 
     suspend fun deleteKeys() = exec("DELETE", "/v1/keys") { }
 
@@ -229,9 +237,11 @@ class PolyphemusApi(
         path: String,
         body: RequestBody? = null,
         auth: Boolean = true,
+        readTimeoutS: Long = 0,
         block: suspend (Response) -> T,
     ): T {
-        val call = client.newCall(request(method, path, body, auth))
+        val c = if (readTimeoutS > 0) client.newBuilder().readTimeout(readTimeoutS, TimeUnit.SECONDS).build() else client
+        val call = c.newCall(request(method, path, body, auth))
         return coroutineScope {
             val done = AtomicBoolean(false)
             val watch = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -267,6 +277,7 @@ class PolyphemusApi(
             resp.code,
             o?.get("error")?.jsonPrimitive?.contentOrNull ?: "http_${resp.code}",
             o?.get("detail")?.jsonPrimitive?.contentOrNull ?: "",
+            retryAfterSeconds(resp.header("Retry-After")),
         )
     }
 
@@ -313,6 +324,7 @@ class PolyphemusApi(
         val KEY_LIMITS = mapOf("cc" to 1_048_576L, "mult" to 8_388_608L, "rot" to 268_435_456L)
         val MODEL_IDS = listOf("face", "fundus", "eye", "skin", "tongue")
         const val GATE_BYTES = 4L * 1024 * 1024
+        const val COMMIT_READ_TIMEOUT_S = 330L
         private val OCTET = "application/octet-stream".toMediaType()
         private val JSON_TYPE = "application/json".toMediaType()
 
@@ -322,6 +334,9 @@ class PolyphemusApi(
             s.all { (it.isLetterOrDigit() && it.code < 128) || it == '.' || it == '_' || it == '-' }
 
         fun isId(s: String) = s.length == 32 && s.all { it in '0'..'9' || it in 'a'..'f' }
+
+        /** `Retry-After` as delay-seconds (SPEC §3 Cooldown); an HTTP date or junk gives null. */
+        fun retryAfterSeconds(v: String?): Long? = v?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
