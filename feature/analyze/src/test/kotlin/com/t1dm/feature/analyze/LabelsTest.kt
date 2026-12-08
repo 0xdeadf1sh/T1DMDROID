@@ -1,18 +1,53 @@
 package com.t1dm.feature.analyze
 
+import com.t1dm.analyze.face.FaceMeta
 import com.t1dm.analyze.specialist.SkinMeta
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class LabelsTest {
+    private fun up(rel: String): File =
+        generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, rel) }.first { it.exists() }
+
+    private val meta = FaceMeta.parse(up("analyze/src/test/resources/face/heads_packed.json").readText())
+
+    private fun strings(dir: String): Map<String, String> =
+        Regex("""<string name="([a-z0-9_]+)">(.*?)</string>""")
+            .findAll(up("feature/analyze/src/main/res/$dir/strings.xml").readText())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+
     @Test
-    fun `open-ended ids become sentence-case text without underscores`() {
-        assertEquals("Pituitary adrenal", idLabel("pituitary_adrenal"))
-        assertEquals("Eye strabismus", idLabel("eye_strabismus"))
+    fun `ids outside the fixed vocabularies become sentence-case text`() {
+        assertEquals("Future group", idLabel("future_group"))
         assertEquals("MEL", idLabel("MEL"))
         assertEquals("Esotropia", idLabel("esotropia"))
+        assertNull(groupText("future_group"))
+    }
+
+    @Test
+    fun `every face group and specialist group of face-v2_1 has a string in all four locales`() {
+        assertEquals(40, meta.groups.size)
+        assertTrue(meta.groups.containsAll(meta.specGroups))
+        val locales = listOf("values", "values-de", "values-fr", "values-tr").associateWith { strings(it) }
+        for (g in meta.groups) {
+            assertNotNull(g, groupText(g))
+            locales.forEach { (dir, s) -> assertTrue("$dir: $g", !s["analyze_group_$g"].isNullOrBlank()) }
+        }
+    }
+
+    @Test
+    fun `English group labels keep their acronyms`() {
+        val en = strings("values")
+        assertEquals("HIV/AIDS", en["analyze_group_hiv_aids"])
+        assertEquals("COPD/chronic respiratory", en["analyze_group_copd_chronic_resp"])
+        assertEquals("Motor neuron disease/ALS", en["analyze_group_motor_neuron_als"])
+        assertEquals("GI cancer", en["analyze_group_cancer_gi"])
+        assertEquals("Pituitary/adrenal", en["analyze_group_pituitary_adrenal"])
+        assertEquals("Strabismus", en["analyze_group_eye_strabismus"])
     }
 
     @Test

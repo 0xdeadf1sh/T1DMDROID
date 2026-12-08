@@ -11,6 +11,52 @@ internal fun idLabel(id: String): String = id.replace('_', ' ').trim().replaceFi
 @Composable
 internal fun label(@StringRes res: Int?, id: String): String = res?.let { stringResource(it) } ?: idLabel(id)
 
+/** contract.md §4/§7 `groups` and `spec_groups` of face-v2.1 (`spec_groups` is a subset). */
+@StringRes
+internal fun groupText(id: String): Int? = when (id) {
+    "cancer_lung" -> R.string.analyze_group_cancer_lung
+    "cancer_gi" -> R.string.analyze_group_cancer_gi
+    "cancer_breast" -> R.string.analyze_group_cancer_breast
+    "cancer_prostate" -> R.string.analyze_group_cancer_prostate
+    "cancer_hematologic" -> R.string.analyze_group_cancer_hematologic
+    "cancer_brain" -> R.string.analyze_group_cancer_brain
+    "cancer_skin" -> R.string.analyze_group_cancer_skin
+    "cancer_head_neck" -> R.string.analyze_group_cancer_head_neck
+    "cancer_other" -> R.string.analyze_group_cancer_other
+    "ischemic_heart" -> R.string.analyze_group_ischemic_heart
+    "heart_failure" -> R.string.analyze_group_heart_failure
+    "arrhythmia_arrest" -> R.string.analyze_group_arrhythmia_arrest
+    "cerebrovascular" -> R.string.analyze_group_cerebrovascular
+    "hypertension" -> R.string.analyze_group_hypertension
+    "cardiovascular_other" -> R.string.analyze_group_cardiovascular_other
+    "copd_chronic_resp" -> R.string.analyze_group_copd_chronic_resp
+    "pneumonia_influenza" -> R.string.analyze_group_pneumonia_influenza
+    "diabetes" -> R.string.analyze_group_diabetes
+    "obesity" -> R.string.analyze_group_obesity
+    "thyroid" -> R.string.analyze_group_thyroid
+    "pituitary_adrenal" -> R.string.analyze_group_pituitary_adrenal
+    "renal" -> R.string.analyze_group_renal
+    "liver_disease" -> R.string.analyze_group_liver_disease
+    "dementia" -> R.string.analyze_group_dementia
+    "parkinson" -> R.string.analyze_group_parkinson
+    "motor_neuron_als" -> R.string.analyze_group_motor_neuron_als
+    "multiple_sclerosis" -> R.string.analyze_group_multiple_sclerosis
+    "facial_palsy" -> R.string.analyze_group_facial_palsy
+    "hiv_aids" -> R.string.analyze_group_hiv_aids
+    "infection_sepsis" -> R.string.analyze_group_infection_sepsis
+    "alcohol_substance" -> R.string.analyze_group_alcohol_substance
+    "acne_rosacea" -> R.string.analyze_group_acne_rosacea
+    "pigmentary" -> R.string.analyze_group_pigmentary
+    "dermatologic_other" -> R.string.analyze_group_dermatologic_other
+    "eye_strabismus" -> R.string.analyze_group_eye_strabismus
+    "eye_other" -> R.string.analyze_group_eye_other
+    "jaundice" -> R.string.analyze_group_jaundice
+    "cleft" -> R.string.analyze_group_cleft
+    "chromosomal" -> R.string.analyze_group_chromosomal
+    "craniofacial_syndrome" -> R.string.analyze_group_craniofacial_syndrome
+    else -> null
+}
+
 /** contract.md §7 race7 labels as `heads_packed.json` spells them. */
 @StringRes
 internal fun raceText(label: String): Int? = when (label) {

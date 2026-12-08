@@ -330,7 +330,7 @@ private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCov
         if (showConditions) {
             revealable.forEach { g ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(idLabel(g), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(label(groupText(g), g), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     Tri.entries.forEach { t ->
                         FilterChip(
                             selected = (reveals[g] ?: Tri.UNKNOWN) == t,
@@ -451,10 +451,10 @@ private fun FaceResults(r: FaceResult) {
     r.survival.forEach { (t, s) -> Line(stringResource(R.string.analyze_res_years, t.toInt()), f3(s)) }
     Section(stringResource(R.string.analyze_res_health))
     Note(stringResource(R.string.analyze_res_rank))
-    r.health.forEach { Line(idLabel(it.group), f2(it.logit)) }
+    r.health.forEach { Line(label(groupText(it.group), it.group), f2(it.logit)) }
     Section(stringResource(R.string.analyze_res_spec))
     Note(stringResource(R.string.analyze_res_rank))
-    r.spec.forEach { Line(idLabel(it.group), f2(it.logit)) }
+    r.spec.forEach { Line(label(groupText(it.group), it.group), f2(it.logit)) }
 }
 
 @Composable
