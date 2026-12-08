@@ -169,6 +169,11 @@ capture date; it is written as soon as the 202 arrives.
   answers `404` for it, when the job `failed` (the server returns its allowance),
   or when the server cannot be reached more than 24 h after the job was first
   seen `done` (or after submission, if never seen `done`).
+- The job count drops by one at the 202. Once a job submitted from the screen
+  ends (result shown, `failed`, or **Stop waiting**), the count is read again
+  from `GET /v1/me`, after the result or error is already shown and for at most
+  5 s. If that read fails, a `failed` job is added back to the count on the
+  phone.
 - A new key set is not generated while pending jobs exist, because their results
   need the current secret key; setup then stops with "Fetch pending results
   first". Exception: when the secret key is lost and the reset is confirmed

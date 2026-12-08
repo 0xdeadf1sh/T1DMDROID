@@ -992,6 +992,51 @@ class AnalyzeSetupTest {
         assertTrue(files.pendingJobs().isEmpty())
     }
 
+    private fun failedJob() = json("""{"id":"$JOB","model":"face","state":"failed","error":"fast_unreachable"}""")
+
+    @Test
+    fun `a failed job shows the count the server holds after returning it`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        assertEquals(5, c.state.value.jobsLeft)
+        enqueue("GET /v1/jobs/{id}", failedJob())
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        val s = c.state.value
+        assertEquals(Failure(Fail.JOB_FAILED, "fast_unreachable"), s.error)
+        assertEquals(5, s.jobsLeft)
+        assertTrue(seen.indexOf("GET /v1/me") > seen.indexOfFirst { it.startsWith("GET /v1/jobs/$JOB?") })
+        assertTrue(files.pendingJobs().isEmpty())
+    }
+
+    @Test
+    fun `a failed job adds its allowance back when the server count cannot be read`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("GET /v1/jobs/{id}", failedJob())
+        enqueue("GET /v1/me", err(500, "internal"))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        val s = c.state.value
+        assertEquals(Failure(Fail.JOB_FAILED, "fast_unreachable"), s.error)
+        assertEquals(5, s.jobsLeft)
+        assertTrue(seen.contains("GET /v1/me"))
+    }
+
+    @Test
+    fun `after a result the server's count is shown`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = ready(files)
+        enqueue("GET /v1/me", json("""{"jobs_left":3,"jobs_done":2,"keys":"ready","keys_id":"$readyId","committing":false}"""))
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        val s = c.state.value
+        assertNotNull(s.outcome)
+        assertEquals(null, s.error)
+        assertEquals(3, s.jobsLeft)
+        assertEquals(Keys.READY, s.keys)
+    }
+
     @Test
     fun `a pending record survives a round trip through its file`() {
         val p = PendingJob(

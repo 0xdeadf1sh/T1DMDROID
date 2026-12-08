@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -609,8 +610,34 @@ class AnalyzeController(
             rec
         }
         progress(Step.QUEUED)
-        currentCoroutineContext().ensureActive()
-        collect(p, resumed = false)
+        try {
+            currentCoroutineContext().ensureActive()
+            collect(p, resumed = false)
+        } catch (e: Refusal) {
+            if (e.fail == Fail.JOB_FAILED) {
+                // SPEC §3 Jobs: a failed job returns its reservation.
+                _state.update { s -> s.copy(error = failureOf(e), jobsLeft = s.jobsLeft?.plus(1)) }
+                recount()
+            }
+            throw e
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { recount() }
+            throw e
+        }
+        recount()
+    }
+
+    /** Runs after a fresh job's result is shown; if unreachable, the local count stands. */
+    private suspend fun recount() {
+        if (generation.get() != opGen) return
+        _state.update { it.copy(progress = null) }
+        try {
+            val me = withTimeoutOrNull(RECOUNT_MS) { api.me() } ?: return
+            live()
+            applyMe(me)
+        } catch (e: IOException) {
+            Timber.tag(TAG).i("recount skipped: ${e.message}")
+        }
     }
 
     /** Polls, fetches, decrypts and decodes; the server job and the record go only after that. */
@@ -753,6 +780,7 @@ class AnalyzeController(
         private const val MAX_COMMITS = 3
         private const val MAX_COOLDOWN_WAIT_S = 60L
         private const val MAX_COOLDOWNS = 3
+        private const val RECOUNT_MS = 5_000L
 
         /** contract_specialists.md §2 dimensions, used for the key set when a pack is absent. */
         val SPECIALIST_LAYOUTS = listOf(
