@@ -1,0 +1,258 @@
+package com.t1dm.analyze.client
+
+import com.t1dm.core.common.transportAllowed
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okio.BufferedSink
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+/** Where requests go; null from the provider means the path is off or unconfigured. */
+data class ServerConfig(val baseUrl: String, val cleartextHost: String? = null)
+
+/** Why nothing was sent. Thrown before any byte leaves. */
+class RefusedException(val reason: Reason) : IOException("refused: $reason") {
+    enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, TOO_LARGE, BAD_NAME }
+}
+
+/** A non-2xx reply, with the SPEC §1 error code when the body carried one. */
+class ApiException(val status: Int, val code: String, val detail: String) : IOException("HTTP $status $code: $detail")
+
+/** A downloaded file whose size or SHA-256 differs from the manifest. */
+class IntegrityException(message: String) : IOException(message)
+
+data class Redeemed(val token: String, val jobsLeft: Int)
+data class Me(val jobsLeft: Int, val jobsDone: Int, val keys: String)
+data class ModelFile(val name: String, val size: Long, val sha256: String)
+data class ModelEntry(val id: String, val contract: String, val available: Boolean, val files: List<ModelFile>)
+data class JobStatus(val id: String, val model: String, val state: String, val error: String?) {
+    val finished: Boolean get() = state == "done" || state == "failed"
+}
+
+/** Client of POLYPHEMUS platform/SPEC.md §3; every call passes the gates before a byte leaves. */
+class PolyphemusApi(
+    private val config: suspend () -> ServerConfig?,
+    private val token: suspend () -> String?,
+    private val offline: suspend () -> Boolean,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val client: OkHttpClient = defaultClient(),
+) {
+    suspend fun redeem(code: String): Redeemed {
+        val o = json(call("POST", "/v1/redeem", jsonBody("""{"code":${JsonPrimitive(code)}}"""), auth = false))
+        val t = o.s("token")
+        if (t.length != 64 || !t.all { it in '0'..'9' || it in 'a'..'f' }) {
+            throw ApiException(200, "bad_token", "token is not 64 hex")
+        }
+        return Redeemed(t, o.i("jobs_left"))
+    }
+
+    suspend fun me(): Me {
+        val o = json(call("GET", "/v1/me"))
+        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"))
+    }
+
+    suspend fun models(): List<ModelEntry> {
+        val o = json(call("GET", "/v1/models"))
+        val list = o["models"]?.jsonArray ?: throw ApiException(200, "bad_json", "models missing")
+        return list.map { e ->
+            val m = e.jsonObject
+            ModelEntry(
+                id = m.s("id"),
+                contract = m["contract"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                available = m["available"]?.jsonPrimitive?.booleanOrNull == true,
+                files = m["files"]?.jsonArray?.map { f ->
+                    val fo = f.jsonObject
+                    ModelFile(fo.s("name"), fo["size"]?.jsonPrimitive?.longOrNull ?: -1L, fo.s("sha256").lowercase())
+                }.orEmpty(),
+            )
+        }
+    }
+
+    /** Streams to [dest] via a .part file; size and SHA-256 are checked before the rename. */
+    suspend fun download(model: String, file: ModelFile, dest: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) {
+        if (!safeName(model) || !safeName(file.name)) throw RefusedException(RefusedException.Reason.BAD_NAME)
+        val req = request("GET", "/v1/models/$model/${file.name}", null, auth = true)
+        withContext(io) {
+            client.newCall(req).execute().use { resp ->
+                check(resp)
+                val body = resp.body ?: throw ApiException(resp.code, "empty", "no body")
+                dest.parentFile?.mkdirs()
+                val part = File(dest.parentFile, dest.name + ".part")
+                val md = MessageDigest.getInstance("SHA-256")
+                var n = 0L
+                part.outputStream().use { out ->
+                    body.byteStream().use { inp ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val r = inp.read(buf)
+                            if (r < 0) break
+                            n += r
+                            if (file.size >= 0 && n > file.size) {
+                                throw IntegrityException("${file.name}: longer than the manifest")
+                            }
+                            md.update(buf, 0, r)
+                            out.write(buf, 0, r)
+                            onProgress(n, file.size)
+                        }
+                    }
+                }
+                if ((file.size >= 0 && n != file.size) || md.digest().toHex() != file.sha256) {
+                    part.delete()
+                    throw IntegrityException("${file.name}: size or SHA-256 differs from the manifest")
+                }
+                if (!part.renameTo(dest)) throw IOException("cannot rename ${part.name}")
+            }
+        }
+    }
+
+    suspend fun putKey(part: String, file: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) {
+        val limit = KEY_LIMITS[part] ?: throw RefusedException(RefusedException.Reason.BAD_NAME)
+        if (file.length() > limit) throw RefusedException(RefusedException.Reason.TOO_LARGE)
+        call("PUT", "/v1/keys/$part", FileBody(file, OCTET, onProgress)).close()
+    }
+
+    suspend fun commitKeys(): String = json(call("POST", "/v1/keys/commit", ByteArray(0).toRequestBody(null))).s("keys")
+
+    suspend fun deleteKeys() = call("DELETE", "/v1/keys").close()
+
+    suspend fun submit(model: String, ciphertext: ByteArray): String {
+        if (!safeName(model)) throw RefusedException(RefusedException.Reason.BAD_NAME)
+        if (ciphertext.size > CIPHERTEXT_LIMIT) throw RefusedException(RefusedException.Reason.TOO_LARGE)
+        return json(call("POST", "/v1/jobs?model=$model", ciphertext.toRequestBody(OCTET))).s("id")
+    }
+
+    suspend fun job(id: String, waitS: Int): JobStatus {
+        require(isId(id)) { "bad job id" }
+        val o = json(call("GET", "/v1/jobs/$id?wait=${waitS.coerceIn(0, 30)}"))
+        return JobStatus(o.s("id"), o.s("model"), o.s("state"), o["error"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    suspend fun result(id: String): ByteArray {
+        require(isId(id)) { "bad job id" }
+        val resp = call("GET", "/v1/jobs/$id/result")
+        return withContext(io) { resp.use { it.body?.bytes() ?: ByteArray(0) } }
+    }
+
+    suspend fun deleteJob(id: String) {
+        require(isId(id)) { "bad job id" }
+        call("DELETE", "/v1/jobs/$id").close()
+    }
+
+    private suspend fun request(method: String, path: String, body: RequestBody?, auth: Boolean): Request {
+        if (offline()) throw RefusedException(RefusedException.Reason.OFFLINE)
+        val cfg = config() ?: throw RefusedException(RefusedException.Reason.OFF)
+        val base = cfg.baseUrl.trim().trimEnd('/')
+        if (base.isEmpty()) throw RefusedException(RefusedException.Reason.NO_SERVER)
+        if (!transportAllowed(base, cfg.cleartextHost)) throw RefusedException(RefusedException.Reason.CLEARTEXT)
+        val b = Request.Builder().url(base + path).method(method, body).header("Accept", "application/json")
+        if (auth) {
+            val t = token() ?: throw RefusedException(RefusedException.Reason.NO_TOKEN)
+            b.header("Authorization", "Bearer $t")
+        }
+        return b.build()
+    }
+
+    private suspend fun call(method: String, path: String, body: RequestBody? = null, auth: Boolean = true): Response {
+        val req = request(method, path, body, auth)
+        return withContext(io) {
+            val resp = client.newCall(req).execute()
+            try {
+                check(resp)
+            } catch (e: IOException) {
+                resp.close()
+                throw e
+            }
+            resp
+        }
+    }
+
+    private fun check(resp: Response) {
+        if (resp.isSuccessful) return
+        val text = runCatching { resp.body?.string().orEmpty() }.getOrDefault("")
+        val o = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
+        throw ApiException(
+            resp.code,
+            o?.get("error")?.jsonPrimitive?.contentOrNull ?: "http_${resp.code}",
+            o?.get("detail")?.jsonPrimitive?.contentOrNull ?: "",
+        )
+    }
+
+    private suspend fun json(resp: Response): JsonObject = withContext(io) {
+        resp.use { r ->
+            val text = r.body?.string().orEmpty()
+            runCatching { Json.parseToJsonElement(text).jsonObject }
+                .getOrElse { throw ApiException(r.code, "bad_json", "") }
+        }
+    }
+
+    private class FileBody(val file: File, val type: MediaType, val onProgress: (Long, Long) -> Unit) : RequestBody() {
+        override fun contentType() = type
+        override fun contentLength() = file.length()
+        override fun writeTo(sink: BufferedSink) {
+            val total = file.length()
+            var sent = 0L
+            file.inputStream().use { inp ->
+                val buf = ByteArray(256 * 1024)
+                while (true) {
+                    val r = inp.read(buf)
+                    if (r < 0) break
+                    sink.write(buf, 0, r)
+                    sent += r
+                    onProgress(sent, total)
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val CIPHERTEXT_LIMIT = 1_572_864
+        val KEY_LIMITS = mapOf("cc" to 1_048_576L, "mult" to 8_388_608L, "rot" to 268_435_456L)
+        val MODEL_IDS = listOf("face", "fundus", "eye", "skin", "tongue")
+        private val OCTET = "application/octet-stream".toMediaType()
+        private val JSON_TYPE = "application/json".toMediaType()
+
+        private fun jsonBody(s: String) = s.toRequestBody(JSON_TYPE)
+
+        fun safeName(s: String) = s.isNotEmpty() && s.length <= 128 && !s.startsWith('.') &&
+            s.all { (it.isLetterOrDigit() && it.code < 128) || it == '.' || it == '_' || it == '-' }
+
+        fun isId(s: String) = s.length == 32 && s.all { it in '0'..'9' || it in 'a'..'f' }
+
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            // A redirect would carry the bearer token to wherever it points.
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+    }
+}
+
+internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+private fun JsonObject.s(k: String): String =
+    this[k]?.jsonPrimitive?.contentOrNull ?: throw ApiException(200, "bad_json", "$k missing")
+
+private fun JsonObject.i(k: String): Int =
+    this[k]?.jsonPrimitive?.intOrNull ?: throw ApiException(200, "bad_json", "$k missing")

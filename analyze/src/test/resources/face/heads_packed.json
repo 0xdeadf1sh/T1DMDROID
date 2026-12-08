@@ -1,0 +1,426 @@
+{
+ "layout_version": 2,
+ "mult_depth": 3,
+ "D": 512,
+ "H": 4096,
+ "O": 128,
+ "d_embed": 256,
+ "d_cov": 101,
+ "year_max": 2010.0,
+ "year_slot": 260,
+ "year_hinge_slot": 350,
+ "members": 4,
+ "c2_min": 0.03,
+ "form": "u = W1 x + b1; y = W2 (u * (u + A)) + b2",
+ "layout": {
+  "demo": {
+   "out": [
+    0,
+    10
+   ],
+   "inputs": 256,
+   "hidden": [
+    [
+     0,
+     256
+    ],
+    [
+     896,
+     1152
+    ],
+    [
+     1792,
+     2048
+    ],
+    [
+     2688,
+     2944
+    ]
+   ]
+  },
+  "body": {
+   "out": [
+    10,
+    12
+   ],
+   "inputs": 256,
+   "hidden": [
+    [
+     256,
+     320
+    ],
+    [
+     1152,
+     1216
+    ],
+    [
+     2048,
+     2112
+    ],
+    [
+     2944,
+     3008
+    ]
+   ]
+  },
+  "surv": {
+   "out": [
+    12,
+    26
+   ],
+   "inputs": 357,
+   "hidden": [
+    [
+     320,
+     448
+    ],
+    [
+     1216,
+     1344
+    ],
+    [
+     2112,
+     2240
+    ],
+    [
+     3008,
+     3136
+    ]
+   ]
+  },
+  "health": {
+   "out": [
+    26,
+    66
+   ],
+   "inputs": 357,
+   "hidden": [
+    [
+     448,
+     704
+    ],
+    [
+     1344,
+     1600
+    ],
+    [
+     2240,
+     2496
+    ],
+    [
+     3136,
+     3392
+    ]
+   ]
+  },
+  "spec": {
+   "out": [
+    66,
+    83
+   ],
+   "inputs": 256,
+   "hidden": [
+    [
+     704,
+     768
+    ],
+    [
+     1600,
+     1664
+    ],
+    [
+     2496,
+     2560
+    ],
+    [
+     3392,
+     3456
+    ]
+   ]
+  }
+ },
+ "internal_hidden": {
+  "health_base": {
+   "inputs": "covariate slots only",
+   "adds_to": "health",
+   "hidden": [
+    [
+     768,
+     896
+    ],
+    [
+     1664,
+     1792
+    ],
+    [
+     2560,
+     2688
+    ],
+    [
+     3456,
+     3584
+    ]
+   ]
+  }
+ },
+ "age_bias": [
+  -0.7748392820358276,
+  -0.4871056377887726,
+  0.8871952891349792,
+  0.0,
+  -1.1002099514007568
+ ],
+ "post": "demo: age=out0*20+40, age_logvar=out1+4, sex_logit=out2, race7_logits=out3:10; body: log_bmi=out0+3.2, bmi_logvar: exp(out1)*0.04+1e-3; surv: discrete hazard logits per tasks.SURV_EDGES; health: per-group logits in groups.json order (face path x gate + covariates-only path, already summed); spec: specialist logits in spec_groups order; every output is the mean over the members",
+ "arrays": {
+  "W1": {
+   "offset": 0,
+   "shape": [
+    4096,
+    512
+   ]
+  },
+  "b1": {
+   "offset": 16777216,
+   "shape": [
+    4096
+   ]
+  },
+  "A": {
+   "offset": 16809984,
+   "shape": [
+    4096
+   ]
+  },
+  "W2": {
+   "offset": 16842752,
+   "shape": [
+    128,
+    4096
+   ]
+  },
+  "b2": {
+   "offset": 21037056,
+   "shape": [
+    128
+   ]
+  }
+ },
+ "groups": [
+  "cancer_lung",
+  "cancer_gi",
+  "cancer_breast",
+  "cancer_prostate",
+  "cancer_hematologic",
+  "cancer_brain",
+  "cancer_skin",
+  "cancer_head_neck",
+  "cancer_other",
+  "ischemic_heart",
+  "heart_failure",
+  "arrhythmia_arrest",
+  "cerebrovascular",
+  "hypertension",
+  "cardiovascular_other",
+  "copd_chronic_resp",
+  "pneumonia_influenza",
+  "diabetes",
+  "obesity",
+  "thyroid",
+  "pituitary_adrenal",
+  "renal",
+  "liver_disease",
+  "dementia",
+  "parkinson",
+  "motor_neuron_als",
+  "multiple_sclerosis",
+  "facial_palsy",
+  "hiv_aids",
+  "infection_sepsis",
+  "alcohol_substance",
+  "acne_rosacea",
+  "pigmentary",
+  "dermatologic_other",
+  "eye_strabismus",
+  "eye_other",
+  "jaundice",
+  "cleft",
+  "chromosomal",
+  "craniofacial_syndrome"
+ ],
+ "check_max_abs": 2.842170943040401e-14,
+ "features_sha": "7db68de22a3ef292",
+ "embedder": {
+  "file": "embedder_qat_int8.pte",
+  "sha256_16": "c7c29c75f75ca47b"
+ },
+ "health_live": [
+  "cancer_lung",
+  "cancer_gi",
+  "cancer_breast",
+  "cancer_prostate",
+  "cancer_hematologic",
+  "cancer_brain",
+  "cancer_skin",
+  "cancer_head_neck",
+  "cancer_other",
+  "ischemic_heart",
+  "heart_failure",
+  "arrhythmia_arrest",
+  "cerebrovascular",
+  "hypertension",
+  "cardiovascular_other",
+  "copd_chronic_resp",
+  "pneumonia_influenza",
+  "diabetes",
+  "obesity",
+  "pituitary_adrenal",
+  "renal",
+  "liver_disease",
+  "dementia",
+  "parkinson",
+  "motor_neuron_als",
+  "multiple_sclerosis",
+  "hiv_aids",
+  "infection_sepsis",
+  "alcohol_substance",
+  "pigmentary",
+  "dermatologic_other",
+  "eye_other",
+  "chromosomal"
+ ],
+ "spec_groups": [
+  "cancer_hematologic",
+  "cancer_skin",
+  "cancer_other",
+  "cardiovascular_other",
+  "thyroid",
+  "pituitary_adrenal",
+  "facial_palsy",
+  "hiv_aids",
+  "infection_sepsis",
+  "acne_rosacea",
+  "pigmentary",
+  "dermatologic_other",
+  "eye_strabismus",
+  "eye_other",
+  "cleft",
+  "chromosomal",
+  "craniofacial_syndrome"
+ ],
+ "covariates": "x[256:341] = [age/100*known, age_known, sex(1=F)*known, sex_known, (year-2000)/50, 40 revealed condition values, 40 reveal flags]; missing age/sex -> value 0, known 0; year = min(capture year, year_max); live photos enter at year_max; then x[341:357] = expand_cov: relu(age - k)/50 * age_known for k in AGE_KNOTS, relu(year - k)/50 for k in YEAR_KNOTS",
+ "age_knots": [
+  10,
+  20,
+  30,
+  40,
+  50,
+  60,
+  70,
+  80,
+  90
+ ],
+ "year_knots": [
+  1960,
+  1970,
+  1980,
+  1990,
+  2000,
+  2010,
+  2020
+ ],
+ "surv_edges": [
+  0.0,
+  1.0,
+  2.0,
+  3.0,
+  5.0,
+  7.0,
+  10.0,
+  15.0,
+  20.0,
+  25.0,
+  30.0,
+  40.0,
+  50.0,
+  60.0,
+  80.0
+ ],
+ "race7": [
+  "White",
+  "Black",
+  "Latino_Hispanic",
+  "East Asian",
+  "Southeast Asian",
+  "Indian",
+  "Middle Eastern"
+ ],
+ "revealable_groups": [
+  "obesity",
+  "thyroid",
+  "pituitary_adrenal",
+  "facial_palsy",
+  "acne_rosacea",
+  "pigmentary",
+  "eye_strabismus",
+  "eye_other",
+  "jaundice",
+  "cleft",
+  "chromosomal",
+  "craniofacial_syndrome"
+ ],
+ "age_bias_note": "packed age output is the dob_photo reference kind; age_bias is not applied",
+ "contract": "face-v2.1",
+ "gate": "passed",
+ "claims": [
+  {
+   "output": "surv",
+   "kind": "probability",
+   "quantity": "P(death within T years of the photo)",
+   "T_max_years": 10,
+   "capture_year_max": 2016.86,
+   "age_bands": [
+    "40-60",
+    "60-75",
+    "75+"
+   ],
+   "age_unknown": true,
+   "population": "public figures in the evaluation sources"
+  },
+  {
+   "output": "surv",
+   "kind": "risk_score",
+   "inputs": "live photos (capture year after the follow-up cutoff, entered at year_max)",
+   "note": "ranks persons; not a calibrated probability",
+   "reference_cohort_reading": true,
+   "comparable_across_capture_eras": true
+  }
+ ],
+ "calibration": {
+  "family": "c",
+  "params": [
+   1.005105797715854,
+   -0.29239797447075205,
+   0.08293004603275386,
+   0.04081408177225439,
+   0.19284193578595568
+  ],
+  "intervals": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "formula": "l'_j = p0 * l_j + p1 + sum_i p_(2+i) * f_i(age) for hazard intervals j = 0..5 (T <= 10 years); f = [relu(40-age)/10, relu(age-60)/10, relu(age-75)/10][:n] times age_known (family a: n=0, b: n=1, c: n=3)",
+  "fit": {
+   "engine": "runtime",
+   "rows": 33338,
+   "events": 1516
+  }
+ },
+ "val_abs_max": {
+  "u": 6.116100739862015,
+  "y": 23.89350744026818
+ }
+}

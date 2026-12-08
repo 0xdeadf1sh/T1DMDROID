@@ -1,0 +1,117 @@
+package com.t1dm.analyze.specialist
+
+import com.t1dm.analyze.face.FaceDecode
+import com.t1dm.analyze.face.Sex
+import com.t1dm.analyze.image.Img
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.sqrt
+
+class SpecialistTest {
+    /** A synthetic metadata file in the key names the client assumes; no real one is available. */
+    private val metaJson = """
+        {"D":128,"O":16,"d_embed":115,"d_cov":13,"res":384,"tta":{"use":true},
+         "embedder_pte_sha256_16":"ae3125e3c32e60d7","projection":{"sha256_16":"a3013beb4342a081"},
+         "outputs":{"malignant":{"slice":[0,1],"kind":"binary"},
+                    "dx":{"slice":[1,4],"kind":"categorical","classes":["MEL","NV","BCC"]},
+                    "grade":{"slice":[4,7],"kind":"ordinal"},
+                    "hb":{"slice":[7,8],"kind":"regression","mean":12.8,"sd":2.34}},
+         "calibration":{"params":{"malignant":{"dermoscopic":[2.0,-1.0]},
+                                  "dx":{"all":2.0},
+                                  "grade":{"all":[[1.0,0.0],[1.0,0.0],[1.0,0.0]]}}},
+         "output_masks":{"dermoscopic":["malignant","dx","grade","hb"],"tbp":["malignant"]}}
+    """.trimIndent()
+
+    @Test
+    fun `projection is (z - mean) V`() {
+        val k = 2
+        val buf = ByteBuffer.allocate(8 * (256 + 256 * k)).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until 256) buf.putDouble(0.5)
+        for (i in 0 until 256) { buf.putDouble(1.0); buf.putDouble(i.toDouble()) }
+        val p = Projection.parse(buf.array())
+        assertEquals(2, p.k)
+        val z = FloatArray(256) { if (it == 3) 1.5f else 0.5f }
+        assertArrayEquals(doubleArrayOf(1.0, 3.0), p.apply(z), 1e-12)
+    }
+
+    @Test
+    fun `skin input assembly per section 5`() {
+        val meta = SpecialistMeta.parse(metaJson)
+        val e = DoubleArray(115) { it / 100.0 }
+        val x = SpecialistMath.input(SpecialistModel.SKIN, meta, e, "clinical", SkinMeta(87.0, Sex.FEMALE, "trunk"))
+        assertEquals(128, x.size)
+        for (i in 0 until 115) assertEquals(e[i], x[i], 0.0)
+        assertArrayEquals(doubleArrayOf(0.0, 1.0, 0.0), x.copyOfRange(115, 118), 0.0)
+        assertEquals(2.0, x[118], 1e-12)
+        assertEquals(1.0, x[119], 0.0)
+        assertArrayEquals(doubleArrayOf(0.0, 1.0), x.copyOfRange(120, 122), 0.0)
+        assertArrayEquals(doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 1.0), x.copyOfRange(122, 128), 0.0)
+        val none = SpecialistMath.input(SpecialistModel.SKIN, meta, e, "tbp", null)
+        assertArrayEquals(DoubleArray(10), none.copyOfRange(118, 128), 0.0)
+        assertEquals(-3.0, SpecialistMath.input(SpecialistModel.SKIN, meta, e, "tbp", SkinMeta(age = 0.0))[118], 0.0)
+    }
+
+    @Test
+    fun `decode applies calibration, running minimum and masks`() {
+        val meta = SpecialistMeta.parse(metaJson)
+        val y = DoubleArray(16)
+        y[0] = 0.5
+        y[1] = 2.0; y[2] = 0.0; y[3] = -2.0
+        y[4] = -1.0; y[5] = 1.0; y[6] = -2.0
+        y[7] = 0.5
+        val r = SpecialistMath.decode(meta, y, "dermoscopic").associateBy { it.task }
+        assertEquals(FaceDecode.sigmoid(2.0 * 0.5 - 1.0), r.getValue("malignant").values[0].second, 1e-12)
+        val e = listOf(1.0, 0.0, -1.0).map { kotlin.math.exp(it) }
+        assertEquals(e[0] / e.sum(), r.getValue("dx").values[0].second, 1e-12)
+        assertEquals("MEL", r.getValue("dx").values[0].first)
+        val g = r.getValue("grade")
+        val p1 = FaceDecode.sigmoid(-1.0)
+        assertEquals(listOf(p1, p1, FaceDecode.sigmoid(-2.0)), g.values.map { it.second })
+        assertEquals(2 * p1 + FaceDecode.sigmoid(-2.0), g.expected!!, 1e-12)
+        assertEquals(0.5 * 2.34 + 12.8, r.getValue("hb").values[0].second, 1e-12)
+        assertNull(r.getValue("malignant").expected)
+        assertEquals(listOf("malignant"), SpecialistMath.decode(meta, y, "tbp").map { it.task })
+        assertEquals(FaceDecode.sigmoid(0.5), SpecialistMath.decode(meta, y, "tbp")[0].values[0].second, 1e-12)
+    }
+
+    @Test
+    fun `views and aggregation`() {
+        val img = Img(2, 2, intArrayOf(1, 2, 3, 4))
+        assertEquals(listOf(listOf(1, 2, 3, 4), listOf(2, 1, 4, 3), listOf(1, 2, 3, 4), listOf(2, 1, 4, 3)),
+            SpecialistPrep.views(img, "external", true).map { it.px.toList() })
+        assertEquals(listOf(4, 3, 2, 1), SpecialistPrep.views(img, "dermoscopic", true)[3].px.toList())
+        assertEquals(1, SpecialistPrep.views(img, "tongue", false).size)
+        val z = SpecialistMath.aggregate(listOf(floatArrayOf(1f, 0f), floatArrayOf(0f, 1f)))
+        assertEquals(1 / sqrt(2f), z[0], 1e-6f)
+        assertEquals(1 / sqrt(2f), z[1], 1e-6f)
+    }
+
+    @Test
+    fun `percentile, grey and components`() {
+        assertEquals(9.91, SpecialistPrep.percentile(IntArray(11) { it }, 99.1), 1e-9)
+        assertEquals(255, SpecialistPrep.grey(Img(1, 1, intArrayOf(Img.pack(255.0, 255.0, 255.0))))[0])
+        assertEquals(76, SpecialistPrep.grey(Img(1, 1, intArrayOf(Img.pack(255.0, 0.0, 0.0))))[0])
+        val m = BooleanArray(25)
+        listOf(0, 6, 12, 4, 9).forEach { m[it] = true }
+        val b = SpecialistPrep.largestComponent(m, 5, 5)!!
+        assertEquals(SpecialistPrep.Box(0, 0, 3, 3, 3), b)
+    }
+
+    @Test
+    fun `fundus crop pads the lit disc to a square`() {
+        val w = 600
+        val h = 400
+        val px = IntArray(w * h) { i ->
+            val x = i % w - 300.0
+            val y = i / w - 200.0
+            if (x * x + y * y < 150.0 * 150.0) Img.pack(200.0, 100.0, 50.0) else Img.pack(0.0, 0.0, 0.0)
+        }
+        val out = SpecialistPrep.fundusCrop(Img(w, h, px))
+        assertEquals(out.w, out.h)
+        assertEquals(true, out.w in 296..310)
+    }
+}

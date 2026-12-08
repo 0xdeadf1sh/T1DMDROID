@@ -1,0 +1,55 @@
+package com.t1dm.analyze
+
+import com.t1dm.analyze.client.ServerConfig
+import com.t1dm.core.common.cleartextHostOf
+
+/** One copy of each kv key. */
+object AnalyzeKeys {
+    /** The privacy switch; off unless "1". */
+    const val ENABLED = "privacy.analyze"
+    const val URL = "analyze.url"
+    const val CLEARTEXT_HOST = "analyze.cleartext_host"
+    const val METERED_OK = "analyze.metered_ok"
+    const val TOKEN_ID = "polyphemus"
+}
+
+/** kv-backed configuration; read per request, so a switch flip applies to the next call. */
+class AnalyzeSettings(
+    private val getKv: suspend (String) -> String?,
+    private val putKv: suspend (String, String, Long) -> Unit,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    suspend fun enabled(): Boolean = getKv(AnalyzeKeys.ENABLED) == "1"
+
+    suspend fun url(): String? = getKv(AnalyzeKeys.URL)?.takeIf { it.isNotBlank() }
+
+    suspend fun cleartextHost(): String? = getKv(AnalyzeKeys.CLEARTEXT_HOST)?.takeIf { it.isNotBlank() }
+
+    suspend fun meteredOk(): Boolean = getKv(AnalyzeKeys.METERED_OK) == "1"
+
+    /** Null when the switch is off or no server is set. */
+    suspend fun server(): ServerConfig? {
+        if (!enabled()) return null
+        val u = url() ?: return null
+        return ServerConfig(u, cleartextHost())
+    }
+
+    suspend fun setEnabled(on: Boolean) = putKv(AnalyzeKeys.ENABLED, if (on) "1" else "0", clock())
+
+    suspend fun setMeteredOk(on: Boolean) = putKv(AnalyzeKeys.METERED_OK, if (on) "1" else "0", clock())
+
+    /** Plain http only to this URL's own host, and only when [allowCleartext]. */
+    suspend fun setServer(url: String, allowCleartext: Boolean) {
+        val u = url.trim().trimEnd('/')
+        val now = clock()
+        putKv(AnalyzeKeys.URL, u, now)
+        putKv(AnalyzeKeys.CLEARTEXT_HOST, (if (allowCleartext) cleartextHostOf(u) else null).orEmpty(), now)
+    }
+
+    suspend fun clear() {
+        val now = clock()
+        putKv(AnalyzeKeys.URL, "", now)
+        putKv(AnalyzeKeys.CLEARTEXT_HOST, "", now)
+        putKv(AnalyzeKeys.METERED_OK, "", now)
+    }
+}

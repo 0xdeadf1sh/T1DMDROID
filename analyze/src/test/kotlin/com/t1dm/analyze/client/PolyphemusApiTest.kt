@@ -1,0 +1,201 @@
+package com.t1dm.analyze.client
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.security.MessageDigest
+
+class PolyphemusApiTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private lateinit var server: MockWebServer
+    private var offline = false
+    private var token: String? = TOKEN
+    private var cleartextHost: String? = null
+
+    @Before
+    fun start() {
+        server = MockWebServer()
+        server.start()
+        cleartextHost = server.hostName.lowercase()
+    }
+
+    @After
+    fun stop() = server.shutdown()
+
+    private fun api(url: String = server.url("/").toString()) = PolyphemusApi(
+        config = { ServerConfig(url, cleartextHost) },
+        token = { token },
+        offline = { offline },
+        io = Dispatchers.Unconfined,
+    )
+
+    private fun json(code: Int, body: String) = MockResponse().setResponseCode(code).setBody(body).setHeader("Content-Type", "application/json")
+
+    private suspend fun refused(block: suspend () -> Unit): RefusedException.Reason {
+        try {
+            block()
+        } catch (e: RefusedException) {
+            return e.reason
+        }
+        fail("not refused")
+        error("unreachable")
+    }
+
+    @Test
+    fun `redeem posts the code without a token and returns the new one`() = runTest {
+        server.enqueue(json(200, """{"token":"$TOKEN","jobs_left":5}"""))
+        val r = api().redeem("123456")
+        assertEquals(TOKEN, r.token)
+        assertEquals(5, r.jobsLeft)
+        val req = server.takeRequest()
+        assertEquals("POST", req.method)
+        assertEquals("/v1/redeem", req.path)
+        assertEquals("""{"code":"123456"}""", req.body.readUtf8())
+        assertEquals(null, req.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `error bodies surface their code`() = runTest {
+        server.enqueue(json(403, """{"error":"bad_code","detail":"no"}"""))
+        try {
+            api().redeem("000000")
+            fail()
+        } catch (e: ApiException) {
+            assertEquals(403, e.status)
+            assertEquals("bad_code", e.code)
+        }
+    }
+
+    @Test
+    fun `offline, switch off, plain http and missing token send nothing`() = runTest {
+        offline = true
+        assertEquals(RefusedException.Reason.OFFLINE, refused { api().me() })
+        offline = false
+        assertEquals(RefusedException.Reason.OFF, refused { PolyphemusApi({ null }, { TOKEN }, { false }).me() })
+        cleartextHost = null
+        assertEquals(RefusedException.Reason.CLEARTEXT, refused { api().me() })
+        cleartextHost = "some.other.host"
+        assertEquals(RefusedException.Reason.CLEARTEXT, refused { api().me() })
+        cleartextHost = server.hostName.lowercase()
+        token = null
+        assertEquals(RefusedException.Reason.NO_TOKEN, refused { api().me() })
+        assertEquals(RefusedException.Reason.NO_SERVER, refused { api(" ").me() })
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `me and models carry the bearer token`() = runTest {
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
+        server.enqueue(
+            json(
+                200,
+                """{"models":[{"id":"face","contract":"face-v2.1","available":true,
+                  "files":[{"name":"heads_packed.json","size":3,"sha256":"ABC"}]},
+                  {"id":"skin","contract":"2","available":false,"files":[]}]}""",
+            ),
+        )
+        val a = api()
+        assertEquals(Me(4, 1, "ready"), a.me())
+        val m = a.models()
+        assertEquals(2, m.size)
+        assertTrue(m[0].available)
+        assertEquals(ModelFile("heads_packed.json", 3, "abc"), m[0].files[0])
+        assertFalse(m[1].available)
+        assertEquals("Bearer $TOKEN", server.takeRequest().getHeader("Authorization"))
+        assertEquals("/v1/models", server.takeRequest().path)
+    }
+
+    @Test
+    fun `download verifies size and sha256`() = runTest {
+        val bytes = "hello pack".toByteArray()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
+        val dest = tmp.newFolder().resolve("heads_packed.json")
+        server.enqueue(MockResponse().setBody(Buffer().write(bytes)))
+        var last = 0L
+        api().download("face", ModelFile("heads_packed.json", bytes.size.toLong(), sha), dest) { n, _ -> last = n }
+        assertArrayEquals(bytes, dest.readBytes())
+        assertEquals(bytes.size.toLong(), last)
+        assertEquals("/v1/models/face/heads_packed.json", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(Buffer().write(bytes)))
+        val bad = dest.resolveSibling("other.bin")
+        try {
+            api().download("face", ModelFile("other.bin", bytes.size.toLong(), "00".repeat(32)), bad)
+            fail()
+        } catch (_: IntegrityException) {
+        }
+        assertFalse(bad.exists())
+        assertFalse(dest.resolveSibling("other.bin.part").exists())
+        assertEquals(RefusedException.Reason.BAD_NAME, refused { api().download("face", ModelFile("../x", 1, sha), bad) })
+    }
+
+    @Test
+    fun `key part streams the file as octet-stream`() = runTest {
+        val f = tmp.newFile("rot.key").apply { writeBytes(ByteArray(700_000) { it.toByte() }) }
+        server.enqueue(MockResponse().setResponseCode(204))
+        server.enqueue(json(200, """{"keys":"ready"}"""))
+        var sent = 0L
+        val a = api()
+        a.putKey("rot", f) { s, _ -> sent = s }
+        assertEquals("ready", a.commitKeys())
+        val put = server.takeRequest()
+        assertEquals("PUT", put.method)
+        assertEquals("/v1/keys/rot", put.path)
+        assertEquals("application/octet-stream", put.getHeader("Content-Type"))
+        assertEquals(700_000L, put.bodySize)
+        assertEquals(700_000L, sent)
+        assertEquals("/v1/keys/commit", server.takeRequest().path)
+        assertEquals(RefusedException.Reason.BAD_NAME, refused { a.putKey("secret", f) })
+    }
+
+    @Test
+    fun `job round trip`() = runTest {
+        val id = "0123456789abcdef0123456789abcdef"
+        server.enqueue(json(202, """{"id":"$id"}"""))
+        server.enqueue(json(200, """{"id":"$id","model":"face","state":"running","error":null}"""))
+        server.enqueue(MockResponse().setBody(Buffer().write(byteArrayOf(1, 2, 3))))
+        server.enqueue(MockResponse().setResponseCode(204))
+        val a = api()
+        assertEquals(id, a.submit("face", ByteArray(1000)))
+        val st = a.job(id, 99)
+        assertEquals("running", st.state)
+        assertFalse(st.finished)
+        assertArrayEquals(byteArrayOf(1, 2, 3), a.result(id))
+        a.deleteJob(id)
+        val post = server.takeRequest()
+        assertEquals("/v1/jobs?model=face", post.path)
+        assertEquals(1000L, post.bodySize)
+        assertEquals("/v1/jobs/$id?wait=30", server.takeRequest().path)
+        assertEquals("/v1/jobs/$id/result", server.takeRequest().path)
+        assertEquals("DELETE", server.takeRequest().method)
+        assertEquals(RefusedException.Reason.TOO_LARGE, refused { a.submit("face", ByteArray(PolyphemusApi.CIPHERTEXT_LIMIT + 1)) })
+    }
+
+    @Test
+    fun `redirects are not followed`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "https://elsewhere.example/v1/me"))
+        try {
+            api().me()
+            fail()
+        } catch (e: ApiException) {
+            assertEquals(302, e.status)
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    private companion object {
+        val TOKEN = "ab".repeat(32)
+    }
+}
