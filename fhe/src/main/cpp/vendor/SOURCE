@@ -1,0 +1,4 @@
+heads.hpp is an unmodified copy of POLYPHEMUS fhe/src/heads.hpp.
+POLYPHEMUS commit 5174b00023254ff349603ab765056fcc09b7ee87
+sha256 78eb99e459d69af5b127c3743e457fe3046ad73175a5840cf619bdc5e8849b7d
+Refresh: cp ../POLYPHEMUS/fhe/src/heads.hpp fhe/src/main/cpp/vendor/ and update both lines.

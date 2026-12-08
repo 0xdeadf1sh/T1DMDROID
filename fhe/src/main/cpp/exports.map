@@ -1,0 +1,4 @@
+{
+  global: Java_com_t1dm_fhe_*;
+  local: *;
+};
