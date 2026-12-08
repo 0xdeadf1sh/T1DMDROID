@@ -91,8 +91,11 @@ class AnalyzeController(
         scope.launch { lock.withLock { publishLocal() } }
     }
 
-    /** Server state, then any charged job whose result is still on the server. */
-    fun refresh() = launchOp {
+    /** Server state only; pending results are collected by [fetch]. */
+    fun refresh() = launchOp { refreshRemote() }
+
+    /** Server state, then the first finished pending result. */
+    fun fetch() = launchOp {
         refreshRemote()
         resumePending()
     }
@@ -242,10 +245,9 @@ class AnalyzeController(
         lock.withLock { wipeLocked() }
     }
 
-    /** Clears the shown result; the next pending result, if any, is collected. */
+    /** Clears the shown result; pending results wait for [fetch]. */
     fun dismiss() {
         _state.update { it.copy(error = null, outcome = null) }
-        if (_state.value.pending > 0) refresh()
     }
 
     /** Stops the running operation; a submitted job stays pending and is collected later. */
@@ -530,11 +532,11 @@ class AnalyzeController(
         }
         progress(Step.QUEUED)
         currentCoroutineContext().ensureActive()
-        collect(p)
+        collect(p, resumed = false)
     }
 
     /** Polls, fetches, decrypts and decodes; the server job and the record go only after that. */
-    private suspend fun collect(start: PendingJob) {
+    private suspend fun collect(start: PendingJob, resumed: Boolean) {
         var p = start
         try {
             poll@ while (true) {
@@ -563,8 +565,9 @@ class AnalyzeController(
             } finally {
                 sk.fill(0)
             }
+            val o = decode(p, y, resumed)
             live()
-            _state.update { it.copy(outcome = decode(p, y)) }
+            _state.update { it.copy(outcome = o) }
         } catch (e: ApiException) {
             if (e.status == 404) {
                 files.dropPending(p.id)
@@ -586,7 +589,7 @@ class AnalyzeController(
         for (p in files.pendingJobs()) {
             if (_state.value.outcome != null) break
             try {
-                collect(p)
+                collect(p, resumed = true)
             } catch (e: Refusal) {
                 if (e.fail == Fail.KEYS_LOST || e.fail == Fail.COOLDOWN) throw e
                 if (first == null) first = e
@@ -664,10 +667,13 @@ class AnalyzeController(
             "tongue" to "v2 128 4096 8 128 0",
         )
 
-        private fun decode(p: PendingJob, y: DoubleArray): Outcome = if (p.model == "face") {
-            Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, p.cov ?: FaceCovariates()))
-        } else {
-            Outcome.Specialist(p.model, p.token, SpecialistMath.decode(SpecialistMeta.parse(p.meta), y, p.token))
+        private fun decode(p: PendingJob, y: DoubleArray, resumed: Boolean): Outcome {
+            val job = JobInfo(p.model, p.token, p.submittedAt, resumed)
+            return if (p.model == "face") {
+                Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, p.cov ?: FaceCovariates()), job)
+            } else {
+                Outcome.Specialist(p.model, p.token, SpecialistMath.decode(SpecialistMeta.parse(p.meta), y, p.token), job)
+            }
         }
 
         /** Worth retrying: the transport failed or the server was briefly unable. */

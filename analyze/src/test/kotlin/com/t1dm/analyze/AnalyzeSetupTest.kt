@@ -496,6 +496,8 @@ class AnalyzeSetupTest {
             assertEquals(Fail.ORIGIN, c.state.value.error?.kind)
             c.setup()
             c.awaitIdle()
+            c.fetch()
+            c.awaitIdle()
             assertEquals(0, other.requestCount)
             assertEquals(before, server.requestCount)
             assertNotNull(tokens.get(AnalyzeKeys.TOKEN_ID))
@@ -559,7 +561,10 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         val s = c.state.value
         assertEquals(null, s.error)
-        assertTrue(s.outcome is Outcome.Face)
+        val o = s.outcome as Outcome.Face
+        assertEquals("face", o.job.model)
+        assertFalse(o.job.resumed)
+        assertTrue(o.job.submittedAt > 0)
         assertEquals(3, seen.count { it.startsWith("POST /v1/jobs") })
         val result = seen.indexOf("GET /v1/jobs/$JOB/result")
         val delete = seen.indexOf("DELETE /v1/jobs/$JOB")
@@ -581,7 +586,7 @@ class AnalyzeSetupTest {
     }
 
     @Test
-    fun `cancel keeps the charged job, and the next visit collects it`() = runBlocking {
+    fun `cancel keeps the charged job, and only Fetch collects it`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)
         jobState = "queued"
@@ -595,11 +600,21 @@ class AnalyzeSetupTest {
         assertFalse(seen.any { it.startsWith("DELETE /v1/jobs") })
 
         jobState = "done"
+        val submitted = files.pendingJobs().single().submittedAt
         val again = controller(files, FakeFhe())
         until("pending published") { again.state.value.pending == 1 }
+        seen.clear()
+        again.dismiss()
         again.refresh()
         again.awaitIdle()
-        assertTrue(again.state.value.outcome is Outcome.Face)
+        assertFalse(seen.any { it.startsWith("GET /v1/jobs") })
+        assertEquals(1, again.state.value.pending)
+
+        again.fetch()
+        again.awaitIdle()
+        val o = again.state.value.outcome as Outcome.Face
+        assertTrue(o.job.resumed)
+        assertEquals(submitted, o.job.submittedAt)
         assertTrue(seen.contains("DELETE /v1/jobs/$JOB"))
         assertTrue(files.pendingJobs().isEmpty())
     }
@@ -646,7 +661,7 @@ class AnalyzeSetupTest {
         enqueue("GET /v1/jobs/{id}", err(404, "not_found"))
         val c = controller(files, FakeFhe())
         c.awaitIdle()
-        c.refresh()
+        c.fetch()
         c.awaitIdle()
         assertEquals(Fail.JOB_GONE, c.state.value.error?.kind)
         assertTrue(files.pendingJobs().isEmpty())

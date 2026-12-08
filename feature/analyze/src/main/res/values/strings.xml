@@ -168,6 +168,7 @@
     <string name="analyze_fail_cooldown_later">Cooldown, try later</string>
     <string name="analyze_step_submit">Sending</string>
     <string name="analyze_step_wifi_vpn">Waiting for Wi-Fi, VPN hides the network</string>
+    <string name="analyze_res_job">%1$s, sent %2$s</string>
     <string name="analyze_age_photo">Age at photo</string>
     <string name="analyze_taken">Taken %1$s</string>
     <string name="analyze_taken_unknown">Date unknown</string>

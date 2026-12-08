@@ -26,9 +26,14 @@ enum class Keys { NONE, LOCAL, READY }
 /** [reason] null and [available] true: runnable once keys are ready. */
 data class ModelState(val id: String, val available: Boolean, val reason: Fail?, val detail: String = "")
 
+/** Which job a result belongs to; [resumed] when collected by Fetch, not right after submission. */
+data class JobInfo(val model: String, val modality: String, val submittedAt: Long, val resumed: Boolean)
+
 sealed interface Outcome {
-    data class Face(val result: FaceResult) : Outcome
-    data class Specialist(val model: String, val token: String, val tasks: List<TaskResult>) : Outcome
+    val job: JobInfo
+
+    data class Face(val result: FaceResult, override val job: JobInfo) : Outcome
+    data class Specialist(val model: String, val token: String, val tasks: List<TaskResult>, override val job: JobInfo) : Outcome
 }
 
 data class AnalyzeState(

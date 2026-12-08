@@ -168,6 +168,7 @@
     <string name="analyze_fail_cooldown_later">Sperrzeit, später erneut</string>
     <string name="analyze_step_submit">Sende</string>
     <string name="analyze_step_wifi_vpn">Warte auf WLAN, VPN verdeckt das Netz</string>
+    <string name="analyze_res_job">%1$s, gesendet %2$s</string>
     <string name="analyze_age_photo">Alter beim Foto</string>
     <string name="analyze_taken">Aufgenommen %1$s</string>
     <string name="analyze_taken_unknown">Datum unbekannt</string>

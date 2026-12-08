@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.t1dm.analyze.AnalyzeState
 import com.t1dm.analyze.Fail
 import com.t1dm.analyze.Failure
+import com.t1dm.analyze.JobInfo
 import com.t1dm.analyze.Keys
 import com.t1dm.analyze.Outcome
 import com.t1dm.analyze.Progress
@@ -63,7 +64,10 @@ import com.t1dm.core.design.fadingEdges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
 
@@ -71,7 +75,8 @@ import kotlin.math.ceil
 class AnalyzeActions(
     val saveServer: (url: String, allowCleartext: Boolean) -> Unit,
     val openPrivacy: () -> Unit,
-    val refresh: () -> Unit,
+    /** Collects the first finished pending result; nothing else collects them. */
+    val fetch: () -> Unit,
     val redeem: (String) -> Unit,
     val setup: () -> Unit,
     val setMeteredOk: (Boolean) -> Unit,
@@ -99,6 +104,7 @@ fun AnalyzeScreen(
     var model by remember { mutableStateOf("face") }
     var photo by remember { mutableStateOf<Photo?>(null) }
     var capture by remember(photo) { mutableStateOf(photo?.capture ?: CaptureDate()) }
+    var sentPhoto by remember { mutableStateOf<Photo?>(null) }
     var photoError by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -175,7 +181,9 @@ fun AnalyzeScreen(
             if (e.kind == Fail.SLOW) Text(failLine(e)) else ErrorLine(failLine(e))
         }
         state.outcome?.let { o ->
+            if (o.job.resumed || sentPhoto == null || sentPhoto !== photo) JobLine(o.job)
             Results(o)
+            if (state.pending > 0) Text(stringResource(R.string.analyze_pending, state.pending))
             OutlinedButton(onClick = actions.dismiss) { Text(stringResource(R.string.analyze_dismiss)) }
             return@Column
         }
@@ -188,7 +196,7 @@ fun AnalyzeScreen(
         if (state.pending > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.analyze_pending, state.pending), Modifier.weight(1f))
-                TextButton(enabled = !state.busy, onClick = actions.refresh) { Text(stringResource(R.string.analyze_fetch)) }
+                TextButton(enabled = !state.busy, onClick = actions.fetch) { Text(stringResource(R.string.analyze_fetch)) }
             }
         }
 
@@ -233,11 +241,17 @@ fun AnalyzeScreen(
                 if (model == "face") {
                     if (photo != null) CaptureRow(capture, enabled = !state.busy) { capture = it }
                     FaceForm(state.revealable, enabled = photo != null && !state.busy) { cov ->
-                        photo?.let { actions.runFace(it, cov.copy(capture = capture)) }
+                        photo?.let {
+                            sentPhoto = it
+                            actions.runFace(it, cov.copy(capture = capture))
+                        }
                     }
                 } else {
                     SpecialistForm(model, enabled = photo != null && !state.busy) { mod, skin ->
-                        photo?.let { actions.runSpecialist(model, it, mod, skin) }
+                        photo?.let {
+                            sentPhoto = it
+                            actions.runSpecialist(model, it, mod, skin)
+                        }
                     }
                 }
             }
@@ -256,6 +270,20 @@ private fun failLine(e: Failure): String {
         return stringResource(R.string.analyze_fail_cooldown, ceil(wait / 60.0).toInt().coerceAtLeast(1))
     }
     return stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
+}
+
+/** Which job a shown result belongs to: model, and when its photo was sent. */
+@Composable
+private fun JobLine(j: JobInfo) {
+    val multi = (SpecialistModel.of(j.model)?.modalities?.size ?: 0) > 1
+    val name = stringResource(modelText(j.model)) + if (multi && j.modality.isNotEmpty()) " (${stringResource(modalityText(j.modality))})" else ""
+    Text(stringResource(R.string.analyze_res_job, name, sentAt(j.submittedAt)), style = MaterialTheme.typography.titleSmall)
+}
+
+private fun sentAt(ms: Long): String {
+    val t = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
+    val pattern = if (t.toLocalDate() == LocalDate.now()) "HH:mm" else "yyyy-MM-dd HH:mm"
+    return t.format(DateTimeFormatter.ofPattern(pattern, Locale.ROOT))
 }
 
 /** The capture date that enters the input; cleared or never known, it enters as unknown. */
