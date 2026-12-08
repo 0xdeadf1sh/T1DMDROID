@@ -3,12 +3,8 @@ package com.t1dm.fhe
 /** OpenFHE failure, message from the native side. */
 class FheException(message: String) : RuntimeException(message)
 
-/** JNI face of `libt1dm_fhe.so`; OpenFHE keeps global state, so callers go through [Fhe]. */
+/** JNI face of `libt1dm_fhe.so`, loaded by [Fhe]; OpenFHE keeps global state, so use [Fhe]. */
 internal object FheNative {
-    init {
-        System.loadLibrary("t1dm_fhe")
-    }
-
     @JvmStatic external fun keygen(clientDir: String, serverDir: String, primaryLayout: String, otherLayouts: Array<String>): ByteArray
 
     @JvmStatic external fun encrypt(clientDir: String, layout: String, contract: String, x: DoubleArray): ByteArray

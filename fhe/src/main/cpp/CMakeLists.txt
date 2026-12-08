@@ -4,8 +4,10 @@ project(t1dm_fhe CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-get_filename_component(FHE_MODULE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-set(OPENFHE_PREFIX "${FHE_MODULE_DIR}/third_party/install/${ANDROID_ABI}")
+if(NOT OPENFHE_ROOT)
+  get_filename_component(OPENFHE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../third_party/install" ABSOLUTE)
+endif()
+set(OPENFHE_PREFIX "${OPENFHE_ROOT}/${ANDROID_ABI}")
 if(NOT EXISTS "${OPENFHE_PREFIX}/lib/OpenFHE/OpenFHEConfig.cmake")
   message(FATAL_ERROR
     "OpenFHE for ${ANDROID_ABI} is missing at ${OPENFHE_PREFIX}. "
