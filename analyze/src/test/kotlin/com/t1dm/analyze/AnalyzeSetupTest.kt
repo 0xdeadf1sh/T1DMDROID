@@ -3,6 +3,7 @@ package com.t1dm.analyze
 import com.t1dm.analyze.client.PolyphemusApi
 import com.t1dm.analyze.client.toHex
 import com.t1dm.analyze.face.FaceCovariates
+import com.t1dm.analyze.pipeline.NetState
 import com.t1dm.analyze.store.AnalyzeFiles
 import com.t1dm.analyze.store.KeyLostException
 import com.t1dm.analyze.store.PendingJob
@@ -42,7 +43,10 @@ class AnalyzeSetupTest {
     private val seen: MutableList<String> = Collections.synchronizedList(mutableListOf())
     @Volatile private var keys = "none"
     @Volatile private var jobState = "done"
-    @Volatile private var unmetered = true
+    @Volatile private var net = NetState.UNMETERED
+
+    /** After a request whose route starts with this, the network turns metered. */
+    @Volatile private var meterAfter: String? = null
 
     /** Responses served once, in order, before a path's default. */
     private val script = ConcurrentHashMap<String, ConcurrentLinkedQueue<MockResponse>>()
@@ -97,6 +101,7 @@ class AnalyzeSetupTest {
                 val path = request.path!!
                 val route = "${request.method} ${path.substringBefore('?').replace(Regex("[0-9a-f]{32}"), "{id}")}"
                 seen += "${request.method} $path"
+                meterAfter?.let { if (route.startsWith(it)) net = NetState.METERED }
                 script[route]?.poll()?.let { return it }
                 return when {
                     path == "/v1/me" -> json("""{"jobs_left":5,"jobs_done":0,"keys":"$keys"}""")
@@ -150,7 +155,7 @@ class AnalyzeSetupTest {
             sealer = sealer,
             fhe = fhe,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            unmetered = { unmetered },
+            network = { net },
             landmarks = { error("no landmarks in a controller test") },
             retryDelaysMs = listOf(1, 1, 1),
             wifiPollMs = 5,
@@ -304,16 +309,60 @@ class AnalyzeSetupTest {
 
     @Test
     fun `setup waits for an unmetered network and then continues`() = runBlocking {
-        unmetered = false
+        net = NetState.METERED
         val c = controller(AnalyzeFiles(tmp.newFolder()), FakeFhe())
         c.awaitIdle()
         c.setup()
         until("waiting for Wi-Fi") { c.state.value.progress?.step == Step.WAIT_WIFI }
         assertTrue(c.state.value.busy)
         assertEquals(0, server.requestCount)
-        unmetered = true
+        net = NetState.UNMETERED
         c.awaitIdle()
         assertEquals(null, c.state.value.error)
+        assertEquals(Keys.READY, c.state.value.keys)
+    }
+
+    @Test
+    fun `a VPN that hides the network is named while waiting`() = runBlocking {
+        net = NetState.VPN_UNKNOWN
+        val c = controller(AnalyzeFiles(tmp.newFolder()), FakeFhe())
+        c.awaitIdle()
+        c.setup()
+        until("waiting on the VPN") { c.state.value.progress?.step == Step.WAIT_VPN }
+        assertEquals(0, server.requestCount)
+        c.cancel()
+        c.awaitIdle()
+    }
+
+    @Test
+    fun `the network is checked again before each key part`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        meterAfter = "PUT /v1/keys/cc"
+        c.awaitIdle()
+        c.setup()
+        until("waiting for Wi-Fi after cc") { c.state.value.progress?.step == Step.WAIT_WIFI }
+        assertEquals(listOf("PUT /v1/keys/cc"), puts())
+        meterAfter = null
+        net = NetState.UNMETERED
+        c.awaitIdle()
+        assertEquals(Keys.READY, c.state.value.keys)
+        assertEquals(3, puts().size)
+    }
+
+    @Test
+    fun `the network is checked again before each pack file`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        meterAfter = "GET /v1/models/face/"
+        c.awaitIdle()
+        c.setup()
+        until("waiting for Wi-Fi after one file") { c.state.value.progress?.step == Step.WAIT_WIFI }
+        assertEquals(1, seen.count { it.startsWith("GET /v1/models/face/") })
+        meterAfter = null
+        net = NetState.UNMETERED
+        c.awaitIdle()
+        assertEquals(pack.size, seen.count { it.startsWith("GET /v1/models/face/") })
         assertEquals(Keys.READY, c.state.value.keys)
     }
 

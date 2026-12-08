@@ -1594,7 +1594,7 @@ class AppContainer(context: Context) {
             sealer = com.t1dm.analyze.store.KeystoreSealer("t1dm_analyze_secret_key"),
             fhe = com.t1dm.fhe.Fhe,
             scope = appScope,
-            unmetered = { com.t1dm.analyze.pipeline.unmeteredNow(appContext) },
+            network = { com.t1dm.analyze.pipeline.netStateNow(appContext) },
             landmarks = { com.t1dm.analyze.pipeline.Landmarks(appContext) },
         )
     }

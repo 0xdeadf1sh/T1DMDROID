@@ -15,6 +15,7 @@ import com.t1dm.analyze.face.MetaException
 import com.t1dm.analyze.pipeline.Embedder
 import com.t1dm.analyze.pipeline.ImageLoad
 import com.t1dm.analyze.pipeline.Landmarks
+import com.t1dm.analyze.pipeline.NetState
 import com.t1dm.analyze.pipeline.Photo
 import com.t1dm.analyze.specialist.Projection
 import com.t1dm.analyze.specialist.SkinMeta
@@ -59,8 +60,8 @@ class AnalyzeController(
     private val sealer: Sealer,
     private val fhe: CkksClient,
     private val scope: CoroutineScope,
-    /** True on an unmetered network; setup waits for one unless Use mobile data is on. */
-    private val unmetered: () -> Boolean,
+    /** Transfers wait for [NetState.UNMETERED] unless Use mobile data is on. */
+    private val network: () -> NetState,
     private val landmarks: () -> Landmarks,
     private val compute: CoroutineDispatcher = Dispatchers.Default,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -336,10 +337,17 @@ class AnalyzeController(
     }
 
     private suspend fun awaitUnmetered() {
-        while (!unmetered() && !settings.meteredOk()) {
-            progress(Step.WAIT_WIFI)
+        var waited = false
+        while (!settings.meteredOk()) {
+            when (network()) {
+                NetState.UNMETERED -> break
+                NetState.METERED -> progress(Step.WAIT_WIFI)
+                NetState.VPN_UNKNOWN -> progress(Step.WAIT_VPN)
+            }
+            waited = true
             delay(wifiPollMs)
         }
+        if (waited) progress(Step.CONNECTING)
     }
 
     /** Downloads whichever of [e]'s files are missing or differ from the manifest. */
@@ -350,9 +358,10 @@ class AnalyzeController(
             .associate { it[0] to it[1] } else emptyMap()
         val stale = e.files.filter { f -> have[f.name] != f.sha256 || !File(dir, f.name).isFile }
         if (stale.isEmpty()) return dir
-        dir.mkdirs()
         val keep = have.filterKeys { k -> e.files.any { it.name == k && it.sha256 == have[k] } }.toMutableMap()
         for (f in stale) {
+            awaitUnmetered()
+            dir.mkdirs()
             progress(Step.DOWNLOAD, 0, f.size)
             api.download(e.id, f, File(dir, f.name)) { n, t -> progress(Step.DOWNLOAD, n, t) }
             keep[f.name] = f.sha256

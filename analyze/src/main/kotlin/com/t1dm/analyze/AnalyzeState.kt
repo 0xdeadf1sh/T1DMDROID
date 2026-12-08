@@ -3,7 +3,9 @@ package com.t1dm.analyze
 import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.specialist.TaskResult
 
-enum class Step { CONNECTING, WAIT_WIFI, DOWNLOAD, KEYGEN, UPLOAD, COMMIT, EMBED, ENCRYPT, QUEUED, EVALUATING, DECRYPTING }
+enum class Step {
+    CONNECTING, WAIT_WIFI, WAIT_VPN, DOWNLOAD, KEYGEN, UPLOAD, COMMIT, EMBED, ENCRYPT, QUEUED, EVALUATING, DECRYPTING,
+}
 
 /** [part] is the key part index (1-based) during UPLOAD. */
 data class Progress(val step: Step, val done: Long = 0, val total: Long = 0, val part: Int = 0)

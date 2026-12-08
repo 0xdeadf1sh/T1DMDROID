@@ -338,6 +338,7 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
     val label = when (p.step) {
         Step.CONNECTING -> stringResource(R.string.analyze_step_connecting)
         Step.WAIT_WIFI -> stringResource(R.string.analyze_step_wifi)
+        Step.WAIT_VPN -> stringResource(R.string.analyze_step_wifi_vpn)
         Step.DOWNLOAD -> stringResource(R.string.analyze_step_download)
         Step.KEYGEN -> stringResource(R.string.analyze_step_keygen)
         Step.UPLOAD -> stringResource(R.string.analyze_step_upload, p.part)
