@@ -24,6 +24,21 @@ from. The JNI code calls its `load_layout`, `rotation_indices`, `make_context`,
 `replicate` and `check_year_rule`, and serialises with `SerType::BINARY` as
 `main.cpp` does.
 
+## What leaves the phone
+
+Sent to the analysis server, encrypted under the phone's CKKS key set:
+
+- the input vector: features computed from the photo, plus the age, sex,
+  condition and skin-metadata (age, sex, body site) answers entered on the
+  screen;
+- the evaluation keys (`cc`, `mult`, `rot`), which are public key material.
+
+Visible to the server without encryption: the time and size of every request,
+the model addressed, the access code each request belongs to (through the bearer
+token), and the phone's network address.
+
+Never sent: the photo, anything in clear, the secret key, decrypted results.
+
 ## Flow
 
 1. **Code.** A six-digit code is redeemed (`POST /v1/redeem`). The returned token
@@ -34,15 +49,61 @@ from. The JNI code calls its `load_layout`, `rotation_indices`, `make_context`,
 3. **Keys.** One CKKS key set serves every model (below). The secret key never
    leaves the phone.
 4. **Key upload.** `cc`, `mult` and `rot` are streamed from their files with
-   `PUT /v1/keys/{part}`; each part is recorded once acknowledged, so an
-   interrupted setup re-sends only the parts not yet recorded. `POST
-   /v1/keys/commit` follows; on success the server copies are deleted from the
-   phone. While the network is metered, setup waits unless **Use mobile data**
-   is on.
-5. **Job.** Photo → embedding → input vector → ciphertext →
-   `POST /v1/jobs?model=…` → `GET /v1/jobs/{id}?wait=30` until `done` or
-   `failed` → `GET /v1/jobs/{id}/result` → `DELETE /v1/jobs/{id}` → decryption →
-   decoding. Results are held in memory only, until dismissed.
+   `PUT /v1/keys/{part}`, one at a time; each part is recorded once
+   acknowledged, so an interrupted setup re-sends only the parts not yet
+   recorded. `POST /v1/keys/commit` follows; on success the server copies are
+   deleted from the phone. While the network is metered and **Use mobile data**
+   is off, setup pauses before each transfer ("Waiting for Wi-Fi") and continues
+   by itself once the network is unmetered or the switch is turned on, for as
+   long as the app process runs; it re-checks every 2 s.
+5. **Job.** Photo → embedding → input vector → the secret key is unsealed once as
+   a check → ciphertext → `POST /v1/jobs?model=…` → the job is recorded on the
+   phone → `GET /v1/jobs/{id}?wait=30` until `done` or `failed` →
+   `GET /v1/jobs/{id}/result` → decryption → decoding → `DELETE /v1/jobs/{id}`
+   → the record is removed. Results are held in memory only, until dismissed.
+
+### Server refusals and recovery
+
+- `503 busy` and `429 too_many_pending` on a key `PUT`, the commit or
+  `POST /v1/jobs` arrive before the body is read; the request is repeated after
+  1, 2, 4, 8, 15 and 30 s, then the operation stops with "Server busy" or "Too
+  many pending".
+- A key part the server ends with `400 bad_request` (sent too slowly) stops setup
+  with "Connection too slow"; the parts already acknowledged stay recorded and
+  **Set up** sends the rest.
+- A commit answered `409 incomplete` or `400 bad_request` clears the record of
+  acknowledged parts and sends all three parts of the same key set again. A
+  first `400 bad_keys` does the same; a second generates a new key set. Three
+  rejected commits in one setup end it with an error.
+- When `GET /v1/me` reports `keys: none` while parts are recorded as
+  acknowledged and not committed, the record is cleared and the parts are sent
+  again. When it reports anything but `ready` for a committed key set, the key
+  set is generated again (the server copies are no longer on the phone).
+- Only `GET` requests (job state, result) are retried on transport errors and
+  5xx answers, with the same waits. The HTTP client never re-sends a request by
+  itself (`retryOnConnectionFailure(false)`), so a `POST` whose answer is lost is
+  not sent twice.
+
+### Pending jobs
+
+A submitted job is charged. Its record (`jobs/<id>.json`) holds the job id, the
+model, the output count, the model's `heads_packed.json` as it was at submission,
+the modality token, and for the face model the stated covariates with the
+capture date; it is written as soon as the 202 arrives.
+
+- **Stop waiting**, shown while a job is queued, evaluating or being decrypted,
+  ends the wait and keeps the record; the server does not refund a running job.
+- On each entry to the screen, and on **Fetch**, pending jobs are polled and the
+  first finished one is fetched, decrypted and shown; the next is collected after
+  **Done**.
+- A record is removed after its result was decoded and shown, when the server
+  answers `404` for it, when the job `failed` (the server returns its allowance),
+  or when the server cannot be reached more than 24 h after the job was first
+  seen `done` (or after submission, if never seen `done`).
+- A new key set is not generated while pending jobs exist, because their results
+  need the current secret key; setup then stops with "Fetch pending results
+  first". Exception: when the secret key is lost (below), pending jobs are
+  deleted on the server and dropped.
 
 ## Key set
 
@@ -59,7 +120,8 @@ identifier other than the layout's, non-finite input, and any input that fails
 
 ## Storage
 
-Under `filesDir/analyze/`:
+Under `filesDir/analyze/`, which Android backup and device transfer exclude
+(`data_extraction_rules.xml`, `full_backup_content.xml`):
 
 | Path | Content |
 |---|---|
@@ -70,20 +132,30 @@ Under `filesDir/analyze/`:
 | `client/committed` | present once the server accepted the key set |
 | `server/{cc.bin,mult.key,rot.key}` | registration payloads, deleted after commit |
 | `server/uploaded` | parts acknowledged by the server |
+| `server/bad_keys` | `bad_keys` commit rejections of the current key set |
+| `jobs/<id>.json` | pending jobs (above) |
 | `models/<id>/…`, `models/<id>/verified` | pack files and the SHA-256 each was verified against |
 | `layouts/<id>.hdr` | contract-derived layouts of absent specialist packs |
 
+Small state files are written to a temporary name and renamed.
+
 **Secret key at rest.** `keygen` returns the serialised secret key to Kotlin
 without writing it to disk. It is sealed with AES-256-GCM under a
-non-exportable Android Keystore key (alias `t1dm_analyze_secret_key`) and
-written as `secret.key.enc` (12-byte IV, ciphertext, tag). Decryption opens it
-into a heap array that is zeroed after the call. The JNI wrapper zeroes its own
-copy after decryption; the copies OpenFHE makes while deserialising are freed
-without being zeroed.
+non-exportable Android Keystore key (alias `t1dm_analyze_secret_key`), written
+as `secret.key.enc` (12-byte IV, ciphertext, tag) through a temporary file and a
+rename, and opened once to check it before key generation counts as done.
+Opening never creates a Keystore key. Decryption opens it into a heap array that
+is zeroed after the call. The JNI wrapper zeroes its own copy after decryption;
+the copies OpenFHE makes while deserialising are freed without being zeroed.
 
-**Forget** deletes the server key set when the server is reachable, then the
-token, every file above and the Keystore key. The app-wide data reset deletes
-the local part.
+**Lost secret key.** A missing Keystore entry, or a sealed file that does not
+open, is reported as "Keys lost: set up again". The local key set is deleted,
+pending jobs are deleted on the server and dropped, and **Set up** generates and
+registers a new key set; the code and its remaining allowance are kept.
+
+**Forget** deletes the pending jobs and the key set on the server when it is
+reachable, then the token, every file above and the Keystore key. The app-wide
+data reset deletes the local part.
 
 ## Transport
 
@@ -91,21 +163,35 @@ the local part.
   switch, then the server URL, then the scheme: HTTPS, or plain `http://` to the
   one host opted in when the URL was saved (`analyze.cleartext_host`, the rule of
   `core/common` `transportAllowed`). A refused request sends nothing.
+- Uploads and downloads check the same gates again every 4 MiB, and stop between
+  chunks when the operation is cancelled; cancelling an operation also cancels
+  its HTTP call.
 - Redirects are not followed, so the bearer token reaches only the configured
   host.
 - Client-side limits mirror SPEC §1: ciphertext ≤ 1,572,864 bytes, key parts
   ≤ 1 MiB / 8 MiB / 256 MiB.
+- One operation runs at a time, so key parts and job bodies are never sent
+  concurrently. While one runs, the screen's controls are disabled.
 - kv keys: `privacy.analyze` (switch, off by default), `analyze.url` (empty by
   default), `analyze.cleartext_host`, `analyze.metered_ok`.
+
+## Photos
+
+- **Picked photo.** Decoded with `BitmapFactory` at a power-of-two subsample
+  that brings the longer side to at most 4096 px, then turned upright from its
+  EXIF orientation tag (all eight values). Its capture date is EXIF
+  `DateTimeOriginal`, else `DateTime`, else unknown.
+- **Camera.** CameraX still capture at a 4:3 aspect ratio, requested near
+  4000 × 3000. The JPEG is decoded off the main thread with the same subsample
+  rule, turned upright from CameraX's rotation, and dated today. At most one
+  bitmap and one pixel array of the photo are alive at a time.
+- A photo that cannot be decoded, a failed capture and a camera that cannot be
+  opened each show a message.
 
 ## Face pipeline
 
 contract.md §3–4, with these local facts:
 
-- **Orientation.** A picked photo is decoded with `BitmapFactory` and turned
-  upright from its EXIF orientation tag (all eight values). A camera capture is
-  turned upright from CameraX's rotation. Photos whose longer side exceeds 4096
-  px are decoded at a power-of-two subsample.
 - **Keypoints.** MediaPipe Face Landmarker (`face_landmarker.task`, image mode)
   stands in for SCRFD-10G, which the training crops used, so the keypoints are
   an approximation of the training distribution. Landmarks used: iris centres
@@ -114,32 +200,36 @@ contract.md §3–4, with these local facts:
   corners. Each pair is ordered by image x, index 0 being the smaller x.
 - **Alignment.** The FFHQ quad and `S` are computed exactly as written. The quad
   is mapped to the `S × S` square by a homography solved from the four corners.
-  When `side > S` the warp averages a `ceil(side / S)²` grid of bilinear samples
-  per output pixel; OpenCV's perspective warp has no area mode, so this is an
-  area approximation. Otherwise the warp is bicubic (a = −0.75). Out-of-frame
-  pixels are black.
+  When `side > S` the warp samples each crop pixel bilinearly at its mapped
+  point. This follows the training code (`harmonize/align.py`), which requests
+  `cv2.INTER_AREA` from `cv2.warpPerspective`; OpenCV's perspective warp has no
+  area mode and executes that flag as `INTER_LINEAR`. contract.md §3 step 3
+  names area interpolation for this case. Otherwise the warp is bicubic
+  (a = −0.75). Out-of-frame pixels are black. Both warps are evaluated in
+  doubles, without OpenCV's 1/32-pixel coordinate grid and fixed-point weights.
 - **JPEG.** The crop is encoded at quality 95 with Android's encoder and decoded
   before the resize, mirroring the training crops' storage. The encoder is not
   OpenCV's libjpeg build, so the round trip is close but not bit-identical.
-- **Resize.** `S > 224`: OpenCV `INTER_AREA` weights; otherwise OpenCV
-  `INTER_CUBIC` taps (half-pixel centres, a = −0.75, edge replicated). Both are
-  evaluated in doubles and rounded to 8 bits after each pass, where OpenCV uses
-  fixed-point coefficients; outputs can differ by one level.
+- **Resize.** `S > 224`: OpenCV `INTER_AREA` weights (`cv2.resize`, which has an
+  area mode); otherwise OpenCV `INTER_CUBIC` taps (half-pixel centres,
+  a = −0.75, edge replicated). Both are evaluated in doubles and rounded to 8
+  bits after each pass, where OpenCV uses fixed-point coefficients; outputs can
+  differ by one level.
 - **Embedder.** The `.pte` named by `heads_packed.json` `embedder.file` runs
   `forward` on `[1, 3, 224, 224]` through the app's ExecuTorch runtime. A pack
   whose `.pte` SHA-256 (from the verified manifest) does not begin with
   `embedder.sha256_16` is refused before any computation.
 - **Input vector.** Built from `heads_packed.json`: slot offsets follow
   `d_embed`, the group count, `age_knots`, `year_slot` and `year_hinge_slot`, and
-  a metadata file whose offsets disagree with the §4 table is refused. A camera
-  capture enters with today's date; a picked photo with its EXIF
-  `DateTimeOriginal` (or `DateTime`), else as an unknown capture year. Only
-  `revealable_groups` can be revealed; every reveal defaults to off.
+  a metadata file whose offsets disagree with the §4 table is refused. The
+  photo's capture date (above) enters `year` and the year hinges; an unknown
+  date enters as `year_max`. Only `revealable_groups` can be revealed; every
+  reveal defaults to off.
 - **Decoding.** §7: age, age log-variance, P(female), the race7 softmax, BMI and
   its variance, S(T) for T ∈ {1, 2, 3, 5, 7, 10} with the calibration applied
-  only when `gate` is `passed`, the reading of the §7 table taken from `claims`,
-  health logits for `health_live` groups not revealed in the input, and
-  specialist logits by `spec_groups` name.
+  only when `gate` is `passed`, the reading of the §7 table taken from `claims`
+  and the same capture date, health logits for `health_live` groups not revealed
+  in the input, and specialist logits by `spec_groups` name.
 
 ## Specialist models
 
@@ -147,16 +237,33 @@ contract.md §3–4, with these local facts:
 |---|---|
 | Key set coverage | all four layouts, from the pack or the contract dimensions |
 | Pack download, SHA-256 checks of `.pte` and `proj.bin` | implemented |
-| §3 crops (fundus, dermoscopic), size cap, JPEG round trip | implemented; greyscale and percentile as OpenCV/NumPy define them, resizes as above |
+| §3 crops (fundus, dermoscopic), size cap, JPEG round trip | implemented; greyscale and percentile as OpenCV/NumPy define them; the area resizes follow `cv2.resize(INTER_AREA)`, which `specialists/common/prep.py` uses, and which is a true area filter |
+| §3 tongue framing | the camera shows a square guide (outer square: the crop; inner square, 1/1.35 of its side: the tongue's bounding box); camera and picked photos are cropped to the centred square of the shorter side |
 | §3 step 5 Pillow bicubic resize | implemented (antialiased, a = −0.5, in doubles) |
 | §4 test-time views, aggregation, `proj.bin` projection | implemented |
 | §5 input (modality one-hot, skin metadata) | implemented |
-| §8 decoding (calibration, ordinal running minimum, masks) | implemented against key names inferred from the contract's prose: `outputs` (`slice`/`start`+`end`, `kind`, `classes`, `mean`, `sd`), `calibration.params[task][token]`, `output_masks[token]`, `tta.use`, `res`, `embedder_pte_sha256_16`, `projection.sha256_16` |
+| §8 decoding (calibration, ordinal running minimum, masks) | implemented against the shape `specialists/train/heads.py` writes: `outputs[task]` (`slice`, `kind`, `classes`, `mean`, `sd`), `calibration.params[task][token]`, `output_masks[token]`, `tta.use`, `res`, `embedder_pte_sha256_16`, `projection.sha256_16` |
+
+Metadata that lacks any of these keys where the decoder needs it, names an
+unknown `kind`, has calibration parameters of the wrong shape, or has no mask or
+calibration for a modality token makes the model unavailable, with the reason
+shown; no default replaces a missing value. The check runs when the pack is on
+the phone and again before a job is submitted.
+
+A task is labelled calibrated only when its parameters for the token are not the
+identity (`(1, 0)` for every output, or `T = 1`); regression tasks and identity
+parameters are labelled "Not calibrated: raw output".
+
+The tongue guide is drawn on the 4:3 preview frame; when CameraX falls back to
+another aspect ratio, the guide and the crop no longer coincide exactly. The
+crop is a fixed centred square, not a crop around a detected tongue, so the
+framing depends on the photo following the guide.
 
 No specialist `heads_packed.json`, `.pte` or `proj.bin` was available when this
 was written; the specialist path has run only against synthetic metadata in unit
 tests. A model is shown unavailable when the manifest says `available: false`,
-lists no pack for it, or its pack lacks a required file.
+lists no pack for it, its pack lacks a required file, or its metadata fails the
+checks above.
 
 ## Building
 
@@ -170,8 +277,12 @@ from API 33, above `minSdk` 31), and `-Werror` is dropped from OpenFHE's flags.
 Unit tests, examples, benchmarks, OpenMP, native optimisation and shared
 libraries are off. `JOBS` sets the ninja parallelism (default 3).
 
-The `:fhe` CMake build reads that prefix and stops with a message naming the
-script when it is absent. The JNI library is linked with `--gc-sections`,
-`--icf=all`, `--exclude-libs,ALL`, a version script exporting only the JNI
-entry points, and 16 KB segment alignment (`-z max-page-size=16384`); stripped,
-it is about 3.5 MB per ABI.
+The `:fhe` build reads the prefix from the Gradle property
+`t1dm.openfhe.prefix`, else the environment variable `T1DM_OPENFHE_PREFIX`,
+else `fhe/third_party/install`. When the prefix lacks an ABI's
+`lib/OpenFHE/OpenFHEConfig.cmake`, Gradle prints a warning and builds `:fhe`
+without its native library: the APK builds, `Fhe.available` is false, and the
+Analyze screen shows "Not in this build". With the prefix present, the JNI
+library is linked with `--gc-sections`, `--icf=all`, `--exclude-libs,ALL`, a
+version script exporting only the JNI entry points, and 16 KB segment alignment
+(`-z max-page-size=16384`); stripped, it is about 3.5 MB per ABI.
