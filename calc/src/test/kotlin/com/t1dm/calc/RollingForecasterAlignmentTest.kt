@@ -11,6 +11,7 @@ import com.t1dm.data.curve.CurveEngine
 import com.t1dm.data.curve.DoseStore
 import com.t1dm.inference.BgHistoryProvider
 import com.t1dm.inference.BgSeries
+import com.t1dm.inference.InferenceController
 import com.t1dm.core.common.NativeHead
 import com.t1dm.core.model.GraphInput
 import com.t1dm.core.model.HeadSpec
@@ -67,6 +68,11 @@ class RollingForecasterAlignmentTest {
         conformalEnabled = false,
     )
 
+    private fun predSteps(d: ModelDescriptor) = d.predictionHorizonHours * HorizonPolicy.STEPS_PER_HOUR
+
+    private fun head(d: ModelDescriptor) =
+        GraphOutput(FloatArray(predSteps(d) * InferenceController.N_QUANTILES))
+
     private val dispatchers = DefaultT1dmDispatchers(
         main = Dispatchers.Unconfined,
         default = Dispatchers.Unconfined,
@@ -93,7 +99,7 @@ class RollingForecasterAlignmentTest {
         val model = object : SelectedModelHandle {
             override val descriptor = this@RollingForecasterAlignmentTest.descriptor.copy(blind = true)
             override val backendInfo = fp32Backend()
-            override suspend fun run(input: GraphTensors): GraphOutput = GraphOutput(FloatArray(4 * 6 * 7))
+            override suspend fun run(input: GraphTensors): GraphOutput = head(descriptor)
         }
         val forecaster = RollingForecaster(
             native, dispatchers, ChannelBuilder(CurveEngine(native, dispatchers), store), history,
@@ -135,14 +141,14 @@ class RollingForecasterAlignmentTest {
         val model = object : SelectedModelHandle {
             override val descriptor = this@RollingForecasterAlignmentTest.descriptor
             override val backendInfo = fp32Backend()
-            override suspend fun run(input: GraphTensors): GraphOutput = GraphOutput(FloatArray(4 * 6 * 7))
+            override suspend fun run(input: GraphTensors): GraphOutput = head(descriptor)
         }
         val forecaster = RollingForecaster(native, dispatchers, channels, history, SelectedModelProvider { model })
 
         val request = ForecastRequest(
             rollStartMs = nowMs,
-            fullRollSteps = 24,
-            validatedSteps = 24,
+            fullRollSteps = predSteps(descriptor),
+            validatedSteps = predSteps(descriptor),
             announced = emptyList(),
             candidate = listOf(candidate),
             candidateU = candidateU,
@@ -194,7 +200,7 @@ class RollingForecasterAlignmentTest {
             val model = object : SelectedModelHandle {
                 override val descriptor = this@RollingForecasterAlignmentTest.descriptor
                 override val backendInfo = fp32Backend()
-                override suspend fun run(input: GraphTensors): GraphOutput = GraphOutput(FloatArray(4 * 6 * 7))
+                override suspend fun run(input: GraphTensors): GraphOutput = head(descriptor)
             }
             val forecaster = RollingForecaster(
                 native,
@@ -207,8 +213,8 @@ class RollingForecasterAlignmentTest {
             forecaster.roll(
                 ForecastRequest(
                     rollStartMs = nowMs,
-                    fullRollSteps = 24,
-                    validatedSteps = 24,
+                    fullRollSteps = predSteps(descriptor),
+                    validatedSteps = predSteps(descriptor),
                     announced = emptyList(),
                     candidate = null,
                     candidateU = 0.0,
@@ -240,7 +246,7 @@ class RollingForecasterAlignmentTest {
         val model = object : SelectedModelHandle {
             override val descriptor = this@RollingForecasterAlignmentTest.descriptor
             override val backendInfo = fp32Backend()
-            override suspend fun run(input: GraphTensors): GraphOutput = GraphOutput(FloatArray(4 * 6 * 7))
+            override suspend fun run(input: GraphTensors): GraphOutput = head(descriptor)
         }
         val forecaster = RollingForecaster(
             native, dispatchers, ChannelBuilder(CurveEngine(native, dispatchers), store),
@@ -250,8 +256,8 @@ class RollingForecasterAlignmentTest {
         val fan = forecaster.roll(
             ForecastRequest(
                 rollStartMs = nowMs,
-                fullRollSteps = 72,          // three 24-step rolls ⇒ two seams
-                validatedSteps = 24,
+                fullRollSteps = 3 * predSteps(descriptor),   // three rolls ⇒ two seams
+                validatedSteps = predSteps(descriptor),
                 announced = emptyList(),
                 candidate = null,
                 candidateU = 0.0,
@@ -276,7 +282,7 @@ class RollingForecasterAlignmentTest {
 
     @Test
     fun validated_window_follows_the_descriptor() = runTest {
-        for ((hours, predSteps) in listOf(1 to 12, 3 to 36)) {
+        for ((hours, predSteps) in listOf(1 to 12, 3 to 36, 8 to 96)) {
             val native = RecordingNativeCore()
             val store = object : DoseStore {
                 override suspend fun carbEvents(fromMs: Long, toMs: Long): List<CurveEvent> = emptyList()
@@ -293,7 +299,7 @@ class RollingForecasterAlignmentTest {
             val model = object : SelectedModelHandle {
                 override val descriptor = this@RollingForecasterAlignmentTest.descriptor.copy(predictionHorizonHours = hours)
                 override val backendInfo = fp32Backend()
-                override suspend fun run(input: GraphTensors): GraphOutput = GraphOutput(FloatArray(4 * 6 * 7))
+                override suspend fun run(input: GraphTensors): GraphOutput = head(descriptor)
             }
             val forecaster = RollingForecaster(
                 native, dispatchers, ChannelBuilder(CurveEngine(native, dispatchers), store),

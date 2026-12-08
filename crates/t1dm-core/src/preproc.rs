@@ -1406,6 +1406,25 @@ mod tests {
         parse_descriptor(REFERENCE_DESCRIPTOR.to_string()).expect("reference descriptor")
     }
 
+    /// The reference export at an 8 h horizon; T grows by the extra horizon patches.
+    fn descriptor_8h() -> ModelDescriptor {
+        let base = test_descriptor();
+        let mut v: Value = serde_json::from_str(REFERENCE_DESCRIPTOR).unwrap();
+        let extra = (8 - base.prediction_horizon_hours) * 60 / (base.patch_size * 5);
+        v["constants"]["PREDICTION_HORIZON_HOURS"] = serde_json::json!(8);
+        v["geometry"]["T"] = serde_json::json!(base.seq_len + extra);
+        parse_descriptor(v.to_string()).expect("8 h descriptor")
+    }
+
+    /// Every horizon a descriptor-driven test runs at.
+    fn horizons() -> [ModelDescriptor; 2] {
+        [test_descriptor(), descriptor_8h()]
+    }
+
+    fn pred_steps(d: &ModelDescriptor) -> usize {
+        d.prediction_patches().unwrap() * PATCH_SIZE
+    }
+
     fn assert_close(got: &[f64], want: &[f64], tol: f64, what: &str) {
         assert_eq!(got.len(), want.len(), "{what}: length mismatch");
         for (i, (g, w)) in got.iter().zip(want).enumerate() {
@@ -1428,7 +1447,7 @@ mod tests {
         assert_eq!(d.prediction_patches().unwrap(), 4);
         assert!(!d.conformal_enabled);
         assert_eq!(d.n_input_features, N_FEAT as i32);
-        assert_eq!(d.seq_len, d.max_context_patches + 4);
+        assert_eq!(d.seq_len, d.max_context_patches + d.prediction_patches().unwrap() as i32);
         assert!(d.max_context_patches >= d.min_context_patches);
         assert!(d.d_model > 0);
         assert!(d.doses.iter().all(|c| c.stat.std > 0.0));
@@ -1632,18 +1651,40 @@ mod tests {
     /// §8.1's g: averages 1, grows from the origin, √n wider at the horizon's end.
     #[test]
     fn growth_profile_opens_from_the_origin() {
-        let n = 24;
-        let g = spread_growth(n);
-        assert!(g.windows(2).all(|w| w[1] > w[0]));
-        assert!((g.iter().sum::<f64>() / n as f64 - 1.0).abs() < 1e-12);
-        assert!((g[n - 1] / g[0] - (n as f64).sqrt()).abs() < 1e-12);
+        for d in horizons() {
+            let n = pred_steps(&d);
+            let g = spread_growth(n);
+            assert!(g.windows(2).all(|w| w[1] > w[0]));
+            assert!((g.iter().sum::<f64>() / n as f64 - 1.0).abs() < 1e-12);
+            assert!((g[n - 1] / g[0] - (n as f64).sqrt()).abs() < 1e-12);
+        }
+    }
+
+    /// The horizon is read off the descriptor: 8 h is sixteen patches, all of them forecast.
+    #[test]
+    fn an_8h_descriptor_forecasts_its_own_horizon() {
+        let d = descriptor_8h();
+        assert_eq!(d.prediction_patches().unwrap(), 16);
+        assert_eq!(d.seq_len, d.max_context_patches + 16);
+        let n = d.min_context_patches as usize * PATCH_SIZE;
+        let gi = build_graph_input(&d, vec![120.0; n], vec![vec![0.0; n]; 2], None, vec![], 1)
+            .unwrap();
+        assert_eq!(gi.first_forecast_patch as usize, gi.t as usize - 16);
+        let f = assemble_decode(&d, vec![0.0; pred_steps(&d) * N_QUANTILES], 120.0, vec![])
+            .unwrap();
+        assert_eq!(f.median_bg.len(), 96);
     }
 
     /// §8.1: every edge offset is the horizon-mean spread cumsum times g · (1 + β·|delta|).
     #[test]
     fn spreads_are_horizon_means_scaled_by_the_median_excursion() {
-        let d = ModelDescriptor { spread_tie_beta: 0.7, ..test_descriptor() };
-        let n = 4 * PATCH_SIZE;
+        for base in horizons() {
+            spreads_at(ModelDescriptor { spread_tie_beta: 0.7, ..base });
+        }
+    }
+
+    fn spreads_at(d: ModelDescriptor) {
+        let n = pred_steps(&d);
         let mut head = vec![0.0f64; n * N_QUANTILES];
         for (i, h) in head.iter_mut().enumerate() {
             *h = ((i * 37 % 23) as f64 - 11.0) / 7.0;
@@ -1741,7 +1782,7 @@ mod tests {
         }
 
         // A flat head_raw anchors the median, recovered through each descriptor's own f/f_inv.
-        let flat = vec![0.0f64; 4 * PATCH_SIZE * N_QUANTILES];
+        let flat = vec![0.0f64; pred_steps(&test_descriptor()) * N_QUANTILES];
         for kov in [OTHER_KOVATCHEV, SHIPPED_KOVATCHEV] {
             let d = ModelDescriptor { kovatchev: kov, ..test_descriptor() };
             let f = assemble_decode(&d, flat.clone(), 120.0, vec![]).unwrap();
@@ -1762,7 +1803,7 @@ mod tests {
     #[test]
     fn rail_pinned_is_detected_at_the_descriptors_own_rails() {
         // Meaningless without the descriptor: 40 mg/dL is a rail under one param, not another.
-        let n = 4 * PATCH_SIZE;
+        let n = pred_steps(&test_descriptor());
         let pinned = |bg: f64| Forecast {
             median_risk: vec![0.0; n],
             q_tau_risk: (0..n * N_QUANTILES).map(|k| (k % N_QUANTILES) as f64).collect(),
@@ -1885,8 +1926,13 @@ mod tests {
     /// Each edge is hypot(its carry, its native offset); the median never moves (§8.1, §9).
     #[test]
     fn carry_spread_is_per_level() {
-        let d = test_descriptor();
-        let mut head = vec![0.0f64; 4 * PATCH_SIZE * N_QUANTILES];
+        for d in horizons() {
+            carry_spread_at(d);
+        }
+    }
+
+    fn carry_spread_at(d: ModelDescriptor) {
+        let mut head = vec![0.0f64; pred_steps(&d) * N_QUANTILES];
         for (i, h) in head.iter_mut().enumerate() {
             *h = ((i % 5) as f64 - 2.0) * 0.3; // asymmetric on both sides
         }
@@ -1938,20 +1984,22 @@ mod tests {
 
     #[test]
     fn degeneracy_rail_pinned() {
-        let d = test_descriptor();
-        let mut head = vec![0.0f64; 4 * 6 * 7];
-        for i in 0..24 {
-            head[i * 7] = 100.0;
+        for d in horizons() {
+            let n = pred_steps(&d);
+            let mut head = vec![0.0f64; n * N_QUANTILES];
+            for i in 0..n {
+                head[i * N_QUANTILES] = 100.0;
+            }
+            let f = assemble_decode(&d, head, 120.0, vec![]).unwrap();
+            let hi = d.kovatchev.bg_clamp_max;
+            assert!(f.median_bg.iter().all(|&v| (v - hi).abs() < 1e-6));
+            assert_eq!(forecast_degeneracy_check(&d, &f), ForecastStatus::RailPinned);
         }
-        let f = assemble_decode(&d, head, 120.0, vec![]).unwrap();
-        let hi = d.kovatchev.bg_clamp_max;
-        assert!(f.median_bg.iter().all(|&v| (v - hi).abs() < 1e-6));
-        assert_eq!(forecast_degeneracy_check(&test_descriptor(), &f), ForecastStatus::RailPinned);
     }
 
     #[test]
     fn degeneracy_collapsed_band() {
-        let n = 24;
+        let n = pred_steps(&test_descriptor());
         let median_risk = vec![-0.2; n];
         let median_bg = vec![100.0; n];
         let mut q = vec![0.0; n * 7];
@@ -2045,7 +2093,8 @@ mod tests {
             .iter()
             .filter(|r| r["name"].as_str().unwrap().starts_with("model_slot"))
             .collect();
-        assert_eq!(patch_rows.len(), 4, "expected 4 model patch rows");
+        let p = test_descriptor().prediction_patches().unwrap();
+        assert_eq!(patch_rows.len(), p, "expected one row per horizon patch");
 
         let mut flat: Vec<f64> = Vec::new();
         for r in &patch_rows {
@@ -2378,9 +2427,14 @@ mod tests {
     /// An unannounced dose takes the `normalize(0)` baseline, not a literal `z = 0`.
     #[test]
     fn announced_doses_reach_the_future_zone() {
-        let d = test_descriptor();
+        for d in horizons() {
+            announced_doses_at(d);
+        }
+    }
+
+    fn announced_doses_at(d: ModelDescriptor) {
         let n = d.min_context_patches as usize * PATCH_SIZE;
-        let pred_steps = 4 * PATCH_SIZE;
+        let pred_steps = pred_steps(&d);
         let carb: Vec<f64> = (0..pred_steps).map(|i| i as f64 * 0.5).collect();
         let announced = vec![carb.clone(), vec![0.0; pred_steps]];
         let ctx = vec![vec![0.0; n]; 2];
@@ -2388,7 +2442,7 @@ mod tests {
             .unwrap();
         let t = gi.t as usize;
         let first = gi.first_forecast_patch as usize;
-        assert_eq!(first, t - 4);
+        assert_eq!(first, t - d.prediction_patches().unwrap());
         let zbase = normalize_sample(&d, vec![0.0, 0.0, 0.0]).unwrap();
         for j in 0..pred_steps {
             let base = ((first + j / PATCH_SIZE) * PATCH_SIZE + j % PATCH_SIZE) * N_FEAT;
