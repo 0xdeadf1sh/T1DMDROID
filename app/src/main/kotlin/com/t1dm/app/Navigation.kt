@@ -1448,9 +1448,7 @@ private fun T1dmNavHost(
                 cleartextAllowed = cleartext,
                 meteredOk = meteredOk,
                 actions = AnalyzeActions(
-                    saveServer = { u, plain ->
-                        if (!ctl.state.value.signedIn) container.appScope.launch { container.analyzeSettings.setServer(u, plain) }
-                    },
+                    saveServer = { u, plain -> container.appScope.launch { ctl.saveServer(u, plain) } },
                     openPrivacy = { navController.navigate("settings/privacy") { launchSingleTop = true } },
                     fetch = ctl::fetch,
                     redeem = ctl::redeem,
@@ -2590,6 +2588,10 @@ private fun T1dmNavHost(
             val medHideNames by ss.medHideNames.collectAsState(true)
             val recordSteps by ss.recordSteps.collectAsState(false)
             val analyze by ss.analyze.collectAsState(false)
+            val analyzeUrl by ss.analyzeUrl.collectAsState(null)
+            val analyzeCleartext by ss.analyzeCleartext.collectAsState(false)
+            val analyzeCtl = container.analyzeController
+            val analyzeState by analyzeCtl.state.collectAsState()
             val setRecordSteps = rememberRecordStepsSetter(container)
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
@@ -2643,6 +2645,10 @@ private fun T1dmNavHost(
                 onSetRecordSteps = setRecordSteps,
                 analyze = analyze,
                 onSetAnalyze = { on -> scope.launch { ss.setAnalyze(on) } },
+                analyzeUrl = analyzeUrl,
+                analyzeCleartext = analyzeCleartext,
+                analyzeUrlLocked = analyzeState.signedIn,
+                onSaveAnalyzeUrl = { u, plain -> container.appScope.launch { analyzeCtl.saveServer(u, plain) } },
             )
         }
         composable("settings/trackers") {

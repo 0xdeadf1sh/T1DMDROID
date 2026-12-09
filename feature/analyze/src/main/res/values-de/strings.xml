@@ -3,7 +3,6 @@
     <string name="analyze_open_privacy">Datenschutz</string>
     <string name="analyze_unsupported">Nicht in diesem Build</string>
     <string name="analyze_server">Server</string>
-    <string name="analyze_cleartext">Unverschlüsseltes http zu diesem Host erlauben</string>
     <string name="analyze_save">Speichern</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Einlösen</string>

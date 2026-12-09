@@ -411,6 +411,9 @@
     <string name="settings_privacy_tiles_sub">Egzersiz haritası; OpenStreetMap hangi döşemeleri gördüğünüzü görür</string>
     <string name="settings_privacy_tiles_offline">Çevrimdışı açıkken kapalı</string>
     <string name="settings_privacy_analyze_label">Şifreli analiz</string>
+    <string name="settings_privacy_analyze_url_label">Analiz sunucusu</string>
+    <string name="settings_privacy_analyze_url_sub">Şifreli analizin gönderildiği adres</string>
+    <string name="settings_privacy_analyze_url_locked">Sunucuyu değiştirmek için önce İkiz &gt; Analiz içinde kodu unutun</string>
     <string name="settings_privacy_analyze_sub">Şifreli: fotoğraf öznitelikleri, çekim tarihi (fotoğraftan veya girilen), seçilen görüntü türü (göz, cilt) ile girilen yaş, cinsiyet, durumlar ve bölge; değerlendirme anahtarları. Sunucu zamanı, boyutu, modeli, erişim kodunu, IP adresini görür. Fotoğraf, açık veri, gizli anahtar ve sonuçlar asla gönderilmez</string>
     <string name="settings_privacy_dest_nothing_else">Telefondan başka hiçbir şey çıkmaz</string>
     <string name="settings_privacy_sysbackup_label">Sistem yedeği</string>

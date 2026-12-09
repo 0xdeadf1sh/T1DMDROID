@@ -37,6 +37,8 @@
     <string name="design_cancel">Annuler</string>
     <string name="design_ok">OK</string>
     <string name="design_save">Enregistrer</string>
+    <string name="design_server_cleartext">Autoriser http non chiffré vers cet hôte</string>
+    <string name="design_server_invalid">Il faut http:// ou https:// et un hôte</string>
     <string name="design_log">Enregistrer</string>
     <string name="design_edit_entry">Modifier l\'entrée</string>
     <string name="design_delete_entry">Supprimer cette entrée ?</string>

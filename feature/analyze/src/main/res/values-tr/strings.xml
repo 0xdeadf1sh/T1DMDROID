@@ -3,7 +3,6 @@
     <string name="analyze_open_privacy">Gizlilik</string>
     <string name="analyze_unsupported">Bu sürümde yok</string>
     <string name="analyze_server">Sunucu</string>
-    <string name="analyze_cleartext">Bu sunucuya şifresiz http izni ver</string>
     <string name="analyze_save">Kaydet</string>
     <string name="analyze_code">Kod</string>
     <string name="analyze_redeem">Kullan</string>

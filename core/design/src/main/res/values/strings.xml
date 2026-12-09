@@ -36,6 +36,8 @@
     <string name="design_cancel">Cancel</string>
     <string name="design_ok">OK</string>
     <string name="design_save">Save</string>
+    <string name="design_server_cleartext">Allow plain http to this host</string>
+    <string name="design_server_invalid">Needs http:// or https:// and a host</string>
     <string name="design_log">Log</string>
     <string name="design_edit_entry">Edit entry</string>
     <string name="design_delete_entry">Delete this entry?</string>

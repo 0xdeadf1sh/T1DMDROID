@@ -3,7 +3,6 @@
     <string name="analyze_open_privacy">Privacy</string>
     <string name="analyze_unsupported">Not in this build</string>
     <string name="analyze_server">Server</string>
-    <string name="analyze_cleartext">Allow plain http to this host</string>
     <string name="analyze_save">Save</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Redeem</string>

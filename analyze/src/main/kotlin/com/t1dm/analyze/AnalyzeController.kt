@@ -102,6 +102,11 @@ class AnalyzeController(
         scope.launch { lock.withLock { publishLocal() } }
     }
 
+    /** False, nothing written, while a code is stored (its token is bound) or [url] is invalid. */
+    suspend fun saveServer(url: String, allowCleartext: Boolean): Boolean = lock.withLock {
+        tokens.get(AnalyzeKeys.TOKEN_ID) == null && settings.setServer(url, allowCleartext)
+    }
+
     /** Server state only; pending results are collected by [fetch]. */
     fun refresh() = launchOp { refreshRemote() }
 

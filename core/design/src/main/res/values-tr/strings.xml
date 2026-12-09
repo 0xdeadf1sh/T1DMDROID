@@ -36,6 +36,8 @@
     <string name="design_cancel">İptal</string>
     <string name="design_ok">Tamam</string>
     <string name="design_save">Kaydet</string>
+    <string name="design_server_cleartext">Bu sunucuya şifresiz http izni ver</string>
+    <string name="design_server_invalid">http:// veya https:// ve bir sunucu adı gerekli</string>
     <string name="design_log">Kaydet</string>
     <string name="design_edit_entry">Kaydı düzenle</string>
     <string name="design_delete_entry">Bu kayıt silinsin mi?</string>

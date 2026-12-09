@@ -430,6 +430,9 @@
     <string name="settings_privacy_tiles_sub">Carte d\'exercice ; OpenStreetMap voit quelles tuiles vous consultez</string>
     <string name="settings_privacy_tiles_offline">Désactivé tant que Hors ligne est actif</string>
     <string name="settings_privacy_analyze_label">Analyse chiffrée</string>
+    <string name="settings_privacy_analyze_url_label">Serveur d\'analyse</string>
+    <string name="settings_privacy_analyze_url_sub">Adresse de l\'analyse chiffrée</string>
+    <string name="settings_privacy_analyze_url_locked">Oublier le code dans Jumeau &gt; Analyse pour changer de serveur</string>
     <string name="settings_privacy_analyze_sub">Chiffrés : caractéristiques de la photo, date de prise (de la photo ou saisie), type d\'image choisi (œil, peau) et âge, sexe, affections et zone saisis ; clés d\'évaluation. Le serveur voit heure, taille, modèle, code d\'accès, adresse IP. Jamais la photo, rien en clair, ni la clé secrète ni les résultats</string>
     <string name="settings_privacy_dest_nothing_else">Rien d\'autre ne quitte le téléphone</string>
     <string name="settings_privacy_sysbackup_label">Sauvegarde système</string>

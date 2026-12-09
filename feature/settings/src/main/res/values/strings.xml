@@ -429,6 +429,9 @@
     <string name="settings_privacy_tiles_sub">Exercise map; OpenStreetMap sees which tiles you view</string>
     <string name="settings_privacy_tiles_offline">Off while Offline is on</string>
     <string name="settings_privacy_analyze_label">Encrypted analysis</string>
+    <string name="settings_privacy_analyze_url_label">Analysis server</string>
+    <string name="settings_privacy_analyze_url_sub">Address encrypted analysis is sent to</string>
+    <string name="settings_privacy_analyze_url_locked">Forget the code in Twin &gt; Analyze to change the server</string>
     <string name="settings_privacy_analyze_sub">Encrypted: photo features, the capture date (from the photo or entered), the eye or skin image type chosen and the age, sex, conditions and site entered; evaluation keys. Server sees time, size, model, access code, IP address. Never the photo, clear data, secret key or results</string>
     <string name="settings_privacy_dest_nothing_else">Nothing else leaves the phone</string>
     <string name="settings_privacy_sysbackup_label">System backup</string>

@@ -5,6 +5,7 @@ import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.t1dm.core.design.ServerUrlField
 import java.net.URI
 
 /** Each place data can leave the phone, as it stands now. */
@@ -49,6 +50,11 @@ fun PrivacySettingsScreen(
     onSetRecordSteps: (Boolean) -> Unit,
     analyze: Boolean,
     onSetAnalyze: (Boolean) -> Unit,
+    analyzeUrl: String?,
+    analyzeCleartext: Boolean,
+    /** A code is stored: its token is bound to the current server. */
+    analyzeUrlLocked: Boolean,
+    onSaveAnalyzeUrl: (url: String, allowCleartext: Boolean) -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -79,6 +85,17 @@ fun PrivacySettingsScreen(
                 if (offline) SettingsNote(R.string.settings_privacy_tiles_offline)
                 ToggleRow(privacyAnalyze, analyze && !offline, enabled = !offline) { onSetAnalyze(it) }
                 if (offline) SettingsNote(R.string.settings_privacy_tiles_offline)
+                SettingsAnchor(privacyAnalyzeUrl) {
+                    ServerUrlField(
+                        analyzeUrl,
+                        analyzeCleartext,
+                        label = stringResource(privacyAnalyzeUrl.label),
+                        enabled = true,
+                        locked = analyzeUrlLocked,
+                        lockedText = stringResource(R.string.settings_privacy_analyze_url_locked),
+                        onSave = onSaveAnalyzeUrl,
+                    )
+                }
             }
         }
         ToggleRow(privacySystemBackup, systemBackup) { onSetSystemBackup(it) }
@@ -218,6 +235,17 @@ private val privacyAnalyze = SettingsKnob(
     ),
 )
 
+private val privacyAnalyzeUrl = SettingsKnob(
+    id = "privacy.analyze_url",
+    screen = SettingsScreenKey.PRIVACY,
+    section = R.string.settings_privacy_dest_sec,
+    label = R.string.settings_privacy_analyze_url_label,
+    subtitle = R.string.settings_privacy_analyze_url_sub,
+    synonyms = listOf(
+        "analysis server", "server url", "backend", "address", "url", "host", "endpoint",
+    ),
+)
+
 private val privacyDestinations = SettingsKnob(
     id = "privacy.destinations",
     screen = SettingsScreenKey.PRIVACY,
@@ -280,6 +308,6 @@ private val privacyRecordSteps = SettingsKnob(
 
 internal val settingsPrivacyKnobs = listOf(
     privacyOffline, privacyLock, privacyTimeout, privacyScreenshots, privacyRecents, privacyMedNames,
-    privacyRecordSteps, privacyDestinations, privacyMapTiles, privacyAnalyze, privacySystemBackup,
-    privacySystemBackupE2e,
+    privacyRecordSteps, privacyDestinations, privacyMapTiles, privacyAnalyze, privacyAnalyzeUrl,
+    privacySystemBackup, privacySystemBackupE2e,
 )

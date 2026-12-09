@@ -1,0 +1,68 @@
+package com.t1dm.core.design
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import com.t1dm.core.common.cleartextHostOf
+import com.t1dm.core.common.serverUrlValid
+
+/** A server URL with the plain-http opt-in; while [locked], [lockedText] replaces Save. */
+@Composable
+fun ServerUrlField(
+    url: String?,
+    cleartext: Boolean,
+    label: String,
+    enabled: Boolean,
+    locked: Boolean,
+    lockedText: String,
+    onSave: (url: String, allowCleartext: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var text by remember(url) { mutableStateOf(url.orEmpty()) }
+    var allow by remember(cleartext) { mutableStateOf(cleartext) }
+    val trimmed = text.trim()
+    val invalid = trimmed.isNotEmpty() && !serverUrlValid(trimmed)
+    val plain = cleartextHostOf(trimmed) != null
+    Column(modifier) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text(label) },
+            singleLine = true,
+            isError = invalid,
+            supportingText = if (invalid) ({ Text(stringResource(R.string.design_server_invalid)) }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (plain) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = allow, onCheckedChange = { allow = it })
+                Text(stringResource(R.string.design_server_cleartext))
+            }
+        }
+        if (trimmed.trimEnd('/') != url.orEmpty() || (plain && allow != cleartext)) {
+            if (locked) {
+                Text(lockedText, color = MaterialTheme.colorScheme.error)
+            } else {
+                Button(enabled = enabled && !invalid, onClick = { onSave(trimmed, plain && allow) }) {
+                    Text(stringResource(R.string.design_save))
+                }
+            }
+        }
+    }
+}

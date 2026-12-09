@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +59,7 @@ import com.t1dm.analyze.specialist.SkinMeta
 import com.t1dm.analyze.specialist.SpecialistModel
 import com.t1dm.analyze.specialist.TaskResult
 import com.t1dm.core.design.PolyphemusEye
+import com.t1dm.core.design.ServerUrlField
 import com.t1dm.core.design.fadingEdges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -170,7 +170,15 @@ fun AnalyzeScreen(
             }
             offline -> Text(stringResource(R.string.analyze_fail_offline))
         }
-        ServerRow(serverUrl, cleartextAllowed, enabled = !state.busy, locked = state.signedIn, actions.saveServer)
+        ServerUrlField(
+            serverUrl,
+            cleartextAllowed,
+            label = stringResource(R.string.analyze_server),
+            enabled = !state.busy,
+            locked = state.signedIn,
+            lockedText = stringResource(R.string.analyze_server_locked),
+            onSave = actions.saveServer,
+        )
         if (serverUrl.isNullOrBlank()) return@Column
         val mismatch = state.boundOrigin != null && originOf(serverUrl) != state.boundOrigin
         if (mismatch) ErrorLine(failLine(Failure(Fail.ORIGIN, state.boundOrigin.orEmpty())))
@@ -374,34 +382,6 @@ private fun NumberField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
     )
-}
-
-@Composable
-private fun ServerRow(url: String?, cleartext: Boolean, enabled: Boolean, locked: Boolean, onSave: (String, Boolean) -> Unit) {
-    var text by remember(url) { mutableStateOf(url.orEmpty()) }
-    var allow by remember(cleartext) { mutableStateOf(cleartext) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { text = it },
-        label = { Text(stringResource(R.string.analyze_server)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    val plain = text.trim().startsWith("http://", ignoreCase = true)
-    if (plain) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = allow, onCheckedChange = { allow = it })
-            Text(stringResource(R.string.analyze_cleartext))
-        }
-    }
-    if (text.trim() != url.orEmpty() || (plain && allow != cleartext)) {
-        if (locked) {
-            ErrorLine(stringResource(R.string.analyze_server_locked))
-        } else {
-            Button(enabled = enabled, onClick = { onSave(text, plain && allow) }) { Text(stringResource(R.string.analyze_save)) }
-        }
-    }
 }
 
 @Composable

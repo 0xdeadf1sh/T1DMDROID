@@ -372,6 +372,23 @@ class AnalyzeSetupTest {
     private fun waiting(at: Long = System.currentTimeMillis()) = faceJob().copy(id = JOB, submittedAt = at)
 
     @Test
+    fun `the server address is saved only when valid and while no code is stored`() = runBlocking {
+        val c = controller(AnalyzeFiles(tmp.newFolder()), FakeFhe())
+        c.awaitIdle()
+        val before = kv[AnalyzeKeys.URL]
+        assertFalse(c.saveServer("polyphemus.example", false))
+        assertEquals(before, kv[AnalyzeKeys.URL])
+        assertTrue(c.saveServer(" http://10.0.0.2:7800/ ", true))
+        assertEquals("http://10.0.0.2:7800", kv[AnalyzeKeys.URL])
+        assertEquals("10.0.0.2", kv[AnalyzeKeys.CLEARTEXT_HOST])
+        assertTrue(c.saveServer("", false))
+        assertEquals("", kv[AnalyzeKeys.URL])
+        tokens.put(AnalyzeKeys.TOKEN_ID, BoundToken("https://a.example", "ab".repeat(32)).encode())
+        assertFalse(c.saveServer("https://b.example", false))
+        assertEquals("", kv[AnalyzeKeys.URL])
+    }
+
+    @Test
     fun `setup downloads the pack, generates one key set, uploads three parts and commits`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val fhe = FakeFhe()

@@ -36,6 +36,8 @@
     <string name="design_cancel">Abbrechen</string>
     <string name="design_ok">OK</string>
     <string name="design_save">Speichern</string>
+    <string name="design_server_cleartext">Unverschlüsseltes http zu diesem Host erlauben</string>
+    <string name="design_server_invalid">Braucht http:// oder https:// und einen Host</string>
     <string name="design_log">Eintragen</string>
     <string name="design_edit_entry">Eintrag bearbeiten</string>
     <string name="design_delete_entry">Diesen Eintrag löschen?</string>
