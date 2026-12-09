@@ -60,6 +60,7 @@ data class SpecialistMeta(
     val masks: Map<String, List<String>>,
     /** `tta.rotatable_modalities`: tokens whose §4 views include the vertical flips. */
     val rotatable: Set<String>,
+    val views: String,
     /** `inputs`: [start, end) ranges and orders as the metadata restates §5. */
     val embedding: IntRange,
     val modalityRange: IntRange,
@@ -111,6 +112,7 @@ data class SpecialistMeta(
                 tasks = tasks,
                 masks = masks,
                 rotatable = rotatable,
+                views = ttaObj.str("views") ?: throw MetaException("tta.views missing"),
                 embedding = range(inputs["embedding"], "inputs.embedding"),
                 modalityRange = range(modality["range"], "inputs.modality_one_hot.range"),
                 modalityOrder = strings(modality["order"], "inputs.modality_one_hot.order"),
@@ -243,19 +245,28 @@ object SpecialistMath {
         return z
     }
 
-    /** Throws unless the metadata's `inputs` block is the §5 layout [input] writes for [model]. */
+    /** contract_specialists §4: the modalities whose views include the vertical flips. */
+    val ROTATABLE = setOf("dermoscopic", "clinical", "overview", "tbp")
+
+    /** contract_specialists §4 views, as `tta.views` names them. */
+    const val VIEWS = "id,hflip,+rotatable:vflip,rot180;mean;l2"
+
+    /** Throws unless `inputs` is the §5 layout [input] writes and `tta` the §4 views. */
     fun checkLayout(model: SpecialistModel, meta: SpecialistMeta) {
         fun need(ok: Boolean, what: String) {
-            if (!ok) throw MetaException("inputs.$what disagrees with the ${model.id} layout")
+            if (!ok) throw MetaException("$what disagrees with the ${model.id} layout")
         }
+        fun same(r: IntRange, start: Int, end: Int) = r.first == start && r.last == end - 1
         val tokens = if (model.modalitySlot != null) model.modalities else emptyList()
         val fields = if (model == SpecialistModel.SKIN) SkinMeta.FIELDS else emptyList()
         val m0 = model.modalitySlot ?: meta.k
         val d0 = m0 + tokens.size
-        need(meta.embedding == 0 until meta.k && m0 == meta.k, "embedding")
-        need(meta.modalityOrder == tokens && meta.modalityRange == m0 until d0, "modality_one_hot")
-        need(meta.metadataOrder == fields && meta.metadataRange == d0 until d0 + fields.size, "metadata")
-        need(d0 + fields.size == meta.d, "rest")
+        need(same(meta.embedding, 0, meta.k) && m0 == meta.k, "inputs.embedding")
+        need(meta.modalityOrder == tokens && same(meta.modalityRange, m0, d0), "inputs.modality_one_hot")
+        need(meta.metadataOrder == fields && same(meta.metadataRange, d0, d0 + fields.size), "inputs.metadata")
+        need(d0 + fields.size == meta.d, "inputs.rest")
+        need(meta.rotatable == model.modalities.filter { it in ROTATABLE }.toSet(), "tta.rotatable_modalities")
+        need(meta.views == VIEWS, "tta.views")
     }
 
     fun input(model: SpecialistModel, meta: SpecialistMeta, e: DoubleArray, modality: String, skin: SkinMeta?): DoubleArray {

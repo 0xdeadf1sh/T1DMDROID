@@ -20,7 +20,8 @@ class SpecialistTest {
     /** Synthetic metadata in the shape of the real packs, with every task kind. */
     private val metaJson = """
         {"D":128,"O":16,"d_embed":115,"d_cov":13,"res":384,
-         "tta":{"use":true,"rotatable_modalities":["dermoscopic","clinical","tbp"]},
+         "tta":{"use":true,"views":"id,hflip,+rotatable:vflip,rot180;mean;l2",
+                "rotatable_modalities":["dermoscopic","clinical","tbp"]},
          "inputs":{"embedding":[0,115],
                    "modality_one_hot":{"range":[115,118],"order":["dermoscopic","clinical","tbp"]},
                    "metadata":{"range":[118,128],"order":["age_z","age_known","sex_m","sex_f","site_acral",
@@ -40,7 +41,8 @@ class SpecialistTest {
     fun `metadata missing a key the decoder needs, or with an unknown kind, is refused`() {
         val broken = listOf(
             metaJson.replace(""""use":true,""", ""),
-            metaJson.replace(""","rotatable_modalities":["dermoscopic","clinical","tbp"]""", ""),
+            metaJson.replace(""""rotatable_modalities":["dermoscopic","clinical","tbp"]""", """"r":[]"""),
+            metaJson.replace(""""views":"id,hflip,+rotatable:vflip,rot180;mean;l2",""", ""),
             metaJson.replace(""""embedding":[0,115],""", ""),
             metaJson.replace(""""range":[115,118],""", ""),
             metaJson.replace(""""metadata":{"range":[118,128],""", """"metadata":{"""),
@@ -62,6 +64,32 @@ class SpecialistTest {
         assertThrows(MetaException::class.java) { SpecialistMath.decode(meta, DoubleArray(16), "clinical") }
         val noAll = SpecialistMeta.parse(metaJson.replace(""","all":[[1.0,0.0]]""", ""))
         assertThrows(MetaException::class.java) { SpecialistMath.shown(noAll, "tbp") }
+    }
+
+    @Test
+    fun `a layout or view recipe other than the app's is refused`() {
+        SpecialistMath.checkLayout(SpecialistModel.SKIN, SpecialistMeta.parse(metaJson))
+        val bad = mapOf(
+            "swapped modality order" to metaJson.replace(
+                """"order":["dermoscopic","clinical","tbp"]""", """"order":["clinical","dermoscopic","tbp"]""",
+            ),
+            "shifted modality range" to metaJson.replace(""""range":[115,118]""", """"range":[116,119]"""),
+            "shifted metadata range" to metaJson.replace(""""range":[118,128]""", """"range":[117,127]"""),
+            "metadata order" to metaJson.replace(""""age_z","age_known"""", """"age_known","age_z""""),
+            "embedding range" to metaJson.replace(""""embedding":[0,115]""", """"embedding":[0,114]"""),
+            "wrong D" to metaJson.replace(""""D":128""", """"D":129"""),
+            "rotatable typo" to metaJson.replace(""""rotatable_modalities":["dermoscopic",""", """"rotatable_modalities":["dermoscopy","""),
+            "rotatable missing a token" to metaJson.replace(""""rotatable_modalities":["dermoscopic","clinical","tbp"]""", """"rotatable_modalities":["dermoscopic","clinical"]"""),
+            "rotatable extra token" to metaJson.replace(""""rotatable_modalities":["dermoscopic",""", """"rotatable_modalities":["external","dermoscopic","""),
+            "view recipe" to metaJson.replace("id,hflip,+rotatable:vflip,rot180;mean;l2", "id,hflip;mean;l2"),
+        )
+        bad.forEach { (name, text) ->
+            assertNotEquals("$name did not change the text", metaJson, text)
+            assertThrows(name, MetaException::class.java) {
+                SpecialistMath.checkLayout(SpecialistModel.SKIN, SpecialistMeta.parse(text))
+            }
+        }
+        assertThrows(MetaException::class.java) { SpecialistMath.checkLayout(SpecialistModel.EYE, SpecialistMeta.parse(metaJson)) }
     }
 
     @Test
