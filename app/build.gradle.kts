@@ -24,8 +24,8 @@ android {
 
     defaultConfig {
         applicationId = "com.t1dm.app.main"
-        versionCode = 363
-        versionName = "0.99.103"
+        versionCode = 364
+        versionName = "0.99.104"
 
         ndk {
             abiFilters += providers.gradleProperty("t1dm.abis").get().split(',')
