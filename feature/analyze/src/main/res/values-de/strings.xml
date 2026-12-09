@@ -7,7 +7,11 @@
     <string name="analyze_jobs_left">Verbleibende Aufträge: %1$d</string>
     <string name="analyze_pending">Ausstehende Ergebnisse: %1$d</string>
     <string name="analyze_fetch">Abholen</string>
-    <string name="analyze_keys_none">Noch keine Schlüssel. Einrichtung: Erzeugung, ~160 MB Upload</string>
+    <string name="analyze_keys_none">Noch keine Schlüssel. Einrichtung: Erzeugung, ~%1$d MB Upload</string>
+    <string name="analyze_level">Sicherheitsstufe</string>
+    <string name="analyze_level_confirm_title">Zu %1$s wechseln?</string>
+    <string name="analyze_level_confirm_body">Neuer Schlüsselsatz: Erzeugung, ~%1$d MB Upload</string>
+    <string name="analyze_level_confirm">Wechseln</string>
     <string name="analyze_keys_local">Schlüssel erzeugt, %1$d/3 Teile hochgeladen</string>
     <string name="analyze_setup">Einrichten</string>
     <string name="analyze_age">Alter</string>
@@ -80,6 +84,7 @@
     <string name="analyze_fail_no_model">Modell nicht auf dem Server</string>
     <string name="analyze_fail_too_large">Zu groß für den Server</string>
     <string name="analyze_fail_bad_url">Serveradresse ungültig</string>
+    <string name="analyze_fail_no_level">Keine gemeinsame Sicherheitsstufe mit dem Server</string>
     <string name="analyze_fail_server_says">Server meldet: %1$s</string>
     <string name="analyze_fail_job">Auftrag fehlgeschlagen, Auftrag nicht berechnet</string>
     <string name="analyze_job_eval_down">Auswertedienst nicht erreichbar, Auftrag nicht berechnet</string>
@@ -212,6 +217,8 @@
     <string name="analyze_key_jobs">Gesendete Jobs</string>
     <string name="analyze_key_never">Nie</string>
     <string name="analyze_key_sha">SHA-256 der öffentlichen Teile</string>
+    <string name="analyze_key_level">Stufe</string>
+    <string name="analyze_key_level_none">Keine auf dem Server</string>
     <string name="analyze_fail_keys_mismatch">Server behielt einen anderen Schlüsselsatz</string>
 
     <string name="analyze_group_cancer_lung">Lungenkrebs</string>

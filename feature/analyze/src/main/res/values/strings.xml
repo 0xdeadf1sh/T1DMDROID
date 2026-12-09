@@ -7,7 +7,11 @@
     <string name="analyze_jobs_left">Jobs left: %1$d</string>
     <string name="analyze_pending">Results pending: %1$d</string>
     <string name="analyze_fetch">Fetch</string>
-    <string name="analyze_keys_none">No keys yet. Setup: keygen, ~160 MB upload</string>
+    <string name="analyze_keys_none">No keys yet. Setup: keygen, ~%1$d MB upload</string>
+    <string name="analyze_level">Security level</string>
+    <string name="analyze_level_confirm_title">Switch to %1$s?</string>
+    <string name="analyze_level_confirm_body">New key set: keygen, ~%1$d MB upload</string>
+    <string name="analyze_level_confirm">Switch</string>
     <string name="analyze_keys_local">Keys made, %1$d/3 parts uploaded</string>
     <string name="analyze_setup">Set up</string>
     <string name="analyze_age">Age</string>
@@ -80,6 +84,7 @@
     <string name="analyze_fail_no_model">Model not on server</string>
     <string name="analyze_fail_too_large">Too large for the server</string>
     <string name="analyze_fail_bad_url">Server address invalid</string>
+    <string name="analyze_fail_no_level">No security level shared with the server</string>
     <string name="analyze_fail_server_says">Server says: %1$s</string>
     <string name="analyze_fail_job">Job failed, job not charged</string>
     <string name="analyze_job_eval_down">Evaluation service unavailable, job not charged</string>
@@ -212,6 +217,8 @@
     <string name="analyze_key_jobs">Jobs sent</string>
     <string name="analyze_key_never">Never</string>
     <string name="analyze_key_sha">SHA-256 of public parts</string>
+    <string name="analyze_key_level">Level</string>
+    <string name="analyze_key_level_none">None on server</string>
     <string name="analyze_fail_keys_mismatch">Server kept another key set</string>
 
     <string name="analyze_group_cancer_lung">Lung cancer</string>

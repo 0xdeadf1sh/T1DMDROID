@@ -20,9 +20,11 @@ What follows is only what is true of this app.
 
 `fhe/src/main/cpp/vendor/heads.hpp` is an unmodified copy of POLYPHEMUS
 `fhe/src/heads.hpp`; `vendor/SOURCE` records the commit and SHA-256 it was taken
-from. The JNI code calls its `load_layout`, `rotation_indices`, `make_context`,
-`replicate` and `check_year_rule`, and serialises with `SerType::BINARY` as
-`main.cpp` does.
+from. The JNI code calls its `load_layout`, `rotation_indices`, `param_set`,
+`make_context`, `replicate` and `check_year_rule`, and serialises with
+`SerType::BINARY` as `main.cpp` does. The parameter set ids the app knows are
+read from `kParamSets` through JNI (`CkksClient.paramSets`); Kotlin keeps no list
+of its own.
 
 ## What leaves the phone
 
@@ -55,13 +57,14 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 4. **Key upload.** `cc`, `mult` and `rot` are streamed from their files with
    `PUT /v1/keys/{part}`, one at a time; each part is recorded once
    acknowledged, so an interrupted setup re-sends only the parts not yet
-   recorded. `POST /v1/keys/commit?id=<id>` follows, with a 330 s read timeout
+   recorded. `POST /v1/keys/commit?set=<set>&id=<id>` follows, with a 330 s read timeout
    for this call alone (`fast` may take up to 300 s); while it runs the screen
    says that it can take several minutes. `<id>` is 32 random hex characters
    chosen at key generation and stored with the key set (SPEC §3 Key set id).
-   The key set counts as committed only when the commit reply or `GET /v1/me`
-   reports `keys_id` equal to that id; then the server copies are deleted from
-   the phone.
+   `<set>` is the parameter set the key set was made in (below). The key set
+   counts as committed only when the commit reply or `GET /v1/me` reports
+   `keys_id` equal to that id, and a commit reply's `param_set`, when present,
+   equals `<set>`; then the server copies are deleted from the phone.
    Unless **Use mobile data** is on, every transfer of setup (each model-pack
    file and each key part) first waits for an unmetered network ("Waiting for
    Wi-Fi") and continues by itself once there is one or the switch is turned on,
@@ -117,6 +120,8 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
   rejected commits in one setup end it with an error, so one **Set up** starts
   at most three `rot` uploads (SPEC §3 Key upload budget); a 503 or 429 that
   arrives before the upload gets its slot is not a rejected commit.
+- A commit answered `400 bad_set` stops setup with "No security level shared
+  with the server"; nothing is re-sent.
 - A commit reply whose `keys_id` differs from the key set's id means the server
   holds another key set and not this one: the key set is not marked committed,
   the record of acknowledged parts is cleared and the three parts are sent
@@ -260,6 +265,34 @@ refuses a layout whose rotations the stored key set does not cover, a contract
 identifier other than the layout's, non-finite input, and any input that fails
 `check_year_rule`.
 
+### Parameter set
+
+A key set is made in one parameter set of POLYPHEMUS `docs/contract.md` §5,
+passed to `keygen` by id; `param_set` throws on an id `kParamSets` does not hold.
+The sets offered are those in the manifest's top-level `param_sets` that
+`kParamSets` holds and that every available model lists in its own
+`param_sets`, in the manifest's order. The level used for a new key set is the
+one chosen under **Security level** (kv `analyze.param_set`) when offered,
+otherwise the first offered set, which is the server's default. With none
+offered, setup stops with "No security level shared with the server" before
+key generation.
+
+The id is written to `client/param_set` after everything else of the key set,
+so it marks a complete key set: `hasKeySet()` requires it. Key material in
+`client/` without it is not a key set; at controller start it is deleted, with
+the pending jobs, and the next **Set up** generates a new one.
+
+Picking another level asks first, then stores it and, with a code stored, runs
+setup: a new key set in that level is generated, its three parts uploaded and
+committed with the new `set`. The server replaces the old key set on that
+commit, so no `DELETE /v1/keys` is sent and the old set stays usable until the
+new one is committed. Pending results refuse the switch ("Fetch pending
+results first") and leave the key set as it was. A ready key set in another
+level than the chosen one is regenerated on the next **Set up** the same way.
+
+Every `keygen` logs its wall time and peak RSS (`VmHWM`, reset through
+`/proc/self/clear_refs` just before), covering key generation and serialisation.
+
 ## Storage
 
 Under `filesDir/analyze/`, which Android backup and device transfer exclude
@@ -273,6 +306,7 @@ Under `filesDir/analyze/`, which Android backup and device transfer exclude
 | `client/secret.key.enc` | secret key, sealed (below) |
 | `client/keys_id` | the key set's 32-hex id, sent with every commit |
 | `client/committed` | present once the server reported this key set's id as ready |
+| `client/param_set` | the key set's parameter set id, written last |
 | `client/lost` | present once the secret key was found lost (below) |
 | `server/{cc.bin,mult.key,rot.key}` | registration payloads, deleted after commit |
 | `server/uploaded` | parts acknowledged by the server |
@@ -341,13 +375,19 @@ record, key files, an upload record, a result) is dropped.
   controller refuses the save as well.
 - Redirects are not followed, so the bearer token never follows one to another
   host.
-- Client-side limits mirror SPEC §1: ciphertext ≤ 1,572,864 bytes, key parts
-  ≤ 1 MiB / 8 MiB / 256 MiB.
+- Client-side limits mirror SPEC §1: ciphertext ≤ 1,572,864 bytes in `q128`
+  and ≤ 3,145,728 bytes in `q192` and `q256`, by the key set's parameter set;
+  key parts ≤ 1 MiB / 8 MiB / 384 MiB. A job submission has a 135 s call
+  timeout: the server ends a job body after at most 120 s (SPEC §3 Body
+  timeouts), plus 15 s for the reply.
+- Key parts stream from their files in 256 KiB chunks, so a `rot` part (157 MB
+  in `q128`, 315 MB in `q192` and `q256`) is never held in memory; progress
+  counts bytes as a `Long`.
 - One operation runs at a time, so key parts and job bodies are never sent
   concurrently. While one runs, the screen's controls are disabled.
 - kv keys: `privacy.analyze` (switch, off by default), `analyze.url` (empty by
   default), `analyze.cleartext_host`, `analyze.metered_ok`, `analyze.keep_faces`
-  (on unless `0`).
+  (on unless `0`), `analyze.param_set` (empty: the server's default).
 
 ## Captures
 
@@ -440,7 +480,9 @@ thumbnails; one with results is labelled with its model.
 **Settings → Polyphemus settings → Code and keys** shows, while a key set
 exists: its id; the time it was made, registered (first commit the server
 confirmed) and last used (last job submitted); the number of jobs submitted
-with it; and the SHA-256 of the public parts `cc`, `mult` and `rot`, computed
+with it; the level of the server's ready key set, from `GET /v1/me`
+`param_set` ("None on server" when it is null; absent until `/v1/me` has been
+read); and the SHA-256 of the public parts `cc`, `mult` and `rot`, computed
 right after key generation, before upload. The record is `client/info.json`
 and goes with the key set. A key set made before the record existed shows the
 id alone. The secret key is never hashed or shown.

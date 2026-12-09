@@ -89,7 +89,10 @@ private val polyphemusAccount = SettingsKnob(
     section = POLYPHEMUS_SECTION,
     label = R.string.settings_polyphemus_account_label,
     subtitle = R.string.settings_polyphemus_account_sub,
-    synonyms = listOf("code", "access code", "redeem", "keys", "key setup", "pending", "fetch", "forget"),
+    synonyms = listOf(
+        "code", "access code", "redeem", "keys", "key setup", "pending", "fetch", "forget",
+        "security level", "post-quantum", "q128", "q192", "q256",
+    ),
 )
 
 internal val settingsPolyphemusKnobs = listOf(

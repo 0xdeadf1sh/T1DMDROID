@@ -40,6 +40,7 @@ import com.t1dm.analyze.Keys
 import com.t1dm.analyze.Outcome
 import com.t1dm.analyze.Progress
 import com.t1dm.analyze.Step
+import com.t1dm.analyze.client.ParamSetInfo
 import com.t1dm.analyze.client.originOf
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceResult
@@ -65,6 +66,8 @@ class AccountActions(
     val cancel: () -> Unit,
     val forget: () -> Unit,
     val discardLostKeys: () -> Unit,
+    /** A new key set in this parameter set, made, uploaded and committed. */
+    val setLevel: (String) -> Unit,
 )
 
 /** Code, keys and pending results; running a job happens in the captures gallery. */
@@ -106,13 +109,16 @@ fun PolyphemusAccount(
                 }
             }
         }
+        if (state.levels.isNotEmpty()) {
+            LevelPicker(state, enabled = !state.busy && state.keys != Keys.LOST, onPick = actions.setLevel)
+        }
         when (state.keys) {
             Keys.LOST -> ResetKeysButton(state.pending, enabled = !state.busy, onConfirm = actions.discardLostKeys)
             Keys.READY -> Text(stringResource(R.string.analyze_keys_ready))
             else -> {
                 Text(
                     if (state.keys == Keys.NONE) {
-                        stringResource(R.string.analyze_keys_none)
+                        stringResource(R.string.analyze_keys_none, uploadMb(state.levels.firstOrNull { it.id == state.level }))
                     } else {
                         stringResource(R.string.analyze_keys_local, state.uploaded.size)
                     },
@@ -120,10 +126,49 @@ fun PolyphemusAccount(
                 Button(enabled = !state.busy, onClick = actions.setup) { Text(stringResource(R.string.analyze_setup)) }
             }
         }
-        state.keysId?.let { KeySetInfo(it, state.keyInfo) }
+        state.keysId?.let { KeySetInfo(it, state.keyInfo, state.serverLevel, state.serverLevelKnown) }
         ForgetButton(actions.forget, enabled = !state.busy)
     }
 }
+
+/** One chip per offered parameter set; picking another one asks first, since it re-keys. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LevelPicker(state: AnalyzeState, enabled: Boolean, onPick: (String) -> Unit) {
+    var asking by remember { mutableStateOf<ParamSetInfo?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.analyze_level), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.levels.forEach { s ->
+                FilterChip(
+                    selected = s.id == state.level,
+                    enabled = enabled,
+                    onClick = { if (s.id != state.level) asking = s },
+                    label = { Text(s.id) },
+                )
+            }
+        }
+    }
+    asking?.let { s ->
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(stringResource(R.string.analyze_level_confirm_title, s.id)) },
+            text = { Text(stringResource(R.string.analyze_level_confirm_body, uploadMb(s))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = null
+                    onPick(s.id)
+                }) { Text(stringResource(R.string.analyze_level_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = null }) { Text(stringResource(R.string.analyze_cancel)) }
+            },
+        )
+    }
+}
+
+/** Evaluation-key upload in MB: ~160 MB at ring 16,384, linear in the ring dimension. */
+private fun uploadMb(s: ParamSetInfo?): Int = ((s?.ringDim?.takeIf { it > 0 } ?: 16_384) / 16_384.0 * 160).toInt()
 
 /** Progress with its cancel, then the error lines. */
 @Composable
@@ -264,12 +309,15 @@ internal fun progressText(p: Progress): String {
 
 /** The key set's id, its public parts' SHA-256, and when it was made, registered and last used. */
 @Composable
-private fun KeySetInfo(id: String, info: KeyInfo?) {
+private fun KeySetInfo(id: String, info: KeyInfo?, serverLevel: String?, serverLevelKnown: Boolean) {
     val never = stringResource(R.string.analyze_key_never)
     Text(stringResource(R.string.analyze_key_title), style = MaterialTheme.typography.titleSmall)
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Line(stringResource(R.string.analyze_key_id), id)
+            if (serverLevelKnown) {
+                Line(stringResource(R.string.analyze_key_level), serverLevel ?: stringResource(R.string.analyze_key_level_none))
+            }
             if (info != null) {
                 Line(stringResource(R.string.analyze_key_created), whenText(info.createdAt))
                 Line(stringResource(R.string.analyze_key_committed), info.committedAt?.let(::whenText) ?: never)
@@ -544,6 +592,7 @@ internal fun failText(f: Fail) = when (f) {
     Fail.NO_MODEL -> R.string.analyze_fail_no_model
     Fail.TOO_LARGE -> R.string.analyze_fail_too_large
     Fail.BAD_URL -> R.string.analyze_fail_bad_url
+    Fail.NO_LEVEL -> R.string.analyze_fail_no_level
 }
 
 /** A failed job's SPEC §3 error code; codes without their own line share the generic one. */

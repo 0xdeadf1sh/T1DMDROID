@@ -91,10 +91,23 @@ data class Me(
     val keysId: String? = null,
     val hasKeysId: Boolean = false,
     val committing: Boolean = false,
+    /** The ready key set's parameter set; null when none is ready. */
+    val paramSet: String? = null,
 )
-data class Commit(val keys: String, val keysId: String?, val hasKeysId: Boolean)
+data class Commit(val keys: String, val keysId: String?, val hasKeysId: Boolean, val paramSet: String? = null)
 data class ModelFile(val name: String, val size: Long, val sha256: String)
-data class ModelEntry(val id: String, val contract: String, val available: Boolean, val files: List<ModelFile>)
+/** [paramSets]: the sets `fast` evaluates this model in; empty when unavailable. */
+data class ModelEntry(
+    val id: String,
+    val contract: String,
+    val available: Boolean,
+    val files: List<ModelFile>,
+    val paramSets: List<String> = emptyList(),
+)
+/** One entry of the manifest's top-level `param_sets`. */
+data class ParamSetInfo(val id: String, val ringDim: Int)
+/** [paramSets]: every parameter set the server knows, default first. */
+data class Manifest(val paramSets: List<ParamSetInfo>, val models: List<ModelEntry>)
 /** [retryAfterS]: SPEC §3 Jobs, sent when a long-poll was answered at once (places full). */
 data class JobStatus(
     val id: String,
@@ -129,13 +142,18 @@ class PolyphemusApi(
     suspend fun me(): Me {
         val o = exec("GET", "/v1/me") { json(it) }
         val committing = (o["committing"] as? JsonPrimitive)?.booleanOrNull == true
-        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"), o.keysId(), "keys_id" in o, committing)
+        return Me(o.i("jobs_left"), o.i("jobs_done"), o.s("keys"), o.keysId(), "keys_id" in o, committing, o.paramSet())
     }
 
-    suspend fun models(): List<ModelEntry> {
+    suspend fun models(): Manifest {
         val o = exec("GET", "/v1/models") { json(it) }
         val list = o["models"]?.jsonArray ?: throw ApiException(200, "bad_json", "models missing")
-        return list.map { e ->
+        val sets = o["param_sets"]?.jsonArray?.mapNotNull { s ->
+            val so = s as? JsonObject ?: return@mapNotNull null
+            val id = (so["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+            ParamSetInfo(id, (so["ring_dim"] as? JsonPrimitive)?.intOrNull ?: 0)
+        }.orEmpty()
+        val models = list.map { e ->
             val m = e.jsonObject
             ModelEntry(
                 id = m.s("id"),
@@ -145,8 +163,10 @@ class PolyphemusApi(
                     val fo = f.jsonObject
                     ModelFile(fo.s("name"), fo["size"]?.jsonPrimitive?.longOrNull ?: -1L, fo.s("sha256").lowercase())
                 }.orEmpty(),
+                paramSets = m["param_sets"]?.jsonArray?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
             )
         }
+        return Manifest(sets, models)
     }
 
     /** Streams to [dest] via a .part file; size and SHA-256 are checked before the rename. */
@@ -200,23 +220,32 @@ class PolyphemusApi(
     }
 
     /** SPEC §2: `fast` may take up to 300 s to commit, so this call alone waits longer. */
-    suspend fun commitKeys(id: String): Commit {
+    suspend fun commitKeys(id: String, paramSet: String): Commit {
         require(isId(id)) { "bad key set id" }
-        val o = exec("POST", "/v1/keys/commit?id=$id", ByteArray(0).toRequestBody(null), readTimeoutS = COMMIT_READ_TIMEOUT_S) {
+        if (!safeSet(paramSet)) throw RefusedException(RefusedException.Reason.BAD_NAME)
+        val path = "/v1/keys/commit?set=$paramSet&id=$id"
+        val o = exec("POST", path, ByteArray(0).toRequestBody(null), readTimeoutS = COMMIT_READ_TIMEOUT_S) {
             json(it)
         }
-        return Commit(o.s("keys"), o.keysId(), "keys_id" in o)
+        return Commit(o.s("keys"), o.keysId(), "keys_id" in o, o.paramSet())
     }
 
     suspend fun deleteKeys() = exec("DELETE", "/v1/keys") { }
 
     /** [cancel] cancels the call only until OkHttp takes the body; the caller is NonCancellable. */
-    suspend fun submit(model: String, ciphertext: ByteArray, cancel: Job? = null): String {
+    suspend fun submit(model: String, paramSet: String, ciphertext: ByteArray, cancel: Job? = null): String {
         if (!safeName(model)) throw RefusedException(RefusedException.Reason.BAD_NAME)
-        if (ciphertext.size > CIPHERTEXT_LIMIT) throw RefusedException(RefusedException.Reason.TOO_LARGE)
+        val limit = CIPHERTEXT_LIMITS[paramSet] ?: throw RefusedException(RefusedException.Reason.BAD_NAME)
+        if (ciphertext.size > limit) throw RefusedException(RefusedException.Reason.TOO_LARGE)
         val sent = AtomicBoolean(false)
         val body = HandOffBody(ciphertext.toRequestBody(OCTET), sent)
-        val id = exec("POST", "/v1/jobs?model=$model", body, cancelUntilSent = cancel?.let { it to sent }) { json(it) }.s("id")
+        val id = exec(
+            "POST",
+            "/v1/jobs?model=$model",
+            body,
+            callTimeoutS = JOB_BODY_TIMEOUT_S + JOB_REPLY_GRACE_S,
+            cancelUntilSent = cancel?.let { it to sent },
+        ) { json(it) }.s("id")
         if (!isId(id)) throw ApiException(202, "bad_json", "job id is not 32 hex")
         return id
     }
@@ -268,10 +297,18 @@ class PolyphemusApi(
         body: RequestBody? = null,
         auth: Boolean = true,
         readTimeoutS: Long = 0,
+        callTimeoutS: Long = 0,
         cancelUntilSent: Pair<Job, AtomicBoolean>? = null,
         block: suspend (Response) -> T,
     ): T {
-        val c = if (readTimeoutS > 0) client.newBuilder().readTimeout(readTimeoutS, TimeUnit.SECONDS).build() else client
+        val c = if (readTimeoutS > 0 || callTimeoutS > 0) {
+            client.newBuilder().apply {
+                if (readTimeoutS > 0) readTimeout(readTimeoutS, TimeUnit.SECONDS)
+                if (callTimeoutS > 0) callTimeout(callTimeoutS, TimeUnit.SECONDS)
+            }.build()
+        } else {
+            client
+        }
         val call = c.newCall(request(method, path, body, auth))
         return coroutineScope {
             val done = AtomicBoolean(false)
@@ -373,8 +410,12 @@ class PolyphemusApi(
     }
 
     companion object {
-        const val CIPHERTEXT_LIMIT = 1_572_864
-        val KEY_LIMITS = mapOf("cc" to 1_048_576L, "mult" to 8_388_608L, "rot" to 268_435_456L)
+        /** SPEC §1, by parameter set. */
+        val CIPHERTEXT_LIMITS = mapOf("q128" to 1_572_864, "q192" to 3_145_728, "q256" to 3_145_728)
+        val KEY_LIMITS = mapOf("cc" to 1_048_576L, "mult" to 8_388_608L, "rot" to 402_653_184L)
+        /** SPEC §3 Body timeouts: the server ends a job body after at most 120 s. */
+        const val JOB_BODY_TIMEOUT_S = 120L
+        const val JOB_REPLY_GRACE_S = 15L
         val MODEL_IDS = listOf("face", "fundus", "eye", "skin", "tongue")
         const val GATE_BYTES = 4L * 1024 * 1024
         const val COMMIT_READ_TIMEOUT_S = 330L
@@ -421,6 +462,8 @@ class PolyphemusApi(
 
         fun isId(s: String) = s.length == 32 && s.all { it in '0'..'9' || it in 'a'..'f' }
 
+        fun safeSet(s: String) = s.length in 1..16 && s.all { it in '0'..'9' || it in 'a'..'z' }
+
         /** `Retry-After` as delay-seconds (SPEC §3 Cooldown); an HTTP date or junk gives null. */
         fun retryAfterSeconds(v: String?): Long? = v?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
 
@@ -443,6 +486,8 @@ private fun JsonObject.s(k: String): String =
     this[k]?.jsonPrimitive?.contentOrNull ?: throw ApiException(200, "bad_json", "$k missing")
 
 private fun JsonObject.keysId(): String? = (this["keys_id"] as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject.paramSet(): String? = (this["param_set"] as? JsonPrimitive)?.contentOrNull
 
 private fun JsonObject.i(k: String): Int =
     this[k]?.jsonPrimitive?.intOrNull ?: throw ApiException(200, "bad_json", "$k missing")

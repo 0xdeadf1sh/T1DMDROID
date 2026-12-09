@@ -7,7 +7,11 @@
     <string name="analyze_jobs_left">Kalan iş: %1$d</string>
     <string name="analyze_pending">Bekleyen sonuç: %1$d</string>
     <string name="analyze_fetch">Al</string>
-    <string name="analyze_keys_none">Henüz anahtar yok. Kurulum: üretim, ~160 MB yükleme</string>
+    <string name="analyze_keys_none">Henüz anahtar yok. Kurulum: üretim, ~%1$d MB yükleme</string>
+    <string name="analyze_level">Güvenlik düzeyi</string>
+    <string name="analyze_level_confirm_title">%1$s düzeyine geçilsin mi?</string>
+    <string name="analyze_level_confirm_body">Yeni anahtar seti: üretim, ~%1$d MB yükleme</string>
+    <string name="analyze_level_confirm">Geç</string>
     <string name="analyze_keys_local">Anahtarlar üretildi, %1$d/3 parça yüklendi</string>
     <string name="analyze_setup">Kur</string>
     <string name="analyze_age">Yaş</string>
@@ -80,6 +84,7 @@
     <string name="analyze_fail_no_model">Model sunucuda yok</string>
     <string name="analyze_fail_too_large">Sunucu için çok büyük</string>
     <string name="analyze_fail_bad_url">Sunucu adresi geçersiz</string>
+    <string name="analyze_fail_no_level">Sunucuyla ortak güvenlik düzeyi yok</string>
     <string name="analyze_fail_server_says">Sunucu bildiriyor: %1$s</string>
     <string name="analyze_fail_job">İş başarısız, iş hakkı düşülmedi</string>
     <string name="analyze_job_eval_down">Değerlendirme hizmeti kullanılamıyor, iş hakkı düşülmedi</string>
@@ -212,6 +217,8 @@
     <string name="analyze_key_jobs">Gönderilen işler</string>
     <string name="analyze_key_never">Hiç</string>
     <string name="analyze_key_sha">Açık parçaların SHA-256 özeti</string>
+    <string name="analyze_key_level">Düzey</string>
+    <string name="analyze_key_level_none">Sunucuda yok</string>
     <string name="analyze_fail_keys_mismatch">Sunucu başka bir anahtar setini tuttu</string>
 
     <string name="analyze_group_cancer_lung">Akciğer kanseri</string>

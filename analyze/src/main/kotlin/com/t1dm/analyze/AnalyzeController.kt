@@ -5,6 +5,7 @@ import com.t1dm.analyze.client.BoundToken
 import com.t1dm.analyze.client.IntegrityException
 import com.t1dm.analyze.client.Me
 import com.t1dm.analyze.client.ModelEntry
+import com.t1dm.analyze.client.ParamSetInfo
 import com.t1dm.analyze.client.PolyphemusApi
 import com.t1dm.analyze.client.RefusedException
 import com.t1dm.analyze.client.toHex
@@ -101,6 +102,7 @@ class AnalyzeController(
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
     private val lock = Mutex()
     private var manifest: List<ModelEntry> = emptyList()
+    private var manifestSets: List<ParamSetInfo> = emptyList()
 
     @Volatile private var running: Job? = null
 
@@ -109,7 +111,19 @@ class AnalyzeController(
     private var opGen = 0
 
     init {
-        scope.launch { lock.withLock { publishLocal() } }
+        scope.launch {
+            lock.withLock {
+                if (files.dropIncompleteKeySet()) Timber.tag(TAG).i("dropped key material without a parameter set")
+                publishLocal()
+            }
+        }
+    }
+
+    /** Stores the level; with a code stored, a key set in it is made, uploaded and committed. */
+    fun setLevel(id: String) = launchOp {
+        settings.setParamSet(id)
+        publishLocal()
+        if (tokens.get(AnalyzeKeys.TOKEN_ID) != null) setupNow()
     }
 
     /** False, nothing written, while a code is stored (its token is bound) or [url] is invalid. */
@@ -155,7 +169,8 @@ class AnalyzeController(
         if (files.commitUnanswered) me = awaitCommitEnd(me)
         for (e in manifest.filter { it.available }) ensurePack(e)
         if (files.hasKeySet() && !sealer.hasKey()) markLost("keystore entry missing")
-        if (files.hasKeySet() && files.isCommitted) return
+        val want = wantedLevel()
+        if (files.hasKeySet() && files.isCommitted && files.paramSet == want) return
         if (files.commitUnanswered && me?.hasKeysId == false) {
             // An older server names no key set, so the unanswered commit cannot be checked.
             live()
@@ -163,7 +178,8 @@ class AnalyzeController(
             files.commitUnanswered = false
         }
         val lost = !files.isCommitted && (AnalyzeFiles.PARTS - files.uploadedParts()).isNotEmpty() && !files.serverPartsPresent()
-        if (!files.hasKeySet() || lost) keygen()
+        if (!files.hasKeySet() || lost || files.paramSet != want) keygen(want)
+        val set = files.paramSet ?: throw Refusal(Fail.INTERNAL, "key set has no parameter set")
         publishLocal()
         var attempt = 0
         var mismatches = 0
@@ -178,12 +194,13 @@ class AnalyzeController(
             val err: IOException = try {
                 val r = keyOp {
                     progress(Step.COMMIT)
-                    api.commitKeys(id)
+                    api.commitKeys(id, set)
                 }
                 live()
                 files.commitUnanswered = false
-                if (!r.hasKeysId || r.keysId == id) break
-                Timber.tag(TAG).w("commit answered keys_id ${PolyphemusApi.cleanMessage(r.keysId.orEmpty())}")
+                if ((!r.hasKeysId || r.keysId == id) && (r.paramSet == null || r.paramSet == set)) break
+                val got = PolyphemusApi.cleanMessage("${r.keysId.orEmpty()} ${r.paramSet.orEmpty()}")
+                Timber.tag(TAG).w("commit answered keys_id and param_set $got")
                 Refusal(Fail.KEYS_MISMATCH)
             } catch (e: ApiException) {
                 if (e.status == 400 || e.status == 409) {
@@ -210,7 +227,7 @@ class AnalyzeController(
                     files.clearUploaded()
                     val n = files.badKeys + 1
                     live()
-                    if (n >= 2) keygen() else files.badKeys = n
+                    if (n >= 2) keygen(set) else files.badKeys = n
                 }
                 else -> throw err
             }
@@ -380,6 +397,7 @@ class AnalyzeController(
         files.wipe()
         sealer.destroy()
         manifest = emptyList()
+        manifestSets = emptyList()
         _state.value = AnalyzeState(supported = fhe.available)
     }
 
@@ -388,7 +406,9 @@ class AnalyzeController(
         if (tokens.get(AnalyzeKeys.TOKEN_ID) == null) return null
         if (_state.value.progress == null) progress(Step.CONNECTING)
         val me = api.me()
-        manifest = api.models().filter { it.id in PolyphemusApi.MODEL_IDS }
+        val m = api.models()
+        manifest = m.models.filter { it.id in PolyphemusApi.MODEL_IDS }
+        manifestSets = m.paramSets
         live()
         applyMe(me)
         return me
@@ -411,8 +431,21 @@ class AnalyzeController(
                 files.commitUnanswered = false
             }
         }
-        _state.update { it.copy(jobsLeft = me.jobsLeft) }
+        _state.update { it.copy(jobsLeft = me.jobsLeft, serverLevel = me.paramSet, serverLevelKnown = true) }
         publishLocal()
+    }
+
+    /** Sets both sides support and every available model lists; default first. */
+    private fun offeredLevels(): List<ParamSetInfo> {
+        val models = manifest.filter { it.available }
+        return manifestSets.filter { s -> s.id in fhe.paramSets && models.all { s.id in it.paramSets } }
+    }
+
+    /** The chosen level if offered, else the server's default; refuses when none is offered. */
+    private suspend fun wantedLevel(): String {
+        val offered = offeredLevels().map { it.id }
+        val chosen = settings.paramSet()
+        return chosen?.takeIf { it in offered } ?: offered.firstOrNull() ?: throw Refusal(Fail.NO_LEVEL)
     }
 
     /** SPEC §3 Key set id: after an unanswered commit, `keys_id` is compared only once final. */
@@ -452,6 +485,8 @@ class AnalyzeController(
             meta.groups.filter { it in meta.revealable }
         }.getOrDefault(emptyList())
         val pending = runCatching { files.pendingJobs().size }.getOrDefault(0)
+        val levels = offeredLevels()
+        val level = settings.paramSet()?.takeIf { id -> levels.any { it.id == id } } ?: levels.firstOrNull()?.id
         _state.update {
             it.copy(
                 supported = fhe.available,
@@ -464,6 +499,8 @@ class AnalyzeController(
                 pending = pending,
                 keysId = files.keysId.takeIf { files.hasKeySet() },
                 keyInfo = files.keyInfo.takeIf { files.hasKeySet() },
+                levels = levels,
+                level = level,
             )
         }
     }
@@ -571,7 +608,8 @@ class AnalyzeController(
         }
     }
 
-    private suspend fun keygen() {
+    private suspend fun keygen(paramSet: String) {
+        if (paramSet !in fhe.paramSets) throw Refusal(Fail.NO_LEVEL, paramSet)
         if (files.hasKeySet() && files.pendingJobs().isNotEmpty()) throw Refusal(Fail.PENDING)
         val face = manifest.firstOrNull { it.id == "face" && it.available } ?: throw Refusal(Fail.UNAVAILABLE, "face")
         val primary = File(files.modelDir(face.id), "heads_packed.hdr")
@@ -584,7 +622,14 @@ class AnalyzeController(
         }
         progress(Step.KEYGEN)
         files.prepareKeyDirs()
-        val sk = withContext(compute) { fhe.keygen(files.client, files.server, primary, others) }
+        val sk = withContext(compute) {
+            resetPeakRss()
+            val t0 = System.nanoTime()
+            fhe.keygen(files.client, files.server, paramSet, primary, others).also {
+                val ms = (System.nanoTime() - t0) / 1_000_000
+                Timber.tag(TAG).i("keygen $paramSet: $ms ms, peak RSS ${peakRssKb()?.div(1024) ?: "?"} MiB")
+            }
+        }
         try {
             live()
             AnalyzeFiles.writeAtomic(files.sealedSecret, sealer.seal(sk))
@@ -607,6 +652,7 @@ class AnalyzeController(
         files.isCommitted = false
         files.keysId = newKeysId()
         files.keyInfo = KeyInfo(clock(), AnalyzeFiles.PARTS.associateWith { KeyInfo.sha256(files.partFile(it)) })
+        files.paramSet = paramSet
     }
 
     /** Opens the secret key; a lost key is marked and reported, and nothing is deleted. */
@@ -644,10 +690,11 @@ class AnalyzeController(
     private suspend fun submitThenCollect(spec: PendingJob, ct: ByteArray) {
         progress(Step.SUBMITTING)
         val outer = currentCoroutineContext().job
+        val set = files.paramSet ?: throw Refusal(Fail.NO_KEYS)
         // Once the body is out the server may charge: the 202 and its record are not cancellable.
         val p = withContext(NonCancellable) {
             val id = try {
-                busyRetry(outer) { api.submit(spec.model, ct, outer) }
+                busyRetry(outer) { api.submit(spec.model, set, ct, outer) }
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: the body is read before a job is reserved, so no charge.
                 if (e.status == 400 && e.code == "bad_request") {
@@ -882,6 +929,17 @@ class AnalyzeController(
 
         fun newKeysId(): String = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
 
+        /** proc(5): "5" resets VmHWM to the current RSS, so the next read is this op's peak. */
+        private fun resetPeakRss() {
+            runCatching { File("/proc/self/clear_refs").writeText("5") }
+        }
+
+        private fun peakRssKb(): Long? = runCatching {
+            File("/proc/self/status").useLines { lines ->
+                lines.first { it.startsWith("VmHWM:") }.split(Regex("\\s+"))[1].toLong()
+            }
+        }.getOrNull()
+
         fun decode(p: PendingJob, y: DoubleArray, resumed: Boolean): Outcome {
             val job = JobInfo(p.model, p.token, p.submittedAt, resumed, p.capture)
             return if (p.model == "face") {
@@ -917,6 +975,7 @@ class AnalyzeController(
             "unauthorized" -> Fail.CODE_ENDED
             "no_model" -> Fail.NO_MODEL
             "too_large" -> Fail.TOO_LARGE
+            "bad_set" -> Fail.NO_LEVEL
             else -> null
         }
 

@@ -166,7 +166,7 @@ class PolyphemusApiTest {
     fun `Retry-After seconds reach the exception`() = runTest {
         server.enqueue(json(429, """{"error":"too_many_pending","detail":""}""").setHeader("Retry-After", "120"))
         try {
-            api().commitKeys(KID)
+            api().commitKeys(KID, "q128")
             fail()
         } catch (e: ApiException) {
             assertEquals(120L, e.retryAfterS)
@@ -183,7 +183,7 @@ class PolyphemusApiTest {
         val slow = { body: String -> json(200, body).setHeadersDelay(800, java.util.concurrent.TimeUnit.MILLISECONDS) }
         server.enqueue(slow("""{"keys":"ready"}"""))
         server.enqueue(slow("""{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
-        assertEquals("ready", a.commitKeys(KID).keys)
+        assertEquals("ready", a.commitKeys(KID, "q128").keys)
         try {
             a.me()
             fail("me must keep the short timeout")
@@ -193,22 +193,30 @@ class PolyphemusApiTest {
 
     @Test
     fun `me and models carry the bearer token`() = runTest {
-        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready","param_set":"q192"}"""))
         server.enqueue(
             json(
                 200,
-                """{"models":[{"id":"face","contract":"face-v2.1","available":true,
+                """{"param_sets":[{"id":"q128","security":"HEStd_128_quantum","ring_dim":16384,"depth":3,
+                    "scale_bits":45,"first_mod_bits":60,"slots":8192},
+                  {"id":"q256","security":"HEStd_256_quantum","ring_dim":32768,"depth":3,
+                    "scale_bits":45,"first_mod_bits":60,"slots":8192}],
+                  "models":[{"id":"face","contract":"face-v2.1","available":true,"param_sets":["q128","q256"],
                   "files":[{"name":"heads_packed.json","size":3,"sha256":"ABC"}]},
-                  {"id":"skin","contract":"2","available":false,"files":[]}]}""",
+                  {"id":"skin","contract":"2","available":false,"param_sets":[],"files":[]}]}""",
             ),
         )
         val a = api()
-        assertEquals(Me(4, 1, "ready", null, false), a.me())
-        val m = a.models()
+        assertEquals(Me(4, 1, "ready", null, false, paramSet = "q192"), a.me())
+        val manifest = a.models()
+        assertEquals(listOf(ParamSetInfo("q128", 16384), ParamSetInfo("q256", 32768)), manifest.paramSets)
+        val m = manifest.models
         assertEquals(2, m.size)
         assertTrue(m[0].available)
+        assertEquals(listOf("q128", "q256"), m[0].paramSets)
         assertEquals(ModelFile("heads_packed.json", 3, "abc"), m[0].files[0])
         assertFalse(m[1].available)
+        assertEquals(emptyList<String>(), m[1].paramSets)
         assertEquals("Bearer $TOKEN", server.takeRequest().getHeader("Authorization"))
         assertEquals("/v1/models", server.takeRequest().path)
     }
@@ -245,15 +253,25 @@ class PolyphemusApiTest {
         var sent = 0L
         val a = api()
         a.putKey("rot", f) { s, _ -> sent = s }
-        assertEquals(Commit("ready", null, false), a.commitKeys(KID))
+        assertEquals(Commit("ready", null, false), a.commitKeys(KID, "q128"))
         val put = server.takeRequest()
         assertEquals("PUT", put.method)
         assertEquals("/v1/keys/rot", put.path)
         assertEquals("application/octet-stream", put.getHeader("Content-Type"))
         assertEquals(700_000L, put.bodySize)
         assertEquals(700_000L, sent)
-        assertEquals("/v1/keys/commit?id=$KID", server.takeRequest().path)
+        assertEquals("/v1/keys/commit?set=q128&id=$KID", server.takeRequest().path)
         assertEquals(RefusedException.Reason.BAD_NAME, refused { a.putKey("secret", f) })
+    }
+
+    @Test
+    fun `rot is refused locally above 384 MiB only`() = runTest {
+        assertEquals(402_653_184L, PolyphemusApi.KEY_LIMITS.getValue("rot"))
+        val big = tmp.newFile("rot.key").apply {
+            java.io.RandomAccessFile(this, "rw").use { it.setLength(402_653_185L) }
+        }
+        assertEquals(RefusedException.Reason.TOO_LARGE, refused { api().putKey("rot", big) })
+        assertEquals(0, server.requestCount)
     }
 
     @Test
@@ -264,7 +282,7 @@ class PolyphemusApiTest {
         server.enqueue(MockResponse().setBody(Buffer().write(byteArrayOf(1, 2, 3))))
         server.enqueue(MockResponse().setResponseCode(204))
         val a = api()
-        assertEquals(id, a.submit("face", ByteArray(1000)))
+        assertEquals(id, a.submit("face", "q128", ByteArray(1000)))
         val st = a.job(id, 99)
         assertEquals("running", st.state)
         assertEquals(2L, st.retryAfterS)
@@ -277,7 +295,19 @@ class PolyphemusApiTest {
         assertEquals("/v1/jobs/$id?wait=30", server.takeRequest().path)
         assertEquals("/v1/jobs/$id/result", server.takeRequest().path)
         assertEquals("DELETE", server.takeRequest().method)
-        assertEquals(RefusedException.Reason.TOO_LARGE, refused { a.submit("face", ByteArray(PolyphemusApi.CIPHERTEXT_LIMIT + 1)) })
+        assertEquals(RefusedException.Reason.TOO_LARGE, refused { a.submit("face", "q128", ByteArray(1_572_865)) })
+    }
+
+    @Test
+    fun `the ciphertext limit follows the key set's parameter set`() = runTest {
+        val id = "0123456789abcdef0123456789abcdef"
+        server.enqueue(json(202, """{"id":"$id"}"""))
+        val a = api()
+        assertEquals(id, a.submit("eye", "q256", ByteArray(2_100_000)))
+        assertEquals(RefusedException.Reason.TOO_LARGE, refused { a.submit("eye", "q192", ByteArray(3_145_729)) })
+        assertEquals(RefusedException.Reason.TOO_LARGE, refused { a.submit("eye", "q128", ByteArray(2_100_000)) })
+        assertEquals(RefusedException.Reason.BAD_NAME, refused { a.submit("eye", "q999", ByteArray(10)) })
+        assertEquals(1, server.requestCount)
     }
 
     @Test
@@ -301,7 +331,7 @@ class PolyphemusApiTest {
         val a = api()
         a.me()
         try {
-            a.submit("face", ByteArray(1000))
+            a.submit("face", "q128", ByteArray(1000))
             fail("a lost 202 must surface, not be retried")
         } catch (_: IOException) {
         }
@@ -348,22 +378,23 @@ class PolyphemusApiTest {
     }
 
     @Test
-    fun `commit sends the key set id and both replies carry keys_id`() = runTest {
-        server.enqueue(json(200, """{"keys":"ready","keys_id":"$KID"}"""))
-        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready","keys_id":"$KID"}"""))
-        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"none","keys_id":null,"committing":true}"""))
+    fun `commit sends the set and key set id and both replies carry keys_id`() = runTest {
+        server.enqueue(json(200, """{"keys":"ready","keys_id":"$KID","param_set":"q256"}"""))
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready","keys_id":"$KID","param_set":"q256"}"""))
+        server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"none","keys_id":null,"param_set":null,"committing":true}"""))
         val a = api()
-        assertEquals(Commit("ready", KID, true), a.commitKeys(KID))
-        assertEquals(Me(4, 1, "ready", KID, true, committing = false), a.me())
+        assertEquals(Commit("ready", KID, true, "q256"), a.commitKeys(KID, "q256"))
+        assertEquals(Me(4, 1, "ready", KID, true, committing = false, paramSet = "q256"), a.me())
         assertEquals(Me(4, 1, "none", null, true, committing = true), a.me())
         val commit = server.takeRequest()
         assertEquals("POST", commit.method)
-        assertEquals("/v1/keys/commit?id=$KID", commit.path)
+        assertEquals("/v1/keys/commit?set=q256&id=$KID", commit.path)
         try {
-            a.commitKeys("XYZ")
+            a.commitKeys("XYZ", "q128")
             fail("a malformed id must not be sent")
         } catch (_: IllegalArgumentException) {
         }
+        assertEquals(RefusedException.Reason.BAD_NAME, refused { a.commitKeys(KID, "q1&x=2") })
         assertEquals(3, server.requestCount)
         server.enqueue(json(200, """{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
         assertEquals(Me(4, 1, "ready", null, false, committing = false), a.me())

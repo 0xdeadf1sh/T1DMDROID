@@ -13,6 +13,8 @@ object AnalyzeKeys {
     const val METERED_OK = "analyze.metered_ok"
     /** Face scans keep their photo unless "0". */
     const val KEEP_FACES = "analyze.keep_faces"
+    /** Parameter set id for new key sets; empty means the server's default. */
+    const val PARAM_SET = "analyze.param_set"
     const val TOKEN_ID = "polyphemus"
 }
 
@@ -38,6 +40,10 @@ class AnalyzeSettings(
     }
 
     suspend fun keepFaces(): Boolean = getKv(AnalyzeKeys.KEEP_FACES) != "0"
+
+    suspend fun paramSet(): String? = getKv(AnalyzeKeys.PARAM_SET)?.takeIf { it.isNotBlank() }
+
+    suspend fun setParamSet(id: String) = putKv(AnalyzeKeys.PARAM_SET, id, clock())
 
     suspend fun setKeepFaces(on: Boolean) = putKv(AnalyzeKeys.KEEP_FACES, if (on) "1" else "0", clock())
 

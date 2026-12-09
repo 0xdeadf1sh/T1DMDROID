@@ -6,6 +6,7 @@ android {
     namespace = "com.t1dm.analyze"
     defaultConfig {
         ndk { abiFilters += providers.gradleProperty("t1dm.abis").get().split(',') }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     testOptions {
         unitTests {
@@ -29,4 +30,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:${libs.versions.coroutines.get()}")
+
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

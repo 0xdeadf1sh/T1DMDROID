@@ -7,8 +7,17 @@ interface CkksClient {
     /** False when this build carries no native library (built without the OpenFHE prefix). */
     val available: Boolean get() = true
 
-    /** Writes the key set to both dirs (docs/ANALYZE.md); returns the secret key, kept nowhere. */
-    fun keygen(clientDir: File, serverDir: File, primaryLayout: File, otherLayouts: List<File>): ByteArray
+    /** Parameter set ids `heads.hpp` knows, default first; empty without the native library. */
+    val paramSets: List<String>
+
+    /** Key set in [paramSet] to both dirs (docs/ANALYZE.md); returns the secret key. */
+    fun keygen(
+        clientDir: File,
+        serverDir: File,
+        paramSet: String,
+        primaryLayout: File,
+        otherLayouts: List<File>,
+    ): ByteArray
 
     /** Refuses on a contract, rotation-coverage or year-rule mismatch. */
     fun encrypt(clientDir: File, layout: File, contract: String, x: DoubleArray): ByteArray
@@ -29,11 +38,22 @@ object Fhe : CkksClient {
         return FheNative
     }
 
-    override fun keygen(clientDir: File, serverDir: File, primaryLayout: File, otherLayouts: List<File>): ByteArray =
+    override val paramSets: List<String> by lazy {
+        if (available) synchronized(lock) { FheNative.paramSets().toList() } else emptyList()
+    }
+
+    override fun keygen(
+        clientDir: File,
+        serverDir: File,
+        paramSet: String,
+        primaryLayout: File,
+        otherLayouts: List<File>,
+    ): ByteArray =
         synchronized(lock) {
             native().keygen(
                 clientDir.absolutePath,
                 serverDir.absolutePath,
+                paramSet,
                 primaryLayout.absolutePath,
                 otherLayouts.map { it.absolutePath }.toTypedArray(),
             )

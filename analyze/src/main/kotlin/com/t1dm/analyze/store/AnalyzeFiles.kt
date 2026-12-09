@@ -18,6 +18,7 @@ class AnalyzeFiles(val root: File) {
     private val keysIdFile = File(client, "keys_id")
     private val unansweredFile = File(server, "unanswered")
     private val keyInfoFile = File(client, "info.json")
+    private val paramSetFile = File(client, "param_set")
 
     /** Lives in [client], so it goes with the key set. */
     var keyInfo: KeyInfo?
@@ -26,8 +27,24 @@ class AnalyzeFiles(val root: File) {
             if (v == null) keyInfoFile.delete() else writeAtomic(keyInfoFile, v.toJson().toByteArray())
         }
 
+    /** The parameter set the key set was made in; written last, so it marks a complete key set. */
+    var paramSet: String?
+        get() = runCatching { paramSetFile.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+        set(v) {
+            if (v == null) paramSetFile.delete() else writeAtomic(paramSetFile, v.toByteArray())
+        }
+
     fun hasKeySet(): Boolean =
-        sealedSecret.isFile && clientLayout.isFile && File(client, "cc.bin").isFile && File(client, "public.key").isFile
+        paramSet != null && sealedSecret.isFile && clientLayout.isFile && File(client, "cc.bin").isFile &&
+            File(client, "public.key").isFile
+
+    /** Key material without a parameter set is not a key set; it goes with its jobs. */
+    fun dropIncompleteKeySet(): Boolean {
+        if (paramSet != null || !client.exists()) return false
+        dropKeySet()
+        jobs.deleteRecursively()
+        return true
+    }
 
     fun partFile(part: String): File = File(server, PART_FILES.getValue(part))
 

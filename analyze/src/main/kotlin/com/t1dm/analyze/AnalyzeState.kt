@@ -1,5 +1,6 @@
 package com.t1dm.analyze
 
+import com.t1dm.analyze.client.ParamSetInfo
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.specialist.TaskResult
@@ -17,7 +18,7 @@ enum class Fail {
     OFF, OFFLINE, NO_SERVER, CLEARTEXT, SIGNED_OUT, ORIGIN, BAD_CODE, RATE_LIMITED, NO_JOBS, TOO_MANY, COOLDOWN,
     BUSY, SLOW, KEY_OP_BUSY, JOB_SLOW, NO_KEYS, KEYS_MISMATCH, KEYS_LOST, KEYSTORE, PENDING, NO_FACE, FACE_SMALL, EMBEDDER_MISMATCH, PACK, UNAVAILABLE, NO_FHE,
     SERVER, NETWORK, JOB_FAILED, JOB_GONE, INTERNAL,
-    NO_NETWORK, HOST, UNREACHABLE, TIMEOUT, TLS, EVAL_DOWN, CODE_ENDED, NO_MODEL, TOO_LARGE, BAD_URL,
+    NO_NETWORK, HOST, UNREACHABLE, TIMEOUT, TLS, EVAL_DOWN, CODE_ENDED, NO_MODEL, TOO_LARGE, BAD_URL, NO_LEVEL,
 }
 
 /** [detail]: cleaned server `message` (SERVER), job code (JOB_FAILED), else app-made text. */
@@ -63,6 +64,13 @@ data class AnalyzeState(
     val outcome: Outcome? = null,
     val keysId: String? = null,
     val keyInfo: KeyInfo? = null,
+    /** Parameter sets the picker offers, default first; empty until the manifest is read. */
+    val levels: List<ParamSetInfo> = emptyList(),
+    /** The level a new key set is made in. */
+    val level: String? = null,
+    /** `/v1/me` `param_set`: the ready key set's level; null when none is ready. */
+    val serverLevel: String? = null,
+    val serverLevelKnown: Boolean = false,
 ) {
     val busy: Boolean get() = running || progress != null
 }

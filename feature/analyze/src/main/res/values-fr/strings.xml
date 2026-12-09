@@ -7,7 +7,11 @@
     <string name="analyze_jobs_left">Tâches restantes : %1$d</string>
     <string name="analyze_pending">Résultats en attente : %1$d</string>
     <string name="analyze_fetch">Récupérer</string>
-    <string name="analyze_keys_none">Pas encore de clés. Configuration : génération, envoi ~160 Mo</string>
+    <string name="analyze_keys_none">Pas encore de clés. Configuration : génération, envoi ~%1$d Mo</string>
+    <string name="analyze_level">Niveau de sécurité</string>
+    <string name="analyze_level_confirm_title">Passer à %1$s ?</string>
+    <string name="analyze_level_confirm_body">Nouveau jeu de clés : génération, envoi ~%1$d Mo</string>
+    <string name="analyze_level_confirm">Changer</string>
     <string name="analyze_keys_local">Clés générées, %1$d/3 parties envoyées</string>
     <string name="analyze_setup">Configurer</string>
     <string name="analyze_age">Âge</string>
@@ -80,6 +84,7 @@
     <string name="analyze_fail_no_model">Modèle absent du serveur</string>
     <string name="analyze_fail_too_large">Trop volumineux pour le serveur</string>
     <string name="analyze_fail_bad_url">Adresse du serveur invalide</string>
+    <string name="analyze_fail_no_level">Aucun niveau de sécurité commun avec le serveur</string>
     <string name="analyze_fail_server_says">Le serveur indique : %1$s</string>
     <string name="analyze_fail_job">Tâche échouée, tâche non décomptée</string>
     <string name="analyze_job_eval_down">Service d\'évaluation indisponible, tâche non décomptée</string>
@@ -212,6 +217,8 @@
     <string name="analyze_key_jobs">Tâches envoyées</string>
     <string name="analyze_key_never">Jamais</string>
     <string name="analyze_key_sha">SHA-256 des parties publiques</string>
+    <string name="analyze_key_level">Niveau</string>
+    <string name="analyze_key_level_none">Aucun sur le serveur</string>
     <string name="analyze_fail_keys_mismatch">Le serveur a gardé un autre jeu de clés</string>
 
     <string name="analyze_group_cancer_lung">Cancer du poumon</string>

@@ -31,9 +31,28 @@ constexpr uint32_t kMultDepthV1 = 4;
 constexpr uint32_t kMultDepthV2 = 3;
 constexpr uint32_t kScaleBits = 45;
 constexpr uint32_t kFirstModBits = 60;
-constexpr uint32_t kRingDim = 1 << 14;
-constexpr uint32_t kSlots = kRingDim / 2;
+constexpr uint32_t kSlots = 1 << 13;     // every parameter set; sparse packing in larger rings
 constexpr uint32_t kBaby = 32;
+
+// Parameter sets (docs/contract.md §5): one security level and ring dimension each.
+struct ParamSet {
+    const char* id;
+    lbcrypto::SecurityLevel level;
+    uint32_t ring;
+};
+
+inline constexpr ParamSet kParamSets[] = {
+    {"q128", lbcrypto::HEStd_128_quantum, 1 << 14},
+    {"q192", lbcrypto::HEStd_192_quantum, 1 << 15},
+    {"q256", lbcrypto::HEStd_256_quantum, 1 << 15},
+};
+constexpr uint32_t kMaxRingDim = 1 << 15;
+
+inline const ParamSet& param_set(const std::string& id) {
+    for (const auto& s : kParamSets)
+        if (id == s.id) return s;
+    throw std::runtime_error("unknown parameter set " + id);
+}
 
 struct Layout {
     uint32_t version = 1, depth = kMultDepthV1;
@@ -234,6 +253,17 @@ struct Server {
     DiagMatrix L1, L2;
     mutable Plaintext b1, c1, c2, A, b2;     // EvalAdd(ct, Plaintext&) takes a non-const reference in 1.6.1
 
+    // evaluate() runs in the ciphertext's context; equal ring, moduli and scales share plaintexts.
+    bool can_share(const CC& o) const {
+        if (o == cc) return true;
+        auto a = std::dynamic_pointer_cast<lbcrypto::CryptoParametersCKKSRNS>(cc->GetCryptoParameters());
+        auto b = std::dynamic_pointer_cast<lbcrypto::CryptoParametersCKKSRNS>(o->GetCryptoParameters());
+        if (!a || !b || *cc->GetElementParams() != *o->GetElementParams()) return false;
+        for (uint32_t l = 0; l <= p.depth; ++l)
+            if (a->GetScalingFactorReal(l) != b->GetScalingFactorReal(l)) return false;
+        return true;
+    }
+
     Server(CC cc_, Packed p_) : cc(std::move(cc_)), p(std::move(p_)) {
         L1 = encode_diagonals(cc, p.W1, p.H, p.D, 0, false);
         b1 = encode_vec(cc, p.b1, 1);
@@ -251,6 +281,8 @@ struct Server {
 
     // FIXEDMANUAL levels. v1: x 0 -> u 1 -> w 2 -> v 3 -> y 4. v2: x 0 -> u 1 -> v 2 -> y 3.
     CT evaluate(const CT& x) const {
+        const CC& cc = x->GetCryptoContext();
+        if (!can_share(cc)) throw std::runtime_error("ciphertext ring or moduli differ from the encoded model");
         if (p.version == 2) {
             auto u = cc->EvalAdd(cc->Rescale(matvec(cc, x, L1)), b1);
             auto v = cc->Rescale(cc->EvalMult(u, cc->EvalAdd(u, A)));
@@ -272,17 +304,18 @@ struct Server {
     }
 };
 
-inline CC make_context(uint32_t depth) {
+inline CC make_context(uint32_t depth, const ParamSet& ps) {
     if (depth != kMultDepthV1 && depth != kMultDepthV2) throw std::runtime_error("unsupported multiplicative depth");
     lbcrypto::CCParams<lbcrypto::CryptoContextCKKSRNS> params;
     params.SetMultiplicativeDepth(depth);
     params.SetScalingModSize(kScaleBits);
     params.SetFirstModSize(kFirstModBits);
-    params.SetRingDim(kRingDim);
+    params.SetRingDim(ps.ring);
     params.SetBatchSize(kSlots);
     params.SetScalingTechnique(lbcrypto::FIXEDMANUAL);
-    params.SetSecurityLevel(lbcrypto::HEStd_128_classic);
+    params.SetSecurityLevel(ps.level);
     auto cc = lbcrypto::GenCryptoContext(params);
+    if (cc->GetRingDimension() != ps.ring) throw std::runtime_error("ring dimension of parameter set not honoured");
     cc->Enable(lbcrypto::PKE);
     cc->Enable(lbcrypto::KEYSWITCH);
     cc->Enable(lbcrypto::LEVELEDSHE);
@@ -300,7 +333,11 @@ inline std::vector<double> replicate(const std::vector<double>& x, uint32_t D) {
 // The server accepts only fresh, well-formed client ciphertexts under its own context; checked before any Eval so a
 // malformed input cannot reach OpenFHE internals (some fail inside OpenMP regions or dereference missing elements).
 inline void check_input(const CC& cc, const CT& ct, uint32_t depth) {
-    if (cc->GetRingDimension() != kRingDim || cc->GetElementParams()->GetParams().size() != depth + 1)
+    const uint32_t n = cc->GetRingDimension();
+    const auto rp = std::dynamic_pointer_cast<lbcrypto::CryptoParametersRLWE<DCRTPoly>>(cc->GetCryptoParameters());
+    bool known = false;
+    for (const auto& s : kParamSets) known |= rp && s.ring == n && s.level == rp->GetStdLevel();
+    if (!known || cc->GetElementParams()->GetParams().size() != depth + 1)
         throw std::runtime_error("server context does not match the runtime's parameters");
     if (!ct || ct->GetCryptoContext() != cc) throw std::runtime_error("ciphertext from a different crypto context");
     if (ct->GetEncodingType() != lbcrypto::CKKS_PACKED_ENCODING) throw std::runtime_error("not a CKKS ciphertext");
@@ -311,17 +348,17 @@ inline void check_input(const CC& cc, const CT& ct, uint32_t depth) {
     const auto& ref = cc->GetElementParams()->GetParams();
     for (const auto& e : els) {
         if (!e.GetParams() || e.GetFormat() != Format::EVALUATION || e.GetNumOfElements() != depth + 1 ||
-            e.GetRingDimension() != kRingDim || *e.GetParams() != *cc->GetElementParams())
+            e.GetRingDimension() != n || *e.GetParams() != *cc->GetElementParams())
             throw std::runtime_error("ciphertext elements do not match the context");
         const auto& tw = e.GetAllElements();       // serialised towers carry their own params, format and vectors
         for (size_t i = 0; i < tw.size(); ++i) {
             const auto& t = tw[i];
             if (t.IsEmpty() || !t.GetParams() || t.GetFormat() != Format::EVALUATION || *t.GetParams() != *ref[i] ||
-                t.GetValues().GetLength() != kRingDim || t.GetValues().GetModulus() != ref[i]->GetModulus())
+                t.GetValues().GetLength() != n || t.GetValues().GetModulus() != ref[i]->GetModulus())
                 throw std::runtime_error("ciphertext towers do not match the context");
             const auto& v = t.GetValues();
             const auto q = ref[i]->GetModulus();
-            for (uint32_t k = 0; k < kRingDim; ++k)
+            for (uint32_t k = 0; k < n; ++k)
                 if (v[k] >= q) throw std::runtime_error("ciphertext coefficient out of range");
         }
     }

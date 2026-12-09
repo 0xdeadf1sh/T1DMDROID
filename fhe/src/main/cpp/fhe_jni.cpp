@@ -124,8 +124,9 @@ void releaseAll(const CC& cc) {
     CryptoContextFactory<DCRTPoly>::ReleaseAllContexts();
 }
 
-std::string keygen(const std::string& cdir, const std::string& sdir, const std::string& primaryPath,
-                   const std::vector<std::string>& otherPaths) {
+std::string keygen(const std::string& cdir, const std::string& sdir, const std::string& setId,
+                   const std::string& primaryPath, const std::vector<std::string>& otherPaths) {
+    const auto& ps = fh::param_set(setId);
     const auto primary = fh::load_layout(primaryPath);
     const auto prim = fh::rotation_indices(primary);
     std::set<int32_t> want(prim.begin(), prim.end());
@@ -140,7 +141,7 @@ std::string keygen(const std::string& cdir, const std::string& sdir, const std::
     ::chmod(cdir.c_str(), 0700);
     CC cc;
     try {
-        cc = fh::make_context(primary.depth);
+        cc = fh::make_context(primary.depth, ps);
         auto kp = cc->KeyGen();
         cc->EvalMultKeyGen(kp.secretKey);
         cc->EvalRotateKeyGen(kp.secretKey, std::vector<int32_t>(want.begin(), want.end()));
@@ -204,8 +205,8 @@ std::vector<double> decrypt(const std::string& cdir, const std::string& skBytes,
 extern "C" {
 
 JNIEXPORT jbyteArray JNICALL Java_com_t1dm_fhe_FheNative_keygen(JNIEnv* env, jclass, jstring clientDir,
-                                                                jstring serverDir, jstring primary,
-                                                                jobjectArray others) {
+                                                                jstring serverDir, jstring paramSet,
+                                                                jstring primary, jobjectArray others) {
     try {
         std::vector<std::string> paths;
         const jsize n = others ? env->GetArrayLength(others) : 0;
@@ -215,7 +216,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_t1dm_fhe_FheNative_keygen(JNIEnv* env, jcl
             env->DeleteLocalRef(s);
         }
         return toJava(env, keygen(JString(env, clientDir).str(), JString(env, serverDir).str(),
-                                  JString(env, primary).str(), paths));
+                                  JString(env, paramSet).str(), JString(env, primary).str(), paths));
     } catch (const std::exception& e) {
         throwJava(env, e.what());
     } catch (...) {
@@ -269,6 +270,20 @@ JNIEXPORT jintArray JNICALL Java_com_t1dm_fhe_FheNative_rotationIndices(JNIEnv* 
         throwJava(env, e.what());
     }
     return nullptr;
+}
+
+JNIEXPORT jobjectArray JNICALL Java_com_t1dm_fhe_FheNative_paramSets(JNIEnv* env, jclass) {
+    jclass str = env->FindClass("java/lang/String");
+    if (!str) return nullptr;
+    const jsize n = jsize(std::size(fh::kParamSets));
+    jobjectArray out = env->NewObjectArray(n, str, nullptr);
+    for (jsize i = 0; out && i < n; ++i) {
+        jstring s = env->NewStringUTF(fh::kParamSets[i].id);
+        if (!s) return nullptr;
+        env->SetObjectArrayElement(out, i, s);
+        env->DeleteLocalRef(s);
+    }
+    return out;
 }
 
 }  // extern "C"

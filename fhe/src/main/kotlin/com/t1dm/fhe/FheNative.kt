@@ -5,7 +5,15 @@ class FheException(message: String) : RuntimeException(message)
 
 /** JNI face of `libt1dm_fhe.so`, loaded by [Fhe]; OpenFHE keeps global state, so use [Fhe]. */
 internal object FheNative {
-    @JvmStatic external fun keygen(clientDir: String, serverDir: String, primaryLayout: String, otherLayouts: Array<String>): ByteArray
+    @JvmStatic external fun keygen(
+        clientDir: String,
+        serverDir: String,
+        paramSet: String,
+        primaryLayout: String,
+        otherLayouts: Array<String>,
+    ): ByteArray
+
+    @JvmStatic external fun paramSets(): Array<String>
 
     @JvmStatic external fun encrypt(clientDir: String, layout: String, contract: String, x: DoubleArray): ByteArray
 

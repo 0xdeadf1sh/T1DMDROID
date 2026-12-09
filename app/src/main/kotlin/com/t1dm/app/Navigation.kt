@@ -2753,6 +2753,7 @@ private fun T1dmNavHost(
                             cancel = ctl::cancel,
                             forget = ctl::forget,
                             discardLostKeys = ctl::discardLostKeys,
+                            setLevel = ctl::setLevel,
                         ),
                     )
                 },

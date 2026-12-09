@@ -32,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,7 +60,13 @@ class AnalyzeSetupTest {
     /** SPEC §3 Keys: the ready set (part contents, id) and the replacement being uploaded. */
     @Volatile private var ready: Map<String, String>? = null
     @Volatile private var readyId: String? = null
+    @Volatile private var readySet: String? = null
     @Volatile private var pending: MutableMap<String, String>? = null
+    private val commitSets: MutableList<String?> = Collections.synchronizedList(mutableListOf())
+
+    /** The manifest's top-level sets, and the sets the face model is evaluated in. */
+    @Volatile private var serverSets = listOf("q128", "q192", "q256")
+    @Volatile private var faceSets = listOf("q128", "q192", "q256")
 
     /** An older server: no `keys_id` in `/v1/me` or the commit reply. */
     @Volatile private var oldServer = false
@@ -70,6 +77,7 @@ class AnalyzeSetupTest {
     /** A dropped commit keeps running on the server for this many `/v1/me` requests. */
     @Volatile private var commitRunsFor = 0
     @Volatile private var runningCommit: String? = null
+    @Volatile private var runningSet: String? = null
     @Volatile private var jobState = "done"
     @Volatile private var net = NetState.UNMETERED
 
@@ -112,8 +120,18 @@ class AnalyzeSetupTest {
     private class FakeFhe : CkksClient {
         var others: List<File> = emptyList()
         var keygens = 0
-        override fun keygen(clientDir: File, serverDir: File, primaryLayout: File, otherLayouts: List<File>): ByteArray {
+        val sets: MutableList<String> = mutableListOf()
+        override val paramSets = listOf("q128", "q192", "q256")
+        override fun keygen(
+            clientDir: File,
+            serverDir: File,
+            paramSet: String,
+            primaryLayout: File,
+            otherLayouts: List<File>,
+        ): ByteArray {
+            require(paramSet in paramSets)
             keygens++
+            sets += paramSet
             others = otherLayouts
             listOf("cc.bin", "public.key").forEach { File(clientDir, it).writeText(it) }
             primaryLayout.copyTo(File(clientDir, "layout.txt"), overwrite = true)
@@ -161,6 +179,7 @@ class AnalyzeSetupTest {
                 if (route == "POST /v1/keys/commit") {
                     seen += route
                     commitIds += request.requestUrl?.queryParameter("id").toString()
+                    commitSets += request.requestUrl?.queryParameter("set")
                 } else {
                     seen += "${request.method} $path"
                 }
@@ -178,12 +197,12 @@ class AnalyzeSetupTest {
                         val id = runningCommit
                         if (id != null && commitRunsFor-- <= 0) {
                             runningCommit = null
-                            commit(id)
+                            commit(id, runningSet)
                         }
                         val committing = if (oldServer) "" else ""","committing":${runningCommit != null}"""
                         if (meDown) return err(500, "internal")
                         val left = JOBS_TOTAL - jobsDone.get() - reservedJobs.size
-                        json("""{"jobs_left":$left,"jobs_done":${jobsDone.get()},"keys":"${keys()}"${idField()}$committing}""")
+                        json("""{"jobs_left":$left,"jobs_done":${jobsDone.get()},"keys":"${keys()}"${idField()}${setField()}$committing}""")
                     }
                     path == "/v1/models" -> json(manifest())
                     path.startsWith("/v1/models/face/") -> MockResponse().setBody(Buffer().write(pack.getValue(path.substringAfterLast('/'))))
@@ -195,10 +214,11 @@ class AnalyzeSetupTest {
                     route == "POST /v1/keys/commit" && dropCommitReplies > 0 && commitRunsFor > 0 -> {
                         dropCommitReplies--
                         runningCommit = request.requestUrl?.queryParameter("id").orEmpty()
+                        runningSet = request.requestUrl?.queryParameter("set")
                         MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
                     }
                     route == "POST /v1/keys/commit" -> {
-                        val r = commit(request.requestUrl?.queryParameter("id"))
+                        val r = commit(request.requestUrl?.queryParameter("id"), request.requestUrl?.queryParameter("set"))
                         if (r.status.contains("200") && dropCommitReplies > 0) {
                             dropCommitReplies--
                             MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
@@ -235,17 +255,21 @@ class AnalyzeSetupTest {
 
     private fun idField() = if (oldServer) "" else ""","keys_id":${readyId?.let { "\"$it\"" } ?: "null"}"""
 
+    private fun setField() = ""","param_set":${readySet?.let { "\"$it\"" } ?: "null"}"""
+
     /** `slow` relaying to `fast`: a part the ready set already holds refuses the new set. */
     @Synchronized
-    private fun commit(id: String?): MockResponse {
+    private fun commit(id: String?, set: String?): MockResponse {
+        if (set == null || set !in serverSets) return err(400, "bad_set")
         val p = pending
-        if (p == null) return if (ready != null) json("""{"keys":"ready"${idField()}}""") else err(409, "incomplete")
+        if (p == null) return if (ready != null) json("""{"keys":"ready"${idField()}${setField()}}""") else err(409, "incomplete")
         if (p.keys != AnalyzeFiles.PARTS.toSet()) return err(409, "incomplete")
         pending = null
         if (ready?.values?.any { it in p.values } == true) return err(400, "bad_keys")
         ready = p.toMap()
         readyId = id
-        return json("""{"keys":"ready"${idField()}}""")
+        readySet = set
+        return json("""{"keys":"ready"${idField()}${setField()}}""")
     }
 
     /** Follows the reservation of each job this server accepted, as `public.rs`/`jobs.rs` do. */
@@ -274,6 +298,7 @@ class AnalyzeSetupTest {
     private fun serverDropsKeys() {
         ready = null
         readyId = null
+        readySet = null
         pending = null
     }
 
@@ -281,8 +306,11 @@ class AnalyzeSetupTest {
         val files = pack.entries.joinToString(",") { (n, b) ->
             """{"name":"$n","size":${b.size},"sha256":"${MessageDigest.getInstance("SHA-256").digest(b).toHex()}"}"""
         }
-        return """{"models":[{"id":"face","contract":"face-v2.1","available":true,"files":[$files]},
-            {"id":"tongue","contract":"2","available":false,"files":[]}]}"""
+        val sets = serverSets.joinToString(",") { """{"id":"$it","ring_dim":${if (it == "q128") 16384 else 32768}}""" }
+        val face = faceSets.joinToString(",") { "\"$it\"" }
+        return """{"param_sets":[$sets],"models":[{"id":"face","contract":"face-v2.1","available":true,
+            "param_sets":[$face],"files":[$files]},
+            {"id":"tongue","contract":"2","available":false,"param_sets":[],"files":[]}]}"""
     }
 
     private fun controller(
@@ -431,6 +459,133 @@ class AnalyzeSetupTest {
         assertTrue(seen.contains("POST /v1/keys/commit"))
         assertEquals(null, s.models.first { it.id == "face" }.reason)
         assertEquals(Fail.UNAVAILABLE, s.models.first { it.id == "tongue" }.reason)
+    }
+
+    @Test
+    fun `the key set is made and committed in the server's default set, which me reports`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        val s = c.state.value
+        assertEquals(null, s.error)
+        assertEquals(listOf("q128"), fhe.sets)
+        assertEquals(listOf<String?>("q128"), commitSets)
+        assertEquals("q128", files.paramSet)
+        assertEquals("q128", s.serverLevel)
+        assertEquals(listOf("q128", "q192", "q256"), s.levels.map { it.id })
+        assertEquals("q128", s.level)
+    }
+
+    @Test
+    fun `the picker offers only sets every available model lists`() = runBlocking {
+        serverSets = listOf("q128", "q192", "q256", "q512")
+        faceSets = listOf("q128", "q256", "q512")
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        c.awaitIdle()
+        c.refresh()
+        c.awaitIdle()
+        assertEquals(listOf("q128", "q256"), c.state.value.levels.map { it.id })
+        assertEquals(listOf(16384, 32768), c.state.value.levels.map { it.ringDim })
+    }
+
+    @Test
+    fun `a chosen level the server no longer offers falls back to its default`() = runBlocking {
+        kv[AnalyzeKeys.PARAM_SET] = "q192"
+        faceSets = listOf("q128", "q256")
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(listOf("q128"), fhe.sets)
+        assertEquals("q128", c.state.value.level)
+    }
+
+    @Test
+    fun `no shared level refuses setup before keygen`() = runBlocking {
+        faceSets = emptyList()
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        assertEquals(Fail.NO_LEVEL, c.state.value.error?.kind)
+        assertEquals(0, fhe.keygens)
+        assertTrue(commitSets.isEmpty())
+    }
+
+    @Test
+    fun `changing the level makes, uploads and commits a new key set in it`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        val first = files.keysId
+        c.setLevel("q256")
+        c.awaitIdle()
+        val s = c.state.value
+        assertEquals(null, s.error)
+        assertEquals("q256", kv[AnalyzeKeys.PARAM_SET])
+        assertEquals(listOf("q128", "q256"), fhe.sets)
+        assertEquals(listOf<String?>("q128", "q256"), commitSets)
+        assertEquals(Keys.READY, s.keys)
+        assertEquals("q256", files.paramSet)
+        assertEquals("q256", s.serverLevel)
+        assertNotEquals(first, files.keysId)
+        assertEquals(files.keysId, readyId)
+        assertFalse(seen.contains("DELETE /v1/keys"))
+        assertEquals(6, puts().size)
+    }
+
+    @Test
+    fun `changing the level with pending results refuses and keeps the key set`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val fhe = FakeFhe()
+        val c = controller(files, fhe)
+        c.awaitIdle()
+        c.setup()
+        c.awaitIdle()
+        files.savePending(waiting())
+        c.setLevel("q192")
+        c.awaitIdle()
+        assertEquals(Fail.PENDING, c.state.value.error?.kind)
+        assertEquals(listOf("q128"), fhe.sets)
+        assertEquals("q128", files.paramSet)
+    }
+
+    @Test
+    fun `key material without a parameter set is dropped at start, with its jobs`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        files.client.mkdirs()
+        listOf("cc.bin", "public.key", "layout.txt", "secret.key.enc", "committed").forEach {
+            File(files.client, it).writeText(it)
+        }
+        files.savePending(waiting())
+        val c = controller(files, FakeFhe())
+        c.awaitIdle()
+        assertFalse(files.client.exists())
+        assertTrue(files.pendingJobs().isEmpty())
+        assertEquals(Keys.NONE, c.state.value.keys)
+        assertEquals(0, c.state.value.pending)
+    }
+
+    @Test
+    fun `me without a ready key set shows no server level`() = runBlocking {
+        val files = AnalyzeFiles(tmp.newFolder())
+        val c = controller(files, FakeFhe())
+        c.awaitIdle()
+        c.refresh()
+        c.awaitIdle()
+        assertTrue(c.state.value.serverLevelKnown)
+        assertEquals(null, c.state.value.serverLevel)
     }
 
     @Test
