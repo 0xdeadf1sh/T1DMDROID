@@ -1,100 +1,113 @@
 package com.t1dm.feature.twin
 
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
-/** The runner's pose per frame: a stride cycle blended with jump, slide and fall poses. */
-internal class RunPose(body: TwinBody) {
-    /** Pitch, yaw, roll (rad) per bone; see [TwinSkin.pose]. */
-    val rot = FloatArray(body.boneCount * 3)
+/** The runner's pose per frame: baked clips crossfaded by what the game is doing. */
+internal class RunPose(body: TwinBody, anim: TwinAnim) {
+    /** Laid out as [TwinAnim.pose] describes. */
+    val out = TwinAnim.pose(body.boneCount)
 
-    private val root = bone(body, "root")
-    private val spineLow = bone(body, "spine05")
-    private val spineMid = bone(body, "spine03")
-    private val spineTop = bone(body, "spine01")
-    private val neck = bone(body, "neck01")
-    private val head = bone(body, "head")
-    private val upperArm = intArrayOf(bone(body, "upperarm01.L"), bone(body, "upperarm01.R"))
-    private val lowerArm = intArrayOf(bone(body, "lowerarm01.L"), bone(body, "lowerarm01.R"))
-    private val thigh = intArrayOf(bone(body, "upperleg01.L"), bone(body, "upperleg01.R"))
-    private val shin = intArrayOf(bone(body, "lowerleg01.L"), bone(body, "lowerleg01.R"))
-    private val foot = intArrayOf(bone(body, "foot.L"), bone(body, "foot.R"))
+    private val idle = anim.clip("idle")
+    private val sprint = anim.clip("sprint")
+    private val jump = anim.clip("jump")
+    private val roll = anim.clip("roll")
+    private val death = anim.clip("death")
+    private val scratch = TwinAnim.pose(body.boneCount)
+    private val standing = TwinAnim.pose(body.boneCount)
 
-    private var phi = 0f
+    private var idleT = 0f
+    private var runT = 0f
+    private var jumpT = 0f
+    private var rollT = 0f
+    private var deathT = 0f
     private var run = 0f
     private var air = 0f
     private var slide = 0f
     private var fall = 0f
     private var lean = 0f
+    private var wasAir = false
+
+    init {
+        require(anim.boneNames == body.boneNames) { "the clips were baked for another skeleton" }
+    }
 
     fun step(dt: Float, g: RunGame) {
-        val moving = g.phase == RunPhase.Running
-        if (moving) phi += dt * 2f * PI.toFloat() * (STRIDE_HZ + g.speed * STRIDE_HZ_PER_MS)
-        run = ease(run, if (g.phase == RunPhase.Ready) 0f else 1f, 8f, dt)
-        air = ease(air, if (g.airborne) 1f else 0f, 12f, dt)
-        slide = ease(slide, if (g.slideS > 0f) 1f else 0f, 14f, dt)
-        fall = ease(fall, if (g.phase == RunPhase.Crashed) 1f else 0f, 6f, dt)
+        val running = g.phase == RunPhase.Running
+        val crashed = g.phase == RunPhase.Crashed
+        val pace = (g.speed - RunGame.START_SPEED) / (RunGame.MAX_SPEED - RunGame.START_SPEED)
+        idleT += dt
+        if (running) runT += dt * (RUN_RATE + RUN_RATE_GAIN * pace)
+        if (g.airborne && !wasAir) jumpT = JUMP_FROM_S
+        if (g.airborne && running) jumpT += dt * JUMP_RATE
+        wasAir = g.airborne
+        if (g.slideS > 0f) rollT = ROLL_FROM_S + (1f - g.slideS / RunGame.SLIDE_S) * (ROLL_TO_S - ROLL_FROM_S)
+        if (crashed) deathT = DEATH_FROM_S + g.phaseS * DEATH_RATE
+
+        run = ease(run, if (running || g.phase == RunPhase.Paused) 1f else 0f, 6f, dt)
+        air = ease(air, if (g.airborne) 1f else 0f, 14f, dt)
+        slide = ease(slide, if (g.slideS > 0f) 1f else 0f, 16f, dt)
+        fall = ease(fall, if (crashed) 1f else 0f, 12f, dt)
         val off = ((g.lane * RunGame.LANE_W - g.x) / RunGame.LANE_W).coerceIn(-1f, 1f)
-        lean = ease(lean, if (moving) off else 0f, 12f, dt)
-        write()
+        lean = ease(lean, if (running) off else 0f, 14f, dt)
+
+        idle.sample(idleT, out)
+        blend(sprint, runT, run)
+        blend(jump, jumpT, air)
+        blend(roll, rollT, slide)
+        blend(death, deathT, fall)
+        // The panel shows the body at rest, so the fly-in starts there.
+        val rest = 1f - smooth(g.intro / REST_FRAC)
+        if (rest > 0f) TwinAnim.mix(out, standing, rest, out)
+        leanRoot()
     }
 
-    private fun write() {
-        rot.fill(0f)
-        val up = 1f - fall
-        val ground = run * (1f - air) * (1f - slide) * up
-        val a = air * up
-        val s = slide * up
-        val swing = sin(phi)
-        set(root, PITCH, 0.12f * ground - 1.3f * s - 1.45f * fall)
-        // Body faces +z and the camera sits behind it, so screen right is -x.
-        set(root, ROLL, 0.2f * lean)
-        set(root, YAW, -0.25f * lean - 0.08f * swing * ground)
-        set(spineLow, PITCH, 0.25f * s)
-        set(spineMid, PITCH, 0.25f * s)
-        set(spineMid, YAW, 0.15f * swing * ground)
-        set(spineTop, PITCH, 0.1f * ground + 0.2f * s + 0.1f * a)
-        set(neck, PITCH, 0.25f * s)
-        set(head, PITCH, -0.1f * ground)
-        for (side in 0 until 2) {
-            val sign = if (side == 0) 1f else -1f
-            val p = if (side == 0) phi else phi + PI.toFloat()
-            val lead = side == 0
-            set(upperArm[side], ROLL, -0.62f * sign * up)
-            set(
-                upperArm[side], PITCH,
-                0.75f * sign * swing * ground + (if (lead) 0.5f else -0.9f) * a + 0.6f * s,
-            )
-            set(lowerArm[side], PITCH, -(0.5f * ground + 0.4f * a + 0.2f * s))
-            set(
-                thigh[side], PITCH,
-                (-0.25f - 0.7f * sin(p)) * ground + (if (lead) -1f else 0.2f) * a + (if (lead) -0.7f else -0.15f) * s,
-            )
-            set(
-                shin[side], PITCH,
-                (0.3f + 1.1f * (0.5f + 0.5f * cos(p + 0.6f))) * ground +
-                    (if (lead) 1.3f else 0.9f) * a + (if (lead) 1.4f else 0.1f) * s,
-            )
-            set(foot[side], PITCH, 0.15f * sin(p) * ground)
-        }
+    private fun blend(clip: AnimClip, t: Float, w: Float) {
+        if (w < 0.001f) return
+        clip.sample(t, scratch)
+        TwinAnim.mix(out, scratch, w, out)
     }
 
-    private fun set(bone: Int, axis: Int, v: Float) {
-        rot[bone * 3 + axis] = v
+    /** Banks and turns the whole body into a lane change; screen right is -x. */
+    private fun leanRoot() {
+        val r = 0.2f * lean * 0.5f
+        val y = -0.25f * lean * 0.5f
+        // Ry · Rz as a quaternion, applied outside the root's own rotation.
+        val lx = sin(y) * sin(r)
+        val ly = sin(y) * cos(r)
+        val lz = cos(y) * sin(r)
+        val lw = cos(y) * cos(r)
+        val x = out[3]
+        val yy = out[4]
+        val z = out[5]
+        val w = out[6]
+        out[3] = lw * x + lx * w + ly * z - lz * yy
+        out[4] = lw * yy - lx * z + ly * w + lz * x
+        out[5] = lw * z + lx * yy - ly * x + lz * w
+        out[6] = lw * w - lx * x - ly * yy - lz * z
     }
 
     private companion object {
-        const val PITCH = 0
-        const val YAW = 1
-        const val ROLL = 2
-        const val STRIDE_HZ = 1.3f
-        const val STRIDE_HZ_PER_MS = 0.035f
+        const val RUN_RATE = 1f
+        const val RUN_RATE_GAIN = 0.4f
 
-        fun bone(body: TwinBody, name: String): Int =
-            body.boneIndex(name).also { require(it >= 0) { "the run pose names a bone the asset lacks: $name" } }
+        /** The jump clip opens on a crouch; play starts at the take-off. */
+        const val JUMP_FROM_S = 0.17f
+        const val JUMP_RATE = 1.5f
+
+        /** The roll's low stretch, mapped onto the game's slide. */
+        const val ROLL_FROM_S = 0.3f
+        const val ROLL_TO_S = 1.03f
+        const val DEATH_FROM_S = 0.2f
+        const val DEATH_RATE = 1.4f
+        const val REST_FRAC = 0.35f
 
         fun ease(from: Float, to: Float, rate: Float, dt: Float) = from + (to - from) * (1f - exp(-dt * rate))
+
+        fun smooth(v: Float): Float {
+            val c = v.coerceIn(0f, 1f)
+            return c * c * (3f - 2f * c)
+        }
     }
 }

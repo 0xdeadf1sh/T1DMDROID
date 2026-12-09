@@ -17,27 +17,42 @@ internal class TwinSkin(private val body: TwinBody) {
     fun pose(pivots: FloatArray, rot: FloatArray, shift: FloatArray) {
         for (b in 0 until nb) {
             euler(rot[b * 3], rot[b * 3 + 1], rot[b * 3 + 2], local)
-            val p = body.boneParents[b]
-            if (p < 0) {
-                local.copyInto(world, b * 9)
-                for (k in 0 until 3) posed[b * 3 + k] = pivots[b * 3 + k] + shift[k]
-            } else {
-                mul(world, p * 9, local, world, b * 9)
-                for (k in 0 until 3) {
-                    var v = posed[p * 3 + k]
-                    for (j in 0 until 3) v += world[p * 9 + k * 3 + j] * (pivots[b * 3 + j] - pivots[p * 3 + j])
-                    posed[b * 3 + k] = v
-                }
-            }
+            place(b, pivots, shift[0], shift[1], shift[2])
+        }
+    }
+
+    /** [pose] as [TwinAnim.pose] lays it out; its root shift is scaled by [hip] (dm). */
+    fun pose(pivots: FloatArray, pose: FloatArray, hip: Float) {
+        for (b in 0 until nb) {
+            quat(pose, 3 + b * 4, local)
+            place(b, pivots, pose[0] * hip, pose[1] * hip, pose[2] * hip)
+        }
+    }
+
+    /** Chains [local] onto the parent of [b] and writes its matrix. */
+    private fun place(b: Int, pivots: FloatArray, sx: Float, sy: Float, sz: Float) {
+        val p = body.boneParents[b]
+        if (p < 0) {
+            local.copyInto(world, b * 9)
+            posed[b * 3] = pivots[b * 3] + sx
+            posed[b * 3 + 1] = pivots[b * 3 + 1] + sy
+            posed[b * 3 + 2] = pivots[b * 3 + 2] + sz
+        } else {
+            mul(world, p * 9, local, world, b * 9)
             for (k in 0 until 3) {
-                var t = posed[b * 3 + k]
-                for (j in 0 until 3) {
-                    val r = world[b * 9 + k * 3 + j]
-                    matrices[b * 12 + k * 3 + j] = r
-                    t -= r * pivots[b * 3 + j]
-                }
-                matrices[b * 12 + 9 + k] = t
+                var v = posed[p * 3 + k]
+                for (j in 0 until 3) v += world[p * 9 + k * 3 + j] * (pivots[b * 3 + j] - pivots[p * 3 + j])
+                posed[b * 3 + k] = v
             }
+        }
+        for (k in 0 until 3) {
+            var t = posed[b * 3 + k]
+            for (j in 0 until 3) {
+                val r = world[b * 9 + k * 3 + j]
+                matrices[b * 12 + k * 3 + j] = r
+                t -= r * pivots[b * 3 + j]
+            }
+            matrices[b * 12 + 9 + k] = t
         }
     }
 
@@ -100,6 +115,23 @@ internal class TwinSkin(private val body: TwinBody) {
             out[6] = -sy * cz + cy * sx * sz
             out[7] = sy * sz + cy * sx * cz
             out[8] = cy * cx
+        }
+
+        /** The unit quaternion xyzw at [at] as a row-major 3×3. */
+        fun quat(q: FloatArray, at: Int, out: FloatArray) {
+            val x = q[at]
+            val y = q[at + 1]
+            val z = q[at + 2]
+            val w = q[at + 3]
+            out[0] = 1f - 2f * (y * y + z * z)
+            out[1] = 2f * (x * y - z * w)
+            out[2] = 2f * (x * z + y * w)
+            out[3] = 2f * (x * y + z * w)
+            out[4] = 1f - 2f * (x * x + z * z)
+            out[5] = 2f * (y * z - x * w)
+            out[6] = 2f * (x * z - y * w)
+            out[7] = 2f * (y * z + x * w)
+            out[8] = 1f - 2f * (x * x + y * y)
         }
 
         fun mul(a: FloatArray, ao: Int, b: FloatArray, out: FloatArray, oo: Int) {

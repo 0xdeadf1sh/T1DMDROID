@@ -5,6 +5,9 @@ import android.content.Context
 import android.graphics.SurfaceTexture
 import android.view.Choreographer
 import android.view.TextureView
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -46,7 +52,7 @@ import com.t1dm.core.model.TwinScan
 import kotlin.math.abs
 import kotlin.math.max
 
-/** The twin as an endless runner: swipes change lane, jump and slide; a tap starts and retries. */
+/** The twin as an endless runner: swipes change lane, jump and slide; a tap resumes and retries. */
 @Composable
 fun TwinRunScreen(
     latest: TwinScan?,
@@ -57,31 +63,35 @@ fun TwinRunScreen(
 ) {
     val context = LocalContext.current
     val body = remember { loadBody(context) }
-    val renderer = remember { RunRenderer(body, System.nanoTime()) }
+    val renderer = remember { RunRenderer(body, loadAnim(context), System.nanoTime()) }
+    val sound = remember { RunSound() }
+    DisposableEffect(sound) { onDispose { sound.release() } }
     val view = remember { RunTextureView(context, renderer) }
     val cs = MaterialTheme.colorScheme
     renderer.colors = TwinColors(LocalT1dmSemantics.current.background.rgb(), cs.primary.rgb(), cs.secondary.rgb())
-    renderer.pickupColor = cs.tertiary.rgb()
+    renderer.accent = cs.tertiary.rgb()
     val scan = effectiveScan(latest, overrides, emptyMap())
     LaunchedEffect(scan?.id, scan?.outputs) { renderer.show(TwinMorphs.weights(scan, body)) }
 
     var hud by remember { mutableStateOf(renderer.hud) }
+    val haptics = rememberT1dmHaptics()
     LaunchedEffect(renderer) {
         while (true) {
             withFrameNanos { }
             val h = renderer.hud
             if (h != hud) hud = h
+            while (true) {
+                val e = renderer.events.poll() ?: break
+                sound.play(e)
+                haptics.perform(e.haptic())
+            }
         }
     }
-    val haptics = rememberT1dmHaptics()
     val record by rememberUpdatedState(best)
     val report by rememberUpdatedState(onBest)
     LaunchedEffect(hud.phase) {
-        if (hud.phase != RunPhase.Crashed) return@LaunchedEffect
-        haptics.perform(HapticEvent.Reject)
-        if (hud.score > record) report(hud.score)
+        if (hud.phase == RunPhase.Crashed && hud.score > record) report(hud.score)
     }
-    LaunchedEffect(hud.pickups) { if (hud.pickups > 0) haptics.perform(HapticEvent.ScrubTick) }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -134,7 +144,11 @@ fun TwinRunScreen(
                     }
                 },
         )
-        Column(Modifier.align(Alignment.TopCenter).padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val shown by animateFloatAsState(if (hud.phase == RunPhase.Intro) 0f else 1f, tween(500), label = "hud")
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(top = 12.dp).alpha(shown),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(hud.score.toString(), style = MaterialTheme.typography.displayMedium, color = cs.primary)
             val top = max(best, if (hud.phase == RunPhase.Crashed) hud.score else 0)
             if (top > 0) {
@@ -145,8 +159,39 @@ fun TwinRunScreen(
                 )
             }
         }
-        if (hud.phase != RunPhase.Running) PlayGlyph(cs.secondary, Modifier.align(Alignment.Center))
+        when (hud.phase) {
+            RunPhase.Countdown -> key(hud.count) {
+                // Each number lands large and settles, so the count reads as a beat.
+                val size = remember { Animatable(1.8f) }
+                LaunchedEffect(Unit) { size.animateTo(1f, tween(220)) }
+                Text(
+                    hud.count.toString(),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = cs.tertiary,
+                    modifier = Modifier.align(Alignment.Center).scale(size.value),
+                )
+            }
+            RunPhase.Paused, RunPhase.Crashed -> {
+                val ready = remember { Animatable(0f) }
+                LaunchedEffect(Unit) { ready.animateTo(1f, tween(400, delayMillis = 300)) }
+                PlayGlyph(cs.secondary, Modifier.align(Alignment.Center).alpha(ready.value))
+            }
+            RunPhase.Intro, RunPhase.Running -> Unit
+        }
     }
+}
+
+private fun RunEvent.haptic() = when (this) {
+    RunEvent.Count -> HapticEvent.Tap
+    RunEvent.Go -> HapticEvent.Confirm
+    RunEvent.Lane -> HapticEvent.StrokeStart
+    RunEvent.Bump -> HapticEvent.EdgeStop
+    RunEvent.Jump -> HapticEvent.DragStart
+    RunEvent.Land -> HapticEvent.DragEnd
+    RunEvent.Slide -> HapticEvent.ToggleOff
+    RunEvent.Pickup -> HapticEvent.ScrubTick
+    RunEvent.Crash -> HapticEvent.Commit
+    RunEvent.Milestone -> HapticEvent.NavSwitch
 }
 
 @Composable

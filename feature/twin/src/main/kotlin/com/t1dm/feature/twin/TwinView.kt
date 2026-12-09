@@ -121,6 +121,11 @@ private fun Color.rgb() = floatArrayOf(red, green, blue)
 internal fun loadBody(context: Context): TwinBody =
     cachedBody ?: TwinBody.parse(context.assets.open("twin_body.bin").use { it.readBytes() }).also { cachedBody = it }
 
+@Volatile private var cachedAnim: TwinAnim? = null
+
+internal fun loadAnim(context: Context): TwinAnim =
+    cachedAnim ?: TwinAnim.parse(context.assets.open("twin_anim.bin").use { it.readBytes() }).also { cachedAnim = it }
+
 @Volatile private var cachedOrgans: Map<String, TwinOrgan>? = null
 
 /** Empty if the asset is missing or bad: the twin still draws, without organs. */
