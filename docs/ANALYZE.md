@@ -93,7 +93,7 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 - `503 busy` and `429 too_many_pending` on a key `PUT`, the commit or
   `POST /v1/jobs` arrive before the body is read. Without a `Retry-After` (or
   with `Retry-After: 0`), the request is repeated after 1, 2, 4, 8, 15 and 30 s,
-  then the operation stops with "Server busy" or "Too many pending jobs". On a
+  then the operation stops with "Server overloaded" or "Too many pending jobs". On a
   key `PUT` or the commit, a `429 too_many_pending` without `Retry-After` means
   that another key operation of the same token is still running on the server
   (for example a commit whose reply was lost); the screen shows "Waiting for the
@@ -102,8 +102,8 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
 - A `Retry-After` in seconds (SPEC §3 Cooldown and Key upload budget) is obeyed
   as given: up to 60 s it is waited out without sending anything, at most three
   times per request and without using up the waits above; a longer one stops the
-  operation at once with "Try again in N min". An HTTP-date `Retry-After` is
-  treated as absent.
+  operation at once with "Server limit, try again in N min". An HTTP-date
+  `Retry-After` is treated as absent.
 - A key part the server ends with `400 bad_request` (sent too slowly) stops setup
   with "Connection too slow"; the parts already acknowledged stay recorded and
   only **Set up** sends the rest. Nothing re-sends a part by itself after that.
@@ -158,6 +158,41 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
   charged by the server, and the phone holds no record of it, so its result is
   never collected; the same holds when the app process ends between sending the
   body and writing the record.
+
+### Messages
+
+Each refusal is shown as a line of its own, worded by the app in the four
+locales from the SPEC error code, never as the code or HTTP status alone:
+
+| Cause | Line (English) |
+|---|---|
+| `503 busy` | Server overloaded, try later |
+| `502 fast_down` | Evaluation service restarting, try later |
+| `429 too_many_pending` | Too many pending jobs, try later (key operations: above) |
+| `429` with a long `Retry-After` | Server limit, try again in N min |
+| `402 no_jobs_left` | No jobs left on this code |
+| `403 bad_code` | Code invalid, used or expired |
+| `429 rate_limited` | Too many tries, wait 15 min |
+| `401 unauthorized` | Code revoked or expired |
+| `404 no_model` | Model not on server |
+| `413 too_large` | Too large for the server |
+| `409 no_keys`, `incomplete`, `bad_keys` | Keys not on server, run setup |
+| another code | the reply's `message` field, else "Server error, try later" |
+| host name not resolved | Server address not found |
+| connection refused, no route | Server unreachable |
+| read or connect timeout | Server not responding |
+| TLS failure | Secure connection to server failed |
+| connection dropped | Connection to server lost |
+| any of the last five with no network on the phone | No network |
+
+A job that ends `failed` is named by its error: `fast_unreachable` "Evaluation
+service unavailable, job returned", `keys_replaced` "Keys replaced, job
+returned", `no_keyset` "Keys not on server, job returned", `revoked` "Code
+revoked", `cancelled` "Job cancelled", `bad_ciphertext` "Server refused the
+encrypted input, job returned"; any other error "Job failed, job returned".
+While the server retries a job whose evaluation service is restarting, the job
+stays `queued` or `running` and the screen shows "Queued" or "Evaluating"; the
+phone sets no time limit on that wait.
 
 ### Pending jobs
 
@@ -276,8 +311,16 @@ record, key files, an upload record, a result) is dropped.
   configured URL's origin differs from it, or a stored token carries no origin,
   no authenticated request is sent and the screen shows "Code is for another
   server, nothing sent" with the bound origin; only a `401` from the bound origin
-  removes the token. While a code is stored, the server URL cannot be saved:
-  the screen asks for **Forget** first.
+  removes the token.
+- The server URL is edited in two places with one shared field and one rule
+  set: **Settings → Privacy**, as **Analysis server** below the **Encrypted
+  analysis** switch, and the top of the Analyze screen. It is empty by default
+  and no address is built in. A non-empty URL is saved only when it is `http://`
+  or `https://` with a host (`core/common` `serverUrlValid`); trailing slashes
+  are dropped. For an `http://` URL a checkbox allows plain http to that URL's
+  host alone. While a code is stored, the URL cannot be saved, in either place:
+  the field asks for **Forget** first (on the Analyze screen), and the controller
+  refuses the save as well.
 - Redirects are not followed, so the bearer token never follows one to another
   host.
 - Client-side limits mirror SPEC §1: ciphertext ≤ 1,572,864 bytes, key parts
@@ -372,20 +415,24 @@ contract.md §3–4, with these local facts:
 
 | Part | State |
 |---|---|
-| Key set coverage | all four layouts, from the pack or the contract dimensions |
-| Pack download, SHA-256 checks of `.pte` and `proj.bin` | implemented |
+| Key set coverage | all four layouts, from the pack or the contract dimensions; the contract lines equal the first lines of the served packs' `heads_packed.hdr` |
+| Pack download, SHA-256 checks of `.pte` and `proj.bin` | implemented; the served files' hashes begin with `embedder_pte_sha256_16` and `projection.sha256_16` |
 | §3 crops (fundus, dermoscopic), size cap, JPEG round trip | implemented; greyscale and percentile as OpenCV/NumPy define them; the area resizes follow `cv2.resize(INTER_AREA)`, which `specialists/common/prep.py` uses, and which is a true area filter |
 | §3 tongue framing | the camera shows a square guide (outer square: the crop; inner square, 1/1.35 of its side: the tongue's bounding box); camera and picked photos are cropped to the centred square of the shorter side |
 | §3 step 5 Pillow bicubic resize | implemented (antialiased, a = −0.5, in doubles) |
-| §4 test-time views, aggregation, `proj.bin` projection | implemented |
-| §5 input (modality one-hot, skin metadata) | implemented |
-| §8 decoding (calibration, ordinal running minimum, masks) | implemented against the shape `specialists/train/heads.py` writes: `outputs[task]` (`slice`, `kind`, `classes`, `mean`, `sd`), `calibration.params[task][token]`, `output_masks[token]`, `tta.use`, `res`, `embedder_pte_sha256_16`, `projection.sha256_16` |
+| §4 test-time views, aggregation, `proj.bin` projection | implemented; the vertical-flip views apply to the modalities in `tta.rotatable_modalities` (skin: `dermoscopic`, `clinical`, `tbp`; none for the other models) |
+| §5 input (modality one-hot, skin metadata) | implemented; the metadata's `inputs` block (embedding range, modality range and order, metadata range and order) must equal the layout the app writes |
+| §8 decoding (calibration, ordinal running minimum, masks) | implemented on the keys the packs carry: `outputs[task]` (`slice`, `kind`, `classes`, `mean`, `sd`), `calibration.params[task][token]`, `output_masks[token]`, `tta.use`, `tta.rotatable_modalities`, `inputs`, `res`, `embedder_pte_sha256_16`, `projection.sha256_16` |
 
-Metadata that lacks any of these keys where the decoder needs it, names an
-unknown `kind`, has calibration parameters of the wrong shape, or has no mask or
-calibration for a modality token makes the model unavailable, with the reason
-shown; no default replaces a missing value. The check runs when the pack is on
-the phone and again before a job is submitted.
+Metadata that lacks any of these keys where the app needs it, names an unknown
+`kind`, has calibration parameters of the wrong shape, has no mask or
+calibration for a modality token, or has an `inputs` block other than the §5
+layout makes the model unavailable, with the reason shown; no default replaces a
+missing value. The check runs when the pack is on the phone and again before a
+job is submitted. The packs' calibration `fallback` rule (a token without its own
+fit uses the fit over all tokens, else identity) is not applied: the served packs
+carry parameters for every token of every calibrated task, and a pack that does
+not is refused.
 
 A task is labelled calibrated only when its parameters for the token are not the
 identity (`(1, 0)` for every output, or `T = 1`); regression tasks and identity
@@ -396,11 +443,28 @@ another aspect ratio, the guide and the crop no longer coincide exactly. The
 crop is a fixed centred square, not a crop around a detected tongue, so the
 framing depends on the photo following the guide.
 
-No specialist `heads_packed.json`, `.pte` or `proj.bin` was available when this
-was written; the specialist path has run only against synthetic metadata in unit
-tests. A model is shown unavailable when the manifest says `available: false`,
-lists no pack for it, its pack lacks a required file, or its metadata fails the
-checks above.
+A model is shown unavailable when the manifest says `available: false`, lists no
+pack for it, its pack lacks a required file, or its metadata fails the checks
+above.
+
+### Reference data in the unit tests
+
+`analyze/src/test/resources/specialist/<model>/` holds each specialist pack's
+`heads_packed.json` and `heads_packed.hdr` as the server serves them, and
+`reference.json`: rows of the model's `check_ref.json` (two for fundus and
+tongue, three for external eye, four for skin), covering every modality token,
+with the input entries after the projected embedding, the packed outputs and the
+decoded values. `analyze/src/test/resources/face/` holds the face pack's
+`heads_packed.json` and `heads_packed.hdr`.
+
+| Stage | Reference data |
+|---|---|
+| Metadata checks, header lines, hashes, `res`, `tta` | all four served specialist packs and the face pack |
+| §5 input entries after the projection (modality one-hot, skin metadata) | reference `x`, to 1e-12 |
+| §8 decoding from the packed outputs, masks included | reference decoded values, to 1e-9 |
+| §4 aggregation and `proj.bin` projection | none in the repository (`proj.bin` is not committed) |
+| §3 preprocessing and the embedder | none: `check_ref.json` starts after §3 step 4, and ExecuTorch does not run in a JVM unit test |
+| Encryption, evaluation, decryption | none in the unit tests |
 
 ## Building
 
