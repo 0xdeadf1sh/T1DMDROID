@@ -290,6 +290,7 @@ class AnalyzeSetupTest {
         sealer: Sealer = XorSealer(),
         commitWaitMs: Long = 5_000,
         offline: Boolean = false,
+        online: Boolean = true,
     ): AnalyzeController {
         val settings = AnalyzeSettings({ kv[it] }, { k, v, _ -> kv[k] = v })
         return AnalyzeController(
@@ -301,6 +302,7 @@ class AnalyzeSetupTest {
             fhe = fhe,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
             network = { net },
+            online = { online },
             landmarks = { error("no landmarks in a controller test") },
             retryDelaysMs = listOf(1, 1, 1),
             wifiPollMs = 5,
@@ -372,10 +374,28 @@ class AnalyzeSetupTest {
     private fun waiting(at: Long = System.currentTimeMillis()) = faceJob().copy(id = JOB, submittedAt = at)
 
     @Test
+    fun `a refused connection reads as no network only when the phone has none`() = runBlocking {
+        val closed = MockWebServer().apply { start() }
+        val url = closed.url("/").toString()
+        closed.shutdown()
+        kv[AnalyzeKeys.URL] = url
+        for ((online, want) in listOf(true to Fail.UNREACHABLE, false to Fail.NO_NETWORK)) {
+            val c = controller(AnalyzeFiles(tmp.newFolder()), FakeFhe(), online = online)
+            c.awaitIdle()
+            c.redeem("123456")
+            c.awaitIdle()
+            assertEquals(Failure(want), c.state.value.error)
+        }
+    }
+
+    @Test
     fun `the server address is saved only when valid and while no code is stored`() = runBlocking {
         val c = controller(AnalyzeFiles(tmp.newFolder()), FakeFhe())
         c.awaitIdle()
         val before = kv[AnalyzeKeys.URL]
+        assertFalse(c.saveServer("https://b.example", false))
+        assertEquals(before, kv[AnalyzeKeys.URL])
+        tokens.remove(AnalyzeKeys.TOKEN_ID)
         assertFalse(c.saveServer("polyphemus.example", false))
         assertEquals(before, kv[AnalyzeKeys.URL])
         assertTrue(c.saveServer(" http://10.0.0.2:7800/ ", true))
@@ -420,7 +440,7 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         c.setup()
         c.awaitIdle()
-        assertEquals(Fail.SERVER, c.state.value.error?.kind)
+        assertEquals(Failure(Fail.EVAL_DOWN), c.state.value.error)
         assertEquals(setOf("cc", "mult"), files.uploadedParts())
         assertEquals(Keys.LOCAL, c.state.value.keys)
         seen.clear()
@@ -886,7 +906,7 @@ class AnalyzeSetupTest {
         enqueue("GET /v1/me", err(401, "unauthorized"))
         c.refresh()
         c.awaitIdle()
-        assertEquals(Fail.SIGNED_OUT, c.state.value.error?.kind)
+        assertEquals(Fail.CODE_ENDED, c.state.value.error?.kind)
         assertNull(tokens.get(AnalyzeKeys.TOKEN_ID))
         assertFalse(c.state.value.signedIn)
     }

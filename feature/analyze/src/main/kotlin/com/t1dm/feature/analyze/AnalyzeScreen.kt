@@ -283,6 +283,9 @@ private fun failLine(e: Failure): String {
     if (e.kind == Fail.COOLDOWN && wait != null) {
         return stringResource(R.string.analyze_fail_cooldown, ceil(wait / 60.0).toInt().coerceAtLeast(1))
     }
+    // An error code the app has no words for: the server's own message, else the generic line.
+    if (e.kind == Fail.SERVER && e.detail.isNotBlank()) return e.detail
+    if (e.kind == Fail.JOB_FAILED) return stringResource(jobFailText(e.detail))
     return stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
 }
 
@@ -677,4 +680,25 @@ internal fun failText(f: Fail) = when (f) {
     Fail.JOB_FAILED -> R.string.analyze_fail_job
     Fail.JOB_GONE -> R.string.analyze_fail_job_gone
     Fail.INTERNAL -> R.string.analyze_fail_internal
+    Fail.NO_NETWORK -> R.string.analyze_fail_no_network
+    Fail.HOST -> R.string.analyze_fail_host
+    Fail.UNREACHABLE -> R.string.analyze_fail_unreachable
+    Fail.TIMEOUT -> R.string.analyze_fail_timeout
+    Fail.TLS -> R.string.analyze_fail_tls
+    Fail.EVAL_DOWN -> R.string.analyze_fail_eval_down
+    Fail.CODE_ENDED -> R.string.analyze_fail_code_ended
+    Fail.NO_MODEL -> R.string.analyze_fail_no_model
+    Fail.TOO_LARGE -> R.string.analyze_fail_too_large
+}
+
+/** A failed job's SPEC §3 error code; codes without their own line share the generic one. */
+@StringRes
+internal fun jobFailText(code: String) = when (code) {
+    "fast_unreachable" -> R.string.analyze_job_eval_down
+    "keys_replaced" -> R.string.analyze_job_keys_replaced
+    "no_keyset" -> R.string.analyze_job_no_keys
+    "revoked" -> R.string.analyze_job_revoked
+    "cancelled" -> R.string.analyze_job_cancelled
+    "bad_ciphertext" -> R.string.analyze_job_rejected
+    else -> R.string.analyze_fail_job
 }

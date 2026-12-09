@@ -83,6 +83,15 @@ class PolyphemusApiTest {
         } catch (e: ApiException) {
             assertEquals(403, e.status)
             assertEquals("bad_code", e.code)
+            assertEquals("", e.serverMessage)
+        }
+        server.enqueue(json(503, """{"error":"maintenance","detail":"x","message":" Down for maintenance until 14:00 "}"""))
+        try {
+            api().redeem("000000")
+            fail()
+        } catch (e: ApiException) {
+            assertEquals("maintenance", e.code)
+            assertEquals("Down for maintenance until 14:00", e.serverMessage)
         }
     }
 

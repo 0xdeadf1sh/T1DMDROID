@@ -23,6 +23,13 @@ fun netState(caps: NetCaps?): NetState = when {
     else -> NetState.METERED
 }
 
+/** An active network that claims internet access; whether the server answers is another matter. */
+fun onlineNow(context: Context): Boolean {
+    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
+    val c = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+    return c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
 fun netStateNow(context: Context): NetState {
     val cm = context.getSystemService(ConnectivityManager::class.java) ?: return NetState.METERED
     val c = cm.getNetworkCapabilities(cm.activeNetwork) ?: return NetState.METERED

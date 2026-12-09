@@ -1595,6 +1595,7 @@ class AppContainer(context: Context) {
             fhe = com.t1dm.fhe.Fhe,
             scope = appScope,
             network = { com.t1dm.analyze.pipeline.netStateNow(appContext) },
+            online = { com.t1dm.analyze.pipeline.onlineNow(appContext) },
             landmarks = { com.t1dm.analyze.pipeline.Landmarks(appContext) },
         )
     }

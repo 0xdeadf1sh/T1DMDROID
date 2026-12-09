@@ -1,5 +1,6 @@
 package com.t1dm.feature.analyze
 
+import com.t1dm.analyze.Fail
 import com.t1dm.analyze.face.FaceMeta
 import com.t1dm.analyze.specialist.SkinMeta
 import org.junit.Assert.assertEquals
@@ -76,5 +77,21 @@ class LabelsTest {
         )
         tasks.forEach { assertNotNull(it, taskText(it)) }
         assertNull(taskText("future_task"))
+    }
+
+    @Test
+    fun `every failure line exists in all four locales and names no raw code`() {
+        val en = strings("values").filterKeys { it.startsWith("analyze_fail_") || it.startsWith("analyze_job_") }
+        assertTrue(en.size > 40)
+        for (dir in listOf("values-de", "values-fr", "values-tr")) {
+            val s = strings(dir)
+            en.keys.forEach { assertTrue("$dir: $it", !s[it].isNullOrBlank()) }
+        }
+        val raw = Regex("""\b[1-5][0-9][0-9]\b|[a-z]+_[a-z]+""")
+        en.forEach { (k, v) -> assertNull("$k: $v", raw.find(v)) }
+        val jobs = listOf("fast_unreachable", "keys_replaced", "no_keyset", "revoked", "cancelled", "bad_ciphertext")
+        val distinct = Fail.entries.map { failText(it) } + jobs.map { jobFailText(it) }
+        assertEquals(Fail.entries.size + jobs.size, distinct.toSet().size)
+        assertEquals(failText(Fail.JOB_FAILED), jobFailText("future_error"))
     }
 }

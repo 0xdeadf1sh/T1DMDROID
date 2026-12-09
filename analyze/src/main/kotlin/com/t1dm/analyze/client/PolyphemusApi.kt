@@ -69,12 +69,13 @@ class RefusedException(val reason: Reason) : IOException("refused: $reason") {
     enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, ORIGIN, TOO_LARGE, BAD_NAME }
 }
 
-/** A non-2xx reply, with the SPEC §1 error code and `Retry-After` seconds when present. */
+/** A non-2xx reply: SPEC §1 error code, `Retry-After` seconds and the body's English `message`. */
 class ApiException(
     val status: Int,
     val code: String,
     val detail: String,
     val retryAfterS: Long? = null,
+    val serverMessage: String = "",
 ) : IOException("HTTP $status $code: $detail")
 
 /** A downloaded file whose size or SHA-256 differs from the manifest. */
@@ -317,6 +318,7 @@ class PolyphemusApi(
             o?.get("error")?.jsonPrimitive?.contentOrNull ?: "http_${resp.code}",
             o?.get("detail")?.jsonPrimitive?.contentOrNull ?: "",
             retryAfterSeconds(resp.header("Retry-After")),
+            (o?.get("message") as? JsonPrimitive)?.contentOrNull?.trim()?.take(MESSAGE_MAX).orEmpty(),
         )
     }
 
@@ -374,6 +376,8 @@ class PolyphemusApi(
         val MODEL_IDS = listOf("face", "fundus", "eye", "skin", "tongue")
         const val GATE_BYTES = 4L * 1024 * 1024
         const val COMMIT_READ_TIMEOUT_S = 330L
+        /** Longer server messages are cut: the line sits on a phone screen. */
+        private const val MESSAGE_MAX = 160
         private val OCTET = "application/octet-stream".toMediaType()
         private val JSON_TYPE = "application/json".toMediaType()
 

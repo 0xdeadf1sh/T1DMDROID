@@ -59,7 +59,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.security.SecureRandom
+import javax.net.ssl.SSLException
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Runs the analysis flow (docs/ANALYZE.md); one operation at a time, state in [state]. */
@@ -73,6 +78,8 @@ class AnalyzeController(
     private val scope: CoroutineScope,
     /** Transfers wait for [NetState.UNMETERED] unless Use mobile data is on. */
     private val network: () -> NetState,
+    /** False when the phone has no network at all. */
+    private val online: () -> Boolean = { true },
     private val landmarks: () -> Landmarks,
     private val compute: CoroutineDispatcher = Dispatchers.Default,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -334,7 +341,7 @@ class AnalyzeController(
                     throw e
                 } catch (e: Throwable) {
                     currentCoroutineContext().ensureActive()
-                    val f = failureOf(e)
+                    val f = describe(e)
                     // Only the bound origin ever sees the token, so its 401 is the one sign-out.
                     if (e is ApiException && e.status == 401) tokens.remove(AnalyzeKeys.TOKEN_ID)
                     Timber.tag(TAG).w(e, "analyze: ${f.kind}")
@@ -646,7 +653,7 @@ class AnalyzeController(
             throw e
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
-            _state.update { it.copy(error = failureOf(e)) }
+            _state.update { it.copy(error = describe(e)) }
             throw e
         } finally {
             withContext(NonCancellable) { recount() }
@@ -753,9 +760,15 @@ class AnalyzeController(
 
     /** Published at once, so it outlasts whatever ends Fetch later. */
     private fun skipped(e: Exception) {
-        val f = failureOf(e)
+        val f = describe(e)
         Timber.tag(TAG).w(e, "analyze: fetch skipped ${f.kind}")
         _state.update { s -> s.copy(fetchError = s.fetchError ?: f) }
+    }
+
+    /** A connection failure without any network is named as such, not as the server's fault. */
+    private fun describe(e: Throwable): Failure {
+        val f = failureOf(e)
+        return if (f.kind in CONNECTION && !online()) Failure(Fail.NO_NETWORK) else f
     }
 
     /** SPEC §3 Keys: one key PUT or commit per token, so a bare 429 waits on the running one. */
@@ -858,6 +871,24 @@ class AnalyzeController(
         private fun keyOpRunning(e: ApiException) =
             e.status == 429 && e.code == "too_many_pending" && (e.retryAfterS ?: 0) == 0L
 
+        /** Failures on the path to the server; with no network at all they read as NO_NETWORK. */
+        val CONNECTION = setOf(Fail.NETWORK, Fail.HOST, Fail.UNREACHABLE, Fail.TIMEOUT, Fail.TLS)
+
+        /** SPEC §3 error codes the screen words itself; null for a code it does not know. */
+        fun apiFail(code: String): Fail? = when (code) {
+            "bad_code" -> Fail.BAD_CODE
+            "rate_limited" -> Fail.RATE_LIMITED
+            "no_jobs_left" -> Fail.NO_JOBS
+            "too_many_pending" -> Fail.TOO_MANY
+            "busy" -> Fail.BUSY
+            "fast_down" -> Fail.EVAL_DOWN
+            "no_keys", "incomplete", "bad_keys" -> Fail.NO_KEYS
+            "unauthorized" -> Fail.CODE_ENDED
+            "no_model" -> Fail.NO_MODEL
+            "too_large" -> Fail.TOO_LARGE
+            else -> null
+        }
+
         fun busy(e: ApiException): Boolean =
             (e.status == 503 && e.code == "busy") || (e.status == 429 && e.code == "too_many_pending")
 
@@ -875,28 +906,19 @@ class AnalyzeController(
                 },
             )
             is ApiException -> if (busy(e) && (e.retryAfterS ?: 0) > 0) {
-                Failure(Fail.COOLDOWN, "${e.status} ${e.code}", e.retryAfterS)
+                Failure(Fail.COOLDOWN, retryAfterS = e.retryAfterS)
             } else {
-                Failure(
-                    when (e.code) {
-                        "bad_code" -> Fail.BAD_CODE
-                        "rate_limited" -> Fail.RATE_LIMITED
-                        "no_jobs_left" -> Fail.NO_JOBS
-                        "too_many_pending" -> Fail.TOO_MANY
-                        "busy" -> Fail.BUSY
-                        "no_keys", "incomplete", "bad_keys" -> Fail.NO_KEYS
-                        "unauthorized" -> Fail.SIGNED_OUT
-                        "no_model" -> Fail.UNAVAILABLE
-                        else -> Fail.SERVER
-                    },
-                    "${e.status} ${e.code}",
-                )
+                apiFail(e.code)?.let { Failure(it) } ?: Failure(Fail.SERVER, e.serverMessage)
             }
             is KeyLostException -> Failure(Fail.KEYS_LOST, e.message.orEmpty())
             is KeystoreUnavailableException -> Failure(Fail.KEYSTORE, e.message.orEmpty())
             is IntegrityException, is MetaException -> Failure(Fail.PACK, e.message.orEmpty())
             is FheException -> Failure(Fail.INTERNAL, e.message.orEmpty())
-            is IOException -> Failure(Fail.NETWORK, e.message.orEmpty())
+            is UnknownHostException -> Failure(Fail.HOST)
+            is ConnectException, is NoRouteToHostException -> Failure(Fail.UNREACHABLE)
+            is SocketTimeoutException -> Failure(Fail.TIMEOUT)
+            is SSLException -> Failure(Fail.TLS)
+            is IOException -> Failure(Fail.NETWORK)
             else -> Failure(Fail.INTERNAL, e.message ?: e.javaClass.simpleName)
         }
     }
