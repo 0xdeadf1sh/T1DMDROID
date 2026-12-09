@@ -21,6 +21,7 @@ import com.t1dm.core.design.ScanKind
 import com.t1dm.core.design.capturesIcon
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
+import com.t1dm.core.design.runIcon
 import com.t1dm.core.design.scanIcon
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
@@ -39,6 +40,7 @@ fun TwinScreen(
     onScanEye: () -> Unit = {},
     onScanSkin: () -> Unit = {},
     onCaptures: () -> Unit = {},
+    onRun: () -> Unit = {},
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -108,6 +110,11 @@ fun TwinScreen(
                             stringResource(R.string.twin_action_captures),
                             remember(style) { capturesIcon(style) },
                             { haptics.perform(HapticEvent.Tap); onCaptures() },
+                        ),
+                        PanelAction(
+                            stringResource(R.string.twin_action_run),
+                            remember(style) { runIcon(style) },
+                            { haptics.perform(HapticEvent.Tap); onRun() },
                         ),
                     ),
                 )

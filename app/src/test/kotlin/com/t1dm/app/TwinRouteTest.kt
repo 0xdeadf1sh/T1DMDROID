@@ -26,6 +26,11 @@ class TwinRouteTest {
     }
 
     @Test
+    fun `the runner climbs back to Twin`() {
+        assertEquals(listOf("Twin" to "twin", "Run" to null), trail("twin/run"))
+    }
+
+    @Test
     fun `the captures gallery climbs back to Twin`() {
         assertEquals(listOf("Twin" to "twin", "Captured faces" to null), trail(CAPTURES_ROUTE))
     }

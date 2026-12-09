@@ -249,6 +249,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private const val KV_WARMUP_HOURS = "inference.warmup_hours"
 
+private const val KV_TWIN_RUN_BEST = "twin.run_best"
+
 private const val KEY_LIBRE3_ACCOUNT = "libre3.accountId"
 
 private const val KEY_LIBRE3_REGION = "libre3.region"
@@ -2056,6 +2058,12 @@ class AppContainer(context: Context) {
             .map(com.t1dm.core.model.TwinVital::cameraSeries)
 
     val twinOverrides: Flow<Map<String, Double>> get() = repository.observeTwinOverrides()
+
+    val twinRunBest: Flow<Int> get() = repository.observeKv(KV_TWIN_RUN_BEST).map { it?.toIntOrNull() ?: 0 }
+
+    fun setTwinRunBest(score: Int) {
+        appScope.launch { repository.putKv(KV_TWIN_RUN_BEST, score.toString(), System.currentTimeMillis()) }
+    }
 
     /** null clears the edit, so the trait follows the scan again. */
     fun setTwinOverride(key: String, value: Double?) {

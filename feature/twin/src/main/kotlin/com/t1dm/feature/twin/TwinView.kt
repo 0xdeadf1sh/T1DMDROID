@@ -8,6 +8,7 @@ import android.opengl.EGLConfig
 import android.opengl.EGLContext
 import android.opengl.EGLDisplay
 import android.opengl.EGLSurface
+import android.opengl.GLSurfaceView
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -287,11 +288,11 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
 }
 
 /** Owns the EGL context; draws one frame per [requestRender], idles otherwise. */
-private class GlThread(
+internal class GlThread(
     private val st: SurfaceTexture,
     private var w: Int,
     private var h: Int,
-    private val renderer: TwinRenderer,
+    private val renderer: GLSurfaceView.Renderer,
 ) : Thread("twin-gl") {
     private val lock = Object()
     private var pending = true

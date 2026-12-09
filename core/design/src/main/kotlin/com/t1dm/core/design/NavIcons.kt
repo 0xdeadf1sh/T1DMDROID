@@ -84,6 +84,14 @@ private fun captures(s: IconStyle) = glyph("captures", s) { // a 2x2 grid of til
 /** The captured-photos gallery's icon. */
 fun capturesIcon(style: IconStyle): ImageVector = captures(style)
 
+private fun run(s: IconStyle) = glyph("run", s) { // two chevrons, pointing right
+    moveTo(4f, 5f); lineTo(7.5f, 5f); lineTo(13f, 12f); lineTo(7.5f, 19f); lineTo(4f, 19f); lineTo(9.5f, 12f); close()
+    moveTo(11.5f, 5f); lineTo(15f, 5f); lineTo(20.5f, 12f); lineTo(15f, 19f); lineTo(11.5f, 19f); lineTo(17f, 12f); close()
+}
+
+/** The twin runner game's icon. */
+fun runIcon(style: IconStyle): ImageVector = run(style)
+
 private fun dashboard(s: IconStyle) = glyph("bg", s) { // a droplet
     moveTo(12f, 3f); curveTo(16f, 9f, 18f, 12f, 18f, 15f)
     arcTo(6f, 6f, 0f, true, true, 6f, 15f)

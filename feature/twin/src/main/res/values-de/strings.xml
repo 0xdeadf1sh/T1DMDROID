@@ -4,6 +4,8 @@
     <string name="twin_action_scan_eye">Scan Auge</string>
     <string name="twin_action_scan_skin">Scan Haut</string>
     <string name="twin_action_captures">Aufnahmen</string>
+    <string name="twin_action_run">Laufen</string>
+    <string name="twin_run_best">Rekord %1$d</string>
     <string name="twin_trait_muscle">%1$s Muskeln</string>
     <string name="twin_reset">Zurücksetzen</string>
     <string name="twin_cancel">Abbrechen</string>
