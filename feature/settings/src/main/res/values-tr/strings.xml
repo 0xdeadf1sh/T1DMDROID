@@ -27,8 +27,6 @@
     <string name="settings_hub_trackers_row_sub">Hangi sağlık takipçileri var</string>
     <string name="settings_trackers_sec">Takipçiler</string>
     <string name="settings_trackers_list_label">Sağlık takipçileri</string>
-    <string name="settings_trackers_step_goal_label">Günlük adım hedefi</string>
-    <string name="settings_trackers_step_goal_note">0 = kapalı; İkiz\'de gösterilir</string>
     <string name="settings_trackers_note">Kapalı bir takipçiyi gizler ve hatırlatmalarını durdurur. Kayıtlar saklanır</string>
     <string name="settings_crumb_permissions">İzinler</string>
 
@@ -410,11 +408,22 @@
     <string name="settings_privacy_tiles_label">Harita döşemeleri</string>
     <string name="settings_privacy_tiles_sub">Egzersiz haritası; OpenStreetMap hangi döşemeleri gördüğünüzü görür</string>
     <string name="settings_privacy_tiles_offline">Çevrimdışı açıkken kapalı</string>
-    <string name="settings_privacy_analyze_label">Şifreli analiz</string>
-    <string name="settings_privacy_analyze_url_label">Analiz sunucusu</string>
-    <string name="settings_privacy_analyze_url_sub">Şifreli analizin gönderildiği adres</string>
-    <string name="settings_privacy_analyze_url_locked">Sunucuyu değiştirmek için önce İkiz &gt; Analiz içinde kodu unutun</string>
-    <string name="settings_privacy_analyze_sub">Şifreli: fotoğraf öznitelikleri, çekim tarihi (fotoğraftan veya girilen), seçilen görüntü türü (göz, cilt) ile girilen yaş, cinsiyet, durumlar ve bölge; değerlendirme anahtarları. Sunucu zamanı, boyutu, modeli, erişim kodunu, IP adresini görür. Fotoğraf, açık veri, gizli anahtar ve sonuçlar asla gönderilmez</string>
+    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
+    <string name="settings_crumb_polyphemus">Polyphemus</string>
+    <string name="settings_hub_polyphemus_row">Polyphemus ayarları</string>
+    <string name="settings_hub_polyphemus_row_sub">Şifreli analiz sunucusu, kod, anahtarlar</string>
+    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_polyphemus_analyze_label">Şifreli analiz</string>
+    <string name="settings_polyphemus_analyze_sub">Sunucunuza şifreli fotoğraf öznitelikleri gönderir, fotoğrafı asla</string>
+    <string name="settings_polyphemus_url_label">Sunucu</string>
+    <string name="settings_polyphemus_url_sub">Analizin gönderildiği adres</string>
+    <string name="settings_polyphemus_url_locked">Sunucuyu değiştirmek için önce kodu unutun</string>
+    <string name="settings_polyphemus_keep_label">Yüz çekimlerini sakla</string>
+    <string name="settings_polyphemus_keep_sub">Yüz taramaları fotoğrafı telefonda şifreli saklar</string>
+    <string name="settings_polyphemus_metered_label">Mobil veri kullan</string>
+    <string name="settings_polyphemus_metered_sub">Wi-Fi dışında model ve anahtar aktarımı</string>
+    <string name="settings_polyphemus_account_label">Kod ve anahtarlar</string>
+    <string name="settings_polyphemus_account_sub">Erişim kodu, anahtar kurulumu, bekleyen sonuçlar</string>
     <string name="settings_privacy_dest_nothing_else">Telefondan başka hiçbir şey çıkmaz</string>
     <string name="settings_privacy_sysbackup_label">Sistem yedeği</string>
     <string name="settings_privacy_sysbackup_sub">Google veya üretici yedeği ve telefon aktarımı sağlık kaydının bir kopyasını alır</string>

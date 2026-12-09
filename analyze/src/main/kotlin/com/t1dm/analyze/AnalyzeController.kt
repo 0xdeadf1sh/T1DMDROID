@@ -93,6 +93,8 @@ class AnalyzeController(
     private val monoMs: () -> Long = { System.nanoTime() / 1_000_000 },
     /** SPEC §3 Jobs: least pause after a pending state that came back before its wait ran out. */
     private val pollPauseMs: Long = 2_000,
+    /** Each decrypted output, before the server copy is deleted; a throw is logged, not shown. */
+    private val onResult: suspend (PendingJob, DoubleArray) -> Unit = { _, _ -> },
 ) {
     private val _state = MutableStateFlow(AnalyzeState())
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
@@ -226,7 +228,7 @@ class AnalyzeController(
     }
 
     /** [cov] carries the capture date shown on the screen; unknown enters as `year_max`. */
-    fun runFace(photo: Photo, cov: FaceCovariates) = launchOp {
+    fun runFace(photo: Photo, cov: FaceCovariates, capture: String = "") = launchOp {
         requireFhe()
         val entry = runnable("face")
         val dir = ensurePack(entry)
@@ -245,10 +247,10 @@ class AnalyzeController(
             FaceInput.build(meta, z, cov)
         }
         val ct = withContext(compute) { fhe.encrypt(files.client, File(dir, "heads_packed.hdr"), meta.contract, x) }
-        submitAndCollect(PendingJob("", "face", meta.o, metaText, cov = cov, submittedAt = 0), ct)
+        submitAndCollect(PendingJob("", "face", meta.o, metaText, cov = cov, submittedAt = 0, capture = capture), ct)
     }
 
-    fun runSpecialist(id: String, photo: Photo, modality: String, skin: SkinMeta?) = launchOp {
+    fun runSpecialist(id: String, photo: Photo, modality: String, skin: SkinMeta?, capture: String = "") = launchOp {
         requireFhe()
         val model = SpecialistModel.of(id) ?: throw Refusal(Fail.UNAVAILABLE)
         val entry = runnable(id)
@@ -281,7 +283,7 @@ class AnalyzeController(
             SpecialistMath.input(model, meta, e, modality, skin)
         }
         val ct = withContext(compute) { fhe.encrypt(files.client, File(dir, "heads_packed.hdr"), "", x) }
-        submitAndCollect(PendingJob("", id, meta.o, metaText, token = modality, submittedAt = 0), ct)
+        submitAndCollect(PendingJob("", id, meta.o, metaText, token = modality, submittedAt = 0, capture = capture), ct)
     }
 
     /** Submits an encrypted input already built; the job flow without the image pipeline. */
@@ -726,6 +728,13 @@ class AnalyzeController(
             }
             val o = decode(p, y, resumed)
             live()
+            try {
+                onResult(p, y)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.tag(TAG).w(e, "result not stored")
+            }
             _state.update { it.copy(outcome = o) }
         } catch (e: ApiException) {
             if (e.status == 404) {
@@ -857,8 +866,8 @@ class AnalyzeController(
 
         fun newKeysId(): String = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
 
-        private fun decode(p: PendingJob, y: DoubleArray, resumed: Boolean): Outcome {
-            val job = JobInfo(p.model, p.token, p.submittedAt, resumed)
+        fun decode(p: PendingJob, y: DoubleArray, resumed: Boolean): Outcome {
+            val job = JobInfo(p.model, p.token, p.submittedAt, resumed, p.capture)
             return if (p.model == "face") {
                 val cov = p.cov ?: FaceCovariates()
                 Outcome.Face(FaceDecode.decode(FaceMeta.parse(p.meta), y, cov), cov, job)

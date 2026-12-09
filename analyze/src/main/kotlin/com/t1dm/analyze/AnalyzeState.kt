@@ -29,7 +29,7 @@ enum class Keys { NONE, LOCAL, READY, LOST }
 data class ModelState(val id: String, val available: Boolean, val reason: Fail?)
 
 /** Which job a result belongs to; [resumed] when collected by Fetch, not right after submission. */
-data class JobInfo(val model: String, val modality: String, val submittedAt: Long, val resumed: Boolean)
+data class JobInfo(val model: String, val modality: String, val submittedAt: Long, val resumed: Boolean, val capture: String = "")
 
 sealed interface Outcome {
     val job: JobInfo

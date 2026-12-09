@@ -1,21 +1,14 @@
 package com.t1dm.feature.analyze
 
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -23,7 +16,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,11 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -48,22 +38,13 @@ import com.t1dm.analyze.Outcome
 import com.t1dm.analyze.Progress
 import com.t1dm.analyze.Step
 import com.t1dm.analyze.client.originOf
-import com.t1dm.analyze.face.CaptureDate
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.face.Sex
 import com.t1dm.analyze.face.SurvReading
-import com.t1dm.analyze.pipeline.ImageLoad
-import com.t1dm.analyze.pipeline.Photo
 import com.t1dm.analyze.specialist.SkinMeta
 import com.t1dm.analyze.specialist.SpecialistModel
 import com.t1dm.analyze.specialist.TaskResult
-import com.t1dm.core.design.PolyphemusEye
-import com.t1dm.core.design.ServerUrlField
-import com.t1dm.core.design.fadingEdges
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -71,133 +52,44 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
 
-/** What the screen can ask for; the app routes each to the controller or the settings store. */
-class AnalyzeActions(
-    val saveServer: (url: String, allowCleartext: Boolean) -> Unit,
-    val openPrivacy: () -> Unit,
+/** What the account section can ask for; the app routes each to the controller. */
+class AccountActions(
     /** Collects the first finished pending result; nothing else collects them. */
     val fetch: () -> Unit,
     val redeem: (String) -> Unit,
     val setup: () -> Unit,
-    val setMeteredOk: (Boolean) -> Unit,
-    /** The covariates carry the capture date shown beside the photo. */
-    val runFace: (Photo, FaceCovariates) -> Unit,
-    val runSpecialist: (model: String, Photo, modality: String, SkinMeta?) -> Unit,
     val dismiss: () -> Unit,
     val cancel: () -> Unit,
     val forget: () -> Unit,
     val discardLostKeys: () -> Unit,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Code, keys and pending results; running a job happens in the captures gallery. */
 @Composable
-fun AnalyzeScreen(
+fun PolyphemusAccount(
     state: AnalyzeState,
     enabled: Boolean,
     offline: Boolean,
     serverUrl: String?,
-    cleartextAllowed: Boolean,
-    meteredOk: Boolean,
-    actions: AnalyzeActions,
+    actions: AccountActions,
     modifier: Modifier = Modifier,
 ) {
-    var camera by remember { mutableStateOf(false) }
-    var model by remember { mutableStateOf("face") }
-    var photo by remember { mutableStateOf<Photo?>(null) }
-    var capture by remember(photo) { mutableStateOf(photo?.capture ?: CaptureDate()) }
-    var sentPhoto by remember { mutableStateOf<Photo?>(null) }
-    var photoError by remember { mutableStateOf<Int?>(null) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                photo = null
-                photoError = null
-                val r = withContext(Dispatchers.IO) { runCatching { ImageLoad.fromUri(context.contentResolver, uri) } }
-                photo = r.getOrNull()
-                if (r.isFailure) photoError = R.string.analyze_fail_photo
-            }
-        }
-    }
-    if (camera) {
-        BackHandler { camera = false }
-        AnalyzeCamera(
-            front = model == "face",
-            square = model == "tongue",
-            onCaptured = { shot ->
-                camera = false
-                scope.launch {
-                    photo = null
-                    photoError = null
-                    val today = LocalDate.now()
-                    val date = CaptureDate(today.year, today.monthValue, today.dayOfMonth)
-                    val r = withContext(Dispatchers.Default) {
-                        runCatching {
-                            shot.jpeg?.let { ImageLoad.fromCameraJpeg(it, shot.rotation, date) }
-                                ?: ImageLoad.fromCamera(shot.bitmap ?: error("no frame"), shot.rotation, date)
-                        }
-                    }
-                    photo = r.getOrNull()
-                    if (r.isFailure) photoError = R.string.analyze_fail_capture
-                }
-            },
-            onError = { id ->
-                camera = false
-                photoError = id
-            },
-            onCancel = { camera = false },
-            modifier = modifier,
-        )
-        return
-    }
-
-    val scroll = rememberScrollState()
-    Column(
-        modifier.fillMaxSize().fadingEdges(scroll).verticalScroll(scroll).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { PolyphemusEye(48.dp) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!state.supported) {
             Text(stringResource(R.string.analyze_unsupported))
             return@Column
         }
-        when {
-            !enabled -> {
-                Text(stringResource(R.string.analyze_fail_off))
-                Button(onClick = actions.openPrivacy) { Text(stringResource(R.string.analyze_open_privacy)) }
-                return@Column
-            }
-            offline -> Text(stringResource(R.string.analyze_fail_offline))
-        }
-        ServerUrlField(
-            serverUrl,
-            cleartextAllowed,
-            label = stringResource(R.string.analyze_server),
-            enabled = !state.busy,
-            locked = state.signedIn,
-            lockedText = stringResource(R.string.analyze_server_locked),
-            onSave = actions.saveServer,
-        )
-        if (serverUrl.isNullOrBlank()) return@Column
+        if (!enabled || serverUrl.isNullOrBlank()) return@Column
+        if (offline) Text(stringResource(R.string.analyze_fail_offline))
         val mismatch = state.boundOrigin != null && originOf(serverUrl) != state.boundOrigin
         if (mismatch) ErrorLine(failLine(Failure(Fail.ORIGIN, state.boundOrigin.orEmpty())))
-
-        state.progress?.let { ProgressLine(it, actions.cancel) }
-        if (state.running && state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        state.error?.takeUnless { it.kind == Fail.ORIGIN && mismatch }?.let { e ->
-            // A slow link or a key operation still running pauses setup, parts kept: not an error.
-            if (e.kind == Fail.SLOW || e.kind == Fail.KEY_OP_BUSY) Text(failLine(e)) else ErrorLine(failLine(e))
-        }
-        state.fetchError?.let { ErrorLine(failLine(it)) }
-        state.outcome?.let { o ->
-            if (o.job.resumed || sentPhoto == null || sentPhoto !== photo) JobLine(o.job)
+        StatusLines(state, actions.cancel, hideOrigin = mismatch)
+        // A result with no capture to keep it, from a job sent before captures existed.
+        state.outcome?.takeIf { it.job.capture.isEmpty() }?.let { o ->
+            JobLine(o.job)
             Results(o)
-            if (state.pending > 0) Text(stringResource(R.string.analyze_pending, state.pending))
             OutlinedButton(onClick = actions.dismiss) { Text(stringResource(R.string.analyze_dismiss)) }
-            return@Column
         }
-
         if (!state.signedIn) {
             CodeRow(enabled = !state.busy, onRedeem = actions.redeem)
             return@Column
@@ -211,74 +103,41 @@ fun AnalyzeScreen(
                 }
             }
         }
-
-        if (state.keys == Keys.LOST) {
-            ResetKeysButton(state.pending, enabled = !state.busy, onConfirm = actions.discardLostKeys)
-        } else if (state.keys != Keys.READY) {
-            Text(
-                when (state.keys) {
-                    Keys.NONE -> stringResource(R.string.analyze_keys_none)
-                    else -> stringResource(R.string.analyze_keys_local, state.uploaded.size)
-                },
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = meteredOk, onCheckedChange = actions.setMeteredOk)
-                Text(stringResource(R.string.analyze_metered), Modifier.padding(start = 8.dp))
-            }
-            Button(enabled = !state.busy, onClick = actions.setup) { Text(stringResource(R.string.analyze_setup)) }
-        } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.models.forEach { m ->
-                    FilterChip(
-                        selected = model == m.id,
-                        enabled = !state.busy && m.available && m.reason == null,
-                        onClick = { model = m.id },
-                        label = { Text(stringResource(modelText(m.id))) },
-                    )
-                }
-            }
-            val sel = state.models.firstOrNull { it.id == model }
-            if (sel != null && (!sel.available || sel.reason != null)) {
-                Text(stringResource(failText(sel.reason ?: Fail.UNAVAILABLE)))
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = !state.busy, onClick = { camera = true }) {
-                        Text(stringResource(R.string.analyze_camera))
-                    }
-                    OutlinedButton(
-                        enabled = !state.busy,
-                        onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    ) { Text(stringResource(R.string.analyze_photo)) }
-                }
-                photoError?.let { ErrorLine(stringResource(it)) }
-                photo?.let { Text(stringResource(R.string.analyze_photo_ready, it.img.w, it.img.h)) }
-                if (model == "face") {
-                    if (photo != null) CaptureRow(capture, enabled = !state.busy) { capture = it }
-                    FaceForm(state.revealable, enabled = photo != null && !state.busy) { cov ->
-                        photo?.let {
-                            sentPhoto = it
-                            actions.runFace(it, cov.copy(capture = capture))
-                        }
-                    }
-                } else {
-                    SpecialistForm(model, enabled = photo != null && !state.busy) { mod, skin ->
-                        photo?.let {
-                            sentPhoto = it
-                            actions.runSpecialist(model, it, mod, skin)
-                        }
-                    }
-                }
+        when (state.keys) {
+            Keys.LOST -> ResetKeysButton(state.pending, enabled = !state.busy, onConfirm = actions.discardLostKeys)
+            Keys.READY -> Text(stringResource(R.string.analyze_keys_ready))
+            else -> {
+                Text(
+                    if (state.keys == Keys.NONE) {
+                        stringResource(R.string.analyze_keys_none)
+                    } else {
+                        stringResource(R.string.analyze_keys_local, state.uploaded.size)
+                    },
+                )
+                Button(enabled = !state.busy, onClick = actions.setup) { Text(stringResource(R.string.analyze_setup)) }
             }
         }
         ForgetButton(actions.forget, enabled = !state.busy)
     }
 }
 
+/** Progress with its cancel, then the error lines. */
 @Composable
-private fun ErrorLine(text: String) = Text(text, color = MaterialTheme.colorScheme.error)
+internal fun StatusLines(state: AnalyzeState, onCancel: () -> Unit, hideOrigin: Boolean = false) {
+    state.progress?.let { ProgressLine(it, onCancel) }
+    if (state.running && state.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+    state.error?.takeUnless { it.kind == Fail.ORIGIN && hideOrigin }?.let { e ->
+        // A slow link or a key operation still running pauses setup, parts kept: not an error.
+        if (e.kind == Fail.SLOW || e.kind == Fail.KEY_OP_BUSY) Text(failLine(e)) else ErrorLine(failLine(e))
+    }
+    state.fetchError?.let { ErrorLine(failLine(it)) }
+}
 
 @Composable
-private fun failLine(e: Failure): String {
+internal fun ErrorLine(text: String) = Text(text, color = MaterialTheme.colorScheme.error)
+
+@Composable
+internal fun failLine(e: Failure): String {
     val wait = e.retryAfterS
     if (e.kind == Fail.COOLDOWN && wait != null) {
         return stringResource(R.string.analyze_fail_cooldown, ceil(wait / 60.0).toInt().coerceAtLeast(1))
@@ -291,7 +150,7 @@ private fun failLine(e: Failure): String {
 
 /** Which job a shown result belongs to: model, and when its photo was sent. */
 @Composable
-private fun JobLine(j: JobInfo) {
+internal fun JobLine(j: JobInfo) {
     val multi = (SpecialistModel.of(j.model)?.modalities?.size ?: 0) > 1
     val name = stringResource(modelText(j.model)) + if (multi && j.modality.isNotEmpty()) " (${stringResource(modalityText(j.modality))})" else ""
     Text(stringResource(R.string.analyze_res_job, name, sentAt(j.submittedAt)), style = MaterialTheme.typography.titleSmall)
@@ -320,46 +179,6 @@ private fun ResetKeysButton(pending: Int, enabled: Boolean, onConfirm: () -> Uni
                 )
             },
             confirmButton = { TextButton(onClick = { ask = false; onConfirm() }) { Text(stringResource(R.string.analyze_delete)) } },
-            dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.analyze_cancel)) } },
-        )
-    }
-}
-
-/** The capture date that enters the input; cleared or never known, it enters as unknown. */
-@Composable
-private fun CaptureRow(date: CaptureDate, enabled: Boolean, onChange: (CaptureDate) -> Unit) {
-    var ask by remember { mutableStateOf(false) }
-    val iso = date.iso()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (iso != null) stringResource(R.string.analyze_taken, iso) else stringResource(R.string.analyze_taken_unknown),
-            Modifier.weight(1f),
-        )
-        if (iso != null) {
-            TextButton(enabled = enabled, onClick = { onChange(CaptureDate()) }) { Text(stringResource(R.string.analyze_date_clear)) }
-        } else {
-            TextButton(enabled = enabled, onClick = { ask = true }) { Text(stringResource(R.string.analyze_date_set)) }
-        }
-    }
-    if (ask) {
-        var year by remember { mutableStateOf("") }
-        var month by remember { mutableStateOf("") }
-        val today = LocalDate.now()
-        val entry = NumberText.date(year, month, today)
-        val lastMonth = if (year.trim() == today.year.toString()) today.monthValue else 12
-        AlertDialog(
-            onDismissRequest = { ask = false },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumberField(year, { year = it }, R.string.analyze_year, 6, entry.yearBad, "${CaptureDate.FIRST_YEAR}-${today.year}", false)
-                    NumberField(month, { month = it }, R.string.analyze_month, 4, entry.monthBad, "1-$lastMonth", false)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = entry.date != null, onClick = { entry.date?.let(onChange); ask = false }) {
-                    Text(stringResource(R.string.analyze_save))
-                }
-            },
             dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.analyze_cancel)) } },
         )
     }
@@ -442,7 +261,7 @@ private enum class Tri { UNKNOWN, YES, NO }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCovariates) -> Unit) {
+internal fun FaceForm(revealable: List<String>, enabled: Boolean, onRun: (FaceCovariates) -> Unit) {
     var age by remember { mutableStateOf("") }
     var sex by remember { mutableStateOf<Sex?>(null) }
     val reveals = remember { mutableStateMapOf<String, Tri>() }
@@ -491,13 +310,13 @@ private fun SexChips(sex: Sex?, onPick: (Sex?) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SpecialistForm(model: String, enabled: Boolean, onRun: (String, SkinMeta?) -> Unit) {
+internal fun SpecialistForm(model: String, enabled: Boolean, onRun: (String, SkinMeta?) -> Unit, fixedModality: String? = null) {
     val m = SpecialistModel.of(model) ?: return
-    var modality by remember(model) { mutableStateOf(m.modalities.first()) }
+    var modality by remember(model) { mutableStateOf(fixedModality ?: m.modalities.first()) }
     var age by remember { mutableStateOf("") }
     var sex by remember { mutableStateOf<Sex?>(null) }
     var site by remember { mutableStateOf<String?>(null) }
-    if (m.modalities.size > 1) {
+    if (fixedModality == null && m.modalities.size > 1) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             m.modalities.forEach { t ->
                 FilterChip(selected = modality == t, onClick = { modality = t }, label = { Text(stringResource(modalityText(t))) })
@@ -542,7 +361,7 @@ private fun ForgetButton(onForget: () -> Unit, enabled: Boolean) {
 }
 
 @Composable
-private fun Results(o: Outcome) {
+internal fun Results(o: Outcome) {
     Text(stringResource(R.string.analyze_res_caveat), style = MaterialTheme.typography.labelMedium)
     when (o) {
         is Outcome.Face -> FaceResults(o.result, o.cov)

@@ -19,7 +19,8 @@
     <string name="app_nav_wheel_on">Navigationsrad, auf %1$s</string>
     <string name="app_nav_wheel_open">Navigation öffnen</string>
     <string name="app_crumb_scan">Scan</string>
-    <string name="app_crumb_analyze">Analyse</string>
+    <string name="app_crumb_captures">Aufgenommene Gesichter</string>
+    <string name="app_crumb_polyphemus">Polyphemus</string>
     <string name="app_crumb_place">Platzieren</string>
     <string name="app_crumb_circadian">Zirkadiane Uhr</string>
     <string name="app_crumb_adapters">Adapter</string>

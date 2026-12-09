@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.ScanKind
-import com.t1dm.core.design.analyzeIcon
+import com.t1dm.core.design.capturesIcon
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.scanIcon
@@ -36,10 +36,9 @@ fun TwinScreen(
     modifier: Modifier = Modifier,
     sensors: List<TwinSensor> = emptyList(),
     staleAfterMs: Long = Long.MAX_VALUE,
-    /** Null hides the tile: Record steps off, or not read yet. */
-    stepsToday: Int? = null,
-    stepGoal: Int = 0,
-    onAnalyze: () -> Unit = {},
+    onScanEye: () -> Unit = {},
+    onScanSkin: () -> Unit = {},
+    onCaptures: () -> Unit = {},
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -87,7 +86,6 @@ fun TwinScreen(
                     },
                 )
             } else {
-                stepsToday?.let { TwinStepsTile(it, stepGoal) }
                 val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
                 TwinToolbar(
                     listOf(
@@ -96,23 +94,20 @@ fun TwinScreen(
                             remember(style) { scanIcon(ScanKind.FACE, style) },
                             { haptics.perform(HapticEvent.Tap); onScan() },
                         ),
-                        // No eye or skin pipeline yet.
                         PanelAction(
                             stringResource(R.string.twin_action_scan_eye),
                             remember(style) { scanIcon(ScanKind.EYE, style) },
-                            {},
-                            enabled = false,
+                            { haptics.perform(HapticEvent.Tap); onScanEye() },
                         ),
                         PanelAction(
                             stringResource(R.string.twin_action_scan_skin),
                             remember(style) { scanIcon(ScanKind.SKIN, style) },
-                            {},
-                            enabled = false,
+                            { haptics.perform(HapticEvent.Tap); onScanSkin() },
                         ),
                         PanelAction(
-                            stringResource(R.string.twin_action_analyze),
-                            remember(style) { analyzeIcon(style) },
-                            { haptics.perform(HapticEvent.Tap); onAnalyze() },
+                            stringResource(R.string.twin_action_captures),
+                            remember(style) { capturesIcon(style) },
+                            { haptics.perform(HapticEvent.Tap); onCaptures() },
                         ),
                     ),
                 )

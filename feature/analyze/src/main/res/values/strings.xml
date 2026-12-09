@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="analyze_open_privacy">Privacy</string>
+    <string name="analyze_open_settings">Polyphemus settings</string>
     <string name="analyze_unsupported">Not in this build</string>
-    <string name="analyze_server">Server</string>
-    <string name="analyze_save">Save</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Redeem</string>
     <string name="analyze_jobs_left">Jobs left: %1$d</string>
@@ -11,11 +9,7 @@
     <string name="analyze_fetch">Fetch</string>
     <string name="analyze_keys_none">No keys yet. Setup: keygen, ~160 MB upload</string>
     <string name="analyze_keys_local">Keys made, %1$d/3 parts uploaded</string>
-    <string name="analyze_metered">Use mobile data</string>
     <string name="analyze_setup">Set up</string>
-    <string name="analyze_camera">Camera</string>
-    <string name="analyze_photo">Photo</string>
-    <string name="analyze_photo_ready">Photo %1$dx%2$d</string>
     <string name="analyze_age">Age</string>
     <string name="analyze_sex_unknown">Unknown</string>
     <string name="analyze_sex_f">Female</string>
@@ -54,7 +48,7 @@
     <string name="analyze_step_evaluating">Evaluating</string>
     <string name="analyze_step_decrypting">Decrypting</string>
 
-    <string name="analyze_fail_off">Off in Settings &gt; Privacy</string>
+    <string name="analyze_fail_off">Off in Polyphemus settings</string>
     <string name="analyze_fail_offline">Offline</string>
     <string name="analyze_fail_no_server">No server set</string>
     <string name="analyze_fail_cleartext">Plain http to a host not allowed</string>
@@ -96,7 +90,6 @@
     <string name="analyze_job_no_keys">Keys not on server, job not charged</string>
     <string name="analyze_fail_job_gone">Result no longer on server</string>
     <string name="analyze_fail_internal">Failed</string>
-    <string name="analyze_fail_photo">Photo not readable</string>
     <string name="analyze_fail_capture">Capture failed</string>
     <string name="analyze_fail_camera">Camera unavailable</string>
 
@@ -182,7 +175,6 @@
     <string name="analyze_task_cracked">Fissured surface</string>
     <string name="analyze_task_tooth_marked">Tooth marks</string>
 
-    <string name="analyze_server_locked">Forget the code to change the server</string>
     <string name="analyze_fail_origin">Code is for another server, nothing sent</string>
     <string name="analyze_fail_cooldown">Server limit, try again in %1$d min</string>
     <string name="analyze_fail_cooldown_later">Server limit, try later</string>
@@ -196,12 +188,12 @@
     <string name="analyze_age_photo">Age at photo</string>
     <string name="analyze_res_entered">Entered</string>
     <string name="analyze_res_output">Model output</string>
-    <string name="analyze_taken">Taken %1$s</string>
-    <string name="analyze_taken_unknown">Date unknown</string>
-    <string name="analyze_date_clear">Clear</string>
-    <string name="analyze_date_set">Set date</string>
-    <string name="analyze_year">Year</string>
-    <string name="analyze_month">Month, optional</string>
+    <string name="analyze_keys_ready">Keys ready</string>
+    <string name="captures_analyze">Analyze</string>
+    <string name="captures_empty">No captures</string>
+    <string name="captures_selected">%1$d selected</string>
+    <string name="captures_all">All</string>
+    <string name="captures_delete_confirm">Delete %1$d photos and their results?</string>
     <string name="analyze_fail_keys_mismatch">Server kept another key set</string>
 
     <string name="analyze_group_cancer_lung">Lung cancer</string>

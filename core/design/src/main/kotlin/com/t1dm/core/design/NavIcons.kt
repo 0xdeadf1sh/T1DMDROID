@@ -74,6 +74,16 @@ private fun analyze(s: IconStyle) = glyph("analyze", s) { // a padlock: shackle,
 /** The encrypted-analysis entry's icon. */
 fun analyzeIcon(style: IconStyle): ImageVector = analyze(style)
 
+private fun captures(s: IconStyle) = glyph("captures", s) { // a 2x2 grid of tiles
+    moveTo(4f, 4f); lineTo(11f, 4f); lineTo(11f, 11f); lineTo(4f, 11f); close()
+    moveTo(13f, 4f); lineTo(20f, 4f); lineTo(20f, 11f); lineTo(13f, 11f); close()
+    moveTo(4f, 13f); lineTo(11f, 13f); lineTo(11f, 20f); lineTo(4f, 20f); close()
+    moveTo(13f, 13f); lineTo(20f, 13f); lineTo(20f, 20f); lineTo(13f, 20f); close()
+}
+
+/** The captured-photos gallery's icon. */
+fun capturesIcon(style: IconStyle): ImageVector = captures(style)
+
 private fun dashboard(s: IconStyle) = glyph("bg", s) { // a droplet
     moveTo(12f, 3f); curveTo(16f, 9f, 18f, 12f, 18f, 15f)
     arcTo(6f, 6f, 0f, true, true, 6f, 15f)

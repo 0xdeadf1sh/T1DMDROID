@@ -10,6 +10,7 @@ android {
 dependencies {
     implementation(project(":analyze"))
     implementation(project(":core:design"))
+    implementation(project(":core:model"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.compose)

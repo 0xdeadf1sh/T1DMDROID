@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="analyze_open_privacy">Gizlilik</string>
+    <string name="analyze_open_settings">Polyphemus ayarları</string>
     <string name="analyze_unsupported">Bu sürümde yok</string>
-    <string name="analyze_server">Sunucu</string>
-    <string name="analyze_save">Kaydet</string>
     <string name="analyze_code">Kod</string>
     <string name="analyze_redeem">Kullan</string>
     <string name="analyze_jobs_left">Kalan iş: %1$d</string>
@@ -11,11 +9,7 @@
     <string name="analyze_fetch">Al</string>
     <string name="analyze_keys_none">Henüz anahtar yok. Kurulum: üretim, ~160 MB yükleme</string>
     <string name="analyze_keys_local">Anahtarlar üretildi, %1$d/3 parça yüklendi</string>
-    <string name="analyze_metered">Mobil veri kullan</string>
     <string name="analyze_setup">Kur</string>
-    <string name="analyze_camera">Kamera</string>
-    <string name="analyze_photo">Fotoğraf</string>
-    <string name="analyze_photo_ready">Fotoğraf %1$dx%2$d</string>
     <string name="analyze_age">Yaş</string>
     <string name="analyze_sex_unknown">Bilinmiyor</string>
     <string name="analyze_sex_f">Kadın</string>
@@ -54,7 +48,7 @@
     <string name="analyze_step_evaluating">Değerlendiriliyor</string>
     <string name="analyze_step_decrypting">Şifre çözülüyor</string>
 
-    <string name="analyze_fail_off">Ayarlar &gt; Gizlilik içinde kapalı</string>
+    <string name="analyze_fail_off">Polyphemus ayarlarında kapalı</string>
     <string name="analyze_fail_offline">Çevrimdışı</string>
     <string name="analyze_fail_no_server">Sunucu ayarlanmadı</string>
     <string name="analyze_fail_cleartext">Bu sunucuya şifresiz http izni yok</string>
@@ -96,7 +90,6 @@
     <string name="analyze_job_no_keys">Anahtarlar sunucuda yok, iş hakkı düşülmedi</string>
     <string name="analyze_fail_job_gone">Sonuç artık sunucuda değil</string>
     <string name="analyze_fail_internal">Başarısız</string>
-    <string name="analyze_fail_photo">Fotoğraf okunamadı</string>
     <string name="analyze_fail_capture">Çekim başarısız</string>
     <string name="analyze_fail_camera">Kamera kullanılamıyor</string>
 
@@ -182,7 +175,6 @@
     <string name="analyze_task_cracked">Çatlak yüzey</string>
     <string name="analyze_task_tooth_marked">Diş izleri</string>
 
-    <string name="analyze_server_locked">Sunucuyu değiştirmek için önce kodu unutun</string>
     <string name="analyze_fail_origin">Kod başka bir sunucuya ait, hiçbir şey gönderilmedi</string>
     <string name="analyze_fail_cooldown">Sunucu sınırı, %1$d dk sonra yeniden deneyin</string>
     <string name="analyze_fail_cooldown_later">Sunucu sınırı, sonra deneyin</string>
@@ -196,12 +188,12 @@
     <string name="analyze_age_photo">Fotoğraftaki yaş</string>
     <string name="analyze_res_entered">Girilen</string>
     <string name="analyze_res_output">Model çıktısı</string>
-    <string name="analyze_taken">Çekildi %1$s</string>
-    <string name="analyze_taken_unknown">Tarih bilinmiyor</string>
-    <string name="analyze_date_clear">Temizle</string>
-    <string name="analyze_date_set">Tarih gir</string>
-    <string name="analyze_year">Yıl</string>
-    <string name="analyze_month">Ay, isteğe bağlı</string>
+    <string name="analyze_keys_ready">Anahtarlar hazır</string>
+    <string name="captures_analyze">Analiz et</string>
+    <string name="captures_empty">Çekim yok</string>
+    <string name="captures_selected">%1$d seçildi</string>
+    <string name="captures_all">Tümü</string>
+    <string name="captures_delete_confirm">%1$d fotoğraf ve sonuçları silinsin mi?</string>
     <string name="analyze_fail_keys_mismatch">Sunucu başka bir anahtar setini tuttu</string>
 
     <string name="analyze_group_cancer_lung">Akciğer kanseri</string>

@@ -28,8 +28,6 @@
     <string name="settings_hub_trackers_row_sub">Quels suivis de santé existent</string>
     <string name="settings_trackers_sec">Suivis</string>
     <string name="settings_trackers_list_label">Suivis de santé</string>
-    <string name="settings_trackers_step_goal_label">Objectif de pas quotidien</string>
-    <string name="settings_trackers_step_goal_note">0 = désactivé ; affiché sur Jumeau</string>
     <string name="settings_trackers_note">Désactivé masque un suivi et arrête ses rappels. Les entrées restent enregistrées</string>
     <string name="settings_crumb_permissions">Autorisations</string>
 
@@ -429,11 +427,22 @@
     <string name="settings_privacy_tiles_label">Tuiles de carte</string>
     <string name="settings_privacy_tiles_sub">Carte d\'exercice ; OpenStreetMap voit quelles tuiles vous consultez</string>
     <string name="settings_privacy_tiles_offline">Désactivé tant que Hors ligne est actif</string>
-    <string name="settings_privacy_analyze_label">Analyse chiffrée</string>
-    <string name="settings_privacy_analyze_url_label">Serveur d\'analyse</string>
-    <string name="settings_privacy_analyze_url_sub">Adresse de l\'analyse chiffrée</string>
-    <string name="settings_privacy_analyze_url_locked">Oublier le code dans Jumeau &gt; Analyse pour changer de serveur</string>
-    <string name="settings_privacy_analyze_sub">Chiffrés : caractéristiques de la photo, date de prise (de la photo ou saisie), type d\'image choisi (œil, peau) et âge, sexe, affections et zone saisis ; clés d\'évaluation. Le serveur voit heure, taille, modèle, code d\'accès, adresse IP. Jamais la photo, rien en clair, ni la clé secrète ni les résultats</string>
+    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
+    <string name="settings_crumb_polyphemus">Polyphemus</string>
+    <string name="settings_hub_polyphemus_row">Réglages Polyphemus</string>
+    <string name="settings_hub_polyphemus_row_sub">Serveur d\'analyse chiffrée, code, clés</string>
+    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_polyphemus_analyze_label">Analyse chiffrée</string>
+    <string name="settings_polyphemus_analyze_sub">Envoie à votre serveur les caractéristiques chiffrées de la photo, jamais la photo</string>
+    <string name="settings_polyphemus_url_label">Serveur</string>
+    <string name="settings_polyphemus_url_sub">Adresse de l\'analyse</string>
+    <string name="settings_polyphemus_url_locked">Oublier le code pour changer de serveur</string>
+    <string name="settings_polyphemus_keep_label">Garder les visages capturés</string>
+    <string name="settings_polyphemus_keep_sub">Les scans du visage gardent la photo, chiffrée sur le téléphone</string>
+    <string name="settings_polyphemus_metered_label">Utiliser les données mobiles</string>
+    <string name="settings_polyphemus_metered_sub">Transferts de modèles et de clés hors Wi-Fi</string>
+    <string name="settings_polyphemus_account_label">Code et clés</string>
+    <string name="settings_polyphemus_account_sub">Code d\'accès, clés, résultats en attente</string>
     <string name="settings_privacy_dest_nothing_else">Rien d\'autre ne quitte le téléphone</string>
     <string name="settings_privacy_sysbackup_label">Sauvegarde système</string>
     <string name="settings_privacy_sysbackup_sub">La sauvegarde Google ou du fabricant et le transfert de téléphone reçoivent une copie du dossier de santé</string>

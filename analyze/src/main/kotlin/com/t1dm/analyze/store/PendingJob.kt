@@ -27,6 +27,8 @@ data class PendingJob(
     val submittedAt: Long,
     /** When the phone first saw it `done`; the server keeps the result 24 h from completion. */
     val doneAt: Long? = null,
+    /** The stored capture the photo came from; empty when none. */
+    val capture: String = "",
 ) {
     fun expired(now: Long): Boolean = now - (doneAt ?: submittedAt) > RETENTION_MS
 
@@ -39,6 +41,7 @@ data class PendingJob(
             put("token", JsonPrimitive(token))
             put("submitted_at", JsonPrimitive(submittedAt))
             put("done_at", doneAt?.let { JsonPrimitive(it) } ?: JsonNull)
+            if (capture.isNotEmpty()) put("capture", JsonPrimitive(capture))
             cov?.let { c ->
                 put(
                     "cov",
@@ -83,6 +86,7 @@ data class PendingJob(
                 cov = cov,
                 submittedAt = o["submitted_at"]?.jsonPrimitive?.longOrNull ?: error("submitted_at missing"),
                 doneAt = (o["done_at"] as? JsonPrimitive)?.longOrNull,
+                capture = (o["capture"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
             )
         }
     }

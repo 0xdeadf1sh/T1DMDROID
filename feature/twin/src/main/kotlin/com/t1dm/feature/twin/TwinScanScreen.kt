@@ -3,6 +3,8 @@ package com.t1dm.feature.twin
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.ImageFormat
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import android.hardware.Sensor
@@ -21,6 +23,9 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
@@ -55,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -88,9 +94,18 @@ import kotlin.random.Random
 
 private enum class ScanPhase { SEARCH, CAPTURE }
 
+/** One still: JPEG bytes when CameraX gave a JPEG, else a bitmap; [rotation] turns it upright. */
+class ScanStill(val jpeg: ByteArray?, val bitmap: Bitmap?, val rotation: Int)
+
 /** Front camera, checks, then vitals until Capture; [onCaptured] gets the full ones by key. */
 @Composable
-fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+fun TwinScanScreen(
+    onCaptured: (Map<String, Double>, ScanStill?) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Also take a full-resolution still on Capture. */
+    keepPhoto: Boolean = false,
+) {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -127,6 +142,26 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
     val blink = remember { BlinkTrack { Log.d(TAG, it) } }
     val tremor = remember { TremorTrack { Log.d(TAG, it) } }
     var captured by remember { mutableStateOf(emptyMap<String, Double>()) }
+    val still = remember(keepPhoto) {
+        if (!keepPhoto) {
+            null
+        } else {
+            ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .setResolutionStrategy(
+                            ResolutionStrategy(PxSize(4000, 3000), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER),
+                        )
+                        .build(),
+                )
+                .build()
+        }
+    }
+    val stillBound = remember { AtomicBoolean(false) }
+    var shooting by remember { mutableStateOf(false) }
+    val shot = remember { AtomicReference<ScanStill?>(null) }
 
     TremorSensor(tremor, armed)
 
@@ -153,10 +188,13 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
                         }
                         armed.set(ready)
                     }
-                    ScanPhase.CAPTURE -> if (!fired && (now - capturedNs) / 1e9f > STAGES.size * STAGE_S + 0.6f) {
-                        fired = true
-                        haptics.perform(HapticEvent.Tap)
-                        done(captured)
+                    ScanPhase.CAPTURE -> {
+                        val shown = (now - capturedNs) / 1e9f - (STAGES.size * STAGE_S + 0.6f)
+                        if (!fired && shown > 0f && (!shooting || shown > STILL_WAIT_S)) {
+                            fired = true
+                            haptics.perform(HapticEvent.Tap)
+                            done(captured, shot.get())
+                        }
                     }
                 }
             }
@@ -170,6 +208,23 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
                 .toMap()
             frozen = f
             capturedNs = frame.longValue
+            if (still != null && stillBound.get()) {
+                shooting = true
+                still.takePicture(
+                    ContextCompat.getMainExecutor(context),
+                    object : ImageCapture.OnImageCapturedCallback() {
+                        override fun onCaptureSuccess(image: ImageProxy) {
+                            shot.set(runCatching { image.use(::stillOf) }.onFailure { Log.e(TAG, "still", it) }.getOrNull())
+                            shooting = false
+                        }
+
+                        override fun onError(exception: ImageCaptureException) {
+                            Log.e(TAG, "still", exception)
+                            shooting = false
+                        }
+                    },
+                )
+            }
             armed.set(false)
             phase = ScanPhase.CAPTURE
             haptics.perform(HapticEvent.Tap)
@@ -190,8 +245,12 @@ fun TwinScanScreen(onCaptured: (Map<String, Double>) -> Unit, onCancel: () -> Un
         mono = MaterialTheme.typography.labelMedium.copy(color = cs.primary).onCamera(),
     )
     Box(modifier.fillMaxSize()) {
-        if (phase != ScanPhase.CAPTURE) {
-            CameraFeed(latest, modelFailed, pulse, blink, armed, exposureLocked = ready, Modifier.fillMaxSize())
+        // Kept bound, hidden, until the still lands: unbinding would cancel it.
+        if (phase != ScanPhase.CAPTURE || shooting) {
+            CameraFeed(
+                latest, modelFailed, pulse, blink, armed, exposureLocked = ready, still, stillBound,
+                Modifier.fillMaxSize().alpha(if (phase == ScanPhase.CAPTURE) 0f else 1f),
+            )
         }
         Canvas(Modifier.fillMaxSize()) {
             val now = frame.longValue
@@ -254,6 +313,8 @@ private fun CameraFeed(
     blink: BlinkTrack,
     armed: AtomicBoolean,
     exposureLocked: Boolean,
+    still: ImageCapture?,
+    stillBound: AtomicBoolean,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -312,10 +373,19 @@ private fun CameraFeed(
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build()
                 .also { a -> a.setAnalyzer(executor) { proxy -> tracker?.analyze(proxy) ?: proxy.close() } }
-            cases = arrayOf(preview, analysis)
-            runCatching { p.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, *cases) }
-                .onSuccess { camera = it }
-                .onFailure { Log.e(TAG, "camera bind", it) }
+            // A camera that cannot add the still use case still scans, without a photo.
+            val tries = listOfNotNull(still?.let { arrayOf(preview, analysis, it) }, arrayOf<UseCase>(preview, analysis))
+            for (t in tries) {
+                val r = runCatching { p.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, *t) }
+                if (r.isSuccess) {
+                    cases = t
+                    camera = r.getOrNull()
+                    stillBound.set(still != null && t.size == 3)
+                    break
+                }
+                Log.e(TAG, "camera bind", r.exceptionOrNull())
+                p.unbind(*t)
+            }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
             disposed = true
@@ -686,3 +756,13 @@ private const val REVEAL_S = 0.5f
 /** Longer than any blink, which runs 0.1-0.4 s. */
 private const val MAX_SHUT_S = 1f
 private const val TAG = "TwinScan"
+
+/** How long past the capture animation a still may take before the scan ends without it. */
+private const val STILL_WAIT_S = 5f
+
+private fun stillOf(img: ImageProxy): ScanStill {
+    val rotation = img.imageInfo.rotationDegrees
+    if (img.format != ImageFormat.JPEG) return ScanStill(null, img.toBitmap(), rotation)
+    val buf = img.planes[0].buffer
+    return ScanStill(ByteArray(buf.remaining()).also { buf.get(it) }, null, rotation)
+}

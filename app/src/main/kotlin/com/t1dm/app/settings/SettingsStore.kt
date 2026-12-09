@@ -202,6 +202,7 @@ class SettingsStore(
     val analyzeUrl: Flow<String?> = repository.observeKv(AnalyzeKeys.URL).map { it?.ifBlank { null } }
     val analyzeCleartext: Flow<Boolean> = repository.observeKv(AnalyzeKeys.CLEARTEXT_HOST).map { !it.isNullOrBlank() }
     val analyzeMeteredOk: Flow<Boolean> = boolFlow(AnalyzeKeys.METERED_OK, false)
+    val analyzeKeepFaces: Flow<Boolean> = boolFlow(AnalyzeKeys.KEEP_FACES, true)
 
     // Not exportable: whether this phone's OS backup may copy the record is this phone's choice.
     val systemBackup: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP, false)
@@ -225,10 +226,6 @@ class SettingsStore(
     suspend fun migrateRecordSteps(granted: Boolean) {
         if (repository.getKv(K_RECORD_STEPS) == null) setRecordSteps(granted)
     }
-
-    /** Steps per day; 0 is off. */
-    val stepGoal: Flow<Int> = intFlow(K_STEP_GOAL, 0).map { it.coerceAtLeast(0) }
-    suspend fun setStepGoal(steps: Int) = put(K_STEP_GOAL, steps.coerceAtLeast(0).toString())
 
     /** Only an explicit switch is stored; an id never switched takes [Trackers.defaultOn]. */
     val trackers: Flow<Set<String>> =
@@ -839,7 +836,6 @@ class SettingsStore(
         internal const val K_RECORD_STEPS = "privacy.record_steps"
         internal const val K_TRACKERS_LEGACY = "health.trackers"
         internal const val K_TRACKER_CHOICES = "health.tracker_choices"
-        private const val K_STEP_GOAL = "ui.step_goal"
         val APP_LOCK_TIMEOUTS_MIN = listOf(0, 1, 5, 15)
         internal fun decodeAppLockTimeoutMin(raw: String?): Int =
             raw?.toIntOrNull()?.takeIf { it in APP_LOCK_TIMEOUTS_MIN } ?: APP_LOCK_TIMEOUTS_MIN.first()

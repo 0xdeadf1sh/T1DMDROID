@@ -134,8 +134,15 @@ import com.t1dm.app.backup.BackupRoute
 import com.t1dm.app.backup.ExportRoute
 import com.t1dm.feature.settings.NightscoutSettingsScreen
 import com.t1dm.feature.settings.BiohackerModeScreen
-import com.t1dm.feature.analyze.AnalyzeActions
-import com.t1dm.feature.analyze.AnalyzeScreen
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.t1dm.analyze.store.CaptureKind
+import com.t1dm.feature.analyze.AccountActions
+import com.t1dm.feature.analyze.AnalyzeCamera
+import com.t1dm.feature.analyze.AnalyzeGate
+import com.t1dm.feature.analyze.CapturesActions
+import com.t1dm.feature.analyze.CapturesScreen
+import com.t1dm.feature.analyze.PolyphemusAccount
 import com.t1dm.feature.twin.TwinPlaceScreen
 import com.t1dm.feature.twin.TwinScanScreen
 import com.t1dm.feature.twin.bodySpot
@@ -221,6 +228,7 @@ import com.t1dm.feature.settings.GameSettingsScreen
 import com.t1dm.feature.settings.BackgroundSettingsScreen
 import com.t1dm.feature.settings.PowerSettingsScreen
 import com.t1dm.feature.settings.PrivacySettingsScreen
+import com.t1dm.feature.settings.PolyphemusSettingsScreen
 import com.t1dm.feature.settings.OutboundDestinations
 import com.t1dm.feature.settings.PermissionRow
 import com.t1dm.feature.settings.PermissionsScreen
@@ -475,6 +483,9 @@ private fun rememberStartRoute(container: AppContainer): String? {
 
 private const val HYDRATE_WAIT_MS = 2_000L
 
+/** Longer side of a capture as the gallery decodes it. */
+private const val CAPTURE_VIEW_SIDE = 2048
+
 @Composable
 private fun OpenStartOnModeChange(navController: NavHostController, container: AppContainer, startRoute: String) {
     var shown by rememberSaveable { mutableStateOf(startRoute == modeRoute(true)) }
@@ -539,7 +550,8 @@ internal fun crumbsFor(
     return when (route) {
         null, "twin" -> listOf(Crumb(twin, null))
         "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
-        "twin/analyze" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_analyze, null))
+        "twin/captures?open={open}" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_captures, null))
+        "twin/shoot/{kind}" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
         "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
         "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
@@ -606,6 +618,7 @@ internal fun crumbsFor(
         "settings/cgm" -> settings(Crumb(R.string.app_crumb_cgm_source, null))
         "settings/nightscout" -> settings(Crumb(UiText.raw("Nightscout"), null))
         "settings/link" -> settings(Crumb(R.string.app_nav_link, null))
+        "settings/polyphemus" -> settings(Crumb(R.string.app_crumb_polyphemus, null))
         "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
         "settings/privacy" -> settings(Crumb(R.string.app_crumb_privacy, null))
@@ -634,6 +647,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.CGM -> "settings/cgm"
     SettingsScreenKey.NIGHTSCOUT -> "settings/nightscout"
     SettingsScreenKey.LINK -> "settings/link"
+    SettingsScreenKey.POLYPHEMUS -> "settings/polyphemus"
     SettingsScreenKey.POWER -> "settings/power"
     SettingsScreenKey.BACKGROUND -> "settings/background"
     SettingsScreenKey.PRIVACY -> "settings/privacy"
@@ -1406,61 +1420,85 @@ private fun T1dmNavHost(
             val overrides by container.twinOverrides.collectAsState(null)
             val sensors by container.twinSensors.collectAsState(emptyList())
             val lossMin by container.settingsStore.lossMin.collectAsState(20)
-            val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
-            val stepGoal by container.settingsStore.stepGoal.collectAsState(0)
-            val stepsToday by produceState<Int?>(null, recordSteps) {
-                value = null
-                while (recordSteps) {
-                    value = withContext(container.dispatchers.io) { runCatching { container.stepsToday() }.getOrNull() }
-                    kotlinx.coroutines.delay(30_000)
-                }
-            }
             // Unloaded would read as no scan, and the body would morph in from neutral.
             val loaded = scans ?: return@composable
             TwinScreen(
                 sensors = sensors,
                 staleAfterMs = lossMin * 60_000L,
-                stepsToday = stepsToday.takeIf { recordSteps },
-                stepGoal = stepGoal,
                 latest = loaded.lastOrNull(),
                 overrides = overrides ?: return@composable,
                 onScan = { navController.navigate("twin/scan") { launchSingleTop = true } },
                 onOverride = container::setTwinOverride,
                 onResetOverrides = container::clearTwinOverrides,
-                onAnalyze = { navController.navigate("twin/analyze") { launchSingleTop = true } },
+                onScanEye = { navController.navigate("twin/shoot/eye") { launchSingleTop = true } },
+                onScanSkin = { navController.navigate("twin/shoot/skin") { launchSingleTop = true } },
+                onCaptures = { navController.navigate("twin/captures") { launchSingleTop = true } },
             )
         }
-        composable("twin/analyze") {
+        composable(
+            "twin/captures?open={open}",
+            arguments = listOf(
+                navArgument("open") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { entry ->
             val ss = container.settingsStore
             val ctl = container.analyzeController
+            val store = container.captureStore
             val state by ctl.state.collectAsState()
             val enabled by ss.analyze.collectAsState(false)
             val offline by ss.offline.collectAsState(false)
             val url by ss.analyzeUrl.collectAsState(null)
-            val cleartext by ss.analyzeCleartext.collectAsState(false)
-            val meteredOk by ss.analyzeMeteredOk.collectAsState(false)
+            val items by store.items.collectAsState()
+            LaunchedEffect(Unit) { store.load() }
             LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
-            AnalyzeScreen(
+            val list = items ?: return@composable
+            CapturesScreen(
+                captures = list,
                 state = state,
-                enabled = enabled,
-                offline = offline,
-                serverUrl = url,
-                cleartextAllowed = cleartext,
-                meteredOk = meteredOk,
-                actions = AnalyzeActions(
-                    saveServer = { u, plain -> container.appScope.launch { ctl.saveServer(u, plain) } },
-                    openPrivacy = { navController.navigate("settings/privacy") { launchSingleTop = true } },
-                    fetch = ctl::fetch,
-                    redeem = ctl::redeem,
-                    setup = ctl::setup,
-                    setMeteredOk = { on -> container.appScope.launch { container.analyzeSettings.setMeteredOk(on) } },
-                    runFace = ctl::runFace,
-                    runSpecialist = ctl::runSpecialist,
-                    dismiss = ctl::dismiss,
+                gate = AnalyzeGate(enabled, offline, !url.isNullOrBlank()),
+                openId = entry.arguments?.getString("open"),
+                actions = CapturesActions(
+                    thumb = store::thumb,
+                    image = { c -> store.image(c, CAPTURE_VIEW_SIDE) },
+                    delete = { ids -> container.appScope.launch { store.delete(ids) } },
+                    runFace = { c, cov ->
+                        container.appScope.launch { runCatching { store.photo(c) }.onSuccess { ctl.runFace(it, cov, c.id) } }
+                    },
+                    runSpecialist = { c, skin ->
+                        container.appScope.launch {
+                            runCatching { store.photo(c) }.onSuccess { ctl.runSpecialist(c.kind.model, it, c.kind.modality, skin, c.id) }
+                        }
+                    },
                     cancel = ctl::cancel,
-                    forget = ctl::forget,
-                    discardLostKeys = ctl::discardLostKeys,
+                    dismiss = ctl::dismiss,
+                    openSettings = { navController.navigate("settings/polyphemus") { launchSingleTop = true } },
                 ),
+            )
+        }
+        composable("twin/shoot/{kind}") { entry ->
+            val kind = CaptureKind.of(entry.arguments?.getString("kind").orEmpty()) ?: return@composable
+            val scope = rememberCoroutineScope()
+            val back = { navController.popBackStack("twin", inclusive = false) }
+            AnalyzeCamera(
+                front = false,
+                square = false,
+                onCaptured = { shot ->
+                    scope.launch {
+                        val c = runCatching { container.captureStore.add(kind, shot.jpeg, shot.bitmap, shot.rotation, emptyMap()) }
+                            .getOrNull()
+                        if (c == null) {
+                            back()
+                        } else {
+                            navController.navigate("twin/captures?open=${c.id}") { popUpTo("twin") }
+                        }
+                    }
+                },
+                onError = { back() },
+                onCancel = { back() },
             )
         }
         composable("twin/place/{sensorId}") { entry ->
@@ -1486,9 +1524,16 @@ private fun T1dmNavHost(
             )
         }
         composable("twin/scan") {
+            val keepFaces by container.settingsStore.analyzeKeepFaces.collectAsState(true)
             TwinScanScreen(
-                onCaptured = { vitals ->
+                keepPhoto = keepFaces,
+                onCaptured = { vitals, still ->
                     container.mockTwinScan(vitals)
+                    if (still != null) {
+                        container.appScope.launch {
+                            runCatching { container.captureStore.add(CaptureKind.FACE, still.jpeg, still.bitmap, still.rotation, vitals) }
+                        }
+                    }
                     navController.popBackStack("twin", inclusive = false)
                 },
                 onCancel = { navController.popBackStack("twin", inclusive = false) },
@@ -2301,6 +2346,7 @@ private fun T1dmNavHost(
                 onOpenCgm = { navController.navigate("settings/cgm") },
                 onOpenNightscout = { navController.navigate("settings/nightscout") },
                 onOpenLink = { navController.navigate("settings/link") },
+                onOpenPolyphemus = { navController.navigate("settings/polyphemus") },
                 onOpenPower = { navController.navigate("settings/power") },
                 onOpenBackground = { navController.navigate("settings/background") },
                 onOpenPrivacy = { navController.navigate("settings/privacy") },
@@ -2589,9 +2635,6 @@ private fun T1dmNavHost(
             val recordSteps by ss.recordSteps.collectAsState(false)
             val analyze by ss.analyze.collectAsState(false)
             val analyzeUrl by ss.analyzeUrl.collectAsState(null)
-            val analyzeCleartext by ss.analyzeCleartext.collectAsState(false)
-            val analyzeCtl = container.analyzeController
-            val analyzeState by analyzeCtl.state.collectAsState()
             val setRecordSteps = rememberRecordStepsSetter(container)
             // The secret is in the Keystore, not kv, so "sending" is asked of the config itself.
             val nsSending by produceState(false, nsUrl, nsSwitch) {
@@ -2629,6 +2672,8 @@ private fun T1dmNavHost(
                     linkPaired = linkDevices.size,
                     backupFolder = backupFolder.takeIf { backupFolderUri != null },
                     backupEncrypted = backupEncrypted,
+                    polyphemusUrl = analyzeUrl,
+                    polyphemusOn = analyze,
                 ),
                 onOpenNightscout = { navController.navigate("settings/nightscout") },
                 onOpenLink = { navController.navigate("security") },
@@ -2643,18 +2688,54 @@ private fun T1dmNavHost(
                 onSetMedHideNames = { on -> scope.launch { ss.setMedHideNames(on) } },
                 recordSteps = recordSteps,
                 onSetRecordSteps = setRecordSteps,
-                analyze = analyze,
-                onSetAnalyze = { on -> scope.launch { ss.setAnalyze(on) } },
-                analyzeUrl = analyzeUrl,
-                analyzeCleartext = analyzeCleartext,
-                analyzeUrlLocked = analyzeState.signedIn,
-                onSaveAnalyzeUrl = { u, plain -> container.appScope.launch { analyzeCtl.saveServer(u, plain) } },
+                onOpenPolyphemus = { navController.navigate("settings/polyphemus") { launchSingleTop = true } },
+            )
+        }
+        composable("settings/polyphemus") {
+            val ss = container.settingsStore
+            val ctl = container.analyzeController
+            val state by ctl.state.collectAsState()
+            val enabled by ss.analyze.collectAsState(false)
+            val offline by ss.offline.collectAsState(false)
+            val url by ss.analyzeUrl.collectAsState(null)
+            val cleartext by ss.analyzeCleartext.collectAsState(false)
+            val keepFaces by ss.analyzeKeepFaces.collectAsState(true)
+            val meteredOk by ss.analyzeMeteredOk.collectAsState(false)
+            LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
+            PolyphemusSettingsScreen(
+                enabled = enabled,
+                onSetEnabled = { on -> container.appScope.launch { ss.setAnalyze(on) } },
+                offline = offline,
+                url = url,
+                cleartext = cleartext,
+                urlLocked = state.signedIn,
+                onSaveUrl = { u, plain -> container.appScope.launch { ctl.saveServer(u, plain) } },
+                keepFaces = keepFaces,
+                onSetKeepFaces = { on -> container.appScope.launch { container.analyzeSettings.setKeepFaces(on) } },
+                meteredOk = meteredOk,
+                onSetMeteredOk = { on -> container.appScope.launch { container.analyzeSettings.setMeteredOk(on) } },
+                account = {
+                    PolyphemusAccount(
+                        state = state,
+                        enabled = enabled,
+                        offline = offline,
+                        serverUrl = url,
+                        actions = AccountActions(
+                            fetch = ctl::fetch,
+                            redeem = ctl::redeem,
+                            setup = ctl::setup,
+                            dismiss = ctl::dismiss,
+                            cancel = ctl::cancel,
+                            forget = ctl::forget,
+                            discardLostKeys = ctl::discardLostKeys,
+                        ),
+                    )
+                },
             )
         }
         composable("settings/trackers") {
             val on by container.trackers.collectAsState(null)
             val recordSteps by container.settingsStore.recordSteps.collectAsState(false)
-            val stepGoal by container.settingsStore.stepGoal.collectAsState(0)
             val setRecordSteps = rememberRecordStepsSetter(container)
             val chosen = on ?: return@composable
             TrackersSettingsScreen(
@@ -2662,8 +2743,6 @@ private fun T1dmNavHost(
                 onSet = { id, v -> container.appScope.launch { container.setTracker(id, v) } },
                 recordSteps = recordSteps,
                 onSetRecordSteps = setRecordSteps,
-                stepGoal = stepGoal,
-                onSetStepGoal = { g -> container.appScope.launch { container.settingsStore.setStepGoal(g) } },
             )
         }
         composable("settings/permissions") {

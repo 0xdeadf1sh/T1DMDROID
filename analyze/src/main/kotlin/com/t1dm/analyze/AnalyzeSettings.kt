@@ -11,6 +11,8 @@ object AnalyzeKeys {
     const val URL = "analyze.url"
     const val CLEARTEXT_HOST = "analyze.cleartext_host"
     const val METERED_OK = "analyze.metered_ok"
+    /** Face scans keep their photo unless "0". */
+    const val KEEP_FACES = "analyze.keep_faces"
     const val TOKEN_ID = "polyphemus"
 }
 
@@ -34,6 +36,10 @@ class AnalyzeSettings(
         val u = url() ?: return null
         return ServerConfig(u, cleartextHost())
     }
+
+    suspend fun keepFaces(): Boolean = getKv(AnalyzeKeys.KEEP_FACES) != "0"
+
+    suspend fun setKeepFaces(on: Boolean) = putKv(AnalyzeKeys.KEEP_FACES, if (on) "1" else "0", clock())
 
     suspend fun setEnabled(on: Boolean) = putKv(AnalyzeKeys.ENABLED, if (on) "1" else "0", clock())
 

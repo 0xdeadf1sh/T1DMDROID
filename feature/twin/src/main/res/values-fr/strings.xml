@@ -4,9 +4,8 @@
     <string name="twin_action_scan_face">Scan visage</string>
     <string name="twin_action_scan_eye">Scan œil</string>
     <string name="twin_action_scan_skin">Scan peau</string>
-    <string name="twin_action_analyze">Analyse</string>
+    <string name="twin_action_captures">Photos</string>
     <string name="twin_trait_muscle">muscle %1$s</string>
-    <string name="twin_steps_today">Pas aujourd\'hui</string>
     <string name="twin_reset">Réinitialiser</string>
     <string name="twin_cancel">Annuler</string>
     <string name="twin_delete">Supprimer</string>

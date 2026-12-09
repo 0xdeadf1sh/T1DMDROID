@@ -27,8 +27,6 @@
     <string name="settings_hub_trackers_row_sub">Welche Gesundheitstracker es gibt</string>
     <string name="settings_trackers_sec">Tracker</string>
     <string name="settings_trackers_list_label">Gesundheitstracker</string>
-    <string name="settings_trackers_step_goal_label">Tägliches Schrittziel</string>
-    <string name="settings_trackers_step_goal_note">0 = aus; gezeigt auf Twin</string>
     <string name="settings_trackers_note">Aus blendet einen Tracker aus und stoppt seine Erinnerungen. Einträge bleiben gespeichert</string>
     <string name="settings_crumb_permissions">Berechtigungen</string>
 
@@ -410,11 +408,22 @@
     <string name="settings_privacy_tiles_label">Kartenkacheln</string>
     <string name="settings_privacy_tiles_sub">Trainingskarte; OpenStreetMap sieht, welche Kacheln Sie ansehen</string>
     <string name="settings_privacy_tiles_offline">Aus, solange Offline an ist</string>
-    <string name="settings_privacy_analyze_label">Verschlüsselte Analyse</string>
-    <string name="settings_privacy_analyze_url_label">Analyseserver</string>
-    <string name="settings_privacy_analyze_url_sub">Adresse für die verschlüsselte Analyse</string>
-    <string name="settings_privacy_analyze_url_locked">Erst den Code in Twin &gt; Analyse vergessen, dann Server ändern</string>
-    <string name="settings_privacy_analyze_sub">Verschlüsselt: Fotomerkmale, Aufnahmedatum (aus dem Foto oder eingegeben), gewählter Bildtyp (Auge, Haut) und eingegebenes Alter, Geschlecht, Erkrankungen und Körperstelle; Auswerteschlüssel. Server sieht Zeit, Größe, Modell, Zugangscode, IP-Adresse. Nie das Foto, Klartext, geheimen Schlüssel oder Ergebnisse</string>
+    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
+    <string name="settings_crumb_polyphemus">Polyphemus</string>
+    <string name="settings_hub_polyphemus_row">Polyphemus-Einstellungen</string>
+    <string name="settings_hub_polyphemus_row_sub">Server für verschlüsselte Analyse, Code, Schlüssel</string>
+    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_polyphemus_analyze_label">Verschlüsselte Analyse</string>
+    <string name="settings_polyphemus_analyze_sub">Sendet verschlüsselte Fotomerkmale an Ihren Server, nie das Foto</string>
+    <string name="settings_polyphemus_url_label">Server</string>
+    <string name="settings_polyphemus_url_sub">Adresse für die Analyse</string>
+    <string name="settings_polyphemus_url_locked">Erst den Code vergessen, dann Server ändern</string>
+    <string name="settings_polyphemus_keep_label">Gesichtsaufnahmen behalten</string>
+    <string name="settings_polyphemus_keep_sub">Gesichtsscans speichern das Foto verschlüsselt auf dem Telefon</string>
+    <string name="settings_polyphemus_metered_label">Mobile Daten nutzen</string>
+    <string name="settings_polyphemus_metered_sub">Modell- und Schlüsselübertragung ohne WLAN</string>
+    <string name="settings_polyphemus_account_label">Code und Schlüssel</string>
+    <string name="settings_polyphemus_account_sub">Zugangscode, Schlüsseleinrichtung, ausstehende Ergebnisse</string>
     <string name="settings_privacy_dest_nothing_else">Sonst verlässt nichts das Telefon</string>
     <string name="settings_privacy_sysbackup_label">Systembackup</string>
     <string name="settings_privacy_sysbackup_sub">Google- oder Hersteller-Backup und Gerätewechsel erhalten eine Kopie der Gesundheitsdaten</string>

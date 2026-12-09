@@ -15,8 +15,8 @@ What follows is only what is true of this app.
 | Module | Role |
 |---|---|
 | `:fhe` | OpenFHE 1.6.1 (static, `NATIVE_SIZE=64`, no OpenMP) and a JNI library, `libt1dm_fhe.so`: key generation, encryption, decryption. |
-| `:analyze` | HTTP client, storage, the face and specialist pipelines, and `AnalyzeController`, which runs the flow. |
-| `:feature:analyze` | The screen, reached from **Twin → Analyze**. |
+| `:analyze` | HTTP client, storage (key set, pending jobs, captures), the face and specialist pipelines, and `AnalyzeController`, which runs the flow. |
+| `:feature:analyze` | The captures gallery (**Twin → Captures**), the eye and skin camera, and the code-and-keys section of **Settings → Polyphemus settings**. |
 
 `fhe/src/main/cpp/vendor/heads.hpp` is an unmodified copy of POLYPHEMUS
 `fhe/src/heads.hpp`; `vendor/SOURCE` records the commit and SHA-256 it was taken
@@ -28,10 +28,10 @@ from. The JNI code calls its `load_layout`, `rotation_indices`, `make_context`,
 
 Sent to the analysis server, encrypted under the phone's CKKS key set:
 
-- the input vector: features computed from the photo, the capture date (from
-  the photo or entered), the image type chosen for an eye or skin photo, and
-  the age, sex, condition and skin-metadata (age, sex, body site) answers
-  entered on the screen;
+- the input vector: features computed from the photo, the capture date (the
+  day the photo was taken), the image type of an eye or skin photo, and the
+  age, sex, condition and skin-metadata (age, sex, body site) answers entered
+  before **Analyze**;
 - the evaluation keys (`cc`, `mult`, `rot`), which are public key material.
 
 Visible to the server without encryption: the time and size of every request,
@@ -75,7 +75,8 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
    a check → ciphertext → `POST /v1/jobs?model=…` → the job is recorded on the
    phone → `GET /v1/jobs/{id}?wait=30` until `done` or `failed` →
    `GET /v1/jobs/{id}/result` → decryption → decoding → `DELETE /v1/jobs/{id}`
-   → the record is removed. Results are held in memory only, until dismissed.
+   → the record is removed. Before the delete, the decrypted output is stored
+   with its capture (see *Captures*); a failure to store it is logged.
    While the ciphertext is sent the screen offers **Cancel**. Once OkHttp has
    started writing the request body, cancelling no longer stops the request: the
    server may accept and charge the job, so its 202 is awaited and the record
@@ -208,17 +209,20 @@ phone sets no time limit on that wait.
 
 A submitted job is charged. Its record (`jobs/<id>.json`) holds the job id, the
 model, the output count, the model's `heads_packed.json` as it was at submission,
-the modality token, and for the face model the stated covariates with the
-capture date; it is written as soon as the 202 arrives.
+the modality token, the id of the capture the photo came from, and for the face
+model the stated covariates with the capture date; it is written as soon as the
+202 arrives.
 
 - **Stop waiting**, shown once the record is written and while the job is
   queued, evaluating or being decrypted, ends the wait and keeps the record; the
   server does not refund a running job.
-- The screen shows the number of pending results. Only **Fetch** collects them:
-  pending jobs are polled and the first finished one is fetched, decrypted and
-  shown. Entering the screen and **Done** collect nothing.
-- A result collected by **Fetch**, or one shown while a different photo (or none)
-  is selected, carries a line naming its model and the time its photo was sent.
+- **Polyphemus settings** shows the number of pending results. Only **Fetch**
+  there collects them: pending jobs are polled and the first finished one is
+  fetched, decrypted and stored with its capture. A result whose capture was
+  deleted is dropped; one from a record with no capture id is shown on that page
+  until **Done**. Opening the gallery collects nothing.
+- Each stored result carries a line naming its model and the time its photo was
+  sent.
 - A record is removed after its result was decoded and shown, when the server
   answers `404` for it, when the job `failed` (the server returns its allowance),
   or when the server cannot be reached more than 24 h after the job was first
@@ -323,18 +327,18 @@ record, key files, an upload record, a result) is dropped.
   no authenticated request is sent and the screen shows "Code is for another
   server, nothing sent" with the bound origin; only a `401` from the bound origin
   removes the token.
-- The server URL is edited in two places with one shared field and one rule
-  set: **Settings → Privacy**, as **Analysis server** below the **Encrypted
-  analysis** switch, and the top of the Analyze screen. It is empty by default
+- The server URL is edited in **Settings → Polyphemus settings**, as **Server**
+  below the **Encrypted analysis** switch; **Settings → Privacy** links there
+  from its list of destinations. It is empty by default
   and no address is built in. A non-empty URL is saved only when it is `http://`
   or `https://`, a host, an optional port (1 to 65535) and an optional path; userinfo, a
   query and a fragment are refused (`core/common` `serverUrlValid`). Trailing
   slashes are dropped. For an `http://` URL a checkbox allows plain http to that
   URL's host alone. The tick belongs to the host it was given for: typing a
   different host shows the box unticked, so a new host is opted in only by
-  ticking it again. While a code is stored, the URL cannot be saved, in either place:
-  the field asks for **Forget** first (on the Analyze screen), and the controller
-  refuses the save as well.
+  ticking it again. While a code is stored, the URL cannot be saved: the field
+  asks for **Forget** first (under **Code and keys** on the same page), and the
+  controller refuses the save as well.
 - Redirects are not followed, so the bearer token never follows one to another
   host.
 - Client-side limits mirror SPEC §1: ciphertext ≤ 1,572,864 bytes, key parts
@@ -342,45 +346,74 @@ record, key files, an upload record, a result) is dropped.
 - One operation runs at a time, so key parts and job bodies are never sent
   concurrently. While one runs, the screen's controls are disabled.
 - kv keys: `privacy.analyze` (switch, off by default), `analyze.url` (empty by
-  default), `analyze.cleartext_host`, `analyze.metered_ok`.
+  default), `analyze.cleartext_host`, `analyze.metered_ok`, `analyze.keep_faces`
+  (on unless `0`).
 
-## Photos
+## Captures
 
-- **Picked photo.** Decoded with `BitmapFactory` at a power-of-two subsample
-  that brings the longer side to at most 4096 px, then turned upright from its
-  EXIF orientation tag (all eight values). Its capture date is EXIF
-  `DateTimeOriginal` (`YYYY:MM:DD HH:MM:SS`); `DateTime`, the file-change time,
-  is not read. The date is unknown when the tag is absent or malformed, names an
-  impossible date (month or day zero included), lies before 1826 or after
-  today, or is a camera-clock default: 1 January 1970, 1980, 2000, 2001 or 2002
-  at exactly 00:00:00.
-- **Capture date on the screen.** For the face model the date used is shown
-  beside the photo. It can be cleared, and when unknown a year, optionally with
-  its month, can be entered (1826 to today). An unknown date enters as
-  `year_max` and is read as the third row of the contract.md §7 table. The age
-  field asks for the age at the photo (contract.md §7, covariate age).
+Every photo analysed is a stored capture; nothing else reaches the pipelines.
+
+- **Face.** **Twin → Scan face**: while **Keep captured faces** is on, Capture
+  also takes a front-camera CameraX still (4:3, requested near 4000 × 3000,
+  minimum-latency mode) beside the preview and the landmark stream. The camera
+  stays bound, hidden, until the still lands or 5 s past the capture animation.
+  A camera that cannot add the still use case scans without one. The capture
+  keeps the scan's vitals.
+- **Eye and skin.** **Twin → Scan eye** and **Scan skin**: a CameraX still
+  (back camera, switchable, 4:3, requested near 4000 × 3000, maximum-quality
+  mode), stored as model `eye` with modality `external`, or model `skin` with
+  modality `clinical`, then opened in the gallery. A failed capture returns to
+  Twin. Fundus, slit-lamp, dermoscopic, total-body and tongue photos need
+  hardware the phone lacks and have no capture flow.
+- **Storage.** `noBackupFilesDir/captures/`, per capture: `<id>.img` (the JPEG
+  as CameraX gave it, or the frame encoded at quality 95), `<id>.thumb` (upright,
+  longer side 384 px, quality 80) and `<id>.meta` (kind, time taken, rotation,
+  vitals, and each result as its job record and decrypted output). Each file is
+  AES-256-GCM under a random 256-bit data key with the file name as associated
+  data, so a file opens only under its own name. The data key is kept in
+  `captures/key`, sealed by a non-exportable Android Keystore AES-256-GCM key
+  (`t1dm_captures_key`). Files are written to a temporary file and renamed. A
+  capture whose files do not open is deleted when the store loads.
+- **Lifetime.** **Forget** keeps captures. Deleting one in the gallery removes
+  its files; the app-wide data reset removes every file and the Keystore key.
+- **Photo for a job.** The stored JPEG is decoded off the main thread at a
+  power-of-two subsample that brings the longer side to at most 4096 px and
+  turned upright from the stored rotation. At most one bitmap and one pixel
+  array of the photo are alive at a time.
+- **Capture date.** The local date the photo was taken. The age field asks for
+  the age at the photo (contract.md §7, covariate age).
 - **Numbers entered.** The age fields (face and skin) take `,` or `.` as the
-  decimal separator and accept 0 to 120; empty means unknown. The year takes
-  1826 to the current year and the month 1 to 12, in the current year not after
-  the current month. A field never drops part of what is typed: a keystroke that
-  would make the text longer than the field's limit (8 characters for an age, 6
-  for a year, 4 for a month) is refused as a whole, and text that is not such a
-  number, or is out of range, marks the field in error with the accepted range
-  while **Run** (or **Save** for the date) stays disabled. The face and skin
-  input builders refuse an age outside 0 to 120 as well. The access code field
-  takes six ASCII digits; spaces in pasted text are removed and any other
-  character refuses the keystroke.
+  decimal separator and accept 0 to 120; empty means unknown. A field never
+  drops part of what is typed: a keystroke that would make the text longer than
+  8 characters is refused as a whole, and text that is not such a number, or is
+  out of range, marks the field in error with the accepted range while **Run**
+  stays disabled. The face and skin input builders refuse an age outside 0 to
+  120 as well. The access code field takes six ASCII digits; spaces in pasted
+  text are removed and any other character refuses the keystroke.
+
+### Gallery
+
+**Twin → Captures** shows every capture, newest first, as a grid of
+thumbnails; one with results is labelled with its model.
+
+- A tap opens the capture: the photo above, its details below. Swiping turns to
+  the next capture. Pinch zooms from 1× to 6× and pans while zoomed; a double
+  tap toggles 1× and 2.5×; a single tap hides or shows the details.
+- A long press starts a selection; taps then add or remove captures, **All**
+  selects every one, and **Delete** removes them after confirmation. An open
+  capture is deleted the same way.
+- Details: model, time taken, the vitals of a face scan, **Analyze**, and every
+  stored result, newest first, decoded from its stored output and job record.
+- **Analyze** opens the face form (age, sex, known conditions) or, for skin, the
+  age, sex and body-site form; eye takes no answers. It is offered only when
+  the switch is on, the phone is online, a server and a code are set, the key
+  set is on the server and the model is available; otherwise the reason is
+  shown with a link to Polyphemus settings. While its job runs, the capture
+  shows progress and **Cancel**.
 - **Face result.** Shown with the capture date and the age the job was
-  submitted with, taken from its pending record, also for a result collected by
-  **Fetch**. Both stand under their own heading, **Entered**, above the
-  **Model output** heading. The note on a calibrated S(T) says that it holds
-  for the date and age entered.
-- **Camera.** CameraX still capture at a 4:3 aspect ratio, requested near
-  4000 × 3000. The JPEG is decoded off the main thread with the same subsample
-  rule, turned upright from CameraX's rotation, and dated today. At most one
-  bitmap and one pixel array of the photo are alive at a time.
-- A photo that cannot be decoded, a failed capture and a camera that cannot be
-  opened each show a message.
+  submitted with, taken from its job record, under their own heading,
+  **Entered**, above the **Model output** heading. The note on a calibrated S(T)
+  says that it holds for the date and age entered.
 
 ## Face pipeline
 
@@ -432,7 +465,7 @@ contract.md §3–4, with these local facts:
 | Key set coverage | all four layouts, from the pack or the contract dimensions; the contract lines equal the first lines of the served packs' `heads_packed.hdr` |
 | Pack download, SHA-256 checks of `.pte` and `proj.bin` | implemented; the served files' hashes begin with `embedder_pte_sha256_16` and `projection.sha256_16` |
 | §3 crops (fundus, dermoscopic), size cap, JPEG round trip | implemented; greyscale and percentile as OpenCV/NumPy define them; the area resizes follow `cv2.resize(INTER_AREA)`, which `specialists/common/prep.py` uses, and which is a true area filter |
-| §3 tongue framing | the camera shows a square guide (outer square: the crop; inner square, 1/1.35 of its side: the tongue's bounding box); camera and picked photos are cropped to the centred square of the shorter side |
+| §3 tongue framing | the camera shows a square guide (outer square: the crop; inner square, 1/1.35 of its side: the tongue's bounding box); photos are cropped to the centred square of the shorter side; no capture flow takes tongue photos |
 | §3 step 5 Pillow bicubic resize | implemented (antialiased, a = −0.5, in doubles) |
 | §4 test-time views, aggregation, `proj.bin` projection | implemented; the vertical-flip views apply to the modalities in `tta.rotatable_modalities`, which must equal the model's modalities that §4 names rotatable (skin: `dermoscopic`, `clinical`, `tbp`; none for the other models), and `tta.views` must be `id,hflip,+rotatable:vflip,rot180;mean;l2` |
 | §5 input (modality one-hot, skin metadata) | implemented; the metadata's `inputs` block (embedding range, modality range and order, metadata range and order) must equal the layout the app writes |
@@ -508,8 +541,8 @@ else `fhe/third_party/install`. When the prefix lacks an ABI's
   (`-Pt1dm.fhe.stub=true`), in which case it builds the stub with the same
   warning.
 
-In a stub build `Fhe.available` is false and the Analyze screen shows "Not in
-this build". With the prefix present, the JNI
+In a stub build `Fhe.available` is false and Polyphemus settings and the
+gallery show "Not in this build". With the prefix present, the JNI
 library is linked with `--gc-sections`, `--icf=all`, `--exclude-libs,ALL`, a
 version script exporting only the JNI entry points, and 16 KB segment alignment
 (`-z max-page-size=16384`); stripped, it is about 3.5 MB per ABI.

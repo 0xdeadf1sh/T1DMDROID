@@ -142,7 +142,7 @@ class SettingsIndexTest {
         assertTop("record steps", "privacy.record_steps")
         assertTop("trackers", "trackers.list")
         assertTop("caffeine", "trackers.list")
-        assertTop("step goal", "trackers.step_goal")
+        assertTop("keep captured faces", "polyphemus.keep_faces")
         assertTop("language", "display.language")
         assertTop("csv", "data.export")
         assertTop("spreadsheet", "data.export")
@@ -254,6 +254,7 @@ private val SCREEN_SOURCES = mapOf(
     SettingsScreenKey.POWER to "PowerSettingsScreen.kt",
     SettingsScreenKey.BACKGROUND to "BackgroundSettingsScreen.kt",
     SettingsScreenKey.PRIVACY to "PrivacySettingsScreen.kt",
+    SettingsScreenKey.POLYPHEMUS to "PolyphemusSettingsScreen.kt",
     SettingsScreenKey.TRACKERS to "TrackersSettingsScreen.kt",
     SettingsScreenKey.DATA to "DataSettingsScreen.kt",
     SettingsScreenKey.CGM to "CgmSettingsScreen.kt",

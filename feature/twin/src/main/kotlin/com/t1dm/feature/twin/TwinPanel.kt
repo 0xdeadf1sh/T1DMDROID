@@ -6,11 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -120,37 +118,6 @@ private fun Chip(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-        }
-    }
-}
-
-/** Share of [goal] reached, capped at 1; null with no goal set. */
-internal fun stepProgress(steps: Int, goal: Int): Float? =
-    if (goal <= 0) null else (steps.coerceAtLeast(0).toFloat() / goal).coerceAtMost(1f)
-
-/** Today's steps, and the goal as a plain fraction when one is set. */
-@Composable
-internal fun TwinStepsTile(steps: Int, goal: Int, modifier: Modifier = Modifier) {
-    val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(4.dp)
-    val progress = stepProgress(steps, goal)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .border(1.dp, cs.primary.copy(alpha = 0.55f), shape)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.twin_steps_today), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.primary)
-            val value = if (progress == null) "%,d".format(Locale.getDefault(), steps) else "%,d / %,d".format(Locale.getDefault(), steps, goal)
-            Text(value, style = MaterialTheme.typography.labelLarge, color = cs.primary)
-        }
-        if (progress != null) {
-            Box(Modifier.fillMaxWidth().height(3.dp).background(cs.primary.copy(alpha = 0.18f))) {
-                Box(Modifier.fillMaxWidth(progress).height(3.dp).background(cs.primary))
             }
         }
     }

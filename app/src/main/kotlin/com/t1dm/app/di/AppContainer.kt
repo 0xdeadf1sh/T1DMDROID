@@ -1597,6 +1597,15 @@ class AppContainer(context: Context) {
             network = { com.t1dm.analyze.pipeline.netStateNow(appContext) },
             online = { com.t1dm.analyze.pipeline.onlineNow(appContext) },
             landmarks = { com.t1dm.analyze.pipeline.Landmarks(appContext) },
+            onResult = captureStore::addResult,
+        )
+    }
+
+    // Outside filesDir/analyze, so Forget (which wipes that) keeps the photos.
+    val captureStore: com.t1dm.analyze.store.CaptureStore by lazy {
+        com.t1dm.analyze.store.CaptureStore(
+            File(appContext.noBackupFilesDir, "captures"),
+            com.t1dm.analyze.store.KeystoreSealer("t1dm_captures_key"),
         )
     }
 
@@ -1674,6 +1683,7 @@ class AppContainer(context: Context) {
             _bgEditDepth.value = 0
             // Stopped and joined before the token goes, so a running analysis writes nothing back.
             runCatching { analyzeController.wipeLocal() }
+            runCatching { captureStore.wipe() }
             runCatching { tokenStore.clearAll() }
             com.t1dm.app.link.LinkKeyCipher.deleteKey()
             // Room-backed StateFlows self-heal from the wiped store; process-scoped caches do not.
