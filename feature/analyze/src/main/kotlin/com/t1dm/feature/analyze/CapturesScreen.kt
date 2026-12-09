@@ -30,10 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,10 +79,14 @@ class CapturesActions(
     val cancel: () -> Unit,
     val dismiss: () -> Unit,
     val openSettings: () -> Unit,
+    /** Switch on, server saved when given, then redeem and setup; false when the URL is refused. */
+    val connect: suspend (url: String?, allowCleartext: Boolean, code: String?) -> Boolean,
 )
 
 /** Where analysis stands before a job can be sent. */
-class AnalyzeGate(val enabled: Boolean, val offline: Boolean, val serverSet: Boolean)
+class AnalyzeGate(val enabled: Boolean, val offline: Boolean, val serverUrl: String?, val cleartext: Boolean) {
+    val serverSet: Boolean get() = !serverUrl.isNullOrBlank()
+}
 
 /** Grid of captures; a tap enlarges one with its details, a long press starts a selection. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -97,6 +98,8 @@ fun CapturesScreen(
     actions: CapturesActions,
     modifier: Modifier = Modifier,
     openId: String? = null,
+    /** Opens the analyze prompt once, on this capture. */
+    askId: String? = null,
 ) {
     val thumbs = remember { ThumbCache() }
     var openedId by rememberSaveable { mutableStateOf(openId) }
@@ -122,7 +125,12 @@ fun CapturesScreen(
 
     if (open != null) {
         BackHandler { openedId = null }
-        CaptureDetail(captures, open, state, gate, actions, thumbs, onPage = { openedId = captures[it].id }, onDelete = { askDelete = setOf(it) }, modifier)
+        CaptureDetail(
+            captures, open, state, gate, actions, thumbs, askId,
+            onPage = { openedId = captures[it].id },
+            onDelete = { askDelete = setOf(it) },
+            modifier,
+        )
         return
     }
 
@@ -180,7 +188,6 @@ private fun Thumb(id: String, cache: ThumbCache, load: suspend (String) -> Bitma
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CaptureDetail(
     captures: List<Capture>,
@@ -189,6 +196,7 @@ private fun CaptureDetail(
     gate: AnalyzeGate,
     actions: CapturesActions,
     thumbs: ThumbCache,
+    askId: String?,
     onPage: (Int) -> Unit,
     onDelete: (String) -> Unit,
     modifier: Modifier,
@@ -196,7 +204,7 @@ private fun CaptureDetail(
     val pager = rememberPagerState(start) { captures.size }
     var zoomed by remember { mutableStateOf(false) }
     var immersive by rememberSaveable { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(askId) }
     var sentFor by rememberSaveable { mutableStateOf<String?>(null) }
     val page by rememberUpdatedState(onPage)
     val count by rememberUpdatedState(captures.size)
@@ -222,21 +230,12 @@ private fun CaptureDetail(
                 TextButton(onClick = { onDelete(c.id) }) { Text(stringResource(R.string.analyze_delete)) }
             }
             Vitals(c.vitals)
-            val blocked = blockReason(state, gate, c.kind)
-            when {
-                state.busy && sentFor == c.id -> StatusLines(state, actions.cancel)
-                blocked != null -> {
-                    StatusLines(state, actions.cancel)
-                    Text(stringResource(failText(blocked)))
-                    OutlinedButton(onClick = actions.openSettings) { Text(stringResource(R.string.analyze_open_settings)) }
-                }
-                else -> {
-                    if (sentFor == c.id) StatusLines(state, actions.cancel)
-                    Button(enabled = !state.busy, onClick = {
-                        actions.dismiss()
-                        sheet = true
-                    }) { Text(stringResource(R.string.captures_analyze)) }
-                }
+            if (sentFor == c.id) StatusLines(state, actions.cancel)
+            if (!(state.busy && sentFor == c.id)) {
+                Button(enabled = !state.busy, onClick = {
+                    actions.dismiss()
+                    asking = c.id
+                }) { Text(stringResource(R.string.captures_analyze)) }
             }
             c.results.asReversed().forEach { r ->
                 val o = remember(r) { runCatching { AnalyzeController.decode(r.job, r.y, resumed = false) }.getOrNull() }
@@ -248,23 +247,9 @@ private fun CaptureDetail(
         }
     }
 
-    if (sheet) {
-        ModalBottomSheet(onDismissRequest = { sheet = false }) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val run = { sentFor = c.id; sheet = false }
-                if (c.kind == CaptureKind.FACE) {
-                    FaceForm(state.revealable, enabled = !state.busy) { cov ->
-                        run()
-                        actions.runFace(c, cov.copy(capture = c.captureDate()))
-                    }
-                } else {
-                    SpecialistForm(c.kind.model, enabled = !state.busy, onRun = { _, skin ->
-                        run()
-                        actions.runSpecialist(c, skin)
-                    }, fixedModality = c.kind.modality)
-                }
-            }
-        }
+    val target = asking?.let { id -> captures.firstOrNull { it.id == id } }
+    if (target != null) {
+        AnalyzePrompt(target, state, gate, actions, onSent = { sentFor = target.id }, onDismiss = { asking = null })
     }
 }
 
@@ -334,7 +319,7 @@ private fun Vitals(v: Map<String, Double>) {
 }
 
 /** Null when a job can be sent now. */
-private fun blockReason(s: AnalyzeState, g: AnalyzeGate, kind: CaptureKind): Fail? = when {
+internal fun blockReason(s: AnalyzeState, g: AnalyzeGate, kind: CaptureKind): Fail? = when {
     !s.supported -> Fail.NO_FHE
     !g.enabled -> Fail.OFF
     g.offline -> Fail.OFFLINE

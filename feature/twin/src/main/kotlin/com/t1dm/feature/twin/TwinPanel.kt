@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
@@ -58,13 +57,13 @@ internal fun TwinTraitBar(
     }
 }
 
-/** Twin actions, above the nav bar; each takes an equal share of the width. */
+/** Twin actions, above the nav bar; each as wide as its label, the row scrolls sideways. */
 @Composable
 internal fun TwinToolbar(actions: List<PanelAction>, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    ChipRow(modifier, scroll = false) {
+    ChipRow(modifier) {
         actions.forEach { a ->
-            Chip(a.label, cs.secondary, a.onClick, a.enabled, Modifier.weight(1f), icon = a.icon)
+            Chip(a.label, cs.secondary, a.onClick, a.enabled, Modifier.heightIn(min = 48.dp), icon = a.icon)
         }
     }
 }
@@ -102,22 +101,15 @@ private fun Chip(
             .border(1.dp, if (selected) cs.secondary else cs.primary.copy(alpha = 0.55f), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
-            .padding(horizontal = if (icon == null) 16.dp else 8.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (icon == null) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = color)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(18.dp), tint = color)
-                Text(
-                    label,
-                    Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = color,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, Modifier.size(20.dp), tint = color)
+                Text(label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, softWrap = false)
             }
         }
     }

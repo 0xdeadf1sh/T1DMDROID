@@ -486,6 +486,11 @@ private const val HYDRATE_WAIT_MS = 2_000L
 /** Longer side of a capture as the gallery decodes it. */
 private const val CAPTURE_VIEW_SIDE = 2048
 
+internal const val CAPTURES_ROUTE = "twin/captures?open={open}&ask={ask}"
+
+/** The gallery opened on [id]; [ask] also opens the analyze prompt on it. */
+private fun capturesRoute(id: String, ask: Boolean) = "twin/captures?open=$id" + if (ask) "&ask=$id" else ""
+
 @Composable
 private fun OpenStartOnModeChange(navController: NavHostController, container: AppContainer, startRoute: String) {
     var shown by rememberSaveable { mutableStateOf(startRoute == modeRoute(true)) }
@@ -550,7 +555,7 @@ internal fun crumbsFor(
     return when (route) {
         null, "twin" -> listOf(Crumb(twin, null))
         "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
-        "twin/captures?open={open}" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_captures, null))
+        CAPTURES_ROUTE -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_captures, null))
         "twin/shoot/{kind}" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
         "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
@@ -1436,14 +1441,14 @@ private fun T1dmNavHost(
             )
         }
         composable(
-            "twin/captures?open={open}",
-            arguments = listOf(
-                navArgument("open") {
+            CAPTURES_ROUTE,
+            arguments = listOf("open", "ask").map { name ->
+                navArgument(name) {
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
-                },
-            ),
+                }
+            },
         ) { entry ->
             val ss = container.settingsStore
             val ctl = container.analyzeController
@@ -1452,6 +1457,7 @@ private fun T1dmNavHost(
             val enabled by ss.analyze.collectAsState(false)
             val offline by ss.offline.collectAsState(false)
             val url by ss.analyzeUrl.collectAsState(null)
+            val cleartext by ss.analyzeCleartext.collectAsState(false)
             val items by store.items.collectAsState()
             LaunchedEffect(Unit) { store.load() }
             LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
@@ -1459,8 +1465,9 @@ private fun T1dmNavHost(
             CapturesScreen(
                 captures = list,
                 state = state,
-                gate = AnalyzeGate(enabled, offline, !url.isNullOrBlank()),
+                gate = AnalyzeGate(enabled, offline, url, cleartext),
                 openId = entry.arguments?.getString("open"),
+                askId = entry.arguments?.getString("ask"),
                 actions = CapturesActions(
                     thumb = store::thumb,
                     image = { c -> store.image(c, CAPTURE_VIEW_SIDE) },
@@ -1476,6 +1483,15 @@ private fun T1dmNavHost(
                     cancel = ctl::cancel,
                     dismiss = ctl::dismiss,
                     openSettings = { navController.navigate("settings/polyphemus") { launchSingleTop = true } },
+                    connect = { u, plain, code ->
+                        ss.setAnalyze(true)
+                        if (u != null && !ctl.saveServer(u, plain)) {
+                            false
+                        } else {
+                            ctl.connect(code)
+                            true
+                        }
+                    },
                 ),
             )
         }
@@ -1493,7 +1509,7 @@ private fun T1dmNavHost(
                         if (c == null) {
                             back()
                         } else {
-                            navController.navigate("twin/captures?open=${c.id}") { popUpTo("twin") }
+                            navController.navigate(capturesRoute(c.id, ask = true)) { popUpTo("twin") }
                         }
                     }
                 },
@@ -1525,16 +1541,25 @@ private fun T1dmNavHost(
         }
         composable("twin/scan") {
             val keepFaces by container.settingsStore.analyzeKeepFaces.collectAsState(true)
+            val scope = rememberCoroutineScope()
             TwinScanScreen(
                 keepPhoto = keepFaces,
                 onCaptured = { vitals, still ->
                     container.mockTwinScan(vitals)
-                    if (still != null) {
-                        container.appScope.launch {
-                            runCatching { container.captureStore.add(CaptureKind.FACE, still.jpeg, still.bitmap, still.rotation, vitals) }
+                    if (still == null) {
+                        navController.popBackStack("twin", inclusive = false)
+                    } else {
+                        scope.launch {
+                            val c = runCatching {
+                                container.captureStore.add(CaptureKind.FACE, still.jpeg, still.bitmap, still.rotation, vitals)
+                            }.getOrNull()
+                            if (c == null) {
+                                navController.popBackStack("twin", inclusive = false)
+                            } else {
+                                navController.navigate(capturesRoute(c.id, ask = true)) { popUpTo("twin") }
+                            }
                         }
                     }
-                    navController.popBackStack("twin", inclusive = false)
                 },
                 onCancel = { navController.popBackStack("twin", inclusive = false) },
             )

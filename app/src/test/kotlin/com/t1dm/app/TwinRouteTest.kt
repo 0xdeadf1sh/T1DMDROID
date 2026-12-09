@@ -27,7 +27,7 @@ class TwinRouteTest {
 
     @Test
     fun `the captures gallery climbs back to Twin`() {
-        assertEquals(listOf("Twin" to "twin", "Captured faces" to null), trail("twin/captures?open={open}"))
+        assertEquals(listOf("Twin" to "twin", "Captured faces" to null), trail(CAPTURES_ROUTE))
     }
 
     @Test

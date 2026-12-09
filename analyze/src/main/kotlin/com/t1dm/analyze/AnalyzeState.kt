@@ -3,6 +3,7 @@ package com.t1dm.analyze
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceResult
 import com.t1dm.analyze.specialist.TaskResult
+import com.t1dm.analyze.store.KeyInfo
 
 enum class Step {
     CONNECTING, WAIT_WIFI, WAIT_VPN, DOWNLOAD, KEYGEN, UPLOAD, WAIT_KEY_OP, COMMIT, EMBED, ENCRYPT, SUBMITTING, QUEUED, EVALUATING,
@@ -60,6 +61,8 @@ data class AnalyzeState(
     /** The first pending job Fetch dropped or could not read; shown beside [error]. */
     val fetchError: Failure? = null,
     val outcome: Outcome? = null,
+    val keysId: String? = null,
+    val keyInfo: KeyInfo? = null,
 ) {
     val busy: Boolean get() = running || progress != null
 }

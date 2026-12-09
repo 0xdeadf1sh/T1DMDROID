@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.font.FontFamily
+import com.t1dm.analyze.store.KeyInfo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -117,6 +120,7 @@ fun PolyphemusAccount(
                 Button(enabled = !state.busy, onClick = actions.setup) { Text(stringResource(R.string.analyze_setup)) }
             }
         }
+        state.keysId?.let { KeySetInfo(it, state.keyInfo) }
         ForgetButton(actions.forget, enabled = !state.busy)
     }
 }
@@ -222,6 +226,22 @@ private fun CodeRow(enabled: Boolean, onRedeem: (String) -> Unit) {
 
 @Composable
 private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
+    Text(progressText(p))
+    if (p.total > 0) {
+        LinearProgressIndicator(progress = { (p.done.toFloat() / p.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+    } else {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    TextButton(onClick = onCancel) {
+        Text(stringResource(if (charged(p)) R.string.analyze_stop_waiting else R.string.analyze_cancel))
+    }
+}
+
+/** QUEUED is set only once the job's record is written, so the job is kept from then on. */
+internal fun charged(p: Progress) = p.step == Step.QUEUED || p.step == Step.EVALUATING || p.step == Step.DECRYPTING
+
+@Composable
+internal fun progressText(p: Progress): String {
     val label = when (p.step) {
         Step.CONNECTING -> stringResource(R.string.analyze_step_connecting)
         Step.WAIT_WIFI -> stringResource(R.string.analyze_step_wifi)
@@ -239,18 +259,33 @@ private fun ProgressLine(p: Progress, onCancel: () -> Unit) {
         Step.DECRYPTING -> stringResource(R.string.analyze_step_decrypting)
     }
     val amount = if (p.total > 0) " " + stringResource(R.string.analyze_mb, mb(p.done), mb(p.total)) else ""
-    Text(label + amount)
-    if (p.total > 0) {
-        LinearProgressIndicator(progress = { (p.done.toFloat() / p.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-    } else {
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-    }
-    // QUEUED is set only once the job's record is written, so the job is kept from then on.
-    val charged = p.step == Step.QUEUED || p.step == Step.EVALUATING || p.step == Step.DECRYPTING
-    TextButton(onClick = onCancel) {
-        Text(stringResource(if (charged) R.string.analyze_stop_waiting else R.string.analyze_cancel))
+    return label + amount
+}
+
+/** The key set's id, its public parts' SHA-256, and when it was made, registered and last used. */
+@Composable
+private fun KeySetInfo(id: String, info: KeyInfo?) {
+    val never = stringResource(R.string.analyze_key_never)
+    Text(stringResource(R.string.analyze_key_title), style = MaterialTheme.typography.titleSmall)
+    SelectionContainer {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Line(stringResource(R.string.analyze_key_id), id)
+            if (info != null) {
+                Line(stringResource(R.string.analyze_key_created), whenText(info.createdAt))
+                Line(stringResource(R.string.analyze_key_committed), info.committedAt?.let(::whenText) ?: never)
+                Line(stringResource(R.string.analyze_key_used), info.lastUsedAt?.let(::whenText) ?: never)
+                Line(stringResource(R.string.analyze_key_jobs), info.jobs.toString())
+                Text(stringResource(R.string.analyze_key_sha), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                info.sha256.forEach { (part, hex) ->
+                    Text("$part  ${hex.chunked(16).joinToString(" ")}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
     }
 }
+
+private fun whenText(ms: Long): String =
+    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT))
 
 private const val AGE_CHARS = 8
 private val AGE_TEXT = "${FaceCovariates.AGE_RANGE.start.toInt()}-${FaceCovariates.AGE_RANGE.endInclusive.toInt()}"

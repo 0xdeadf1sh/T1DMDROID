@@ -194,6 +194,24 @@
     <string name="captures_selected">%1$d seçildi</string>
     <string name="captures_all">Tümü</string>
     <string name="captures_delete_confirm">%1$d fotoğraf ve sonuçları silinsin mi?</string>
+    <string name="captures_prompt_title">Polyphemus ile analiz edilsin mi?</string>
+    <string name="captures_prompt_server">Sunucu</string>
+    <string name="captures_prompt_plain">Bu sunucuya şifresiz http izni ver</string>
+    <string name="captures_prompt_code">Davet kodu</string>
+    <string name="captures_prompt_yes">Evet</string>
+    <string name="captures_prompt_no">Şimdi değil</string>
+    <string name="captures_prompt_close">Kapat</string>
+    <string name="captures_prompt_retry">Yeniden dene</string>
+    <string name="captures_prompt_bad_url">Geçersiz adres</string>
+    <string name="captures_prompt_setup">İlk çalıştırma: anahtar üretimi, ~160 MB yükleme</string>
+    <string name="analyze_key_title">Anahtar seti</string>
+    <string name="analyze_key_id">Kimlik</string>
+    <string name="analyze_key_created">Üretildi</string>
+    <string name="analyze_key_committed">Kaydedildi</string>
+    <string name="analyze_key_used">Son kullanım</string>
+    <string name="analyze_key_jobs">Gönderilen işler</string>
+    <string name="analyze_key_never">Hiç</string>
+    <string name="analyze_key_sha">Açık parçaların SHA-256 özeti</string>
     <string name="analyze_fail_keys_mismatch">Sunucu başka bir anahtar setini tuttu</string>
 
     <string name="analyze_group_cancer_lung">Akciğer kanseri</string>

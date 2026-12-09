@@ -358,11 +358,13 @@ Every photo analysed is a stored capture; nothing else reaches the pipelines.
   minimum-latency mode) beside the preview and the landmark stream. The camera
   stays bound, hidden, until the still lands or 5 s past the capture animation.
   A camera that cannot add the still use case scans without one. The capture
-  keeps the scan's vitals.
+  keeps the scan's vitals. A scan that kept its photo opens the photo in the
+  gallery with the analyze prompt; one without returns to Twin.
 - **Eye and skin.** **Twin → Scan eye** and **Scan skin**: a CameraX still
   (back camera, switchable, 4:3, requested near 4000 × 3000, maximum-quality
   mode), stored as model `eye` with modality `external`, or model `skin` with
-  modality `clinical`, then opened in the gallery. A failed capture returns to
+  modality `clinical`, then opened in the gallery with the analyze prompt. A
+  failed capture returns to
   Twin. Fundus, slit-lamp, dermoscopic, total-body and tongue photos need
   hardware the phone lacks and have no capture flow.
 - **Storage.** `noBackupFilesDir/captures/`, per capture: `<id>.img` (the JPEG
@@ -404,12 +406,44 @@ thumbnails; one with results is labelled with its model.
   capture is deleted the same way.
 - Details: model, time taken, the vitals of a face scan, **Analyze**, and every
   stored result, newest first, decoded from its stored output and job record.
-- **Analyze** opens the face form (age, sex, known conditions) or, for skin, the
-  age, sex and body-site form; eye takes no answers. It is offered only when
-  the switch is on, the phone is online, a server and a code are set, the key
-  set is on the server and the model is available; otherwise the reason is
-  shown with a link to Polyphemus settings. While its job runs, the capture
-  shows progress and **Cancel**.
+- **Analyze** opens the analyze prompt, as each new capture does.
+
+### Analyze prompt
+
+"Analyze with Polyphemus?", a dialog over the capture.
+
+- When the phone is ready to send (switch on, online, server and code set, key
+  set on the server, model available) it shows the face form (age, sex, known
+  conditions) or, for skin, the age, sex and body-site form; eye takes no
+  answers. **Run** sends the job and closes the dialog; the capture shows its
+  progress, **Cancel**, and then the result.
+- When no code is stored, it asks for the server address (with the plain-http
+  box for an `http://` URL) and the six-digit invite code. **Yes** turns the
+  switch on, saves the address (an address `serverUrlValid` refuses is marked
+  and nothing else happens), then runs one operation: redeem the code, then
+  setup (model packs, key generation, key upload, commit). With a code stored
+  but the switch off or no key set on the server, **Yes** runs the same steps
+  without the fields. The form follows once setup ends.
+- While the operation runs, the dialog shows an animation and the progress line,
+  and cannot be dismissed. Key generation shows falling hexadecimal glyphs;
+  model downloads and key uploads show a segmented bar filled to the transfer's
+  fraction with packets streaming down or up; waits (connecting, Wi-Fi,
+  commit) show counter-rotating dashed rings around the eye logo. Scanlines and
+  a brief offset glitch every 1.7 s run over all three. **Cancel** stops the
+  operation as on the settings page.
+- An error shows its line with **Retry** and **Close**. Offline, a build
+  without the FHE library, lost keys or an unavailable model show the reason
+  with a link to Polyphemus settings.
+
+### Key set panel
+
+**Settings → Polyphemus settings → Code and keys** shows, while a key set
+exists: its id; the time it was made, registered (first commit the server
+confirmed) and last used (last job submitted); the number of jobs submitted
+with it; and the SHA-256 of the public parts `cc`, `mult` and `rot`, computed
+right after key generation, before upload. The record is `client/info.json`
+and goes with the key set. A key set made before the record existed shows the
+id alone. The secret key is never hashed or shown.
 - **Face result.** Shown with the capture date and the age the job was
   submitted with, taken from its job record, under their own heading,
   **Entered**, above the **Model output** heading. The note on a calibrated S(T)

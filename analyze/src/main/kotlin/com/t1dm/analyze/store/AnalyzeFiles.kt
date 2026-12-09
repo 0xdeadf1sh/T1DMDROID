@@ -17,6 +17,14 @@ class AnalyzeFiles(val root: File) {
     private val lost = File(client, "lost")
     private val keysIdFile = File(client, "keys_id")
     private val unansweredFile = File(server, "unanswered")
+    private val keyInfoFile = File(client, "info.json")
+
+    /** Lives in [client], so it goes with the key set. */
+    var keyInfo: KeyInfo?
+        get() = runCatching { KeyInfo.parse(keyInfoFile.readText()) }.getOrNull()
+        set(v) {
+            if (v == null) keyInfoFile.delete() else writeAtomic(keyInfoFile, v.toJson().toByteArray())
+        }
 
     fun hasKeySet(): Boolean =
         sealedSecret.isFile && clientLayout.isFile && File(client, "cc.bin").isFile && File(client, "public.key").isFile

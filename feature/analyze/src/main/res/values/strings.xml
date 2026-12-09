@@ -194,6 +194,24 @@
     <string name="captures_selected">%1$d selected</string>
     <string name="captures_all">All</string>
     <string name="captures_delete_confirm">Delete %1$d photos and their results?</string>
+    <string name="captures_prompt_title">Analyze with Polyphemus?</string>
+    <string name="captures_prompt_server">Server</string>
+    <string name="captures_prompt_plain">Allow plain http to this host</string>
+    <string name="captures_prompt_code">Invite code</string>
+    <string name="captures_prompt_yes">Yes</string>
+    <string name="captures_prompt_no">Not now</string>
+    <string name="captures_prompt_close">Close</string>
+    <string name="captures_prompt_retry">Retry</string>
+    <string name="captures_prompt_bad_url">Invalid address</string>
+    <string name="captures_prompt_setup">First run: key generation, ~160 MB upload</string>
+    <string name="analyze_key_title">Key set</string>
+    <string name="analyze_key_id">ID</string>
+    <string name="analyze_key_created">Made</string>
+    <string name="analyze_key_committed">Registered</string>
+    <string name="analyze_key_used">Last used</string>
+    <string name="analyze_key_jobs">Jobs sent</string>
+    <string name="analyze_key_never">Never</string>
+    <string name="analyze_key_sha">SHA-256 of public parts</string>
     <string name="analyze_fail_keys_mismatch">Server kept another key set</string>
 
     <string name="analyze_group_cancer_lung">Lung cancer</string>

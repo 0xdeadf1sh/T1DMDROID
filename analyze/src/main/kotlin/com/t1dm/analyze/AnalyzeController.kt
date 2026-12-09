@@ -27,6 +27,7 @@ import com.t1dm.analyze.specialist.SpecialistMeta
 import com.t1dm.analyze.specialist.SpecialistModel
 import com.t1dm.analyze.specialist.SpecialistPrep
 import com.t1dm.analyze.store.AnalyzeFiles
+import com.t1dm.analyze.store.KeyInfo
 import com.t1dm.analyze.store.KeyLostException
 import com.t1dm.analyze.store.KeystoreUnavailableException
 import com.t1dm.analyze.store.PendingJob
@@ -126,7 +127,18 @@ class AnalyzeController(
         thenRecount { resumePending() }
     }
 
-    fun redeem(code: String) = launchOp {
+    fun redeem(code: String) = launchOp { redeemNow(code) }
+
+    /** Pack downloads, key generation, key upload (missing parts only) and commit. */
+    fun setup() = launchOp { setupNow() }
+
+    /** The after-capture prompt's one step: redeem when [code] is given, then setup. */
+    fun connect(code: String?) = launchOp {
+        if (code != null) redeemNow(code)
+        setupNow()
+    }
+
+    private suspend fun redeemNow(code: String) {
         val r = api.redeem(code.trim())
         live()
         files.resetTokenState()
@@ -135,8 +147,7 @@ class AnalyzeController(
         refreshRemote()
     }
 
-    /** Pack downloads, key generation, key upload (missing parts only) and commit. */
-    fun setup() = launchOp {
+    private suspend fun setupNow() {
         requireFhe()
         if (files.keysLost) throw Refusal(Fail.KEYS_LOST)
         awaitUnmetered()
@@ -144,7 +155,7 @@ class AnalyzeController(
         if (files.commitUnanswered) me = awaitCommitEnd(me)
         for (e in manifest.filter { it.available }) ensurePack(e)
         if (files.hasKeySet() && !sealer.hasKey()) markLost("keystore entry missing")
-        if (files.hasKeySet() && files.isCommitted) return@launchOp
+        if (files.hasKeySet() && files.isCommitted) return
         if (files.commitUnanswered && me?.hasKeysId == false) {
             // An older server names no key set, so the unanswered commit cannot be checked.
             live()
@@ -224,6 +235,7 @@ class AnalyzeController(
     private fun markCommitted() {
         live()
         files.isCommitted = true
+        files.keyInfo?.let { if (it.committedAt == null) files.keyInfo = it.copy(committedAt = clock()) }
         files.dropServerParts()
     }
 
@@ -450,6 +462,8 @@ class AnalyzeController(
                 models = models,
                 revealable = revealable,
                 pending = pending,
+                keysId = files.keysId.takeIf { files.hasKeySet() },
+                keyInfo = files.keyInfo.takeIf { files.hasKeySet() },
             )
         }
     }
@@ -592,6 +606,7 @@ class AnalyzeController(
         files.clearUploaded()
         files.isCommitted = false
         files.keysId = newKeysId()
+        files.keyInfo = KeyInfo(clock(), AnalyzeFiles.PARTS.associateWith { KeyInfo.sha256(files.partFile(it)) })
     }
 
     /** Opens the secret key; a lost key is marked and reported, and nothing is deleted. */
@@ -645,6 +660,7 @@ class AnalyzeController(
             val rec = spec.copy(id = id, submittedAt = clock())
             live()
             files.savePending(rec)
+            files.keyInfo?.let { files.keyInfo = it.copy(lastUsedAt = rec.submittedAt, jobs = it.jobs + 1) }
             _state.update { s -> s.copy(jobsLeft = s.jobsLeft?.minus(1), pending = s.pending + 1) }
             rec
         }
