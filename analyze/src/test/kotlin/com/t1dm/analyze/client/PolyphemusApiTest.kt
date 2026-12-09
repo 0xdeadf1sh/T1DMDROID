@@ -96,6 +96,27 @@ class PolyphemusApiTest {
     }
 
     @Test
+    fun `a server message loses control, format and bidi characters and is cut on code points`() {
+        assertEquals("a b c", PolyphemusApi.cleanMessage("  a\n\n\tb c\u0000 "))
+        assertEquals("evil.example", PolyphemusApi.cleanMessage("‮evil​.example⁦"))
+        assertEquals("", PolyphemusApi.cleanMessage("‮\u0007 \n"))
+        val emoji = "😀"
+        val cut = PolyphemusApi.cleanMessage(emoji.repeat(PolyphemusApi.MESSAGE_MAX + 5))
+        assertEquals(emoji.repeat(PolyphemusApi.MESSAGE_MAX), cut)
+        val longer = "x".repeat(PolyphemusApi.MESSAGE_MAX - 1) + emoji + "y"
+        assertEquals("x".repeat(PolyphemusApi.MESSAGE_MAX - 1) + emoji, PolyphemusApi.cleanMessage(longer))
+    }
+
+    @Test
+    fun `a stored address with userinfo, query or fragment sends nothing`() = runTest {
+        for (bad in listOf("https://trusted.example@evil.example", "https://host.example/?x", "https://host.example#a")) {
+            val reason = refused { PolyphemusApi({ ServerConfig(bad) }, { token }, { false }).redeem("123456") }
+            assertEquals(bad, RefusedException.Reason.BAD_URL, reason)
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun `offline, switch off, plain http and missing token send nothing`() = runTest {
         offline = true
         assertEquals(RefusedException.Reason.OFFLINE, refused { api().me() })

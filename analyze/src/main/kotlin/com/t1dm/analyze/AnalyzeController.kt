@@ -899,6 +899,7 @@ class AnalyzeController(
                     RefusedException.Reason.OFF -> Fail.OFF
                     RefusedException.Reason.OFFLINE -> Fail.OFFLINE
                     RefusedException.Reason.NO_SERVER -> Fail.NO_SERVER
+                    RefusedException.Reason.BAD_URL -> Fail.BAD_URL
                     RefusedException.Reason.CLEARTEXT -> Fail.CLEARTEXT
                     RefusedException.Reason.NO_TOKEN -> Fail.SIGNED_OUT
                     RefusedException.Reason.ORIGIN -> Fail.ORIGIN

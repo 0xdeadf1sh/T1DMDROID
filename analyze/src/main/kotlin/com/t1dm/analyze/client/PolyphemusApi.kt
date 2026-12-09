@@ -1,5 +1,6 @@
 package com.t1dm.analyze.client
 
+import com.t1dm.core.common.serverUrlValid
 import com.t1dm.core.common.transportAllowed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -66,7 +67,7 @@ data class BoundToken(val origin: String, val token: String) {
 
 /** Why nothing was sent, or why a transfer stopped. */
 class RefusedException(val reason: Reason) : IOException("refused: $reason") {
-    enum class Reason { OFF, OFFLINE, NO_SERVER, CLEARTEXT, NO_TOKEN, ORIGIN, TOO_LARGE, BAD_NAME }
+    enum class Reason { OFF, OFFLINE, NO_SERVER, BAD_URL, CLEARTEXT, NO_TOKEN, ORIGIN, TOO_LARGE, BAD_NAME }
 }
 
 /** A non-2xx reply: SPEC §1 error code, `Retry-After` seconds and the body's English `message`. */
@@ -244,6 +245,7 @@ class PolyphemusApi(
         val cfg = config() ?: throw RefusedException(RefusedException.Reason.OFF)
         val base = cfg.baseUrl.trim().trimEnd('/')
         if (base.isEmpty()) throw RefusedException(RefusedException.Reason.NO_SERVER)
+        if (!serverUrlValid(base)) throw RefusedException(RefusedException.Reason.BAD_URL)
         if (!transportAllowed(base, cfg.cleartextHost)) throw RefusedException(RefusedException.Reason.CLEARTEXT)
         return base
     }
@@ -318,7 +320,7 @@ class PolyphemusApi(
             o?.get("error")?.jsonPrimitive?.contentOrNull ?: "http_${resp.code}",
             o?.get("detail")?.jsonPrimitive?.contentOrNull ?: "",
             retryAfterSeconds(resp.header("Retry-After")),
-            (o?.get("message") as? JsonPrimitive)?.contentOrNull?.trim()?.take(MESSAGE_MAX).orEmpty(),
+            cleanMessage((o?.get("message") as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()),
         )
     }
 
@@ -376,8 +378,39 @@ class PolyphemusApi(
         val MODEL_IDS = listOf("face", "fundus", "eye", "skin", "tongue")
         const val GATE_BYTES = 4L * 1024 * 1024
         const val COMMIT_READ_TIMEOUT_S = 330L
-        /** Longer server messages are cut: the line sits on a phone screen. */
-        private const val MESSAGE_MAX = 160
+        /** In code points; the line sits on a phone screen. */
+        const val MESSAGE_MAX = 120
+
+        /** Control, format (bidi too) and separators out, whitespace folded, cut on code points. */
+        fun cleanMessage(s: String): String {
+            val sb = StringBuilder()
+            var space = false
+            var n = 0
+            var i = 0
+            while (i < s.length && n < MESSAGE_MAX) {
+                val cp = s.codePointAt(i)
+                i += Character.charCount(cp)
+                when (Character.getType(cp).toByte()) {
+                    Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.PRIVATE_USE,
+                    Character.UNASSIGNED,
+                    -> if (Character.isWhitespace(cp)) space = true
+                    Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
+                    -> space = true
+                    else -> {
+                        if (space && sb.isNotEmpty()) {
+                            sb.append(' ')
+                            n++
+                        }
+                        space = false
+                        if (n < MESSAGE_MAX) {
+                            sb.appendCodePoint(cp)
+                            n++
+                        }
+                    }
+                }
+            }
+            return sb.toString().trimEnd()
+        }
         private val OCTET = "application/octet-stream".toMediaType()
         private val JSON_TYPE = "application/json".toMediaType()
 

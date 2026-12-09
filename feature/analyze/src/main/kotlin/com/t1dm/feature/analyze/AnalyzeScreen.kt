@@ -283,8 +283,8 @@ private fun failLine(e: Failure): String {
     if (e.kind == Fail.COOLDOWN && wait != null) {
         return stringResource(R.string.analyze_fail_cooldown, ceil(wait / 60.0).toInt().coerceAtLeast(1))
     }
-    // An error code the app has no words for: the server's own message, else the generic line.
-    if (e.kind == Fail.SERVER && e.detail.isNotBlank()) return e.detail
+    // An error code the app has no words for: the server's cleaned message, marked as its words.
+    if (e.kind == Fail.SERVER && e.detail.isNotBlank()) return stringResource(R.string.analyze_fail_server_says, e.detail)
     if (e.kind == Fail.JOB_FAILED) return stringResource(jobFailText(e.detail))
     return stringResource(failText(e.kind)) + if (e.detail.isNotBlank()) " (${e.detail})" else ""
 }
@@ -689,6 +689,7 @@ internal fun failText(f: Fail) = when (f) {
     Fail.CODE_ENDED -> R.string.analyze_fail_code_ended
     Fail.NO_MODEL -> R.string.analyze_fail_no_model
     Fail.TOO_LARGE -> R.string.analyze_fail_too_large
+    Fail.BAD_URL -> R.string.analyze_fail_bad_url
 }
 
 /** A failed job's SPEC §3 error code; codes without their own line share the generic one. */
