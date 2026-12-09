@@ -2,6 +2,7 @@ package com.t1dm.analyze
 
 import com.t1dm.analyze.client.ServerConfig
 import com.t1dm.core.common.cleartextHostOf
+import com.t1dm.core.common.serverUrlValid
 
 /** One copy of each kv key. */
 object AnalyzeKeys {
@@ -38,12 +39,14 @@ class AnalyzeSettings(
 
     suspend fun setMeteredOk(on: Boolean) = putKv(AnalyzeKeys.METERED_OK, if (on) "1" else "0", clock())
 
-    /** Plain http only to this URL's own host, and only when [allowCleartext]. */
-    suspend fun setServer(url: String, allowCleartext: Boolean) {
+    /** Plain http only to this URL's own host, and only when [allowCleartext]; false if invalid. */
+    suspend fun setServer(url: String, allowCleartext: Boolean): Boolean {
         val u = url.trim().trimEnd('/')
+        if (u.isNotEmpty() && !serverUrlValid(u)) return false
         val now = clock()
         putKv(AnalyzeKeys.URL, u, now)
         putKv(AnalyzeKeys.CLEARTEXT_HOST, (if (allowCleartext) cleartextHostOf(u) else null).orEmpty(), now)
+        return true
     }
 
     suspend fun clear() {

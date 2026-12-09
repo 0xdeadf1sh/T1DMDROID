@@ -19,6 +19,18 @@ class CleartextTest {
     }
 
     @Test
+    fun `a server address needs http or https and a host`() {
+        assertTrue(serverUrlValid("https://polyphemus.health"))
+        assertTrue(serverUrlValid(" HTTP://192.168.1.5:7800/ "))
+        assertTrue(serverUrlValid("https://host.example/api"))
+        assertFalse(serverUrlValid(""))
+        assertFalse(serverUrlValid("polyphemus.health"))
+        assertFalse(serverUrlValid("ftp://host.example"))
+        assertFalse(serverUrlValid("https://"))
+        assertFalse(serverUrlValid("https://bad host"))
+    }
+
+    @Test
     fun `https always passes, http only to the opted-in host`() {
         assertTrue(transportAllowed("https://ns.example", null))
         assertTrue(transportAllowed("HTTPS://ns.example", "other"))
