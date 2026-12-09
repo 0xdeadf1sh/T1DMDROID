@@ -170,7 +170,8 @@ class AnalyzeController(
                 live()
                 files.commitUnanswered = false
                 if (!r.hasKeysId || r.keysId == id) break
-                Refusal(Fail.KEYS_MISMATCH, "keys_id ${r.keysId}")
+                Timber.tag(TAG).w("commit answered keys_id ${PolyphemusApi.cleanMessage(r.keysId.orEmpty())}")
+                Refusal(Fail.KEYS_MISMATCH)
             } catch (e: ApiException) {
                 if (e.status == 400 || e.status == 409) {
                     live()
@@ -428,7 +429,7 @@ class AnalyzeController(
             when {
                 e == null || !e.available -> ModelState(id, false, Fail.UNAVAILABLE)
                 else -> packProblem(e)?.let { ModelState(id, true, it) }
-                    ?: metaProblem(id)?.let { ModelState(id, true, Fail.PACK, it) }
+                    ?: ModelState(id, true, Fail.PACK).takeIf { metaBroken(id) }
                     ?: ModelState(id, true, null)
             }
         }
@@ -458,11 +459,11 @@ class AnalyzeController(
         return null
     }
 
-    /** Why the downloaded metadata of [id] cannot be decoded; null when absent or valid. */
-    private fun metaProblem(id: String): String? {
+    /** Whether the downloaded metadata of [id] cannot be decoded; the reason is only logged. */
+    private fun metaBroken(id: String): Boolean {
         val f = File(files.modelDir(id), "heads_packed.json")
-        if (!f.isFile) return null
-        return try {
+        if (!f.isFile) return false
+        val why = try {
             if (id == "face") {
                 FaceMeta.parse(f.readText())
             } else {
@@ -472,12 +473,14 @@ class AnalyzeController(
                     model.modalities.forEach { SpecialistMath.shown(meta, it) }
                 }
             }
-            null
+            return false
         } catch (e: MetaException) {
             e.message.orEmpty()
         } catch (e: IOException) {
             e.message.orEmpty()
         }
+        Timber.tag(TAG).w("$id metadata refused: ${PolyphemusApi.cleanMessage(why)}")
+        return true
     }
 
     private fun runnable(id: String): ModelEntry {
@@ -630,7 +633,10 @@ class AnalyzeController(
                 busyRetry(outer) { api.submit(spec.model, ct, outer) }
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: the body is read before a job is reserved, so no charge.
-                if (e.status == 400 && e.code == "bad_request") throw Refusal(Fail.JOB_SLOW, e.detail)
+                if (e.status == 400 && e.code == "bad_request") {
+                    Timber.tag(TAG).w("submit refused: ${PolyphemusApi.cleanMessage(e.detail)}")
+                    throw Refusal(Fail.JOB_SLOW)
+                }
                 if (e.status == 409 && e.code == "no_keys") uncommit()
                 throw e
             }
@@ -806,7 +812,7 @@ class AnalyzeController(
                 val after = http?.retryAfterS?.takeIf { it > 0 }
                 if (http != null && after != null) {
                     if (after > MAX_COOLDOWN_WAIT_S || cooldowns >= MAX_COOLDOWNS) {
-                        throw Refusal(Fail.COOLDOWN, "${http.status} ${http.code}", after)
+                        throw Refusal(Fail.COOLDOWN, retryAfterS = after)
                     }
                     cooldowns++
                     pause(after * 1000, outer)
@@ -913,14 +919,14 @@ class AnalyzeController(
             }
             is KeyLostException -> Failure(Fail.KEYS_LOST, e.message.orEmpty())
             is KeystoreUnavailableException -> Failure(Fail.KEYSTORE, e.message.orEmpty())
-            is IntegrityException, is MetaException -> Failure(Fail.PACK, e.message.orEmpty())
-            is FheException -> Failure(Fail.INTERNAL, e.message.orEmpty())
+            is IntegrityException, is MetaException -> Failure(Fail.PACK)
+            is FheException -> Failure(Fail.INTERNAL)
             is UnknownHostException -> Failure(Fail.HOST)
             is ConnectException, is NoRouteToHostException -> Failure(Fail.UNREACHABLE)
             is SocketTimeoutException -> Failure(Fail.TIMEOUT)
             is SSLException -> Failure(Fail.TLS)
             is IOException -> Failure(Fail.NETWORK)
-            else -> Failure(Fail.INTERNAL, e.message ?: e.javaClass.simpleName)
+            else -> Failure(Fail.INTERNAL, e.javaClass.simpleName)
         }
     }
 }

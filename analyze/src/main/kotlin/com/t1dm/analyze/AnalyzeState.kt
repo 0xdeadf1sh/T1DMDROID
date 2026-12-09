@@ -19,14 +19,14 @@ enum class Fail {
     NO_NETWORK, HOST, UNREACHABLE, TIMEOUT, TLS, EVAL_DOWN, CODE_ENDED, NO_MODEL, TOO_LARGE, BAD_URL,
 }
 
-/** [detail]: the server's `message` for SERVER, the job's error code for JOB_FAILED. */
+/** [detail]: cleaned server `message` (SERVER), job code (JOB_FAILED), else app-made text. */
 data class Failure(val kind: Fail, val detail: String = "", val retryAfterS: Long? = null)
 
 /** NONE: no key set; LOCAL: not committed; READY: on the server; LOST: secret key unusable. */
 enum class Keys { NONE, LOCAL, READY, LOST }
 
 /** [reason] null and [available] true: runnable once keys are ready. */
-data class ModelState(val id: String, val available: Boolean, val reason: Fail?, val detail: String = "")
+data class ModelState(val id: String, val available: Boolean, val reason: Fail?)
 
 /** Which job a result belongs to; [resumed] when collected by Fetch, not right after submission. */
 data class JobInfo(val model: String, val modality: String, val submittedAt: Long, val resumed: Boolean)

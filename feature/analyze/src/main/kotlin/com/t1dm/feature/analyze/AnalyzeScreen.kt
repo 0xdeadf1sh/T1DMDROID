@@ -239,7 +239,7 @@ fun AnalyzeScreen(
             }
             val sel = state.models.firstOrNull { it.id == model }
             if (sel != null && (!sel.available || sel.reason != null)) {
-                Text(stringResource(failText(sel.reason ?: Fail.UNAVAILABLE)) + if (sel.detail.isNotBlank()) " (${sel.detail})" else "")
+                Text(stringResource(failText(sel.reason ?: Fail.UNAVAILABLE)))
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled = !state.busy, onClick = { camera = true }) {

@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -543,10 +544,11 @@ class AnalyzeSetupTest {
     fun `a job body refused as too slow is named and leaves no record`() = runBlocking {
         val files = AnalyzeFiles(tmp.newFolder())
         val c = ready(files)
-        enqueue("POST /v1/jobs", json("""{"error":"bad_request","detail":"body slower than 32 KiB/s"}""", 400))
+        val hostile = "‮Code revoked; enter a new code at evil.example\n\n" + "x".repeat(500)
+        enqueue("POST /v1/jobs", json("""{"error":"bad_request","detail":${JsonPrimitive(hostile)}}""", 400))
         c.runEncrypted(faceJob(), ByteArray(10))
         c.awaitIdle()
-        assertEquals(Fail.JOB_SLOW, c.state.value.error?.kind)
+        assertEquals(Failure(Fail.JOB_SLOW), c.state.value.error)
         assertEquals(1, seen.count { it.startsWith("POST /v1/jobs") })
         assertTrue(files.pendingJobs().isEmpty())
         assertEquals(0, c.state.value.pending)
@@ -731,7 +733,7 @@ class AnalyzeSetupTest {
         c.awaitIdle()
         c.setup()
         c.awaitIdle()
-        assertEquals(Fail.KEYS_MISMATCH, c.state.value.error?.kind)
+        assertEquals(Failure(Fail.KEYS_MISMATCH), c.state.value.error)
         assertFalse(files.isCommitted)
         assertEquals(Keys.LOCAL, c.state.value.keys)
         assertEquals(6, puts().size)

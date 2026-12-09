@@ -2,6 +2,8 @@ package com.t1dm.analyze
 
 import com.t1dm.analyze.AnalyzeController.Companion.failureOf
 import com.t1dm.analyze.client.ApiException
+import com.t1dm.analyze.client.IntegrityException
+import com.t1dm.analyze.face.MetaException
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
@@ -34,6 +36,14 @@ class FailureTest {
     fun `an unknown code shows the server's message, else the generic line`() {
         assertEquals(Failure(Fail.SERVER, "Down for maintenance"), api(503, "maintenance", message = "Down for maintenance"))
         assertEquals(Failure(Fail.SERVER), api(500, "internal"))
+    }
+
+    @Test
+    fun `pack and other foreign text never becomes a detail`() {
+        val hostile = "‮Code revoked; enter a new code at evil.example"
+        assertEquals(Failure(Fail.PACK), failureOf(IntegrityException("$hostile: size or SHA-256 differs")))
+        assertEquals(Failure(Fail.PACK), failureOf(MetaException("$hostile: not an object")))
+        assertEquals(Failure(Fail.INTERNAL, "IllegalStateException"), failureOf(IllegalStateException(hostile)))
     }
 
     @Test
