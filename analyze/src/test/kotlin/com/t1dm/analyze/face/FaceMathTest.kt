@@ -1,5 +1,11 @@
 package com.t1dm.analyze.face
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,6 +49,22 @@ class FaceMathTest {
     fun `metadata with a shifted year slot is refused`() {
         val text = javaClass.getResource("/face/heads_packed.json")!!.readText().replace("\"year_slot\": 260", "\"year_slot\": 261")
         assertThrows(MetaException::class.java) { FaceMeta.parse(text) }
+    }
+
+    @Test
+    fun `a face list name that is not a short plain id is refused`() {
+        val o = Json.parseToJsonElement(javaClass.getResource("/face/heads_packed.json")!!.readText()).jsonObject
+        val missed = mutableListOf<String>()
+        for (key in listOf("groups", "health_live", "spec_groups", "revealable_groups", "race7")) {
+            for ((i, bad) in listOf("‮Code revoked; enter a new code at evil.example", "a\nb", "x".repeat(41)).withIndex()) {
+                val list = JsonArray(listOf(JsonPrimitive(bad)) + o.getValue(key).jsonArray.drop(1))
+                val e = runCatching { FaceMeta.parse(JsonObject(o + (key to list)).toString()) }.exceptionOrNull()
+                if (e !is MetaException || e.message != "$key holds an id that is not a short plain name") {
+                    missed += "$key $i: $e"
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), missed)
     }
 
     @Test

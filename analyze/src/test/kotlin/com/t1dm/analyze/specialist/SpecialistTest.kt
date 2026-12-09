@@ -70,18 +70,25 @@ class SpecialistTest {
     @Test
     fun `names that end up on screen must be short plain ids`() {
         val bidi = "‮evil"
+        val extra = """"$bidi":{"slice":[8,9],"kind":"regression","mean":0,"sd":1},"""
         val broken = listOf(
-            metaJson.replace(""""hb":{"slice"""", """"$bidi":{"slice""""),
-            metaJson.replace(""""classes":["MEL",""", """"classes":["${"M".repeat(41)}","""),
-            metaJson.replace(""""classes":["MEL",""", """"classes":["a\nb","""),
-            metaJson.replace(""""tbp":["malignant"]}""", """"t<b>p":["malignant"]}"""),
-            metaJson.replace(""""dx":{"all":[2.0]}""", """"dx":{"all":[2.0],"x y ":[2.0]}"""),
-            metaJson.replace(""""order":["dermoscopic",""", """"order":["dermo\u0000scopic","""),
+            "outputs" to metaJson.replace(""""hb":{"slice"""", """$extra"hb":{"slice""""),
+            "dx.classes" to metaJson.replace(""""classes":["MEL",""", """"classes":["${"M".repeat(41)}","""),
+            "dx.classes" to metaJson.replace(""""classes":["MEL",""", """"classes":["a\nb","""),
+            "calibration.params.dx" to metaJson.replace(""""dx":{"all":[2.0]}""", """"dx":{"all":[2.0],"x y ":[2.0]}"""),
+            "output_masks" to metaJson.replace(""""tbp":["malignant"]}""", """"t<b>p":["malignant"]}"""),
+            "output_masks.tbp" to metaJson.replace(""""tbp":["malignant"]}""", """"tbp":["malignant","$bidi"]}"""),
+            "tta.rotatable_modalities" to metaJson.replace(""""rotatable_modalities":[""", """"rotatable_modalities":["$bidi","""),
+            "inputs.modality_one_hot.order" to
+                metaJson.replace(""""order":["dermoscopic",""", """"order":["dermo\u0000scopic","""),
+            "inputs.metadata.order" to metaJson.replace(""""order":["age_z",""", """"order":["age z ","""),
         )
-        broken.forEachIndexed { i, text ->
+        val missed = broken.mapIndexedNotNull { i, (key, text) ->
             assertNotEquals("case $i did not change the text", metaJson, text)
-            assertThrows("case $i", MetaException::class.java) { SpecialistMeta.parse(text) }
+            val e = runCatching { SpecialistMeta.parse(text) }.exceptionOrNull()
+            "case $i: $e".takeIf { e !is MetaException || e.message != "$key holds an id that is not a short plain name" }
         }
+        assertEquals(emptyList<String>(), missed)
         assertEquals("East Asian", metaId("East Asian", "race7"))
         assertEquals("cancer_head-neck.2", metaId("cancer_head-neck.2", "groups"))
         for (bad in listOf("", " a", "a  b", "á", "$bidi x", "a/b")) {
