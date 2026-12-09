@@ -34,6 +34,11 @@ class CleartextTest {
         assertFalse(serverUrlValid("https://host.example/api?x=1"))
         assertFalse(serverUrlValid("https://host.example#a"))
         assertTrue(serverUrlValid("https://[::1]:7800"))
+        assertTrue(serverUrlValid("http://host.example:65535"))
+        assertFalse(serverUrlValid("http://host.example:"))
+        assertFalse(serverUrlValid("http://host.example:/api"))
+        assertFalse(serverUrlValid("http://host.example:0"))
+        assertFalse(serverUrlValid("http://host.example:65536"))
     }
 
     @Test

@@ -17,6 +17,7 @@ fun serverUrlValid(url: String): Boolean {
     if (uri.host.isNullOrBlank() || uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
         return false
     }
+    if (uri.rawAuthority.endsWith(":") || (uri.port != -1 && uri.port !in 1..65535)) return false
     val path = uri.rawPath.orEmpty()
     return path.isEmpty() || path.startsWith("/")
 }
