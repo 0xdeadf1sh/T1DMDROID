@@ -142,8 +142,16 @@ internal fun JsonObject.int(k: String): Int = this[k]?.jsonPrimitive?.intOrNull
     ?: this[k]?.jsonPrimitive?.doubleOrNull?.toInt() ?: throw MetaException("$k missing")
 internal fun JsonObject.dbl(k: String): Double = this[k]?.jsonPrimitive?.doubleOrNull ?: throw MetaException("$k missing")
 internal fun JsonObject.strings(k: String): List<String> =
-    (this[k] as? JsonArray)?.map { it.jsonPrimitive.contentOrNull ?: throw MetaException("$k holds a non-string") }
+    (this[k] as? JsonArray)?.map { metaId(it.jsonPrimitive.contentOrNull ?: throw MetaException("$k holds a non-string"), k) }
         ?: throw MetaException("$k missing")
+
+/** Metadata ids end up as on-screen labels, so only a short plain form is accepted. */
+private val META_ID = Regex("[A-Za-z0-9_.-]+( [A-Za-z0-9_.-]+)*")
+
+internal fun metaId(id: String, k: String): String {
+    if (id.length > 40 || !META_ID.matches(id)) throw MetaException("$k holds an id that is not a short plain name")
+    return id
+}
 internal fun JsonObject.doubles(k: String): List<Double> =
     (this[k] as? JsonArray)?.map { it.jsonPrimitive.doubleOrNull ?: throw MetaException("$k holds a non-number") }
         ?: throw MetaException("$k missing")

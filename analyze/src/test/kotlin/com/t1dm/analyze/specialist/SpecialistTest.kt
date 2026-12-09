@@ -3,6 +3,7 @@ package com.t1dm.analyze.specialist
 import com.t1dm.analyze.face.FaceDecode
 import com.t1dm.analyze.face.MetaException
 import com.t1dm.analyze.face.Sex
+import com.t1dm.analyze.face.metaId
 import com.t1dm.analyze.image.Img
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -64,6 +65,28 @@ class SpecialistTest {
         assertThrows(MetaException::class.java) { SpecialistMath.decode(meta, DoubleArray(16), "clinical") }
         val noAll = SpecialistMeta.parse(metaJson.replace(""","all":[[1.0,0.0]]""", ""))
         assertThrows(MetaException::class.java) { SpecialistMath.shown(noAll, "tbp") }
+    }
+
+    @Test
+    fun `names that end up on screen must be short plain ids`() {
+        val bidi = "‮evil"
+        val broken = listOf(
+            metaJson.replace(""""hb":{"slice"""", """"$bidi":{"slice""""),
+            metaJson.replace(""""classes":["MEL",""", """"classes":["${"M".repeat(41)}","""),
+            metaJson.replace(""""classes":["MEL",""", """"classes":["a\nb","""),
+            metaJson.replace(""""tbp":["malignant"]}""", """"t<b>p":["malignant"]}"""),
+            metaJson.replace(""""dx":{"all":[2.0]}""", """"dx":{"all":[2.0],"x y ":[2.0]}"""),
+            metaJson.replace(""""order":["dermoscopic",""", """"order":["dermo\u0000scopic","""),
+        )
+        broken.forEachIndexed { i, text ->
+            assertNotEquals("case $i did not change the text", metaJson, text)
+            assertThrows("case $i", MetaException::class.java) { SpecialistMeta.parse(text) }
+        }
+        assertEquals("East Asian", metaId("East Asian", "race7"))
+        assertEquals("cancer_head-neck.2", metaId("cancer_head-neck.2", "groups"))
+        for (bad in listOf("", " a", "a  b", "á", "$bidi x", "a/b")) {
+            assertThrows(bad, MetaException::class.java) { metaId(bad, "groups") }
+        }
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.face.FaceDecode
 import com.t1dm.analyze.face.MetaException
 import com.t1dm.analyze.face.Sex
+import com.t1dm.analyze.face.metaId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -84,14 +85,14 @@ data class SpecialistMeta(
             val params = ((o["calibration"] as? JsonObject)?.get("params") as? JsonObject)
                 ?: throw MetaException("calibration.params missing")
             val outputs = o["outputs"] as? JsonObject ?: throw MetaException("outputs missing")
-            val tasks = outputs.map { (name, v) ->
+            val tasks = outputs.map { (key, v) ->
+                val name = metaId(key, "outputs")
                 task(name, v as? JsonObject ?: throw MetaException("$name: not an object"), params)
             }
             val maskObj = o["output_masks"] as? JsonObject ?: throw MetaException("output_masks missing")
-            val masks = maskObj.mapValues { (tok, v) ->
-                (v as? JsonArray ?: throw MetaException("output_masks.$tok is not a list")).map {
-                    (it as? JsonPrimitive)?.contentOrNull ?: throw MetaException("output_masks.$tok: bad entry")
-                }
+            val masks = maskObj.entries.associate { (key, v) ->
+                val tok = metaId(key, "output_masks")
+                tok to strings(v, "output_masks.$tok")
             }
             val ttaObj = o["tta"] as? JsonObject ?: throw MetaException("tta missing")
             val tta = (ttaObj["use"] as? JsonPrimitive)?.booleanOrNull ?: throw MetaException("tta.use missing")
@@ -134,12 +135,12 @@ data class SpecialistMeta(
             val start = slice[0]!!
             val end = slice[1]!!
             val kind = e.str("kind") ?: throw MetaException("$name: no kind")
-            if (kind !in KINDS) throw MetaException("$name: unknown kind $kind")
+            if (kind !in KINDS) throw MetaException("$name: unknown kind")
             val width = end - start
             val classes = if (kind == "categorical") {
                 val c = (e["classes"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull }
                 if (c == null || c.any { it == null } || c.size != width) throw MetaException("$name: classes missing")
-                c.map { it!! }
+                c.map { metaId(it!!, "$name.classes") }
             } else {
                 emptyList()
             }
@@ -156,26 +157,31 @@ data class SpecialistMeta(
         private fun calibration(name: String, kind: String, width: Int, e: JsonElement?): Map<String, List<DoubleArray>> {
             val byToken = e as? JsonObject ?: throw MetaException("$name: calibration missing")
             if (byToken.isEmpty()) throw MetaException("$name: calibration empty")
-            return byToken.mapValues { (tok, v) ->
-                val rows = (v as? JsonArray) ?: throw MetaException("$name.$tok: calibration is not a list")
-                if (kind == "categorical") {
-                    val t = (rows.singleOrNull() as? JsonPrimitive)?.doubleOrNull
-                    if (t == null || !(t > 0)) throw MetaException("$name.$tok: want [T]")
-                    listOf(doubleArrayOf(t))
-                } else {
-                    if (rows.size != width) throw MetaException("$name.$tok: want $width pairs")
-                    rows.map { r ->
-                        val ab = (r as? JsonArray)?.map { (it as? JsonPrimitive)?.doubleOrNull }
-                        if (ab == null || ab.size != 2 || ab.any { it == null }) throw MetaException("$name.$tok: want [a, b]")
-                        doubleArrayOf(ab[0]!!, ab[1]!!)
-                    }
-                }
+            return byToken.entries.associate { (key, v) ->
+                val tok = metaId(key, "calibration.params.$name")
+                tok to calRows(name, tok, kind, width, v)
+            }
+        }
+
+        private fun calRows(name: String, tok: String, kind: String, width: Int, v: JsonElement): List<DoubleArray> {
+            val rows = (v as? JsonArray) ?: throw MetaException("$name.$tok: calibration is not a list")
+            if (kind == "categorical") {
+                val t = (rows.singleOrNull() as? JsonPrimitive)?.doubleOrNull
+                if (t == null || !(t > 0)) throw MetaException("$name.$tok: want [T]")
+                return listOf(doubleArrayOf(t))
+            }
+            if (rows.size != width) throw MetaException("$name.$tok: want $width pairs")
+            return rows.map { r ->
+                val ab = (r as? JsonArray)?.map { (it as? JsonPrimitive)?.doubleOrNull }
+                if (ab == null || ab.size != 2 || ab.any { it == null }) throw MetaException("$name.$tok: want [a, b]")
+                doubleArrayOf(ab[0]!!, ab[1]!!)
             }
         }
 
         private fun strings(e: JsonElement?, what: String): List<String> =
             (e as? JsonArray ?: throw MetaException("$what missing")).map {
-                (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw MetaException("$what: bad entry")
+                val s = (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw MetaException("$what: bad entry")
+                metaId(s, what)
             }
 
         private fun range(e: JsonElement?, what: String): IntRange {
