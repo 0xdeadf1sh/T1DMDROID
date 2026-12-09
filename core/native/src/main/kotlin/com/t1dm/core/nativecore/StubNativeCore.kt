@@ -42,6 +42,10 @@ import com.t1dm.core.model.Forecast
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.ModelDescriptor
 import com.t1dm.core.model.PredictedTime
+import com.t1dm.core.common.RunWorld
+import com.t1dm.core.model.RunEvent
+import com.t1dm.core.model.RunSound
+import com.t1dm.core.model.RunSpec
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
@@ -394,6 +398,10 @@ open class StubNativeCore : NativeCore {
 
     override fun createGolfWorld(terrain: TerrainSpec, tuning: GolfTuning, obstacles: List<Obstacle>): GolfWorld =
         TODO("golf physics is Rust-only; use UniffiNativeCore")
+
+    override fun createRunWorld(spec: RunSpec): RunWorld = TODO("the runner is Rust-only; use UniffiNativeCore")
+
+    override fun runSound(event: RunEvent): RunSound = TODO("the runner is Rust-only; use UniffiNativeCore")
 
     private companion object {
         const val DT_MIN = 5.0

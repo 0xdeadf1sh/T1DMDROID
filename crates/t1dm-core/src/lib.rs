@@ -56,6 +56,10 @@ pub use game::*;
 mod golf;
 pub use golf::*;
 
+/// Cosmetic only — the twin's endless runner, drawn with GLES from here.
+mod run;
+pub use run::{run_sound, RunEvent, RunFrame, RunInput, RunPhase, RunSound, RunSpec, RunWorld};
+
 // Published Kovatchev 1997 params (SPEC/invariants.md §4); NOT model risk space: never decode.
 const KOV_CLINICAL_SCALE: f64 = 1.509;
 const KOV_CLINICAL_POWER: f64 = 1.084;

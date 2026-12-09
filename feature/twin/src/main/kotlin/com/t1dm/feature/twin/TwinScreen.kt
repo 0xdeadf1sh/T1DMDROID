@@ -1,6 +1,8 @@
 package com.t1dm.feature.twin
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,17 +16,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.t1dm.core.common.RunWorld
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.ScanKind
 import com.t1dm.core.design.capturesIcon
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
-import com.t1dm.core.design.runIcon
 import com.t1dm.core.design.scanIcon
+import com.t1dm.core.model.RunEvent
+import com.t1dm.core.model.RunSound
+import com.t1dm.core.model.RunSpec
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
+
+/** The Rust runner's two entry points; five taps on the twin's heart start a run with them. */
+class TwinRun(val open: (RunSpec) -> RunWorld, val sound: (RunEvent) -> RunSound)
 
 /** [latest] null: no scan yet, and the twin stands at MakeHuman's neutral. */
 @Composable
@@ -40,7 +50,9 @@ fun TwinScreen(
     onScanEye: () -> Unit = {},
     onScanSkin: () -> Unit = {},
     onCaptures: () -> Unit = {},
-    onRun: () -> Unit = {},
+    run: TwinRun? = null,
+    runBest: Int = 0,
+    onRunBest: (Int) -> Unit = {},
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -52,73 +64,83 @@ fun TwinScreen(
     val effective = effectiveScan(latest, overrides, draft)
     var trait by remember { mutableStateOf(TwinTrait.HEIGHT) }
     val edited = overrides.keys + draft.keys
+    val context = LocalContext.current
+    // Not saved: leaving the panel ends the run, and coming back finds the twin.
+    val runner = remember(run) { run?.let { TwinRunController(context.applicationContext, it.open) } }
+    val session = runner?.session
+    // The bars fade but keep their room, so the view the run draws in never resizes.
+    val chrome by animateFloatAsState(if (session == null) 1f else 0f, tween(300), label = "chrome")
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (effective != null) {
-                TwinTraitBar(
-                    effective,
-                    selected = trait.takeIf { editing },
-                    edited = edited,
-                    onPick = {
-                        haptics.perform(HapticEvent.Tap)
-                        editing = !(editing && trait == it)
-                        trait = it
-                    },
-                    enabled = latest != null,
-                )
+                Box(Modifier.alpha(chrome)) {
+                    TwinTraitBar(
+                        effective,
+                        selected = trait.takeIf { editing },
+                        edited = edited,
+                        onPick = {
+                            haptics.perform(HapticEvent.Tap)
+                            editing = !(editing && trait == it)
+                            trait = it
+                        },
+                        enabled = latest != null,
+                    )
+                }
             }
             TwinView(
                 effective,
                 Modifier.fillMaxWidth().weight(1f),
                 sensors = sensors,
                 staleAfterMs = staleAfterMs,
+                run = runner,
             )
-            if (editing && effective != null) {
-                BackHandler { editing = false }
-                TwinEditBar(
-                    selected = trait,
-                    value = effective[trait] ?: trait.mid(),
-                    edited = edited,
-                    onDrag = { draft[trait.key] = it },
-                    onCommit = { draft[trait.key]?.let { onOverride(trait.key, it) } },
-                    onReset = {
-                        draft.clear()
-                        onResetOverrides()
-                    },
-                )
-            } else {
-                val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
-                TwinToolbar(
-                    listOf(
-                        PanelAction(
-                            stringResource(R.string.twin_action_scan_face),
-                            remember(style) { scanIcon(ScanKind.FACE, style) },
-                            { haptics.perform(HapticEvent.Tap); onScan() },
+            Box(Modifier.alpha(chrome)) {
+                if (editing && effective != null) {
+                    BackHandler(enabled = session == null) { editing = false }
+                    TwinEditBar(
+                        selected = trait,
+                        value = effective[trait] ?: trait.mid(),
+                        edited = edited,
+                        onDrag = { draft[trait.key] = it },
+                        onCommit = { draft[trait.key]?.let { onOverride(trait.key, it) } },
+                        onReset = {
+                            draft.clear()
+                            onResetOverrides()
+                        },
+                    )
+                } else {
+                    val style = iconStyleForTheme(LocalT1dmSemantics.current.id)
+                    TwinToolbar(
+                        listOf(
+                            PanelAction(
+                                stringResource(R.string.twin_action_scan_face),
+                                remember(style) { scanIcon(ScanKind.FACE, style) },
+                                { haptics.perform(HapticEvent.Tap); onScan() },
+                            ),
+                            PanelAction(
+                                stringResource(R.string.twin_action_scan_eye),
+                                remember(style) { scanIcon(ScanKind.EYE, style) },
+                                { haptics.perform(HapticEvent.Tap); onScanEye() },
+                            ),
+                            PanelAction(
+                                stringResource(R.string.twin_action_scan_skin),
+                                remember(style) { scanIcon(ScanKind.SKIN, style) },
+                                { haptics.perform(HapticEvent.Tap); onScanSkin() },
+                            ),
+                            PanelAction(
+                                stringResource(R.string.twin_action_captures),
+                                remember(style) { capturesIcon(style) },
+                                { haptics.perform(HapticEvent.Tap); onCaptures() },
+                            ),
                         ),
-                        PanelAction(
-                            stringResource(R.string.twin_action_scan_eye),
-                            remember(style) { scanIcon(ScanKind.EYE, style) },
-                            { haptics.perform(HapticEvent.Tap); onScanEye() },
-                        ),
-                        PanelAction(
-                            stringResource(R.string.twin_action_scan_skin),
-                            remember(style) { scanIcon(ScanKind.SKIN, style) },
-                            { haptics.perform(HapticEvent.Tap); onScanSkin() },
-                        ),
-                        PanelAction(
-                            stringResource(R.string.twin_action_captures),
-                            remember(style) { capturesIcon(style) },
-                            { haptics.perform(HapticEvent.Tap); onCaptures() },
-                        ),
-                        PanelAction(
-                            stringResource(R.string.twin_action_run),
-                            remember(style) { runIcon(style) },
-                            { haptics.perform(HapticEvent.Tap); onRun() },
-                        ),
-                    ),
-                )
+                    )
+                }
             }
+        }
+        // Above the bars: it takes every touch while a run is on.
+        if (session != null && run != null) {
+            RunOverlay(session, run.sound, runBest, onRunBest, onExit = { runner?.stop() })
         }
     }
 }

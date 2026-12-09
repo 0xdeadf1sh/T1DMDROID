@@ -20,7 +20,6 @@
     <string name="app_nav_wheel_open">Open navigation</string>
     <string name="app_crumb_scan">Scan</string>
     <string name="app_crumb_captures">Captured faces</string>
-    <string name="app_crumb_run">Run</string>
     <string name="app_crumb_polyphemus">Polyphemus</string>
     <string name="app_crumb_place">Place</string>
     <string name="app_crumb_circadian">Circadian clock</string>

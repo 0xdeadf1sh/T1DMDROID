@@ -33,7 +33,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.os.SystemClock
+import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalAnimationsEnabled
+import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.LocalT1dmFonts
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.model.SensorPlacement
@@ -50,6 +53,8 @@ fun TwinView(
     staleAfterMs: Long = Long.MAX_VALUE,
     /** Non-null: a tap on the skin answers with a placement whose sensorId is blank. */
     onPlace: ((SensorPlacement) -> Unit)? = null,
+    /** Non-null: taps on the heart are counted towards a run, which then draws in this view. */
+    run: TwinRunController? = null,
 ) {
     val context = LocalContext.current
     val body = remember { loadBody(context) }
@@ -64,16 +69,34 @@ fun TwinView(
     view.renderer.labelTypeface = face
     val place by rememberUpdatedState(onPlace)
     val placing = onPlace != null
-    LaunchedEffect(placing) {
+    val haptics = rememberT1dmHaptics()
+    val accent = cs.tertiary.rgb()
+    LaunchedEffect(placing, run) {
         val main = Handler(Looper.getMainLooper())
         view.renderer.onPick = if (!placing) null else { hit ->
             main.post { place?.invoke(SensorPlacement("", body.topologyHash, hit.tri, hit.u, hit.v)) }
         }
-        view.onTap = if (!placing) null else { x, y ->
-            view.renderer.requestPick(2f * x / view.width - 1f, 1f - 2f * y / view.height)
-            view.kick()
+        view.onTap = when {
+            placing -> { x, y ->
+                view.renderer.requestPick(2f * x / view.width - 1f, 1f - 2f * y / view.height)
+                view.kick()
+            }
+            run != null -> { x, y ->
+                val h = view.renderer.heartNdc
+                val dx = (2f * x / view.width - 1f - (h?.get(0) ?: 0f)) * view.width / view.height
+                val dy = 1f - 2f * y / view.height - (h?.get(1) ?: 0f)
+                val on = h != null && hypot(dx, dy) <= h[2]
+                if (run.tap(on, SystemClock.uptimeMillis(), accent)) haptics.perform(HapticEvent.ScrubTick)
+            }
+            else -> null
         }
     }
+    DisposableEffect(run) {
+        run?.attach(view)
+        onDispose { run?.detach(view) }
+    }
+    val playing = run?.session != null
+    view.playing = playing
     LaunchedEffect(sensors, staleAfterMs) {
         val placed = sensors.filter { s -> s.placement?.let { TwinPick.valid(it, body) } == true }
         while (true) {
@@ -121,11 +144,6 @@ private fun Color.rgb() = floatArrayOf(red, green, blue)
 internal fun loadBody(context: Context): TwinBody =
     cachedBody ?: TwinBody.parse(context.assets.open("twin_body.bin").use { it.readBytes() }).also { cachedBody = it }
 
-@Volatile private var cachedAnim: TwinAnim? = null
-
-internal fun loadAnim(context: Context): TwinAnim =
-    cachedAnim ?: TwinAnim.parse(context.assets.open("twin_anim.bin").use { it.readBytes() }).also { cachedAnim = it }
-
 @Volatile private var cachedOrgans: Map<String, TwinOrgan>? = null
 
 /** Empty if the asset is missing or bad: the twin still draws, without organs. */
@@ -165,6 +183,14 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
     TextureView.SurfaceTextureListener {
     val renderer = SharedTwinRenderer.acquire(this) { TwinRenderer(body, loadOrgans(context), loadSystems(context)) }
     var animate = true
+
+    /** A run owns the view: touches go to its overlay, and the frame clock never stops. */
+    var playing = false
+        set(v) {
+            if (field == v) return
+            field = v
+            kick()
+        }
     var onTap: ((x: Float, y: Float) -> Unit)? = null
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
@@ -182,11 +208,13 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
     private val tick = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!running) return
-            if (frameTimeNanos - lastFrameNs >= FRAME_NS) {
+            // A run draws on every vsync and never idles; the panel keeps to 60 fps.
+            val game = playing || renderer.run != null
+            if (frameTimeNanos - lastFrameNs >= if (game) GAME_FRAME_NS else FRAME_NS) {
                 lastFrameNs = frameTimeNanos
                 gl?.requestRender()
             }
-            if (animate) Choreographer.getInstance().postFrameCallback(this)
+            if (animate || game) Choreographer.getInstance().postFrameCallback(this)
         }
     }
 
@@ -288,6 +316,7 @@ internal class TwinTextureView(context: Context, body: TwinBody) : TextureView(c
 
     private companion object {
         const val FRAME_NS = 15_000_000L
+        const val GAME_FRAME_NS = 7_000_000L
         const val TAP_MS = 300L
     }
 }

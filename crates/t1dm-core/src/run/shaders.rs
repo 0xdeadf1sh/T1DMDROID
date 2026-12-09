@@ -1,7 +1,7 @@
-package com.t1dm.feature.twin
+//! The runner's own GLSL ES 3.00; the body and backdrop shaders are the panel's, passed in.
 
-/** The sky by view ray: haze, stars, a striped sun down the track and a ridge on the horizon. */
-internal const val SKY_FS = """#version 300 es
+/// The sky by view ray: haze, stars, a striped sun down the track and a ridge on the horizon.
+pub const SKY_FS: &str = r#"#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform mat4 uInvVp;
@@ -52,9 +52,9 @@ void main() {
     c = mix(c, uBg, smoothstep(0.0, -0.02, el));
     o = vec4(c, uReveal);
 }
-"""
+"#;
 
-internal const val TRACK_VS = """#version 300 es
+pub const TRACK_VS: &str = r#"#version 300 es
 uniform mat4 uMvp;
 out vec3 vW;
 void main() {
@@ -62,10 +62,10 @@ void main() {
     vW = vec3((c.x * 2.0 - 1.0) * 2500.0, 0.0, c.y * 4700.0 - 200.0);
     gl_Position = uMvp * vec4(vW, 1.0);
 }
-"""
+"#;
 
-/** Decimetres. Three lanes of [uLane] between bright rails; the cross lines scroll by [uScroll]. */
-internal const val TRACK_FS = """#version 300 es
+/// Decimetres. Three lanes of `uLane` between bright rails; the cross lines scroll by `uScroll`.
+pub const TRACK_FS: &str = r#"#version 300 es
 precision highp float;
 in vec3 vW;
 uniform float uLane;
@@ -83,7 +83,7 @@ void main() {
     float inside = step(ax, uLane * 1.5);
     float lane = vW.x / uLane - 0.5;
     float rail = (1.0 - min(abs(fract(lane - 0.5) - 0.5) / (fwidth(lane) * 2.5), 1.0)) * step(ax, uLane * 1.6);
-    float cross_ = grid((vW.z + uScroll) / 40.0);
+    float cross_ = grid((vW.z + uScroll) / 60.0);
     float side = grid(vW.x / 40.0);
     float fog = exp(-max(vW.z, 0.0) * 0.0009);
     float glare = exp(-ax / 90.0) * (1.0 - fog);
@@ -92,74 +92,99 @@ void main() {
     float a = rail + cross_ * (0.25 + 0.4 * inside) + side * 0.2 * (1.0 - inside) + 0.3 * inside + glare * 0.5;
     o = vec4(c, clamp(a, 0.0, 1.0) * fog * uReveal);
 }
-"""
+"#;
 
-/** A box of half-extents [uHalf] about [uCentre], turned [uYaw] about y. */
-internal const val BOX_VS = """#version 300 es
+/// One instance per box: half-extents `aHalf` about `aCentre`, turned `aYaw` about y.
+pub const BOX_VS: &str = r#"#version 300 es
 layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aCentre;
+layout(location = 2) in vec3 aHalf;
+layout(location = 3) in vec4 aTint;
+layout(location = 4) in float aYaw;
 uniform mat4 uMvp;
-uniform vec3 uCentre;
-uniform vec3 uHalf;
-uniform float uYaw;
 out vec3 vL;
 out float vZ;
+flat out vec3 vHalf;
+flat out vec4 vTint;
 void main() {
-    vec3 p = aPos * uHalf;
-    float c = cos(uYaw);
-    float s = sin(uYaw);
-    vec3 w = uCentre + vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+    vec3 p = aPos * aHalf;
+    float c = cos(aYaw);
+    float s = sin(aYaw);
+    vec3 w = aCentre + vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
     vL = aPos;
     vZ = w.z;
+    vHalf = aHalf;
+    vTint = aTint;
     gl_Position = uMvp * vec4(w, 1.0);
 }
-"""
+"#;
 
-internal const val BOX_FS = """#version 300 es
+/// A wire-edged box; `vTint` is its colour and how much of it fills the faces.
+pub const BOX_FS: &str = r#"#version 300 es
 precision highp float;
 in vec3 vL;
 in float vZ;
-uniform vec3 uHalf;
-uniform vec3 uC;
-uniform float uFill;
+flat in vec3 vHalf;
+flat in vec4 vTint;
 uniform float uReveal;
 out vec4 o;
 void main() {
     // On a face one of these is 0; the middle one is the distance to the nearest edge.
-    vec3 d = (1.0 - abs(vL)) * uHalf;
+    vec3 d = (1.0 - abs(vL)) * vHalf;
     float mid = d.x + d.y + d.z - min(d.x, min(d.y, d.z)) - max(d.x, max(d.y, d.z));
     float edge = 1.0 - smoothstep(0.25, 0.25 + fwidth(mid) * 1.5, mid);
     float fog = exp(-max(vZ, 0.0) * 0.0009);
-    o = vec4(uC * (uFill + edge), fog * uReveal);
+    o = vec4(vTint.rgb * (vTint.a + edge), fog * uReveal);
 }
-"""
+"#;
 
-/** A [BOX_VS] box as a tower: dark faces, lit windows picked by [uSeed], neon edges. */
-internal const val BUILDING_FS = """#version 300 es
+pub const BUILDING_VS: &str = r#"#version 300 es
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aCentre;
+layout(location = 2) in vec3 aHalf;
+layout(location = 3) in float aSeed;
+uniform mat4 uMvp;
+out vec3 vL;
+out float vZ;
+flat out vec3 vHalf;
+flat out float vSeed;
+void main() {
+    vec3 w = aCentre + aPos * aHalf;
+    vL = aPos;
+    vZ = w.z;
+    vHalf = aHalf;
+    vSeed = aSeed;
+    gl_Position = uMvp * vec4(w, 1.0);
+}
+"#;
+
+/// A tower: dark faces, lit windows picked by `vSeed`, neon edges.
+pub const BUILDING_FS: &str = r#"#version 300 es
 precision highp float;
 in vec3 vL;
 in float vZ;
-uniform vec3 uHalf;
+flat in vec3 vHalf;
+flat in float vSeed;
 uniform vec3 uC1;
 uniform vec3 uC2;
 uniform vec3 uC3;
 uniform vec3 uBg;
 uniform vec3 uHaze;
-uniform float uSeed;
 uniform float uReveal;
 out vec4 o;
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 void main() {
-    vec3 d = (1.0 - abs(vL)) * uHalf;
+    vec3 d = (1.0 - abs(vL)) * vHalf;
     float mid = d.x + d.y + d.z - min(d.x, min(d.y, d.z)) - max(d.x, max(d.y, d.z));
     float edge = 1.0 - smoothstep(0.6, 0.6 + fwidth(mid) * 1.5, mid);
     vec3 a = abs(vL);
     float roof = step(max(a.x, a.z), a.y);
-    vec2 uv = a.x > a.z ? vec2(vL.z * uHalf.z, vL.y * uHalf.y) : vec2(vL.x * uHalf.x, vL.y * uHalf.y);
+    vec2 uv = a.x > a.z ? vec2(vL.z * vHalf.z, vL.y * vHalf.y) : vec2(vL.x * vHalf.x, vL.y * vHalf.y);
     vec2 cell = uv / vec2(11.0, 15.0);
     vec2 f = fract(cell);
-    float h = hash(floor(cell) + uSeed);
+    float h = hash(floor(cell) + vSeed);
     float pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.8) * step(0.6, h);
     // Far off, a window is smaller than a pixel: fade to the wall's mean glow.
     float sharp = clamp(1.0 - max(fwidth(cell.x), fwidth(cell.y)), 0.0, 1.0);
@@ -170,33 +195,32 @@ void main() {
     c = mix(uHaze, c, exp(-max(vZ, 0.0) * 0.0009));
     o = vec4(mix(uBg, c, uReveal), 1.0);
 }
-"""
+"#;
 
-/** One palm from [RunScenery.palmMesh], stood at [uAt]; its fronds sway. */
-internal const val PALM_VS = """#version 300 es
+/// One instance per palm: stood at `aAt`, sized and turned by `aLook`; its fronds sway.
+pub const PALM_VS: &str = r#"#version 300 es
 layout(location = 0) in vec4 aPos;
+layout(location = 1) in vec3 aAt;
+layout(location = 2) in vec2 aLook;
 uniform mat4 uMvp;
-uniform vec3 uAt;
-uniform float uSize;
-uniform float uTurn;
 uniform float uT;
 out float vGlow;
 out float vZ;
 out float vY;
 void main() {
-    float c = cos(uTurn);
-    float s = sin(uTurn);
-    vec3 p = aPos.xyz * uSize;
-    vec3 w = uAt + vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
-    w.x += aPos.w * sin(uT * 1.7 + uAt.z * 0.02 + uTurn) * 1.3;
+    float c = cos(aLook.y);
+    float s = sin(aLook.y);
+    vec3 p = aPos.xyz * aLook.x;
+    vec3 w = aAt + vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+    w.x += aPos.w * sin(uT * 1.7 + aLook.y * 5.0) * 1.3;
     vGlow = aPos.w;
     vZ = w.z;
     vY = aPos.y;
     gl_Position = uMvp * vec4(w, 1.0);
 }
-"""
+"#;
 
-internal const val PALM_FS = """#version 300 es
+pub const PALM_FS: &str = r#"#version 300 es
 precision highp float;
 in float vGlow;
 in float vZ;
@@ -214,10 +238,10 @@ void main() {
     c = mix(uHaze, c, exp(-max(vZ, 0.0) * 0.0009));
     o = vec4(mix(uBg, c, uReveal), 1.0);
 }
-"""
+"#;
 
-/** A particle as a screen-facing streak from its head to its tail; see [RunParticles.STRIDE]. */
-internal const val STREAK_VS = """#version 300 es
+/// A particle as a screen-facing streak from its head to its tail.
+pub const STREAK_VS: &str = r#"#version 300 es
 layout(location = 0) in vec3 aHead;
 layout(location = 1) in vec3 aTail;
 layout(location = 2) in vec2 aCorner;
@@ -245,9 +269,9 @@ void main() {
     p.xy += off * abs(aCorner.y) * uFocal * vec2(1.0 / uAspect, 1.0);
     gl_Position = p;
 }
-"""
+"#;
 
-internal const val STREAK_FS = """#version 300 es
+pub const STREAK_FS: &str = r#"#version 300 es
 precision highp float;
 in vec4 vColor;
 in vec2 vUv;
@@ -256,14 +280,14 @@ void main() {
     float across = 1.0 - vUv.y * vUv.y;
     o = vec4(vColor.rgb, vColor.a * across * mix(1.0, 0.2, vUv.x));
 }
-"""
+"#;
 
-/** A flat wash over the whole view, for the crash flash and the fade between runs. */
-internal const val VEIL_FS = """#version 300 es
+/// A flat wash over the whole view, for the crash flash and the fade between runs.
+pub const VEIL_FS: &str = r#"#version 300 es
 precision highp float;
 uniform vec4 uColor;
 out vec4 o;
 void main() {
     o = uColor;
 }
-"""
+"#;

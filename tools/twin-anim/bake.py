@@ -18,7 +18,9 @@ CLIPS = (
     ("idle", "Idle_Loop", True),
     ("sprint", "Sprint_Loop", True),
     ("jump", "Jump_Start", False),
-    ("roll", "Roll", False),
+    ("slide_start", "Slide_Start", False),
+    ("slide", "Slide_Loop", True),
+    ("slide_exit", "Slide_Exit", False),
     ("death", "Death01", False),
 )
 # Twin bone to the pack's bone.
@@ -81,16 +83,30 @@ def quat(m: np.ndarray) -> np.ndarray:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--glb", type=Path, required=True)
+    ap.add_argument("--glb", type=Path, required=True, nargs="+")
     ap.add_argument("--body", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
     names, parents, pivots = read_body(args.body)
+    baked = {}
+    for glb in args.glb:
+        baked.update(bake(glb, names, parents, pivots))
+    out = bytearray(b"TWA1" + struct.pack("<2I", len(names), len(CLIPS)))
+    for n in names:
+        out += bytes([len(n)]) + n.encode()
+    for clip, _, _ in CLIPS:
+        out += baked[clip]
+    args.out.write_bytes(out)
+    print(f"WROTE {args.out} ({len(out)} bytes)")
+
+
+def bake(glb: Path, names: list, parents: list, pivots: np.ndarray) -> dict:
+    """The [CLIPS] whose action [glb] carries, each as its bytes in the asset."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.fps = FPS
-    bpy.ops.import_scene.gltf(filepath=str(args.glb))
+    bpy.ops.import_scene.gltf(filepath=str(glb))
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     world = arm.matrix_world
     rest = {s: world @ arm.data.bones[s].matrix_local for s in SOURCE.values()}
@@ -106,12 +122,13 @@ def main() -> None:
     for bone, like in INHERIT.items():
         align[bone] = align[like]
 
-    out = bytearray(b"TWA1" + struct.pack("<2I", len(names), len(CLIPS)))
-    for n in names:
-        out += bytes([len(n)]) + n.encode()
+    baked = {}
     arm.animation_data_create()
     for clip, action, loops in CLIPS:
-        act = bpy.data.actions[action]
+        act = bpy.data.actions.get(action)
+        if act is None:
+            continue
+        out = bytearray()
         arm.animation_data.action = act
         slots = getattr(act, "slots", None)
         if slots:
@@ -138,9 +155,9 @@ def main() -> None:
                     q = -q
                 last[b] = q
                 out += struct.pack("<4f", *q)
+        baked[clip] = bytes(out)
         print(f"CLIP {clip}: {len(frames)} frames, hip shift {np.round(lo, 2)} .. {np.round(hi, 2)}")
-    args.out.write_bytes(out)
-    print(f"WROTE {args.out} ({len(out)} bytes)")
+    return baked
 
 
 main()

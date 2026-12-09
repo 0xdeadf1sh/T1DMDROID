@@ -9,6 +9,7 @@ import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.opengl.Matrix
 import android.util.Log
+import com.t1dm.core.model.RunSpec
 import com.t1dm.feature.twin.TwinGl.floatBuffer
 import com.t1dm.feature.twin.TwinGl.genBuffer
 import com.t1dm.feature.twin.TwinGl.genVao
@@ -67,6 +68,15 @@ internal class TwinRenderer(
     /** Called on the GL thread with the skin under a [requestPick]; misses are dropped. */
     @Volatile var onPick: ((SkinHit) -> Unit)? = null
     @Volatile private var pickNdc: FloatArray? = null
+
+    /** The run in progress, if any; it owns the frame once its hand-off ends. */
+    @Volatile var run: RunSession? = null
+        private set
+    @Volatile private var pendingRun: RunStart? = null
+
+    /** Where the heart was last drawn: NDC x, y and a tap radius in NDC y; null if off screen. */
+    @Volatile var heartNdc: FloatArray? = null
+        private set
     @Volatile private var target = FloatArray(body.morphNames.size)
     @Volatile private var snapRequested = false
     private var shaped = false
@@ -155,8 +165,46 @@ internal class TwinRenderer(
         pickNdc = floatArrayOf(x, y)
     }
 
+    /** The next frame hands its shape, pose and camera to a run and cross-fades into it. */
+    fun requestRun(start: RunStart) {
+        pendingRun = start
+    }
+
+    /** Any thread: the next frame is the panel's own again. */
+    fun stopRun() {
+        pendingRun = null
+        val s = run ?: return
+        run = null
+        runCatching { s.world.close() }
+    }
+
+    private fun startRun(s: RunStart, ex: Float, ey: Float, ez: Float, cy: Float, t: Float) {
+        val c = colors
+        val session = runCatching {
+            val spec = RunSpec(
+                s.body, s.anim, System.nanoTime(), FULLSCREEN_VS, BACKDROP_FS, BODY_VS, BODY_FS,
+                current.copyOf(), idle.rot.copyOf(), idle.shift.copyOf(),
+                floatArrayOf(ex, ey, ez), cy, FOV_DEG, t, c.bg, c.primary, c.secondary, s.accent, width, height,
+            )
+            RunSession(s.open(spec))
+        }.onFailure { Log.e(TAG, "the run did not start", it) }.getOrNull()
+        run = session
+        s.started(session)
+    }
+
+    /** False if the Rust side refused the frame; the run is then over. */
+    private fun drawRun(s: RunSession, dt: Float): Boolean {
+        val ok = runCatching { s.draw(dt) }.onFailure { Log.e(TAG, "the run stopped", it) }.isSuccess
+        if (!ok) {
+            s.dead = true
+            if (run === s) stopRun()
+        }
+        return ok
+    }
+
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         uniformCache.clear()
+        runCatching { run?.world?.contextLost() }
         ok = runCatching {
             backdropProg = program(FULLSCREEN_VS, BACKDROP_FS)
             floorProg = program(FLOOR_VS, FLOOR_FS)
@@ -203,13 +251,19 @@ internal class TwinRenderer(
         height = h.coerceAtLeast(1)
         glViewport(0, 0, width, height)
         Matrix.perspectiveM(proj, 0, FOV_DEG, width.toFloat() / height, 0.5f, 400f)
+        runCatching { run?.world?.resize(width, height) }
     }
 
     override fun onDrawFrame(gl: GL10?) {
         val now = System.nanoTime()
-        val still = !animate
-        val dt = if (still) 10f else ((now - lastNs) / 1e9f).coerceIn(0f, 0.1f)
+        val real = ((now - lastNs) / 1e9f).coerceIn(0f, 0.1f)
         lastNs = now
+        // Past the hand-off the run draws the whole frame; until then it fades in over this one.
+        val session = run
+        if (session != null && session.panel <= 0f && drawRun(session, real)) return
+        val frozen = run != null
+        val still = !animate
+        val dt = if (frozen) 0f else if (still) 10f else real
         val t = if (still) 0f else (now - startNs) / 1e9f
         val c = colors
         glClearColor(c.bg[0], c.bg[1], c.bg[2], 1f)
@@ -218,16 +272,16 @@ internal class TwinRenderer(
 
         stepMorph(dt)
 
-        val idleNow = !still && now - lastTouchNs > IDLE_NS
+        val idleNow = !still && !frozen && now - lastTouchNs > IDLE_NS
         if (idleNow) yawAuto += dt * SPIN_RAD_S
-        val ease = if (still) 1f else 1f - exp(-dt * CAMERA_RATE)
+        val ease = if (frozen) 0f else if (still) 1f else 1f - exp(-dt * CAMERA_RATE)
         yaw += (yawAuto + yawTarget - yaw) * ease
         pitch += (pitchTarget - pitch) * ease
         zoom += (zoomTarget - zoom) * ease
         val bodyH = maxY - minY
         val z = zoom
         val toFace = ((1f - z) / (1f - MIN_ZOOM)).coerceIn(0f, 1f)
-        idle.step(t, dt, still, idleNow, toFace)
+        if (!frozen) idle.step(t, dt, still, idleNow, toFace)
         poseBody()
         // A fixed frame, not the body's own height, so a height change reads as one.
         val mid = minY + FRAME_H / 2f
@@ -241,6 +295,10 @@ internal class TwinRenderer(
         pickNdc?.let {
             pickNdc = null
             pick(it[0], it[1])
+        }
+        pendingRun?.let {
+            pendingRun = null
+            if (run == null) startRun(it, ex, ey, ez, cy, t)
         }
         val headY = maxY - bodyH * HEAD_FRAC
 
@@ -303,6 +361,7 @@ internal class TwinRenderer(
         glDrawArrays(GL_POINTS, 0, PARTICLES)
         glDepthMask(true)
         glBindVertexArray(0)
+        run?.let { drawRun(it, real) }
     }
 
     /** Heart beating at [BPM] under the chest; the brain and its sparks as [inside] rises. */
@@ -316,6 +375,12 @@ internal class TwinRenderer(
             val atria = exp(-((phase - 0.06f) / 0.045f).let { it * it })
             val ventricles = smoothstep(0.14f, 0.24f, phase) * (1f - smoothstep(0.36f, 0.5f, phase))
             organFrame(organProg, h, chestBone)
+            val w = mvp[3] * centre[0] + mvp[7] * centre[1] + mvp[11] * centre[2] + mvp[15]
+            heartNdc = if (w <= 0f) null else floatArrayOf(
+                (mvp[0] * centre[0] + mvp[4] * centre[1] + mvp[8] * centre[2] + mvp[12]) / w,
+                (mvp[1] * centre[0] + mvp[5] * centre[1] + mvp[9] * centre[2] + mvp[13]) / w,
+                HEART_TAP_DM * proj[5] / w,
+            )
             glUniform1f(loc(organProg, "uScale"), 1f)
             glUniform1f(loc(organProg, "uAtria"), atria)
             glUniform1f(loc(organProg, "uVentricles"), ventricles)
@@ -676,6 +741,9 @@ internal class TwinRenderer(
 
     private companion object {
         const val TAG = "TwinRenderer"
+
+        /** A tap this near the heart's centre counts as on it. */
+        const val HEART_TAP_DM = 1.3f
         const val FOV_DEG = 35f
         const val MIN_ZOOM = 0.3f
 

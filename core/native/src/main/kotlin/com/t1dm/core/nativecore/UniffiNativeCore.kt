@@ -73,6 +73,13 @@ import com.t1dm.core.model.DescriptorParse
 import com.t1dm.core.model.KovatchevParams
 import com.t1dm.core.model.ModelDescriptor
 import com.t1dm.core.model.PredictedTime
+import com.t1dm.core.common.RunWorld
+import com.t1dm.core.model.RunEvent
+import com.t1dm.core.model.RunFrame
+import com.t1dm.core.model.RunInput
+import com.t1dm.core.model.RunPhase
+import com.t1dm.core.model.RunSound
+import com.t1dm.core.model.RunSpec
 import com.t1dm.core.model.PrevGlucose
 import com.t1dm.core.model.TimeHead
 import uniffi.t1dm_core.CoreException
@@ -145,6 +152,11 @@ import uniffi.t1dm_core.GolfCup as UniffiGolfCup
 import uniffi.t1dm_core.GolfRun as UniffiGolfRun
 import uniffi.t1dm_core.GolfTuning as UniffiGolfTuning
 import uniffi.t1dm_core.GolfWorld as UniffiGolfWorldObject
+import uniffi.t1dm_core.RunEvent as UniffiRunEvent
+import uniffi.t1dm_core.RunInput as UniffiRunInput
+import uniffi.t1dm_core.RunSpec as UniffiRunSpec
+import uniffi.t1dm_core.RunWorld as UniffiRunWorldObject
+import uniffi.t1dm_core.runSound as uniffiRunSound
 import uniffi.t1dm_core.CgEga as UniffiCgEga
 import uniffi.t1dm_core.CgEgaRegion as UniffiCgEgaRegion
 import uniffi.t1dm_core.ScoredPoint as UniffiScoredPoint
@@ -517,6 +529,48 @@ class UniffiNativeCore : NativeCore {
         UniffiGolfWorld(
             UniffiGolfWorldObject.withObstacles(terrain.toUniffi(), tuning.toUniffi(), obstacles.map { it.toUniffi() }),
         )
+
+    /** NOT swallowed: a body, clip set or hand-over that does not fit is the caller's to report. */
+    override fun createRunWorld(spec: RunSpec): RunWorld = UniffiRunWorld(
+        UniffiRunWorldObject(
+            UniffiRunSpec(
+                body = spec.body, anim = spec.anim, seed = spec.seed.toULong(),
+                fullscreenVs = spec.fullscreenVs, backdropFs = spec.backdropFs,
+                bodyVs = spec.bodyVs, bodyFs = spec.bodyFs,
+                weights = spec.weights.asList(), poseEuler = spec.poseEuler.asList(), poseShift = spec.poseShift.asList(),
+                eye = spec.eye.asList(), lookY = spec.lookY, fovDeg = spec.fovDeg, timeS = spec.timeS,
+                bg = spec.bg.asList(), primary = spec.primary.asList(),
+                secondary = spec.secondary.asList(), accent = spec.accent.asList(),
+                width = spec.width.toUInt(), height = spec.height.toUInt(),
+            ),
+        ),
+    )
+
+    override fun runSound(event: RunEvent): RunSound =
+        uniffiRunSound(UniffiRunEvent.entries[event.ordinal]).let { RunSound(it.rate.toInt(), it.pcm) }
+}
+
+/** The enums cross by ordinal: both sides declare them in the same order. */
+private class UniffiRunWorld(private val rust: UniffiRunWorldObject) : RunWorld {
+    override fun input(input: RunInput) = rust.input(UniffiRunInput.entries[input.ordinal])
+
+    override fun resize(width: Int, height: Int) = rust.resize(width.toUInt(), height.toUInt())
+
+    override fun contextLost() = rust.contextLost()
+
+    override fun frame(dtS: Float): RunFrame {
+        val f = rust.frame(dtS)
+        return RunFrame(
+            phase = RunPhase.entries[f.phase.ordinal],
+            score = f.score.toInt(),
+            pickups = f.pickups.toInt(),
+            count = f.count.toInt(),
+            panel = f.panel,
+            events = if (f.events.isEmpty()) emptyList() else f.events.map { RunEvent.entries[it.ordinal] },
+        )
+    }
+
+    override fun close() = rust.close()
 }
 
 /** Holds `trackLength` locally: a per-frame FFI round trip is the cost the Rust solver avoids. */

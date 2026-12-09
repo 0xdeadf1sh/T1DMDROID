@@ -144,7 +144,7 @@ import com.t1dm.feature.analyze.CapturesActions
 import com.t1dm.feature.analyze.CapturesScreen
 import com.t1dm.feature.analyze.PolyphemusAccount
 import com.t1dm.feature.twin.TwinPlaceScreen
-import com.t1dm.feature.twin.TwinRunScreen
+import com.t1dm.feature.twin.TwinRun
 import com.t1dm.feature.twin.TwinScanScreen
 import com.t1dm.feature.twin.bodySpot
 import com.t1dm.feature.twin.TwinScreen
@@ -558,7 +558,6 @@ internal fun crumbsFor(
         "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
         CAPTURES_ROUTE -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_captures, null))
         "twin/shoot/{kind}" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
-        "twin/run" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_run, null))
         "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
         "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
@@ -1427,6 +1426,8 @@ private fun T1dmNavHost(
             val overrides by container.twinOverrides.collectAsState(null)
             val sensors by container.twinSensors.collectAsState(emptyList())
             val lossMin by container.settingsStore.lossMin.collectAsState(20)
+            val runBest by container.twinRunBest.collectAsState(0)
+            val run = remember { TwinRun(container.nativeCore::createRunWorld, container.nativeCore::runSound) }
             // Unloaded would read as no scan, and the body would morph in from neutral.
             val loaded = scans ?: return@composable
             TwinScreen(
@@ -1440,18 +1441,9 @@ private fun T1dmNavHost(
                 onScanEye = { navController.navigate("twin/shoot/eye") { launchSingleTop = true } },
                 onScanSkin = { navController.navigate("twin/shoot/skin") { launchSingleTop = true } },
                 onCaptures = { navController.navigate("twin/captures") { launchSingleTop = true } },
-                onRun = { navController.navigate("twin/run") { launchSingleTop = true } },
-            )
-        }
-        composable("twin/run") {
-            val scans by container.twinScans.collectAsState(null)
-            val overrides by container.twinOverrides.collectAsState(null)
-            val best by container.twinRunBest.collectAsState(0)
-            TwinRunScreen(
-                latest = (scans ?: return@composable).lastOrNull(),
-                overrides = overrides ?: return@composable,
-                best = best,
-                onBest = container::setTwinRunBest,
+                run = run,
+                runBest = runBest,
+                onRunBest = container::setTwinRunBest,
             )
         }
         composable(

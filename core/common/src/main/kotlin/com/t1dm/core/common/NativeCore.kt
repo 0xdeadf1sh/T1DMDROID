@@ -30,6 +30,9 @@ import com.t1dm.core.model.Forecast
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.ModelDescriptor
 import com.t1dm.core.model.PredictedTime
+import com.t1dm.core.model.RunEvent
+import com.t1dm.core.model.RunSound
+import com.t1dm.core.model.RunSpec
 import com.t1dm.core.model.StatSample
 import com.t1dm.core.model.Obstacle
 import com.t1dm.core.model.TerrainSpec
@@ -246,4 +249,10 @@ interface NativeCore {
 
     /** Same heightfield, cup cut at the last sample; caller must GolfWorld.close it. */
     fun createGolfWorld(terrain: TerrainSpec, tuning: GolfTuning, obstacles: List<Obstacle>): GolfWorld
+
+    /** Throws on assets or a hand-over that do not fit; caller must RunWorld.close it. */
+    fun createRunWorld(spec: RunSpec): RunWorld
+
+    /** The runner's synthesised effect for [event]. */
+    fun runSound(event: RunEvent): RunSound
 }
