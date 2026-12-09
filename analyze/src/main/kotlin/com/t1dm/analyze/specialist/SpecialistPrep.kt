@@ -10,8 +10,6 @@ import kotlin.math.roundToInt
 
 /** contract_specialists.md §3 steps 2-3 and 5-6, and the §4 views, on decoded pixels. */
 object SpecialistPrep {
-    val ROTATABLE = setOf("dermoscopic", "clinical", "overview", "tbp")
-
     /** cv2 COLOR_RGB2GRAY in its 14-bit fixed point. */
     fun grey(img: Img): IntArray = IntArray(img.w * img.h) {
         (img.r(it) * 4899 + img.g(it) * 9617 + img.b(it) * 1868 + 8192) shr 14
@@ -155,10 +153,10 @@ object SpecialistPrep {
     fun resize(img: Img, res: Int): Img = Resample.resizePilBicubic(img, res, res)
 
     /** §4 test-time views of the step-5 image: four entries, non-rotatable ones repeat two. */
-    fun views(img: Img, modality: String, tta: Boolean): List<Img> {
+    fun views(img: Img, modality: String, tta: Boolean, rotatable: Set<String>): List<Img> {
         if (!tta) return listOf(img)
         val h = img.flipH()
-        return if (modality in ROTATABLE) listOf(img, h, img.flipV(), h.flipV()) else listOf(img, h, img, h)
+        return if (modality in rotatable) listOf(img, h, img.flipV(), h.flipV()) else listOf(img, h, img, h)
     }
 
     /** Step 6: v / 127.5 - 1, which equals (v / 255 - 0.5) / 0.5. */

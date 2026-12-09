@@ -17,9 +17,14 @@ import java.nio.ByteOrder
 import kotlin.math.sqrt
 
 class SpecialistTest {
-    /** Synthetic metadata shaped as specialists/train/heads.py writes it; no real file exists. */
+    /** Synthetic metadata in the shape of the real packs, with every task kind. */
     private val metaJson = """
-        {"D":128,"O":16,"d_embed":115,"d_cov":13,"res":384,"tta":{"use":true},
+        {"D":128,"O":16,"d_embed":115,"d_cov":13,"res":384,
+         "tta":{"use":true,"rotatable_modalities":["dermoscopic","clinical","tbp"]},
+         "inputs":{"embedding":[0,115],
+                   "modality_one_hot":{"range":[115,118],"order":["dermoscopic","clinical","tbp"]},
+                   "metadata":{"range":[118,128],"order":["age_z","age_known","sex_m","sex_f","site_acral",
+                     "site_genital_oral","site_head_neck","site_upper","site_lower","site_trunk"]}},
          "embedder_pte_sha256_16":"ae3125e3c32e60d7","projection":{"sha256_16":"a3013beb4342a081"},
          "outputs":{"malignant":{"slice":[0,1],"kind":"binary"},
                     "dx":{"slice":[1,4],"kind":"categorical","classes":["MEL","NV","BCC"]},
@@ -34,7 +39,11 @@ class SpecialistTest {
     @Test
     fun `metadata missing a key the decoder needs, or with an unknown kind, is refused`() {
         val broken = listOf(
-            metaJson.replace(""""tta":{"use":true},""", ""),
+            metaJson.replace(""""use":true,""", ""),
+            metaJson.replace(""","rotatable_modalities":["dermoscopic","clinical","tbp"]""", ""),
+            metaJson.replace(""""embedding":[0,115],""", ""),
+            metaJson.replace(""""range":[115,118],""", ""),
+            metaJson.replace(""""metadata":{"range":[118,128],""", """"metadata":{"""),
             metaJson.replace(""""output_masks":""", """"masks":"""),
             metaJson.replace(""","mean":12.8""", ""),
             metaJson.replace(""","sd":2.34""", ""),
@@ -140,9 +149,10 @@ class SpecialistTest {
     fun `views and aggregation`() {
         val img = Img(2, 2, intArrayOf(1, 2, 3, 4))
         assertEquals(listOf(listOf(1, 2, 3, 4), listOf(2, 1, 4, 3), listOf(1, 2, 3, 4), listOf(2, 1, 4, 3)),
-            SpecialistPrep.views(img, "external", true).map { it.px.toList() })
-        assertEquals(listOf(4, 3, 2, 1), SpecialistPrep.views(img, "dermoscopic", true)[3].px.toList())
-        assertEquals(1, SpecialistPrep.views(img, "tongue", false).size)
+            SpecialistPrep.views(img, "external", true, emptySet()).map { it.px.toList() })
+        assertEquals(listOf(4, 3, 2, 1), SpecialistPrep.views(img, "dermoscopic", true, setOf("dermoscopic"))[3].px.toList())
+        assertEquals(listOf(1, 2, 3, 4), SpecialistPrep.views(img, "dermoscopic", true, emptySet())[2].px.toList())
+        assertEquals(1, SpecialistPrep.views(img, "tongue", false, emptySet()).size)
         val z = SpecialistMath.aggregate(listOf(floatArrayOf(1f, 0f), floatArrayOf(0f, 1f)))
         assertEquals(1 / sqrt(2f), z[0], 1e-6f)
         assertEquals(1 / sqrt(2f), z[1], 1e-6f)

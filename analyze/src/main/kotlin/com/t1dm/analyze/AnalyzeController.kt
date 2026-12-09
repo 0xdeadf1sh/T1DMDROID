@@ -242,6 +242,7 @@ class AnalyzeController(
         val dir = ensurePack(entry)
         val metaText = File(dir, "heads_packed.json").readText()
         val meta = SpecialistMeta.parse(metaText)
+        SpecialistMath.checkLayout(model, meta)
         SpecialistMath.shown(meta, modality)
         val pteName = entry.files.map { it.name }.firstOrNull { it.endsWith(".pte") } ?: throw Refusal(Fail.PACK, "no .pte")
         val pteSha = entry.files.first { it.name == pteName }.sha256
@@ -258,7 +259,9 @@ class AnalyzeController(
             img = ImageLoad.jpegRoundTrip(SpecialistPrep.sizeCap(img, fundus = id == "fundus"))
             val sized = SpecialistPrep.resize(img, meta.res)
             val z = Embedder(File(dir, pteName), meta.res).use { emb ->
-                SpecialistMath.aggregate(SpecialistPrep.views(sized, modality, meta.tta).map { emb.embed(SpecialistPrep.chw(it)) })
+                SpecialistMath.aggregate(
+                    SpecialistPrep.views(sized, modality, meta.tta, meta.rotatable).map { emb.embed(SpecialistPrep.chw(it)) },
+                )
             }
             val e = Projection.parse(File(dir, "proj.bin").readBytes()).apply(z)
             progress(Step.ENCRYPT)
@@ -452,7 +455,10 @@ class AnalyzeController(
                 FaceMeta.parse(f.readText())
             } else {
                 val meta = SpecialistMeta.parse(f.readText())
-                SpecialistModel.of(id)?.modalities?.forEach { SpecialistMath.shown(meta, it) }
+                SpecialistModel.of(id)?.let { model ->
+                    SpecialistMath.checkLayout(model, meta)
+                    model.modalities.forEach { SpecialistMath.shown(meta, it) }
+                }
             }
             null
         } catch (e: MetaException) {

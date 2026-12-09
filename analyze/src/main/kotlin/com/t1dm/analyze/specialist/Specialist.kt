@@ -58,6 +58,14 @@ data class SpecialistMeta(
     val projSha16: String,
     val tasks: List<SpecialistTask>,
     val masks: Map<String, List<String>>,
+    /** `tta.rotatable_modalities`: tokens whose §4 views include the vertical flips. */
+    val rotatable: Set<String>,
+    /** `inputs`: [start, end) ranges and orders as the metadata restates §5. */
+    val embedding: IntRange,
+    val modalityRange: IntRange,
+    val modalityOrder: List<String>,
+    val metadataRange: IntRange,
+    val metadataOrder: List<String>,
 ) {
     companion object {
         val KINDS = setOf("binary", "ordinal", "categorical", "regression")
@@ -84,8 +92,12 @@ data class SpecialistMeta(
                     (it as? JsonPrimitive)?.contentOrNull ?: throw MetaException("output_masks.$tok: bad entry")
                 }
             }
-            val tta = ((o["tta"] as? JsonObject)?.get("use") as? JsonPrimitive)?.booleanOrNull
-                ?: throw MetaException("tta.use missing")
+            val ttaObj = o["tta"] as? JsonObject ?: throw MetaException("tta missing")
+            val tta = (ttaObj["use"] as? JsonPrimitive)?.booleanOrNull ?: throw MetaException("tta.use missing")
+            val rotatable = strings(ttaObj["rotatable_modalities"], "tta.rotatable_modalities").toSet()
+            val inputs = o["inputs"] as? JsonObject ?: throw MetaException("inputs missing")
+            val modality = inputs["modality_one_hot"] as? JsonObject ?: throw MetaException("inputs.modality_one_hot missing")
+            val metadata = inputs["metadata"] as? JsonObject ?: throw MetaException("inputs.metadata missing")
             val meta = SpecialistMeta(
                 d = int("D"),
                 o = int("O"),
@@ -98,6 +110,12 @@ data class SpecialistMeta(
                     ?: throw MetaException("projection hash missing"),
                 tasks = tasks,
                 masks = masks,
+                rotatable = rotatable,
+                embedding = range(inputs["embedding"], "inputs.embedding"),
+                modalityRange = range(modality["range"], "inputs.modality_one_hot.range"),
+                modalityOrder = strings(modality["order"], "inputs.modality_one_hot.order"),
+                metadataRange = range(metadata["range"], "inputs.metadata.range"),
+                metadataOrder = strings(metadata["order"], "inputs.metadata.order"),
             )
             if (meta.k + meta.dCov != meta.d) throw MetaException("d_embed + d_cov != D")
             if (meta.tasks.any { it.start < 0 || it.end > meta.o || it.end <= it.start }) {
@@ -153,6 +171,17 @@ data class SpecialistMeta(
             }
         }
 
+        private fun strings(e: JsonElement?, what: String): List<String> =
+            (e as? JsonArray ?: throw MetaException("$what missing")).map {
+                (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: throw MetaException("$what: bad entry")
+            }
+
+        private fun range(e: JsonElement?, what: String): IntRange {
+            val r = (e as? JsonArray)?.map { (it as? JsonPrimitive)?.intOrNull }
+            if (r == null || r.size != 2 || r.any { it == null }) throw MetaException("$what missing")
+            return r[0]!! until r[1]!!
+        }
+
         private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
     }
 }
@@ -189,6 +218,7 @@ class Projection(val mean: DoubleArray, val v: DoubleArray, val k: Int) {
 data class SkinMeta(val age: Double? = null, val sex: Sex? = null, val site: String? = null) {
     companion object {
         val SITES = listOf("acral", "genital_oral", "head_neck", "upper", "lower", "trunk")
+        val FIELDS = listOf("age_z", "age_known", "sex_m", "sex_f") + SITES.map { "site_$it" }
     }
 }
 
@@ -211,6 +241,21 @@ object SpecialistMath {
         require(norm > 0f) { "zero embedding" }
         for (i in 0 until n) z[i] /= norm
         return z
+    }
+
+    /** Throws unless the metadata's `inputs` block is the §5 layout [input] writes for [model]. */
+    fun checkLayout(model: SpecialistModel, meta: SpecialistMeta) {
+        fun need(ok: Boolean, what: String) {
+            if (!ok) throw MetaException("inputs.$what disagrees with the ${model.id} layout")
+        }
+        val tokens = if (model.modalitySlot != null) model.modalities else emptyList()
+        val fields = if (model == SpecialistModel.SKIN) SkinMeta.FIELDS else emptyList()
+        val m0 = model.modalitySlot ?: meta.k
+        val d0 = m0 + tokens.size
+        need(meta.embedding == 0 until meta.k && m0 == meta.k, "embedding")
+        need(meta.modalityOrder == tokens && meta.modalityRange == m0 until d0, "modality_one_hot")
+        need(meta.metadataOrder == fields && meta.metadataRange == d0 until d0 + fields.size, "metadata")
+        need(d0 + fields.size == meta.d, "rest")
     }
 
     fun input(model: SpecialistModel, meta: SpecialistMeta, e: DoubleArray, modality: String, skin: SkinMeta?): DoubleArray {
