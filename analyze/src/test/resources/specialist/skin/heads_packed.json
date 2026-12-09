@@ -1,0 +1,315 @@
+{
+ "model": "skin",
+ "embedder_sha256_16": "60620ce6676278b3",
+ "embedder_pte_sha256_16": "ae3125e3c32e60d7",
+ "student_ckpt_step": 12500,
+ "teacher": "2_8394920bb0b7",
+ "res": 384,
+ "tta": {
+  "use": true,
+  "views": "id,hflip,+rotatable:vflip,rot180;mean;l2",
+  "rotatable_modalities": [
+   "dermoscopic",
+   "clinical",
+   "tbp"
+  ]
+ },
+ "calibration": {
+  "applies_to": "decrypted logits",
+  "binary_ordinal": "p = sigmoid(a * logit + b) per output and modality token, params [[a, b], ...] one pair per output; ordinal: then p_k = min_{j <= k} p_j",
+  "categorical": "softmax(logits / T) per modality token, params [T]",
+  "fallback": "a token without its own fit carries the fit over all tokens, else identity",
+  "params": {
+   "malignant": {
+    "dermoscopic": [
+     [
+      1.0249383154112817,
+      -0.8905590196593247
+     ]
+    ],
+    "clinical": [
+     [
+      0.9696845340812186,
+      -0.6523522251505139
+     ]
+    ],
+    "tbp": [
+     [
+      1.1306896366333872,
+      -4.106184376969856
+     ]
+    ]
+   },
+   "dx": {
+    "dermoscopic": [
+     1.0385848377538314
+    ],
+    "clinical": [
+     1.1334023795982977
+    ],
+    "tbp": [
+     0.9542190587134967
+    ]
+   },
+   "melanocytic": {
+    "dermoscopic": [
+     [
+      0.8300151302260955,
+      0.18590714535086686
+     ]
+    ],
+    "clinical": [
+     [
+      1.2695449158525187,
+      0.7526693246328262
+     ]
+    ],
+    "tbp": [
+     [
+      0.8359462995041911,
+      0.18869798390258233
+     ]
+    ]
+   }
+  }
+ },
+ "output_masks": {
+  "dermoscopic": [
+   "malignant",
+   "dx",
+   "melanocytic"
+  ],
+  "clinical": [
+   "malignant",
+   "dx",
+   "melanocytic"
+  ],
+  "tbp": [
+   "malignant",
+   "dx"
+  ]
+ },
+ "val_selection": {
+  "heads": {
+   "score_clean": 0.9330305051498785,
+   "mean_within": 0.9404244905125257
+  },
+  "members": [
+   {
+    "seed": 0,
+    "epoch": 3,
+    "score_clean": 0.9296658137190738,
+    "mean_within": 0.9373436597097812
+   },
+   {
+    "seed": 1,
+    "epoch": 2,
+    "score_clean": 0.9302590366259639,
+    "mean_within": 0.9380147867455167
+   },
+   {
+    "seed": 2,
+    "epoch": 4,
+    "score_clean": 0.9296428028928906,
+    "mean_within": 0.9376558234202079
+   },
+   {
+    "seed": 3,
+    "epoch": 1,
+    "score_clean": 0.9300788834241279,
+    "mean_within": 0.9371427443068866
+   }
+  ],
+  "student_heads": {
+   "score_clean": 0.926896499339863,
+   "mean_within": 0.9352789353128367
+  },
+  "teacher": {
+   "score_clean": 0.9433974228006692,
+   "mean_within": 0.9497308808748413
+  }
+ },
+ "held_out": {
+  "test": {
+   "fhe_heads": {
+    "score_clean": 0.9421803872638304,
+    "mean_within": 0.9483525259398782
+   },
+   "fhe_heads_running_min": {
+    "score_clean": 0.9421803872638304,
+    "mean_within": 0.9483525259398782
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": 0.9399628120412767,
+    "mean_within": 0.9463891810671899
+   },
+   "student_heads": {
+    "score_clean": 0.9370416879919455,
+    "mean_within": 0.943866430100747
+   },
+   "teacher": {
+    "score_clean": 0.9489068336930169,
+    "mean_within": 0.9533841465578053
+   },
+   "fhe_heads_no_meta": {
+    "score_clean": 0.9403698050479844,
+    "mean_within": 0.9464759667270108
+   }
+  },
+  "external": {
+   "fhe_heads": {
+    "score_clean": null,
+    "mean_within": 0.9305023860895673
+   },
+   "fhe_heads_running_min": {
+    "score_clean": null,
+    "mean_within": 0.9305023860895673
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": null,
+    "mean_within": 0.925950126736621
+   },
+   "student_heads": {
+    "score_clean": null,
+    "mean_within": 0.9262477721378963
+   },
+   "teacher": {
+    "score_clean": null,
+    "mean_within": 0.9459692299003908
+   },
+   "fhe_heads_no_meta": {
+    "score_clean": null,
+    "mean_within": 0.9286779135187349
+   }
+  }
+ },
+ "layout_version": 2,
+ "mult_depth": 3,
+ "D": 128,
+ "H": 4096,
+ "O": 16,
+ "d_embed": 115,
+ "d_cov": 13,
+ "members": 4,
+ "arrays": {
+  "W1": {
+   "offset": 0,
+   "shape": [
+    4096,
+    128
+   ]
+  },
+  "b1": {
+   "offset": 4194304,
+   "shape": [
+    4096
+   ]
+  },
+  "A": {
+   "offset": 4227072,
+   "shape": [
+    4096
+   ]
+  },
+  "W2": {
+   "offset": 4259840,
+   "shape": [
+    16,
+    4096
+   ]
+  },
+  "b2": {
+   "offset": 4784128,
+   "shape": [
+    16
+   ]
+  }
+ },
+ "check_max_abs": 1.0658141036401503e-14,
+ "form": "u = W1 x + b1; y = W2 (u * (u + A)) + b2",
+ "projection": {
+  "file": "proj.bin",
+  "embed_dim": 256,
+  "k": 115,
+  "sha256_16": "a3013beb4342a081",
+  "rule": "x[0:115] = (z - mean) @ V; proj.bin = mean (256 f64) then V (256 x 115 f64, row-major)"
+ },
+ "outputs": {
+  "malignant": {
+   "slice": [
+    0,
+    1
+   ],
+   "kind": "binary"
+  },
+  "dx": {
+   "slice": [
+    1,
+    12
+   ],
+   "kind": "categorical",
+   "classes": [
+    "MEL",
+    "NV",
+    "BCC",
+    "SCC",
+    "AK",
+    "BKL",
+    "DF",
+    "VASC",
+    "INF",
+    "OBEN",
+    "OMAL"
+   ]
+  },
+  "melanocytic": {
+   "slice": [
+    12,
+    13
+   ],
+   "kind": "binary"
+  }
+ },
+ "inputs": {
+  "embedding": [
+   0,
+   115
+  ],
+  "modality_one_hot": {
+   "range": [
+    115,
+    118
+   ],
+   "order": [
+    "dermoscopic",
+    "clinical",
+    "tbp"
+   ]
+  },
+  "metadata": {
+   "range": [
+    118,
+    128
+   ],
+   "order": [
+    "age_z",
+    "age_known",
+    "sex_m",
+    "sex_f",
+    "site_acral",
+    "site_genital_oral",
+    "site_head_neck",
+    "site_upper",
+    "site_lower",
+    "site_trunk"
+   ],
+   "age_z": "clip((age - 55) / 16, -3, 3), 0 if unknown",
+   "site": "first listed body site mapped to one group (order of SITES); all zero if unknown"
+  },
+  "rest": "0"
+ },
+ "val_abs_max": {
+  "u": 3.675144392250861,
+  "y": 9.32836268346339
+ }
+}

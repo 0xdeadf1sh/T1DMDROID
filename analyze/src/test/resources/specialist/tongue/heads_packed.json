@@ -1,0 +1,279 @@
+{
+ "model": "tongue",
+ "embedder_sha256_16": "4c4868ddbbf6b854",
+ "embedder_pte_sha256_16": "42c8245b74fe671e",
+ "student_ckpt_step": 2500,
+ "teacher": "1_d41878cfe869",
+ "res": 384,
+ "tta": {
+  "use": true,
+  "views": "id,hflip,+rotatable:vflip,rot180;mean;l2",
+  "rotatable_modalities": []
+ },
+ "calibration": {
+  "applies_to": "decrypted logits",
+  "binary_ordinal": "p = sigmoid(a * logit + b) per output and modality token, params [[a, b], ...] one pair per output; ordinal: then p_k = min_{j <= k} p_j",
+  "categorical": "softmax(logits / T) per modality token, params [T]",
+  "fallback": "a token without its own fit carries the fit over all tokens, else identity",
+  "params": {
+   "white_coating": {
+    "all": [
+     [
+      0.820759180342527,
+      0.32407605877280343
+     ]
+    ]
+   },
+   "yellow_coating": {
+    "all": [
+     [
+      0.767146324264732,
+      -0.5304819934490438
+     ]
+    ]
+   },
+   "peeled_coating": {
+    "all": [
+     [
+      0.6208749720199755,
+      -1.502028543338135
+     ]
+    ]
+   },
+   "red": {
+    "all": [
+     [
+      0.9451226071608327,
+      -0.5377697540732137
+     ]
+    ]
+   },
+   "red_dots": {
+    "all": [
+     [
+      0.8356888008008858,
+      -0.5998598169683937
+     ]
+    ]
+   },
+   "cracked": {
+    "all": [
+     [
+      0.7296514117791301,
+      -0.571251024989035
+     ]
+    ]
+   },
+   "tooth_marked": {
+    "all": [
+     [
+      1.0967525335528108,
+      -0.5670497701883396
+     ]
+    ]
+   }
+  }
+ },
+ "output_masks": {
+  "all": [
+   "white_coating",
+   "yellow_coating",
+   "peeled_coating",
+   "red",
+   "red_dots",
+   "cracked",
+   "tooth_marked"
+  ]
+ },
+ "val_selection": {
+  "heads": {
+   "score_clean": 0.9169668167081617,
+   "mean_within": 0.9169668167081617
+  },
+  "members": [
+   {
+    "seed": 0,
+    "epoch": 5,
+    "score_clean": 0.9196462214191794,
+    "mean_within": 0.9196462214191793
+   },
+   {
+    "seed": 1,
+    "epoch": 5,
+    "score_clean": 0.9151787148799416,
+    "mean_within": 0.9151787148799416
+   },
+   {
+    "seed": 2,
+    "epoch": 11,
+    "score_clean": 0.9142683482853171,
+    "mean_within": 0.9142683482853172
+   },
+   {
+    "seed": 3,
+    "epoch": 2,
+    "score_clean": 0.9140718796370845,
+    "mean_within": 0.9140718796370843
+   }
+  ],
+  "student_heads": {
+   "score_clean": 0.919091391442289,
+   "mean_within": 0.9190913914422889
+  },
+  "teacher": {
+   "score_clean": 0.919817667134679,
+   "mean_within": 0.9198176671346789
+  }
+ },
+ "held_out": {
+  "test": {
+   "fhe_heads": {
+    "score_clean": 0.9301698080545142,
+    "mean_within": 0.9301698080545142
+   },
+   "fhe_heads_running_min": {
+    "score_clean": 0.9301698080545142,
+    "mean_within": 0.9301698080545142
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": 0.9301853395082292,
+    "mean_within": 0.9301853395082292
+   },
+   "student_heads": {
+    "score_clean": 0.9289188989173497,
+    "mean_within": 0.9289188989173498
+   },
+   "teacher": {
+    "score_clean": 0.9327244419536804,
+    "mean_within": 0.9327244419536804
+   }
+  }
+ },
+ "layout_version": 2,
+ "mult_depth": 3,
+ "D": 128,
+ "H": 4096,
+ "O": 8,
+ "d_embed": 128,
+ "d_cov": 0,
+ "members": 4,
+ "arrays": {
+  "W1": {
+   "offset": 0,
+   "shape": [
+    4096,
+    128
+   ]
+  },
+  "b1": {
+   "offset": 4194304,
+   "shape": [
+    4096
+   ]
+  },
+  "A": {
+   "offset": 4227072,
+   "shape": [
+    4096
+   ]
+  },
+  "W2": {
+   "offset": 4259840,
+   "shape": [
+    8,
+    4096
+   ]
+  },
+  "b2": {
+   "offset": 4521984,
+   "shape": [
+    8
+   ]
+  }
+ },
+ "check_max_abs": 1.2434497875801753e-14,
+ "form": "u = W1 x + b1; y = W2 (u * (u + A)) + b2",
+ "projection": {
+  "file": "proj.bin",
+  "embed_dim": 256,
+  "k": 128,
+  "sha256_16": "faf72dc2cdfc123b",
+  "rule": "x[0:128] = (z - mean) @ V; proj.bin = mean (256 f64) then V (256 x 128 f64, row-major)"
+ },
+ "outputs": {
+  "white_coating": {
+   "slice": [
+    0,
+    1
+   ],
+   "kind": "binary"
+  },
+  "yellow_coating": {
+   "slice": [
+    1,
+    2
+   ],
+   "kind": "binary"
+  },
+  "peeled_coating": {
+   "slice": [
+    2,
+    3
+   ],
+   "kind": "binary"
+  },
+  "red": {
+   "slice": [
+    3,
+    4
+   ],
+   "kind": "binary"
+  },
+  "red_dots": {
+   "slice": [
+    4,
+    5
+   ],
+   "kind": "binary"
+  },
+  "cracked": {
+   "slice": [
+    5,
+    6
+   ],
+   "kind": "binary"
+  },
+  "tooth_marked": {
+   "slice": [
+    6,
+    7
+   ],
+   "kind": "binary"
+  }
+ },
+ "inputs": {
+  "embedding": [
+   0,
+   128
+  ],
+  "modality_one_hot": {
+   "range": [
+    128,
+    128
+   ],
+   "order": []
+  },
+  "metadata": {
+   "range": [
+    128,
+    128
+   ],
+   "order": []
+  },
+  "rest": "0"
+ },
+ "val_abs_max": {
+  "u": 4.001088316631648,
+  "y": 10.555363666181442
+ }
+}

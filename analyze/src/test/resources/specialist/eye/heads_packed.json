@@ -1,0 +1,446 @@
+{
+ "model": "external",
+ "embedder_sha256_16": "a25d39f075a1183f",
+ "embedder_pte_sha256_16": "8437f5994e8c405a",
+ "student_ckpt_step": 937,
+ "teacher": "2_a073edf8522a",
+ "res": 384,
+ "tta": {
+  "use": true,
+  "views": "id,hflip,+rotatable:vflip,rot180;mean;l2",
+  "rotatable_modalities": []
+ },
+ "calibration": {
+  "applies_to": "decrypted logits",
+  "binary_ordinal": "p = sigmoid(a * logit + b) per output and modality token, params [[a, b], ...] one pair per output; ordinal: then p_k = min_{j <= k} p_j",
+  "categorical": "softmax(logits / T) per modality token, params [T]",
+  "fallback": "a token without its own fit carries the fit over all tokens, else identity",
+  "params": {
+   "normal": {
+    "external": [
+     [
+      1.0009523659822523,
+      -0.6648429279299535
+     ]
+    ],
+    "slit_lamp": [
+     [
+      1.0009523659822523,
+      -0.6648429279299535
+     ]
+    ]
+   },
+   "cataract": {
+    "external": [
+     [
+      1.158381385155785,
+      1.0287715833233075
+     ]
+    ],
+    "slit_lamp": [
+     [
+      1.158381385155785,
+      1.0287715833233075
+     ]
+    ]
+   },
+   "pseudophakia": {
+    "external": [
+     [
+      1.3867234477339316,
+      -1.254475294019425
+     ]
+    ],
+    "slit_lamp": [
+     [
+      1.3867234477339316,
+      -1.254475294019425
+     ]
+    ]
+   },
+   "red_eye": {
+    "external": [
+     [
+      0.9067882705305657,
+      -0.1724725787844165
+     ]
+    ],
+    "slit_lamp": [
+     [
+      0.9067882705305657,
+      -0.1724725787844165
+     ]
+    ]
+   },
+   "pterygium": {
+    "external": [
+     [
+      0.7606236992736966,
+      -0.32975020439551495
+     ]
+    ],
+    "slit_lamp": [
+     [
+      0.7606236992736966,
+      -0.32975020439551495
+     ]
+    ]
+   },
+   "keratitis": {
+    "external": [
+     [
+      0.8813185354490277,
+      -0.16060603479539443
+     ]
+    ],
+    "slit_lamp": [
+     [
+      0.8813185354490277,
+      -0.16060603479539443
+     ]
+    ]
+   },
+   "corneal_opacity": {
+    "external": [
+     [
+      1.44777962369156,
+      1.8874072496742424
+     ]
+    ],
+    "slit_lamp": [
+     [
+      1.44777962369156,
+      1.8874072496742424
+     ]
+    ]
+   },
+   "strabismus": {
+    "external": [
+     [
+      2.1790686726358794,
+      0.5809814031575266
+     ]
+    ],
+    "slit_lamp": [
+     [
+      2.1790686726358794,
+      0.5809814031575266
+     ]
+    ]
+   },
+   "anemia": {
+    "external": [
+     [
+      1.0,
+      0.0
+     ]
+    ],
+    "slit_lamp": [
+     [
+      1.0,
+      0.0
+     ]
+    ]
+   },
+   "keratitis_type": {
+    "external": [
+     1.6180145530730947
+    ],
+    "slit_lamp": [
+     1.6180145530730947
+    ]
+   },
+   "strabismus_type": {
+    "external": [
+     1.0
+    ],
+    "slit_lamp": [
+     1.0
+    ]
+   }
+  }
+ },
+ "output_masks": {
+  "external": [
+   "strabismus",
+   "anemia",
+   "hb",
+   "strabismus_type"
+  ],
+  "slit_lamp": [
+   "normal",
+   "cataract",
+   "pseudophakia",
+   "red_eye",
+   "pterygium",
+   "keratitis",
+   "corneal_opacity",
+   "keratitis_type"
+  ]
+ },
+ "val_selection": {
+  "heads": {
+   "score_clean": null,
+   "mean_within": 0.894510749148508
+  },
+  "members": [
+   {
+    "seed": 0,
+    "epoch": 29,
+    "score_clean": null,
+    "mean_within": 0.8964238560665239
+   },
+   {
+    "seed": 1,
+    "epoch": 29,
+    "score_clean": null,
+    "mean_within": 0.8948994688301075
+   },
+   {
+    "seed": 2,
+    "epoch": 29,
+    "score_clean": null,
+    "mean_within": 0.8979908360574257
+   },
+   {
+    "seed": 3,
+    "epoch": 29,
+    "score_clean": null,
+    "mean_within": 0.8971863544425702
+   }
+  ],
+  "student_heads": {
+   "score_clean": null,
+   "mean_within": 0.8901460281005624
+  },
+  "teacher": {
+   "score_clean": null,
+   "mean_within": 0.9124559122324212
+  }
+ },
+ "held_out": {
+  "test": {
+   "fhe_heads": {
+    "score_clean": null,
+    "mean_within": 0.8875522361221142
+   },
+   "fhe_heads_running_min": {
+    "score_clean": null,
+    "mean_within": 0.8875522361221142
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": null,
+    "mean_within": 0.8919301726667079
+   },
+   "student_heads": {
+    "score_clean": null,
+    "mean_within": 0.8931486259155746
+   },
+   "teacher": {
+    "score_clean": null,
+    "mean_within": 0.8856693978493899
+   }
+  },
+  "external": {
+   "fhe_heads": {
+    "score_clean": null,
+    "mean_within": 0.873957790115945
+   },
+   "fhe_heads_running_min": {
+    "score_clean": null,
+    "mean_within": 0.873957790115945
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": null,
+    "mean_within": 0.8701051541847227
+   },
+   "student_heads": {
+    "score_clean": null,
+    "mean_within": 0.8742649685777666
+   },
+   "teacher": {
+    "score_clean": null,
+    "mean_within": 0.8763442251389713
+   }
+  }
+ },
+ "layout_version": 2,
+ "mult_depth": 3,
+ "D": 128,
+ "H": 4096,
+ "O": 32,
+ "d_embed": 126,
+ "d_cov": 2,
+ "members": 4,
+ "arrays": {
+  "W1": {
+   "offset": 0,
+   "shape": [
+    4096,
+    128
+   ]
+  },
+  "b1": {
+   "offset": 4194304,
+   "shape": [
+    4096
+   ]
+  },
+  "A": {
+   "offset": 4227072,
+   "shape": [
+    4096
+   ]
+  },
+  "W2": {
+   "offset": 4259840,
+   "shape": [
+    32,
+    4096
+   ]
+  },
+  "b2": {
+   "offset": 5308416,
+   "shape": [
+    32
+   ]
+  }
+ },
+ "check_max_abs": 9.769962616701378e-15,
+ "form": "u = W1 x + b1; y = W2 (u * (u + A)) + b2",
+ "projection": {
+  "file": "proj.bin",
+  "embed_dim": 256,
+  "k": 126,
+  "sha256_16": "bc50a7afc6724f23",
+  "rule": "x[0:126] = (z - mean) @ V; proj.bin = mean (256 f64) then V (256 x 126 f64, row-major)"
+ },
+ "outputs": {
+  "normal": {
+   "slice": [
+    0,
+    1
+   ],
+   "kind": "binary"
+  },
+  "cataract": {
+   "slice": [
+    1,
+    2
+   ],
+   "kind": "binary"
+  },
+  "pseudophakia": {
+   "slice": [
+    2,
+    3
+   ],
+   "kind": "binary"
+  },
+  "red_eye": {
+   "slice": [
+    3,
+    4
+   ],
+   "kind": "binary"
+  },
+  "pterygium": {
+   "slice": [
+    4,
+    5
+   ],
+   "kind": "binary"
+  },
+  "keratitis": {
+   "slice": [
+    5,
+    6
+   ],
+   "kind": "binary"
+  },
+  "corneal_opacity": {
+   "slice": [
+    6,
+    7
+   ],
+   "kind": "binary"
+  },
+  "strabismus": {
+   "slice": [
+    7,
+    8
+   ],
+   "kind": "binary"
+  },
+  "anemia": {
+   "slice": [
+    8,
+    9
+   ],
+   "kind": "binary"
+  },
+  "hb": {
+   "slice": [
+    9,
+    10
+   ],
+   "kind": "regression",
+   "value": "logit * sd + mean",
+   "mean": 12.799248695373535,
+   "sd": 2.339831590652466
+  },
+  "keratitis_type": {
+   "slice": [
+    10,
+    13
+   ],
+   "kind": "categorical",
+   "classes": [
+    "BK",
+    "FK",
+    "HSK"
+   ]
+  },
+  "strabismus_type": {
+   "slice": [
+    13,
+    17
+   ],
+   "kind": "categorical",
+   "classes": [
+    "esotropia",
+    "exotropia",
+    "hypertropia",
+    "hypotropia"
+   ]
+  }
+ },
+ "inputs": {
+  "embedding": [
+   0,
+   126
+  ],
+  "modality_one_hot": {
+   "range": [
+    126,
+    128
+   ],
+   "order": [
+    "external",
+    "slit_lamp"
+   ]
+  },
+  "metadata": {
+   "range": [
+    128,
+    128
+   ],
+   "order": []
+  },
+  "rest": "0"
+ },
+ "val_abs_max": {
+  "u": 3.4999762549150844,
+  "y": 7.8417760089047635
+ }
+}

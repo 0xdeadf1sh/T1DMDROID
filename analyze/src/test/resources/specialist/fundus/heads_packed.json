@@ -1,0 +1,475 @@
+{
+ "model": "fundus",
+ "embedder_sha256_16": "f68081bc67cb7502",
+ "embedder_pte_sha256_16": "2d346708fac2436e",
+ "student_ckpt_step": 7031,
+ "teacher": "5_48fdb433ae6e",
+ "res": 448,
+ "tta": {
+  "use": true,
+  "views": "id,hflip,+rotatable:vflip,rot180;mean;l2",
+  "rotatable_modalities": []
+ },
+ "calibration": {
+  "applies_to": "decrypted logits",
+  "binary_ordinal": "p = sigmoid(a * logit + b) per output and modality token, params [[a, b], ...] one pair per output; ordinal: then p_k = min_{j <= k} p_j",
+  "categorical": "softmax(logits / T) per modality token, params [T]",
+  "fallback": "a token without its own fit carries the fit over all tokens, else identity",
+  "params": {
+   "dr_grade": {
+    "all": [
+     [
+      1.0742698681223501,
+      -0.9160695439677881
+     ],
+     [
+      1.0549130373343167,
+      -0.37712106659156414
+     ],
+     [
+      1.138631861724689,
+      -0.868684685230754
+     ],
+     [
+      1.2869514710730865,
+      -0.5568031622828375
+     ]
+    ]
+   },
+   "normal": {
+    "all": [
+     [
+      1.0254195922883231,
+      0.6290754048713445
+     ]
+    ]
+   },
+   "dr": {
+    "all": [
+     [
+      1.0489886125709,
+      -0.9550059751086278
+     ]
+    ]
+   },
+   "dr_referable": {
+    "all": [
+     [
+      1.0580322206073483,
+      -0.3810200011864196
+     ]
+    ]
+   },
+   "glaucoma": {
+    "all": [
+     [
+      0.711085423699925,
+      -1.4639350137202378
+     ]
+    ]
+   },
+   "glaucoma_referable": {
+    "all": [
+     [
+      0.9461613541457579,
+      -1.6872452330952687
+     ]
+    ]
+   },
+   "amd": {
+    "all": [
+     [
+      0.693056525833647,
+      -1.0090584052706306
+     ]
+    ]
+   },
+   "cataract": {
+    "all": [
+     [
+      0.7616185279146866,
+      -0.3021815215007352
+     ]
+    ]
+   },
+   "myopia_path": {
+    "all": [
+     [
+      0.8582495504215116,
+      -0.3147842371549661
+     ]
+    ]
+   },
+   "hypertensive": {
+    "all": [
+     [
+      0.8854215113868888,
+      -0.7730477157464521
+     ]
+    ]
+   },
+   "rvo": {
+    "all": [
+     [
+      0.7744932255849006,
+      -1.4714933932099208
+     ]
+    ]
+   },
+   "erm": {
+    "all": [
+     [
+      0.8000695519457084,
+      -0.7154053126535257
+     ]
+    ]
+   },
+   "drusen": {
+    "all": [
+     [
+      0.8585058572324373,
+      -0.8998676552816067
+     ]
+    ]
+   },
+   "optic_disc": {
+    "all": [
+     [
+      1.2028843785496526,
+      0.7370947925231481
+     ]
+    ]
+   },
+   "tessellation": {
+    "all": [
+     [
+      0.9164081809933367,
+      -0.4319863522526246
+     ]
+    ]
+   },
+   "csr": {
+    "all": [
+     [
+      0.645853480476389,
+      -1.1684406958099451
+     ]
+    ]
+   },
+   "laser": {
+    "all": [
+     [
+      0.723679703431114,
+      -1.2257105985898396
+     ]
+    ]
+   }
+  }
+ },
+ "output_masks": {
+  "all": [
+   "dr_grade",
+   "normal",
+   "dr",
+   "dr_referable",
+   "glaucoma",
+   "glaucoma_referable",
+   "amd",
+   "cataract",
+   "myopia_path",
+   "hypertensive",
+   "rvo",
+   "erm",
+   "drusen",
+   "optic_disc",
+   "tessellation",
+   "csr",
+   "laser"
+  ]
+ },
+ "val_selection": {
+  "heads": {
+   "score_clean": 0.933150644318048,
+   "mean_within": 0.9421816033128667
+  },
+  "members": [
+   {
+    "seed": 0,
+    "epoch": 9,
+    "score_clean": 0.9308312262232065,
+    "mean_within": 0.9401434916567443
+   },
+   {
+    "seed": 1,
+    "epoch": 0,
+    "score_clean": 0.9298471497777677,
+    "mean_within": 0.9387441456234991
+   },
+   {
+    "seed": 2,
+    "epoch": 0,
+    "score_clean": 0.9303133287490877,
+    "mean_within": 0.9394877017777451
+   },
+   {
+    "seed": 3,
+    "epoch": 15,
+    "score_clean": 0.931604196695035,
+    "mean_within": 0.9409015101148416
+   }
+  ],
+  "student_heads": {
+   "score_clean": 0.9316130698911066,
+   "mean_within": 0.9403902300581674
+  },
+  "teacher": {
+   "score_clean": 0.9406541964712485,
+   "mean_within": 0.9496570924888352
+  }
+ },
+ "held_out": {
+  "test": {
+   "fhe_heads": {
+    "score_clean": 0.9434380250691312,
+    "mean_within": 0.951552435922324
+   },
+   "fhe_heads_running_min": {
+    "score_clean": 0.943444011210412,
+    "mean_within": 0.9515647823387156
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": 0.9417134636358541,
+    "mean_within": 0.9501160526498614
+   },
+   "student_heads": {
+    "score_clean": 0.9353592016448059,
+    "mean_within": 0.9458748917257699
+   },
+   "teacher": {
+    "score_clean": 0.9501000451333613,
+    "mean_within": 0.9583958668013167
+   }
+  },
+  "external": {
+   "fhe_heads": {
+    "score_clean": null,
+    "mean_within": 0.9209388258899741
+   },
+   "fhe_heads_running_min": {
+    "score_clean": null,
+    "mean_within": 0.9210069083229223
+   },
+   "fhe_heads_no_tta": {
+    "score_clean": null,
+    "mean_within": 0.9214138662247618
+   },
+   "student_heads": {
+    "score_clean": null,
+    "mean_within": 0.9098030974847635
+   },
+   "teacher": {
+    "score_clean": null,
+    "mean_within": 0.919450904396508
+   }
+  }
+ },
+ "layout_version": 2,
+ "mult_depth": 3,
+ "D": 128,
+ "H": 4096,
+ "O": 32,
+ "d_embed": 128,
+ "d_cov": 0,
+ "members": 4,
+ "arrays": {
+  "W1": {
+   "offset": 0,
+   "shape": [
+    4096,
+    128
+   ]
+  },
+  "b1": {
+   "offset": 4194304,
+   "shape": [
+    4096
+   ]
+  },
+  "A": {
+   "offset": 4227072,
+   "shape": [
+    4096
+   ]
+  },
+  "W2": {
+   "offset": 4259840,
+   "shape": [
+    32,
+    4096
+   ]
+  },
+  "b2": {
+   "offset": 5308416,
+   "shape": [
+    32
+   ]
+  }
+ },
+ "check_max_abs": 1.9539925233402755e-14,
+ "form": "u = W1 x + b1; y = W2 (u * (u + A)) + b2",
+ "projection": {
+  "file": "proj.bin",
+  "embed_dim": 256,
+  "k": 128,
+  "sha256_16": "3e4a5aedf92a7d38",
+  "rule": "x[0:128] = (z - mean) @ V; proj.bin = mean (256 f64) then V (256 x 128 f64, row-major)"
+ },
+ "outputs": {
+  "dr_grade": {
+   "slice": [
+    0,
+    4
+   ],
+   "kind": "ordinal",
+   "levels": 5,
+   "decode": "running minimum of sigmoid over thresholds"
+  },
+  "normal": {
+   "slice": [
+    4,
+    5
+   ],
+   "kind": "binary"
+  },
+  "dr": {
+   "slice": [
+    5,
+    6
+   ],
+   "kind": "binary"
+  },
+  "dr_referable": {
+   "slice": [
+    6,
+    7
+   ],
+   "kind": "binary"
+  },
+  "glaucoma": {
+   "slice": [
+    7,
+    8
+   ],
+   "kind": "binary"
+  },
+  "glaucoma_referable": {
+   "slice": [
+    8,
+    9
+   ],
+   "kind": "binary"
+  },
+  "amd": {
+   "slice": [
+    9,
+    10
+   ],
+   "kind": "binary"
+  },
+  "cataract": {
+   "slice": [
+    10,
+    11
+   ],
+   "kind": "binary"
+  },
+  "myopia_path": {
+   "slice": [
+    11,
+    12
+   ],
+   "kind": "binary"
+  },
+  "hypertensive": {
+   "slice": [
+    12,
+    13
+   ],
+   "kind": "binary"
+  },
+  "rvo": {
+   "slice": [
+    13,
+    14
+   ],
+   "kind": "binary"
+  },
+  "erm": {
+   "slice": [
+    14,
+    15
+   ],
+   "kind": "binary"
+  },
+  "drusen": {
+   "slice": [
+    15,
+    16
+   ],
+   "kind": "binary"
+  },
+  "optic_disc": {
+   "slice": [
+    16,
+    17
+   ],
+   "kind": "binary"
+  },
+  "tessellation": {
+   "slice": [
+    17,
+    18
+   ],
+   "kind": "binary"
+  },
+  "csr": {
+   "slice": [
+    18,
+    19
+   ],
+   "kind": "binary"
+  },
+  "laser": {
+   "slice": [
+    19,
+    20
+   ],
+   "kind": "binary"
+  }
+ },
+ "inputs": {
+  "embedding": [
+   0,
+   128
+  ],
+  "modality_one_hot": {
+   "range": [
+    128,
+    128
+   ],
+   "order": []
+  },
+  "metadata": {
+   "range": [
+    128,
+    128
+   ],
+   "order": []
+  },
+  "rest": "0"
+ },
+ "val_abs_max": {
+  "u": 4.803897086860474,
+  "y": 12.866292243770728
+ }
+}
