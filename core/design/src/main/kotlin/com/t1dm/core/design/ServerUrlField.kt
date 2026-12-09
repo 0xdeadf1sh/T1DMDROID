@@ -34,10 +34,13 @@ fun ServerUrlField(
     modifier: Modifier = Modifier,
 ) {
     var text by remember(url) { mutableStateOf(url.orEmpty()) }
-    var allow by remember(cleartext) { mutableStateOf(cleartext) }
+    // The tick belongs to one host: typing another host shows it unticked.
+    var allowedHost by remember(url, cleartext) { mutableStateOf(if (cleartext) cleartextHostOf(url.orEmpty()) else null) }
     val trimmed = text.trim()
     val invalid = trimmed.isNotEmpty() && !serverUrlValid(trimmed)
-    val plain = cleartextHostOf(trimmed) != null
+    val host = cleartextHostOf(trimmed)
+    val plain = host != null
+    val allow = plain && host == allowedHost
     Column(modifier) {
         OutlinedTextField(
             value = text,
@@ -51,7 +54,7 @@ fun ServerUrlField(
         )
         if (plain) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = allow, onCheckedChange = { allow = it })
+                Checkbox(checked = allow, onCheckedChange = { on -> allowedHost = if (on) host else null })
                 Text(stringResource(R.string.design_server_cleartext))
             }
         }
@@ -59,7 +62,7 @@ fun ServerUrlField(
             if (locked) {
                 Text(lockedText, color = MaterialTheme.colorScheme.error)
             } else {
-                Button(enabled = enabled && !invalid, onClick = { onSave(trimmed, plain && allow) }) {
+                Button(enabled = enabled && !invalid, onClick = { onSave(trimmed, allow) }) {
                     Text(stringResource(R.string.design_save))
                 }
             }
