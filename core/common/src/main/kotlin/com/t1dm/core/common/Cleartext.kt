@@ -9,11 +9,16 @@ fun cleartextHostOf(url: String): String? {
     return uri.host?.takeIf { it.isNotBlank() }?.lowercase()
 }
 
-/** An `http://` or `https://` URL with a host, as a server address field accepts it. */
+/** `http(s)://host[:port][/path]`; userinfo, query and fragment are refused. */
 fun serverUrlValid(url: String): Boolean {
     val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase()
-    return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
+    if (scheme != "http" && scheme != "https") return false
+    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
+        return false
+    }
+    val path = uri.rawPath.orEmpty()
+    return path.isEmpty() || path.startsWith("/")
 }
 
 /** Encrypted, or plain http to the one host the user opted in. Anything else is refused. */

@@ -28,6 +28,12 @@ class CleartextTest {
         assertFalse(serverUrlValid("ftp://host.example"))
         assertFalse(serverUrlValid("https://"))
         assertFalse(serverUrlValid("https://bad host"))
+        assertFalse(serverUrlValid("https://polyphemus.health@evil.example"))
+        assertFalse(serverUrlValid("https://user:pw@host.example"))
+        assertFalse(serverUrlValid("https://host.example/?x"))
+        assertFalse(serverUrlValid("https://host.example/api?x=1"))
+        assertFalse(serverUrlValid("https://host.example#a"))
+        assertTrue(serverUrlValid("https://[::1]:7800"))
     }
 
     @Test
