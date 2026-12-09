@@ -82,6 +82,10 @@ class AnalyzeController(
     /** How often and how long `/v1/me` is polled while an unanswered commit still runs. */
     private val commitPollMs: Long = 5_000,
     private val commitWaitMs: Long = 6 * 60_000,
+    /** Monotonic; times each job poll. */
+    private val monoMs: () -> Long = { System.nanoTime() / 1_000_000 },
+    /** SPEC §3 Jobs: least pause after a pending state that came back before its wait ran out. */
+    private val pollPauseMs: Long = 2_000,
 ) {
     private val _state = MutableStateFlow(AnalyzeState())
     val state: StateFlow<AnalyzeState> = _state.asStateFlow()
@@ -658,11 +662,20 @@ class AnalyzeController(
         var counted = !resumed
         try {
             poll@ while (true) {
-                val st = getRetry { api.job(p.id, POLL_WAIT_S) }
+                var tookMs = 0L
+                val st = getRetry {
+                    val t0 = monoMs()
+                    api.job(p.id, POLL_WAIT_S).also { tookMs = monoMs() - t0 }
+                }
                 when (st.state) {
                     "queued", "running" -> {
                         counted = true
                         progress(if (st.state == "queued") Step.QUEUED else Step.EVALUATING)
+                        // Not waited (degraded server): re-polling at once would spin.
+                        if (tookMs < POLL_WAIT_S * 1000L * 8 / 10) {
+                            val after = (st.retryAfterS ?: 0).coerceAtMost(MAX_COOLDOWN_WAIT_S) * 1000
+                            delay(maxOf(pollPauseMs, after))
+                        }
                     }
                     "done" -> break@poll
                     "failed" -> {

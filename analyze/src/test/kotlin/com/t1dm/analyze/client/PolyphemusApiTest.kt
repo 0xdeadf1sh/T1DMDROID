@@ -230,13 +230,14 @@ class PolyphemusApiTest {
     fun `job round trip`() = runTest {
         val id = "0123456789abcdef0123456789abcdef"
         server.enqueue(json(202, """{"id":"$id"}"""))
-        server.enqueue(json(200, """{"id":"$id","model":"face","state":"running","error":null}"""))
+        server.enqueue(json(200, """{"id":"$id","model":"face","state":"running","error":null}""").setHeader("Retry-After", "2"))
         server.enqueue(MockResponse().setBody(Buffer().write(byteArrayOf(1, 2, 3))))
         server.enqueue(MockResponse().setResponseCode(204))
         val a = api()
         assertEquals(id, a.submit("face", ByteArray(1000)))
         val st = a.job(id, 99)
         assertEquals("running", st.state)
+        assertEquals(2L, st.retryAfterS)
         assertFalse(st.finished)
         assertArrayEquals(byteArrayOf(1, 2, 3), a.result(id))
         a.deleteJob(id)

@@ -93,7 +93,14 @@ data class Me(
 data class Commit(val keys: String, val keysId: String?, val hasKeysId: Boolean)
 data class ModelFile(val name: String, val size: Long, val sha256: String)
 data class ModelEntry(val id: String, val contract: String, val available: Boolean, val files: List<ModelFile>)
-data class JobStatus(val id: String, val model: String, val state: String, val error: String?) {
+/** [retryAfterS]: SPEC §3 Jobs, sent when a long-poll was answered at once (places full). */
+data class JobStatus(
+    val id: String,
+    val model: String,
+    val state: String,
+    val error: String?,
+    val retryAfterS: Long? = null,
+) {
     val finished: Boolean get() = state == "done" || state == "failed"
 }
 
@@ -214,8 +221,10 @@ class PolyphemusApi(
 
     suspend fun job(id: String, waitS: Int): JobStatus {
         require(isId(id)) { "bad job id" }
-        val o = exec("GET", "/v1/jobs/$id?wait=${waitS.coerceIn(0, 30)}") { json(it) }
-        return JobStatus(o.s("id"), o.s("model"), o.s("state"), o["error"]?.jsonPrimitive?.contentOrNull)
+        val (o, after) = exec("GET", "/v1/jobs/$id?wait=${waitS.coerceIn(0, 30)}") {
+            json(it) to retryAfterSeconds(it.header("Retry-After"))
+        }
+        return JobStatus(o.s("id"), o.s("model"), o.s("state"), o["error"]?.jsonPrimitive?.contentOrNull, after)
     }
 
     suspend fun result(id: String): ByteArray {

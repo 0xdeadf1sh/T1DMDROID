@@ -17,6 +17,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -42,6 +46,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /** The controller against a scripted SPEC §3 server: setup, key recovery, jobs, results. */
 class AnalyzeSetupTest {
@@ -72,6 +77,15 @@ class AnalyzeSetupTest {
 
     /** While set, `GET /v1/jobs/{id}` blocks until it is released. */
     @Volatile private var holdPoll: CountDownLatch? = null
+
+    /** Virtual time of each `GET /v1/jobs/{id}`, once [now] is set. */
+    private val pollTimes: MutableList<Long> = Collections.synchronizedList(mutableListOf())
+    @Volatile private var now: (() -> Long)? = null
+
+    /** How long each job poll is held, as the client's monotonic clock sees it. */
+    @Volatile private var pollHoldMs = 0L
+    private val held = AtomicLong()
+    private val monoReads = AtomicInteger()
 
     /** SPEC §3 Jobs: `jobs_left = total − done − reserved`; a 202 reserves, an end releases. */
     private val jobsDone = AtomicInteger()
@@ -150,7 +164,11 @@ class AnalyzeSetupTest {
                     seen += "${request.method} $path"
                 }
                 meterAfter?.let { if (route.startsWith(it)) net = NetState.METERED }
-                if (route == "GET /v1/jobs/{id}") holdPoll?.await(5, TimeUnit.SECONDS)
+                if (route == "GET /v1/jobs/{id}") {
+                    now?.let { pollTimes += it() }
+                    held.addAndGet(pollHoldMs)
+                    holdPoll?.await(5, TimeUnit.SECONDS)
+                }
                 script[route]?.poll()?.let { return it }
                 val busyKeys = runningCommit != null && (route == "POST /v1/keys/commit" || request.method == "PUT")
                 if (busyKeys) return json("""{"error":"too_many_pending","detail":"another key operation is running"}""", 429)
@@ -288,8 +306,45 @@ class AnalyzeSetupTest {
             wifiPollMs = 5,
             commitPollMs = 5,
             commitWaitMs = commitWaitMs,
+            pollPauseMs = 5,
         )
     }
+
+    /** On the test scheduler: delays and the poll clock run on virtual time. */
+    private fun TestScope.virtualController(files: AnalyzeFiles, offline: () -> Boolean = { false }): AnalyzeController {
+        val settings = AnalyzeSettings({ kv[it] }, { k, v, _ -> kv[k] = v })
+        now = { testScheduler.currentTime }
+        return AnalyzeController(
+            files = files,
+            api = PolyphemusApi({ settings.server() }, { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }, { offline() }),
+            settings = settings,
+            tokens = tokens,
+            sealer = XorSealer(),
+            fhe = FakeFhe(),
+            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            network = { net },
+            landmarks = { error("no landmarks in a controller test") },
+            retryDelaysMs = listOf(1, 1, 1),
+            monoMs = {
+                monoReads.incrementAndGet()
+                testScheduler.currentTime + held.get()
+            },
+        )
+    }
+
+    /** Yields to the test scheduler, which runs the controller, until [cond] holds. */
+    private suspend fun untilYielding(what: String, cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!cond()) {
+            check(System.currentTimeMillis() < end) { "timed out waiting for $what" }
+            yield()
+        }
+    }
+
+    private fun queued(retryAfter: String? = null) = json("""{"id":"$JOB","model":"face","state":"queued","error":null}""")
+        .apply { retryAfter?.let { setHeader("Retry-After", it) } }
+
+    private fun pollGaps() = synchronized(pollTimes) { pollTimes.zipWithNext { a, b -> b - a } }
 
     private fun until(what: String, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + 5_000
@@ -1145,6 +1200,79 @@ class AnalyzeSetupTest {
         val s = stoppedThenFetched(doneJob(), meDownAfter = true)
         assertNotNull(s.outcome)
         assertEquals(4, s.jobsLeft)
+    }
+
+    @Test
+    fun `a pending state answered at once is polled again only after 2 s`() = runTest {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        enqueue("GET /v1/jobs/{id}", queued(), queued(), queued())
+        val c = virtualController(files)
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertNotNull(c.state.value.outcome)
+        assertEquals(4, pollTimes.size)
+        assertEquals(listOf(2_000L, 2_000L, 2_000L), pollGaps())
+    }
+
+    @Test
+    fun `Retry-After on a pending state is waited out, at most 60 s`() = runTest {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        enqueue("GET /v1/jobs/{id}", queued("5"), queued("1"), queued("600"))
+        val c = virtualController(files)
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertNotNull(c.state.value.outcome)
+        assertEquals(listOf(5_000L, 2_000L, 60_000L), pollGaps())
+    }
+
+    @Test
+    fun `a poll that ran its full wait is followed at once by the next`() = runTest {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        pollHoldMs = 30_000
+        enqueue("GET /v1/jobs/{id}", queued(), queued("5"))
+        val c = virtualController(files)
+        c.runEncrypted(faceJob(), ByteArray(10))
+        c.awaitIdle()
+        assertNotNull(c.state.value.outcome)
+        assertEquals(listOf(0L, 0L), pollGaps())
+    }
+
+    @Test
+    fun `cancel during the pause ends at once and keeps the record`() = runTest {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        jobState = "queued"
+        enqueue("GET /v1/jobs/{id}", queued("60"))
+        val c = virtualController(files)
+        c.runEncrypted(faceJob(), ByteArray(10))
+        untilYielding("first poll answered") { monoReads.get() >= 2 }
+        val t = testScheduler.currentTime
+        c.cancel()
+        c.awaitIdle()
+        assertTrue(testScheduler.currentTime - t < 60_000)
+        assertEquals(1, pollTimes.size)
+        assertEquals(null, c.state.value.error)
+        assertEquals(listOf(JOB), files.pendingJobs().map { it.id })
+        assertEquals(1, c.state.value.pending)
+    }
+
+    @Test
+    fun `Offline turned on during the pause sends nothing more and keeps the record`() = runTest {
+        val files = AnalyzeFiles(tmp.newFolder())
+        ready(files)
+        jobState = "queued"
+        var offline = false
+        val c = virtualController(files) { offline }
+        c.runEncrypted(faceJob(), ByteArray(10))
+        untilYielding("first poll answered") { monoReads.get() >= 2 }
+        offline = true
+        c.awaitIdle()
+        assertEquals(1, pollTimes.size)
+        assertEquals(Fail.OFFLINE, c.state.value.error?.kind)
+        assertEquals(listOf(JOB), files.pendingJobs().map { it.id })
     }
 
     @Test

@@ -80,6 +80,13 @@ Never sent: the photo, anything in clear, the secret key, decrypted results.
    started writing the request body, cancelling no longer stops the request: the
    server may accept and charge the job, so its 202 is awaited and the record
    written, after which the operation stops with the job pending.
+   A poll that ran its full wait (at least 24 s of the 30 s, on the monotonic
+   clock) and returned `queued` or `running` is followed at once by the next.
+   One that returned `queued` or `running` sooner (SPEC §3 Jobs: the server's
+   long-poll places are full) is followed by a pause of 2 s, or the
+   `Retry-After` value when it is longer, capped at 60 s. The pause is
+   cancellable, and the next poll passes the same Offline and switch checks as
+   any request.
 
 ### Server refusals and recovery
 
