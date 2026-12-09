@@ -190,7 +190,9 @@ first: control, format (bidirectional controls included) and separator
 characters are removed, whitespace runs become one space, and the text is cut to
 120 code points. A message that is empty after cleaning gives the generic line.
 The prefix ("Server says:" in English) is localised; the message itself is the
-server's text as sent.
+server's text as sent. No other server text reaches the screen: the `detail`
+of a refused job body and a commit reply's `keys_id` are logged, not shown,
+and a failed pack check shows no file or key names.
 
 A job that ends `failed` is named by its error: `fast_unreachable` "Evaluation
 service unavailable, job not charged", `keys_replaced` "Keys replaced, job not
@@ -325,7 +327,7 @@ record, key files, an upload record, a result) is dropped.
   set: **Settings → Privacy**, as **Analysis server** below the **Encrypted
   analysis** switch, and the top of the Analyze screen. It is empty by default
   and no address is built in. A non-empty URL is saved only when it is `http://`
-  or `https://`, a host, an optional port and an optional path; userinfo, a
+  or `https://`, a host, an optional port (1 to 65535) and an optional path; userinfo, a
   query and a fragment are refused (`core/common` `serverUrlValid`). Trailing
   slashes are dropped. For an `http://` URL a checkbox allows plain http to that
   URL's host alone. The tick belongs to the host it was given for: typing a
@@ -440,8 +442,11 @@ Metadata that lacks any of these keys where the app needs it, names an unknown
 `kind`, has calibration parameters of the wrong shape, has no mask or
 calibration for a modality token, has an `inputs` block other than the §5
 layout, or has `tta` views or rotatable modalities other than §4 makes the model
-unavailable, with the reason shown; no default replaces a
-missing value. The check runs when the pack is on the phone and again before a
+unavailable; no default replaces a missing value. Names that can reach the
+screen (task, class, modality token, metadata field, and the face model's
+group and race7 names) must be at most 40 characters of `A-Z a-z 0-9 _ . -`,
+with single inner spaces, or the pack is refused. The screen names the model
+as unavailable without the pack's text; the reason goes to the log. The check runs when the pack is on the phone and again before a
 job is submitted. The packs' calibration `fallback` rule (a token without its own
 fit uses the fit over all tokens, else identity) is not applied: the served packs
 carry parameters for every token of every calibrated task, and a pack that does
