@@ -28,6 +28,7 @@ import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.core.model.StatsWindow
+import com.t1dm.core.model.displayed
 import com.t1dm.data.T1dmRepository
 import com.t1dm.data.stats.StatsRepository
 import com.t1dm.link.LowPowerProvider
@@ -184,6 +185,8 @@ class AppLinkExtendedSource(
         val p = inferenceState.value.selectedPrediction
         if (p == null || p.horizonSteps == 0 || p.bandsMgdl.size != p.horizonSteps * p.nQuantiles) return WITHDRAWN
         val cal = runCatching { calibratedBands(p) }.getOrNull()?.takeIf { it.size == p.bandsMgdl.size }
+        // Calibrated at full length: the §8.4 delta is shaped to the model's own horizon.
+        val shown = p.displayed()
         return LinkForecast(
             anchorTsMs = p.anchorTsMs,
             anchorMgdl = p.lastBg,
@@ -193,8 +196,8 @@ class AppLinkExtendedSource(
             calibrated = cal != null,
             stepMin = (p.stepMs / 60_000L).toInt(),
             levels = p.nQuantiles,
-            median = p.medianBg.toDoubleArray(),
-            fan = (cal ?: p.bandsMgdl).toDoubleArray(),
+            median = shown.medianBg.toDoubleArray(),
+            fan = (cal?.take(shown.bandsMgdl.size) ?: shown.bandsMgdl).toDoubleArray(),
         )
     }
 

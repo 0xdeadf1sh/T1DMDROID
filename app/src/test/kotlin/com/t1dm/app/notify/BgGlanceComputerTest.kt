@@ -323,4 +323,15 @@ class BgGlanceComputerTest {
         assertTrue(g.stale)
         assertTrue(g.alarmActive)
     }
+
+    @Test fun `an 8h forecast is scanned and summarised over its first 2h only`() {
+        val p = prediction(List(96) { if (it < 24) 120.0 else 50.0 })
+        val g = glance(p)
+        assertEquals(24, g.horizonSteps)
+        assertEquals(120, g.horizonMin)
+        assertEquals(120, g.fcEndMgdl)
+        assertFalse(g.predictedLowCrossing)
+        assertNull(g.approaching)
+        assertEquals(GlyStatus.Stable, status(p))
+    }
 }

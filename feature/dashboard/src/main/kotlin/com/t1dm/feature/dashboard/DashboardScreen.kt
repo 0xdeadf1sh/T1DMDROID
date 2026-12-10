@@ -94,6 +94,7 @@ import com.t1dm.core.model.IobCobReadout
 import com.t1dm.core.model.InsulinChoice
 import com.t1dm.core.model.LoggedEntry
 import com.t1dm.core.model.ModelPrediction
+import com.t1dm.core.model.displayed
 import com.t1dm.core.model.GameKind
 import com.t1dm.core.model.PaintStroke
 import com.t1dm.core.model.PaintTool
@@ -258,7 +259,7 @@ fun DashboardScreen(
     }
     // A preview's horizon may differ from the live model's; the follow edge tracks what is drawn.
     val reservedEndMs = if (previewId != null || (handOver != null && !liveLanded)) {
-        predictions.firstOrNull()?.let { it.anchorTsMs + it.horizonSteps * it.stepMs } ?: forecastEndMs
+        predictions.firstOrNull()?.displayed()?.let { it.anchorTsMs + it.horizonSteps * it.stepMs } ?: forecastEndMs
     } else {
         forecastEndMs
     }

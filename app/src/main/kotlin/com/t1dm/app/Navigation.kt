@@ -206,6 +206,7 @@ import com.t1dm.core.model.BandCalibrationOutcome
 import com.t1dm.core.model.ErrorGridLattices
 import com.t1dm.core.model.ModelMetrics
 import com.t1dm.core.model.ModelPrediction
+import com.t1dm.core.model.displayed
 import com.t1dm.core.model.CgmSourceId
 import com.t1dm.feature.security.SecurityPanelState
 import com.t1dm.feature.security.SecurityScreen
@@ -1331,6 +1332,7 @@ private fun T1dmNavHost(
             // Else the authoritative fan: a sensor still warming up must not move the trace.
             val forecastEndMs = (shownPredictions.firstOrNull { it.selected } ?: inference.selectedPrediction)
                 ?.takeIf { it.horizonSteps > 0 }
+                ?.displayed()
                 ?.let { it.anchorTsMs + it.horizonSteps * it.stepMs }
             // maskControls is null until something has been measured, hiding the gesture.
             val maskNote by container.panelMaskNote.collectAsState()

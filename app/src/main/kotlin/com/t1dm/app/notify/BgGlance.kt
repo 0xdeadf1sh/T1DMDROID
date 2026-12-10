@@ -13,6 +13,7 @@ import com.t1dm.core.model.isRealMeasurement
 import com.t1dm.core.model.InferenceState
 import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.SensorArrow
+import com.t1dm.core.model.displayed
 import kotlin.math.roundToInt
 
 /** mg/dL and minutes throughout; crossing fields non-null only for §3.6-eligible forecasts. */
@@ -210,7 +211,7 @@ object BgGlanceComputer {
         val staleMs = staleMin * 60_000L
         val stale = ageMs > staleMs
 
-        val sel = state.selectedPrediction
+        val sel = state.selectedPrediction?.displayed()
         // §3.6-B/D, and a fan that holds the §6.1 edges.
         val scan = sel?.takeIf { it.eligible && !stale && anchorFresh(it, nowMs, staleMs) }
             ?.let { scanFan(it, edges, thresholds.lowMgdl, thresholds.highMgdl) }
@@ -289,7 +290,7 @@ object BgGlanceComputer {
         if (readingAgeMs == null || readingAgeMs > staleMs) {
             return void(if (readingAgeMs == null) R.string.app_void_no_reading else R.string.app_void_reading_stale)
         }
-        val p = state.selectedPrediction ?: return void(R.string.app_void_no_forecast)
+        val p = state.selectedPrediction?.displayed() ?: return void(R.string.app_void_no_forecast)
         if (!anchorFresh(p, nowMs, staleMs)) return void(R.string.app_void_anchor_stale)
         if (p.status != ForecastStatus.OK) return void(R.string.app_void_degenerate)
         thresholds ?: return void(R.string.app_void_no_thresholds)

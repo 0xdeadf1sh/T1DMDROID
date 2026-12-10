@@ -1,14 +1,17 @@
 package com.t1dm.ui.graph
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.t1dm.core.model.DISPLAY_HORIZON_MS
 import com.t1dm.core.model.ForecastStatus
 import com.t1dm.core.model.ModelPrediction
 import com.t1dm.core.model.UnitSpace
+import com.t1dm.core.model.displayed
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -88,6 +91,9 @@ fun buildPredSeries(
 private val NOT_ELIGIBLE_DASH: PathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f))
 private val FLAG_TICK_DASH: PathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
 
+/** Alpha factor the fan and median fade to, from the displayed horizon to the last step. */
+private const val TAIL_ALPHA = 0.3f
+
 internal fun DrawScope.drawPredSeries(
     s: PredSeries,
     absToPx: AbsToPx,
@@ -113,9 +119,19 @@ internal fun DrawScope.drawPredSeries(
 
     fun px(i: Int) = absToPx.of(s.tsMs[i].toDouble())
 
+    val cutMs = s.tsMs[0] + DISPLAY_HORIZON_MS
+    val lastMs = s.tsMs[s.size - 1]
+    val hasTail = lastMs > cutMs
+    // 1 up to the displayed horizon, then linear down to TAIL_ALPHA at the last step.
+    fun fade(ms: Long): Float =
+        if (ms <= cutMs) 1f else 1f - (1f - TAIL_ALPHA) * (ms - cutMs).toFloat() / (lastMs - cutMs)
+
     // Skipped when degenerate: a collapsed or misordered band must not read as confidence.
     if (!degenerate) {
         val bands = if (s.selected) 3 else 1
+        val x0 = px(0)
+        val x1 = px(s.size - 1)
+        val cutFrac = if (hasTail && x1 > x0) ((absToPx.of(cutMs.toDouble()) - x0) / (x1 - x0)).coerceIn(0f, 1f) else 1f
         for (b in bands - 1 downTo 0) {
             val a = (if (s.selected) 0.06f + 0.05f * (2 - b) else 0.05f) * if (s.stale) 0.6f else 1f
             // One scratch path for all three bands and every frame; `reset()` keeps its capacity.
@@ -126,23 +142,34 @@ internal fun DrawScope.drawPredSeries(
             }
             for (i in s.size - 1 downTo 0) path.lineTo(px(i), valToPx.of(s.lo[b][i]))
             path.close()
-            drawPath(path, fanColor.copy(alpha = a))
+            val c = fanColor.copy(alpha = a)
+            if (cutFrac < 1f) {
+                val brush = Brush.horizontalGradient(
+                    0f to c, cutFrac to c, 1f to fanColor.copy(alpha = a * TAIL_ALPHA),
+                    startX = x0, endX = x1,
+                )
+                drawPath(path, brush)
+            } else {
+                drawPath(path, c)
+            }
         }
     }
 
+    val width = if (s.selected) 2.4f else 1.6f
     for (i in 0 until s.size - 1) {
+        val tail = s.tsMs[i] >= cutMs
         drawLine(
-            lineColor.copy(alpha = medAlpha),
+            lineColor.copy(alpha = medAlpha * fade(s.tsMs[i + 1])),
             androidx.compose.ui.geometry.Offset(px(i), valToPx.of(s.median[i])),
             androidx.compose.ui.geometry.Offset(px(i + 1), valToPx.of(s.median[i + 1])),
-            strokeWidth = if (s.selected) 2.4f else 1.6f,
+            strokeWidth = if (tail) width * 0.6f else width,
             cap = StrokeCap.Round,
             pathEffect = effect,
         )
     }
     if (s.selected && !degenerate) {
         val li = s.size - 1
-        drawCircle(lineColor.copy(alpha = medAlpha), 3.2f, androidx.compose.ui.geometry.Offset(px(li), valToPx.of(s.median[li])), style = Stroke(width = 1.6f))
+        drawCircle(lineColor.copy(alpha = medAlpha * fade(lastMs)), 3.2f, androidx.compose.ui.geometry.Offset(px(li), valToPx.of(s.median[li])), style = Stroke(width = 1.6f))
     }
     if (degenerate || s.stale) {
         val x = px(0)
@@ -153,6 +180,10 @@ internal fun DrawScope.drawPredSeries(
 internal fun List<PredSeries>.maxTsMs(): Long? =
     mapNotNull { if (it.isEmpty) null else it.tsMs.last() }.maxOrNull()
 
+/** [maxTsMs] capped at each series' displayed horizon; the tail past it is pan-only. */
+internal fun List<PredSeries>.followTsMs(): Long? =
+    mapNotNull { if (it.isEmpty) null else minOf(it.tsMs.last(), it.tsMs[0] + DISPLAY_HORIZON_MS) }.maxOrNull()
+
 /** First crossing of lowMgdl/highMgdl by the SELECTED, §3.6-eligible median, ETA from nowMs. */
 fun excursionsOf(
     predictions: List<ModelPrediction>,
@@ -160,7 +191,7 @@ fun excursionsOf(
     highMgdl: Int,
     nowMs: Long = System.currentTimeMillis(),
 ): List<ExcursionMarker> {
-    val p = predictions.firstOrNull { it.selected && it.eligible } ?: return emptyList()
+    val p = predictions.firstOrNull { it.selected && it.eligible }?.displayed() ?: return emptyList()
     val out = ArrayList<ExcursionMarker>(2)
     var hypo = false
     var hyper = false

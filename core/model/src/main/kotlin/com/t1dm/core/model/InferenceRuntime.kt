@@ -91,6 +91,17 @@ data class ModelPrediction(
     val horizonSteps: Int get() = medianBg.size
 }
 
+/** Scanned, pushed and auto-followed; a longer model's tail is drawn dimmed, reached by panning. */
+const val DISPLAY_HORIZON_MS: Long = 2 * 3_600_000L
+
+/** This forecast's first [DISPLAY_HORIZON_MS]; itself when no longer than that. */
+fun ModelPrediction.displayed(): ModelPrediction {
+    if (stepMs <= 0L) return this
+    val n = (DISPLAY_HORIZON_MS / stepMs).toInt()
+    if (horizonSteps <= n) return this
+    return copy(medianBg = medianBg.take(n), bandsMgdl = bandsMgdl.take(n * nQuantiles))
+}
+
 /** §6.1 alarm levels as positions in a [ModelPrediction.bandsMgdl] row; the crate resolves them. */
 data class AlarmFanEdges(val hypoIdx: Int, val hyperIdx: Int)
 

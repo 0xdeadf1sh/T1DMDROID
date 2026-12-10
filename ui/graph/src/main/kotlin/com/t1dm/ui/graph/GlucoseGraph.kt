@@ -293,18 +293,21 @@ fun GlucoseGraph(
 
     fun plotW(): Double = (canvasSize.width - leftPx - rightPx).toDouble().coerceAtLeast(1.0)
 
-    // Where AUTO-FOLLOW settles: last reading or furthest forecast step, never the empty future.
+    // Where AUTO-FOLLOW settles: last reading or displayed forecast end, never the empty future.
     fun followEndMs(): Double {
         val fe = if (frame.isEmpty) 0.0 else frame.absMs(frame.size - 1)
-        val pe = predictions.maxTsMs()?.toDouble() ?: fe
+        val pe = predictions.followTsMs()?.toDouble() ?: fe
         val re = rolled?.maxTsMs?.toDouble() ?: fe
         val se = reservedEndMs?.toDouble() ?: fe
         return maxOf(fe, pe, re, se)
     }
 
     // Furthest the viewport may be panned, so dose curves in the empty future are reachable.
-    fun panEndMs(): Double =
-        maxOf(followEndMs(), (System.currentTimeMillis() + futureExtentMs).toDouble())
+    fun panEndMs(): Double = maxOf(
+        followEndMs(),
+        predictions.maxTsMs()?.toDouble() ?: 0.0,
+        (System.currentTimeMillis() + futureExtentMs).toDouble(),
+    )
 
     /** Oldest instant the viewport may reach; falls back to the first reading when unwindowed. */
     fun domainStartMs(): Double {
