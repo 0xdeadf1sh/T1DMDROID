@@ -89,7 +89,7 @@ private fun DrawScope.drawDial(
     val box = Size(radius * 2f, radius * 2f)
     val topLeft = Offset(centre.x - radius, centre.y - radius)
 
-    // No face, ticks or needle: a hairline for the scale, a heavier arc along it for the value.
+    // No face or ticks: a hairline for the scale, a heavier arc along it, and the needle.
     val hair = (radius * 0.03f).coerceAtLeast(1f)
     drawArc(
         color = ink.copy(alpha = 0.35f),
@@ -107,5 +107,12 @@ private fun DrawScope.drawDial(
         topLeft = topLeft, size = box, style = Stroke(width = hair * 3f, cap = StrokeCap.Round),
     )
     val na = (START_DEG + SWEEP_DEG * f) * PI.toFloat() / 180f
-    drawCircle(lit, hair * 3f, Offset(centre.x + cos(na) * radius, centre.y + sin(na) * radius))
+    drawLine(
+        lit,
+        Offset(centre.x - cos(na) * radius * 0.12f, centre.y - sin(na) * radius * 0.12f),
+        Offset(centre.x + cos(na) * radius * 0.88f, centre.y + sin(na) * radius * 0.88f),
+        strokeWidth = hair * 2.2f,
+        cap = StrokeCap.Round,
+    )
+    drawCircle(lit, hair * 3f, centre)
 }
