@@ -276,7 +276,7 @@ private fun DrawScope.drawCabin(
     path.close()
     drawPath(path, ink)
     drawRect(ink, Offset(x + w * 0.22f, y - h * 0.98f), Size(w * 0.12f, h * 0.3f))
-    val lit = 0.25f + 0.75f * skin.night
+    val lit = 0.25f + 0.75f * skin.night01
     drawRect(skin.window.copy(alpha = lit), Offset(x - w * 0.28f, y - wall * 0.72f), Size(w * 0.18f, wall * 0.32f))
     drawRect(skin.window.copy(alpha = lit), Offset(x + w * 0.10f, y - wall * 0.72f), Size(w * 0.18f, wall * 0.32f))
     // Smoke: three puffs rising on a four-second loop, growing as they thin out.

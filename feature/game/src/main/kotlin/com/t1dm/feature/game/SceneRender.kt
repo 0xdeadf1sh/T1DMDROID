@@ -86,7 +86,7 @@ internal fun DrawScope.drawBackdrop(
         drawRect(c, Offset(0f, plotTop + i * band), Size(plotW, band + 1f))
     }
     val dp = art.dpPx
-    if (skin.night > 0f) {
+    if (skin.night01 > 0f) {
         for (k in 0 until STAR_COUNT) {
             // A fixed constellation: golden-ratio stepping spreads the stars without a table.
             val fx = (k * 0.6180339f) % 1f

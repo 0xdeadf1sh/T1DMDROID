@@ -71,10 +71,6 @@ class CarArt(tuning: CarTuning) {
     internal val lampY = noseY + wheelRadius * 0.06f
     internal val lampR = wheelRadius * 0.13f
 
-    /** The cage's rear top corner, car-local (y-down): where the pennant flies from. */
-    internal val mastX = -halfLen * 0.60f
-    internal val mastY = cageY
-
     /** Hoisted: a `Stroke(...)` in the draw is an allocation at 60 Hz. */
     internal val railStroke = Stroke(width = RAIL_M, cap = StrokeCap.Round)
     internal val strutStroke = Stroke(width = STRUT_M, cap = StrokeCap.Round)
@@ -293,12 +289,12 @@ fun DrawScope.drawCar(
     // World angles are counter-clockwise-positive; screen rotation is clockwise-positive.
     canvas.rotate(-f.angle * DEG_PER_RAD)
     // Back to front so each layer buries the last; beam first so nose draws over its root.
-    val beam = BEAM_DAY + (1f - BEAM_DAY) * skin.night
+    val beam = BEAM_DAY + (1f - BEAM_DAY) * skin.night01
     drawPath(art.beamWide, skin.lamp.copy(alpha = BEAM_WIDE_A * beam), style = Fill)
     drawPath(art.beamCore, skin.lamp.copy(alpha = BEAM_CORE_A * beam), style = Fill)
     drawPath(art.frame, skin.hub, style = art.railStroke)
     drawPath(art.wingStruts, skin.hub, style = art.strutStroke)
-    drawPath(art.wing, skin.bodyDeep, style = Fill)
+    drawPath(art.wing, skin.accent, style = Fill)
     drawPath(art.exhaust, skin.hub, style = art.exhaustStroke)
     drawPath(art.bay, skin.bodyDeep, style = Fill)
     drawPath(art.nose, skin.body, style = Fill)
@@ -312,48 +308,10 @@ fun DrawScope.drawCar(
     // After restore: wheels are already in screen space, must not inherit the tub's transform.
     drawWheel(art, rearSx, rearSy, f.rearAngle, f.rearContact, skin, world, worldY)
     drawWheel(art, frontSx, frontSy, f.frontAngle, f.frontContact, skin, world, worldY)
-    drawPennant(art, f, skin, bodySx, bodySy, world, worldY)
 }
 
 /** The beam's strength by day, as a share of its strength at night. */
 private const val BEAM_DAY = 0.35f
-
-/** Segments of the pennant, its length at rest and at speed (m), and its width at the mast. */
-private const val PENNANT_SEGS = 8
-private const val PENNANT_REST_M = 5f
-private const val PENNANT_FAST_M = 13f
-private const val PENNANT_W_M = 1.1f
-
-/** The one warm mark on the car: a ribbon off the cage, streaming with the speed. */
-private fun DrawScope.drawPennant(
-    art: CarArt,
-    f: CarFrame,
-    skin: GameSkin,
-    bodySx: Float,
-    bodySy: Float,
-    world: Float,
-    worldY: Float,
-) {
-    val ca = cos(f.angle)
-    val sa = sin(f.angle)
-    val ly = -art.mastY
-    var px = bodySx + (ca * art.mastX - sa * ly) * world
-    var py = bodySy - (sa * art.mastX + ca * ly) * worldY
-    val pace = (kotlin.math.abs(f.speedMs) / TOP_SPEED_MS).coerceIn(0f, 1f)
-    val seg = (PENNANT_REST_M + (PENNANT_FAST_M - PENNANT_REST_M) * pace) / PENNANT_SEGS
-    // At rest it hangs; at speed it lies back along the wind.
-    val droop = (1f - pace) * 0.9f
-    val phase = f.x * 0.35f
-    for (k in 0 until PENNANT_SEGS) {
-        val u = (k + 1f) / PENNANT_SEGS
-        val wave = sin(phase - k * 0.9f) * (0.15f + 0.5f * pace) * u
-        val nx = px - seg * world * (1f - droop * u)
-        val ny = py + seg * worldY * (droop * u + wave)
-        drawLine(skin.accent, Offset(px, py), Offset(nx, ny), PENNANT_W_M * worldY * (1f - 0.7f * u), StrokeCap.Round)
-        px = nx
-        py = ny
-    }
-}
 
 private fun DrawScope.drawSuspension(
     art: CarArt,
@@ -456,10 +414,7 @@ fun DrawScope.drawGameWorld(
         // Before the ground: a stand's foot is buried by the fill, so it never floats on a slope.
         drawGroundProps(props, propArt, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, simS)
     }
-    val weather = if (scene != null) weatherOf(track.startMs) else Weather.Clear
-    val plotW = camWidth * pxPerWorld
     if (scene != null) {
-        drawWeather(weather, skin, scene.dpPx, camLeft, plotW, plotTop, plotBottom, simS, near = false)
         drawGround(scene, skin, track, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, plotBottom)
     }
     // Over the ground: a stroke the user drew below the trace must not vanish into it.
@@ -476,9 +431,6 @@ fun DrawScope.drawGameWorld(
     drawEndPost(0f, false, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, track, dp, simS)
     if (finishFlag) {
         drawEndPost(track.length, true, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, track, dp, simS)
-    }
-    if (scene != null) {
-        drawWeather(weather, skin, scene.dpPx, camLeft, plotW, plotTop, plotBottom, simS, near = true)
     }
 }
 

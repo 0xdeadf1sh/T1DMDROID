@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.t1dm.core.common.GameWorld
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalAnimationsEnabled
+import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberHapticMixer
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
@@ -158,7 +159,8 @@ private fun GameStage(
     /** A finished or crashed run's points per km; 0 for one too short to rate. */
     onResult: (perKm: Int) -> Unit = {},
 ) {
-    val skin = remember { GameSkin() }
+    val palette = LocalT1dmSemantics.current
+    val skin = remember(palette) { GameSkin(palette) }
     val art = remember(tuning) { CarArt(tuning) }
     val dpPx = with(LocalDensity.current) { 1.dp.toPx() }
     val chalk = remember(dpPx) { ChalkPens(dpPx) }
@@ -367,8 +369,8 @@ private fun TerminalCard(
                 Stars(
                     // Lit one at a time as the score counts up.
                     minOf(s.stars, (count * 3.99f).toInt()),
-                    lit = CARD_LIT,
-                    dim = CARD_INK.copy(alpha = 0.35f),
+                    lit = LocalT1dmSemantics.current.high,
+                    dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(

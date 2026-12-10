@@ -33,6 +33,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.common.GolfWorld
 import com.t1dm.core.design.HapticEvent
+import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberHapticMixer
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
@@ -176,7 +177,8 @@ private fun GolfStage(
     /** A holed round's strokes against par. */
     onResult: (vsPar: Int) -> Unit = {},
 ) {
-    val skin = remember { GameSkin() }
+    val palette = LocalT1dmSemantics.current
+    val skin = remember(palette) { GameSkin(palette) }
     val art = remember(tuning) { GolfArt(tuning) }
     val dpPx = with(LocalDensity.current) { 1.dp.toPx() }
     val chalk = remember(dpPx) { ChalkPens(dpPx) }
@@ -405,7 +407,6 @@ private fun ScoreLine(hud: GolfHudState, modifier: Modifier) {
     Text(
         "${h.score} | " + stringResource(R.string.game_golf_par, h.par),
         modifier,
-        color = CARD_INK,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Light,
     )
@@ -439,8 +440,8 @@ private fun EndCard(
             if (h.par > 0) {
                 Stars(
                     minOf(h.stars, (count * 3.99f).toInt()),
-                    lit = CARD_LIT,
-                    dim = CARD_INK.copy(alpha = 0.35f),
+                    lit = LocalT1dmSemantics.current.high,
+                    dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                     modifier = Modifier.padding(vertical = 6.dp),
                 )
             }
