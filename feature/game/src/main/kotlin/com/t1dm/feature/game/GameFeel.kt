@@ -151,6 +151,10 @@ internal class GameFeel(
 ) : FeelSink, GameSenses {
     private val tracker = FeelTracker()
 
+    /** The run of gems: how many in a row, and when the last was taken. Game thread only. */
+    private var chain = 0
+    private var lastGemNs = 0L
+
     /** Game thread only. */
     override fun frame(s: CarState) {
         val f = tracker.observe(s)
@@ -177,10 +181,17 @@ internal class GameFeel(
             ScoreEvent.None -> Unit
             ScoreEvent.Gem -> {
                 haptics.cue(HapticCue.Blip, 0.6f)
-                synth?.trigger(GameSfx.Coin, 0.55f)
+                // A gem inside the window carries the run a step up; a gap starts it over.
+                val now = System.nanoTime()
+                chain = if (now - lastGemNs <= CHAIN_NS) minOf(chain + 1, COIN_STEPS - 1) else 0
+                lastGemNs = now
+                synth?.coinStep = chain
+                synth?.trigger(GameSfx.Coin, 0.7f)
             }
             ScoreEvent.Air, ScoreEvent.Flip -> {
                 haptics.cue(HapticCue.Blip, 1f)
+                // A trick rings the top of the scale, whatever the run stands at.
+                synth?.coinStep = COIN_STEPS - 1
                 synth?.trigger(GameSfx.Coin, 1f)
             }
             ScoreEvent.Finish -> {
@@ -210,6 +221,9 @@ internal class GameFeel(
     }
 
     companion object {
+        /** Longest gap between two gems of one run. */
+        private const val CHAIN_NS = 1_800_000_000L
+
         /** For a device that refused an `AudioTrack` and has no vibrator. */
         val None = GameFeel(null, HapticMixer.None)
     }

@@ -154,6 +154,25 @@ class GameSynthTest {
     }
 
     @Test
+    fun `each gem of a run rings higher than the one before`() {
+        fun rateAt(step: Int): Int {
+            val s = synth()
+            s.master = 1f
+            s.take(0.1f)
+            s.coinStep = step
+            s.trigger(GameSfx.Coin, 1f)
+            // The first 50 ms: the bell alone, before its fifth joins it.
+            return s.take(0.05f).crossings(0)
+        }
+        var last = 0
+        for (step in 0 until COIN_STEPS) {
+            val n = rateAt(step)
+            assertTrue("step $step: $n after $last", n > last)
+            last = n
+        }
+    }
+
+    @Test
     fun `intensity scales a one-shot`() {
         fun peakOf(intensity: Float): Float {
             val s = synth()

@@ -61,9 +61,9 @@ class GameSynth(private val sampleRate: Int) {
     private var engineLp = 0f
     private var masterNow = 0f
 
-    /** The ambient piece under everything; it keeps its place across [reset]. */
-    internal val music = GameMusic(sampleRate)
-    private var musicBuf = FloatArray(1024)
+    /** Gems taken in a row; each one rings a step higher. Written before the trigger it tunes. */
+    @Volatile
+    var coinStep = 0
 
     /** Drop every voice and every ramp, so a resumed run does not restart mid-crash. */
     fun reset() {
@@ -77,9 +77,6 @@ class GameSynth(private val sampleRate: Int) {
     /** [frames] mono samples into [out]. Audio thread only, once per HAL burst. */
     fun render(out: FloatArray, frames: Int) {
         drainTriggers()
-        // A HAL burst is a few hundred frames; this grows once, if ever.
-        if (musicBuf.size < frames) musicBuf = FloatArray(frames)
-        music.render(musicBuf, frames)
 
         val rev = ((rpm - IDLE_RPM) / (REV_FULL_RPM - IDLE_RPM)).coerceIn(0f, 1f)
         val f0Target = (rpm.coerceIn(0f, MAX_RPM) / RPM_PER_HZ).coerceAtLeast(12f)
@@ -100,7 +97,7 @@ class GameSynth(private val sampleRate: Int) {
             engineLoad += (loadTarget - engineLoad) * GAIN_GLIDE
             masterNow += (masterTarget - masterNow) * MASTER_GLIDE
 
-            var s = musicBuf[i]
+            var s = 0f
             if (engineLevel > 1e-4f) {
                 enginePhase += engineF0 / sampleRate
                 if (enginePhase >= 1f) enginePhase -= floor(enginePhase)
@@ -109,7 +106,7 @@ class GameSynth(private val sampleRate: Int) {
                 // Induction roar, one-poled so it is texture and not hiss.
                 engineGrit += (white() - engineGrit) * 0.28f
                 e += engineGrit * (0.06f + 0.16f * engineLoad)
-                // One pole down: the engine is a hum under the music, not a voice over it.
+                // One pole down: the engine is a hum under the bells, not a voice over them.
                 engineLp += (e - engineLp) * ENGINE_LP
                 s += engineLp * norm * engineLevel
             }
@@ -165,11 +162,13 @@ class GameSynth(private val sampleRate: Int) {
         }
     }
 
-    /** Bells on A and E, notes every piece's scale holds; collisions stay low and short. */
+    /** Bells for what is won; collisions stay low and short. */
     private fun spawn(sfx: GameSfx, gain: Float) = when (sfx) {
+        // Up a pentatonic scale with the run of gems: a bell, then its fifth just behind it.
         GameSfx.Coin -> {
-            voice(f0 = 1319f, f1 = 1319f, durS = 0.45f, amp = 0.15f * gain, timbre = 0.18f)
-            voice(f0 = 1760f, f1 = 1760f, durS = 0.70f, amp = 0.13f * gain, timbre = 0.12f, delayS = 0.07f)
+            val f = COIN_HZ * COIN_RATIOS[coinStep.coerceIn(0, COIN_RATIOS.size - 1)]
+            voice(f0 = f, f1 = f, durS = 0.45f, amp = 0.16f * gain, timbre = 0.18f)
+            voice(f0 = f * 1.5f, f1 = f * 1.5f, durS = 0.60f, amp = 0.10f * gain, timbre = 0.12f, delayS = 0.06f)
         }
         GameSfx.Landing -> {
             voice(f0 = 110f, f1 = 55f, durS = 0.22f, amp = 0.40f * gain, timbre = 0.20f)
@@ -266,7 +265,13 @@ class GameSynth(private val sampleRate: Int) {
         return rngSeed * INV_INT
     }
 
-    internal companion object {
+    private companion object {
+        const val COIN_HZ = 784f
+        val COIN_RATIOS = FloatArray(COIN_STEPS) {
+            val semis = intArrayOf(0, 2, 4, 7, 9)[it % 5] + 12 * (it / 5)
+            Math.pow(2.0, semis / 12.0).toFloat()
+        }
+
         const val VOICES = 8
 
         /** Idle; [MAX_RPM] is a guard against an absurd tuning, not a range anything reaches. */
@@ -305,6 +310,9 @@ class GameSynth(private val sampleRate: Int) {
         }
     }
 }
+
+/** Steps a run of gems can climb: two octaves of a major pentatonic. */
+internal const val COIN_STEPS = 11
 
 /** Ordinals index [GameSynth]'s trigger mask; nothing persists them. */
 enum class GameSfx {

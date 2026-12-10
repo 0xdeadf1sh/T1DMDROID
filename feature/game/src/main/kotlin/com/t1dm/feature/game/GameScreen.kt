@@ -192,11 +192,6 @@ private fun GameStage(
     // Explicit teardown: a generator thread outliving its screen writes silence forever.
     val mixer = rememberHapticMixer()
     val audio = rememberGameAudio()
-    // The piece is the hour's the run starts in; it holds for the run.
-    LaunchedEffect(audio, scene, dropAtMs) {
-        val map = scene.track.map
-        audio?.synth?.music?.song = songFor(hourAt(map, scene.tzOffsetMin, map.worldXOf(dropAtMs)))
-    }
     val feel = remember(mixer, audio) { GameFeel(audio, mixer) }
     val chrome = remember(scene, thresholds, runClock, kovatchevF) {
         GameChrome(scene.track.map, scene.unit, scene.tzOffsetMin, thresholds, runClock, kovatchevF)
