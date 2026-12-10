@@ -169,7 +169,9 @@
     <string name="settings_games_props_sub">Bäume, Wolken, Fossilien und Schilder entlang der Spur in Fahren und Golf</string>
     <string name="settings_games_sec_run">Läufer</string>
     <string name="settings_games_run_music_label">Musik</string>
+    <string name="settings_games_run_music_sub">Ein Lied pro Abschnitt</string>
     <string name="settings_games_run_effects_label">Effekte</string>
+    <string name="settings_games_run_effects_sub">Sprünge, Treffer, Stürze</string>
     <string name="settings_games_run_stats_label">Statistik anzeigen</string>
     <string name="settings_games_run_stats_sub">FPS, Framezeit, Draw Calls</string>
 

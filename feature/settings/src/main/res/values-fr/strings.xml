@@ -177,7 +177,9 @@
     <string name="settings_games_props_sub">Arbres, nuages, fossiles et panneaux le long du tracé dans Conduite et Golf</string>
     <string name="settings_games_sec_run">Coureur</string>
     <string name="settings_games_run_music_label">Musique</string>
+    <string name="settings_games_run_music_sub">Un morceau par étape</string>
     <string name="settings_games_run_effects_label">Effets</string>
+    <string name="settings_games_run_effects_sub">Sauts, bonus, chutes</string>
     <string name="settings_games_run_stats_label">Afficher les stats</string>
     <string name="settings_games_run_stats_sub">FPS, durée d\'image, appels de dessin</string>
 

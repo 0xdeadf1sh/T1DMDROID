@@ -48,6 +48,7 @@ private val runMusic = SettingsKnob(
     screen = SettingsScreenKey.GAMES,
     section = RUN_SECTION,
     label = R.string.settings_games_run_music_label,
+    subtitle = R.string.settings_games_run_music_sub,
     synonyms = listOf("game", "runner", "twin", "music", "song", "soundtrack", "audio", "sound", "mute"),
 )
 
@@ -56,6 +57,7 @@ private val runEffects = SettingsKnob(
     screen = SettingsScreenKey.GAMES,
     section = RUN_SECTION,
     label = R.string.settings_games_run_effects_label,
+    subtitle = R.string.settings_games_run_effects_sub,
     synonyms = listOf("game", "runner", "twin", "effects", "sfx", "audio", "sound", "mute"),
 )
 

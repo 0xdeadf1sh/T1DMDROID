@@ -169,7 +169,9 @@
     <string name="settings_games_props_sub">Sürüş ve Golf oyunlarında iz boyunca ağaçlar, bulutlar, fosiller ve tabelalar</string>
     <string name="settings_games_sec_run">Koşucu</string>
     <string name="settings_games_run_music_label">Müzik</string>
+    <string name="settings_games_run_music_sub">Her bölüme bir şarkı</string>
     <string name="settings_games_run_effects_label">Efektler</string>
+    <string name="settings_games_run_effects_sub">Zıplama, toplama, çarpma</string>
     <string name="settings_games_run_stats_label">İstatistikleri göster</string>
     <string name="settings_games_run_stats_sub">FPS, kare süresi, çizim çağrıları</string>
 

@@ -176,7 +176,9 @@
     <string name="settings_games_props_sub">Trees, clouds, fossils and signs along the trace in Drive and Golf</string>
     <string name="settings_games_sec_run">Runner</string>
     <string name="settings_games_run_music_label">Music</string>
+    <string name="settings_games_run_music_sub">One song per stage</string>
     <string name="settings_games_run_effects_label">Effects</string>
+    <string name="settings_games_run_effects_sub">Jumps, pickups, crashes</string>
     <string name="settings_games_run_stats_label">Show stats</string>
     <string name="settings_games_run_stats_sub">FPS, frame time, draw calls</string>
 
