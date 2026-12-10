@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.HandlerThread
@@ -64,9 +65,12 @@ internal class RunSession(val world: RunWorld) {
     private var frames = 0
     private var worstNs = 0L
 
+    /** Where the listener is in the song (s), negative while none plays; read on the GL thread. */
+    @Volatile var songS: () -> Float = NO_SONG
+
     /** GL thread. Throws what the Rust side refuses. */
     fun draw(dtS: Float) {
-        val f = world.frame(dtS)
+        val f = world.frame(dtS, songS())
         panel = f.panel
         if (f.events.isNotEmpty()) events += f.events
         frame = f
@@ -92,8 +96,9 @@ internal class RunSession(val world: RunWorld) {
         worstNs = 0L
     }
 
-    private companion object {
-        const val METER_NS = 500_000_000L
+    companion object {
+        private const val METER_NS = 500_000_000L
+        val NO_SONG: () -> Float = { -1f }
     }
 }
 
@@ -249,6 +254,18 @@ internal class RunMusic(private val song: (RunStage) -> RunSound) {
     private var rewind = false
     private var quit = false
 
+    /** The frame the listener heard at [atNs], counted from the song's top; null while silent. */
+    private class Heard(val frame: Long, val atNs: Long, val rate: Int, val length: Int)
+
+    @Volatile private var heard: Heard? = null
+
+    /** Where the listener is in the loop (s), negative while silent; any thread. */
+    fun positionS(): Float {
+        val h = heard ?: return -1f
+        val frame = h.frame + (System.nanoTime() - h.atNs) * h.rate / 1_000_000_000L
+        return Math.floorMod(frame, h.length.toLong()) / h.rate.toFloat()
+    }
+
     init {
         Thread({ runCatching { run() }.onFailure { Log.e("RunSound", "no game music", it) } }, "run-music").start()
     }
@@ -304,13 +321,30 @@ internal class RunMusic(private val song: (RunStage) -> RunSound) {
         )
         try {
             track.setVolume(VOLUME)
-            mix(track, songs, length, 1f / (FADE_S * rate))
+            mix(track, songs, length, rate)
         } finally {
+            heard = null
             track.release()
         }
     }
 
-    private fun mix(track: AudioTrack, songs: List<ShortArray>, length: Int, fadeStep: Float) {
+    /** The mixer's head runs ahead of the speaker; the track's timestamp says by how much. */
+    private fun listen(track: AudioTrack, stamp: AudioTimestamp, rate: Int, length: Int) {
+        val now = System.nanoTime()
+        val head = track.playbackHeadPosition.toLong() and 0xFFFF_FFFFL
+        val timed = track.getTimestamp(stamp)
+        val at = stamp.framePosition + (now - stamp.nanoTime) * rate / 1_000_000_000L
+        // A timestamp from before a pause or a rewind places the listener outside this window.
+        heard = if (timed && at in head - rate / 2..head + rate / 50) {
+            Heard(stamp.framePosition, stamp.nanoTime, rate, length)
+        } else {
+            Heard(head - rate * LATENCY_MS / 1000, now, rate, length)
+        }
+    }
+
+    private fun mix(track: AudioTrack, songs: List<ShortArray>, length: Int, rate: Int) {
+        val fadeStep = 1f / (FADE_S * rate)
+        val stamp = AudioTimestamp()
         val block = ShortArray(BLOCK)
         var at = 0
         var from = -1
@@ -330,6 +364,7 @@ internal class RunMusic(private val song: (RunStage) -> RunSound) {
             }
             if (gone()) return
             // An AudioTrack call can block, so none is made under the lock a touch waits on.
+            if (!on || top) heard = null
             if (started && (!on || top)) {
                 track.pause()
                 started = false
@@ -360,12 +395,16 @@ internal class RunMusic(private val song: (RunStage) -> RunSound) {
                 started = true
             }
             track.write(block, 0, BLOCK)
+            listen(track, stamp, rate, length)
         }
     }
 
     private companion object {
         const val BLOCK = 1024
         const val FADE_S = 1.5f
+
+        /** Assumed from the mixer to the speaker until the track reports a timestamp. */
+        const val LATENCY_MS = 40
 
         /** Under the effects, which play at full level. */
         const val VOLUME = 0.55f

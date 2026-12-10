@@ -115,6 +115,10 @@ internal fun RunOverlay(
     DisposableEffect(player) { onDispose { player?.release() } }
     val music = remember(prefs.music) { if (prefs.music) RunMusic(song) else null }
     DisposableEffect(music) { onDispose { music?.release() } }
+    DisposableEffect(session, music) {
+        session.songS = music?.let { it::positionS } ?: RunSession.NO_SONG
+        onDispose { session.songS = RunSession.NO_SONG }
+    }
     DisposableEffect(session, prefs.stats) {
         session.metered = prefs.stats
         onDispose { session.metered = false }

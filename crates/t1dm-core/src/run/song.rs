@@ -220,6 +220,11 @@ const BRAIN: Song = Song {
     pump: 0.3,
 };
 
+/// The beat `seconds` into a loop, 0 to 1, struck where the heart's kick falls and then fading.
+pub fn pulse(seconds: f32) -> f32 {
+    (-seconds.rem_euclid(60.0 / BPM as f32) * 9.0).exp()
+}
+
 /// The loop for `stage`.
 pub fn render(stage: Stage) -> Vec<i16> {
     let song = match stage {
@@ -399,6 +404,18 @@ mod tests {
                 assert!(loud, "{stage:?} bar {bar} is silent");
             }
         }
+    }
+
+    #[test]
+    fn the_pulse_strikes_on_each_of_the_hearts_kicks_and_fades_before_the_next() {
+        let rate = RATE as f32;
+        for bar in [0, 7, 15] {
+            for &k in HEART.kick {
+                let s = at(bar * BAR + k) as f32 / rate;
+                assert!(pulse(s + 0.002) > 0.95 && pulse(s + 0.4) < 0.05, "bar {bar} step {k}");
+            }
+        }
+        assert!((0..2000).all(|i| (0.0..=1.0).contains(&pulse(i as f32 * 0.013))));
     }
 
     #[test]

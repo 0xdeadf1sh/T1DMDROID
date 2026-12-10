@@ -203,6 +203,8 @@ struct World {
     aspect: f32,
     /// True while the panel still draws beneath this frame.
     overlay: bool,
+    /// Where the listener is in the song (s); negative while none plays.
+    song_s: f32,
     /// A `Cell`, so the passes that only read the world can still count what they draw.
     stats: Cell<RunStats>,
     gl: Option<draw::Gl>,
@@ -297,6 +299,7 @@ impl World {
             time0: spec.time_s,
             aspect: spec.width.max(1) as f32 / spec.height.max(1) as f32,
             overlay: true,
+            song_s: -1.0,
             stats: Cell::default(),
             gl: None,
             body,
@@ -467,9 +470,10 @@ impl RunWorld {
         Ok(())
     }
 
-    /// Steps by `dt_s` and draws into the current GL context; call on its thread only.
-    pub fn frame(&self, dt_s: f32) -> Result<RunFrame, CoreError> {
+    /// Steps by `dt_s` and draws on the GL thread; `song_s` is negative while no song plays.
+    pub fn frame(&self, dt_s: f32, song_s: f32) -> Result<RunFrame, CoreError> {
         let mut w = self.lock()?;
+        w.song_s = if song_s.is_finite() { song_s } else { -1.0 };
         for i in self.queue()?.drain(..) {
             w.game.input(i);
         }

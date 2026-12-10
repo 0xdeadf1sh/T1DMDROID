@@ -305,7 +305,8 @@ impl World {
             let haze = [bg[0] + c2[0] * 0.3, bg[1] + c2[1] * 0.3, bg[2] + c2[2] * 0.3];
             glEnable(BLEND);
             glBlendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA);
-            let beat = scene::beat(self.t);
+            // With the music on the heart beats to its kick, not to its own clock.
+            let beat = if self.song_s >= 0.0 { super::song::pulse(self.song_s) } else { scene::beat(self.t) };
             let (bore, axis) = (scene::TUNNEL_R_M * DM, scene::TUNNEL_Y_M * DM);
             glUseProgram(gl.tunnel.id);
             palette(&gl.tunnel);

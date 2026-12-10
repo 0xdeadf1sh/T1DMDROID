@@ -564,8 +564,8 @@ private class UniffiRunWorld(private val rust: UniffiRunWorldObject) : RunWorld 
 
     override fun contextLost() = rust.contextLost()
 
-    override fun frame(dtS: Float): RunFrame {
-        val f = rust.frame(dtS)
+    override fun frame(dtS: Float, songS: Float): RunFrame {
+        val f = rust.frame(dtS, songS)
         return RunFrame(
             phase = RunPhase.entries[f.phase.ordinal],
             score = f.score.toInt(),

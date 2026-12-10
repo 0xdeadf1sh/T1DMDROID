@@ -14,8 +14,8 @@ interface RunWorld : AutoCloseable {
     /** The GL context was replaced: programs and buffers are rebuilt on the next [frame]. */
     fun contextLost()
 
-    /** Steps by [dtS] and draws into the current GLES 3 context; that context's thread only. */
-    fun frame(dtS: Float): RunFrame
+    /** Steps by [dtS] and draws on the GL thread; [songS] is negative while no song plays. */
+    fun frame(dtS: Float, songS: Float): RunFrame
 
     /** Any thread; waits out a frame in progress. */
     fun stats(): RunStats
