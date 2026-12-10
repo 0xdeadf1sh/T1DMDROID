@@ -36,12 +36,14 @@ Read the description of each before starting, not after being blocked.
 
 Both branches carry the connected sensor sessions. They differ at one seam,
 sensor expiry: `private` reads a sensor past its rated life; `main` keeps expired
-readings out of storage and alarms. `main` is pushed to GitHub; `private` never
-is.
+readings out of storage and alarms. `main` is published to `origin`. `private` is
+never published: it is pushed only to the private backup remote `personal`, as
+`private`, so that the work survives this machine.
 
-`.git/hooks/pre-push` allows `refs/heads/main` alone, refuses tags, and runs
-`private`'s `scripts/publish-audit.sh` against the commit being pushed. The hook is
-untracked; a fresh clone has none. `publish-audit.sh` and `scripts/check-no-reset.sh`
+`.git/hooks/pre-push` matches the backup by URL and lets it take `private:private`
+alone, ungated. Every other remote takes `refs/heads/main` alone, never a tag, after
+`private`'s `scripts/check-no-reset.sh` and `scripts/publish-audit.sh` pass on the
+commit being pushed. The hook is untracked; a fresh clone has none. `publish-audit.sh` and `scripts/check-no-reset.sh`
 live on `private` only: they name what they hunt for, so do not name it in a file
 that lives on `main`, this one included.
 
@@ -55,9 +57,6 @@ precisely how private content reached `main` the first time.
 Some differences are **not** drift and must not be reconciled. Diff a file before
 mirroring it if it is one of these:
 
-- `.github/workflows/*` — the workflows fire on `push` only on `private`. On
-  `main` they are `pull_request`-only, and `publish-audit` fails the push if that
-  changes: a `push` trigger there made GitHub build an APK on every push.
 - `LICENSE` — carried on `main`, the branch that is published.
 - `README.md` — `main` keeps the CAUTION block, builds the `public` flavor, and
   does not link `docs/CGM.md`.
@@ -119,9 +118,11 @@ make it the last step of a task, relaunch, and confirm the service came back
 
 ## Gates
 
-No CI fires: `private` is never pushed, and `main`'s workflows run on
-`pull_request` only while `main` is pushed directly. The gates are local; run the
-ones your change touches:
+No CI fires. `.github/workflows/*` is identical on both branches and runs on
+`pull_request` only, and both branches are pushed directly. Keep it that way:
+a `push` trigger made GitHub build an APK on every push, and `publish-audit` fails
+a push of `main` that adds one. The gates are local; run the ones your change
+touches:
 
 - `:calc:testDebugUnitTest` — the dose-calculator rail invariants.
 - `cargo test -p t1dm-core` — bit-for-bit golden vectors.
