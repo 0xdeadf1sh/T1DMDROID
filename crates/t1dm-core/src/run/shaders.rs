@@ -1,6 +1,6 @@
 //! The runner's own GLSL ES 3.00; the body and backdrop shaders are the panel's, passed in.
 
-/// The vessel wall by view ray; `uMix` weighs the vessel, heart and brain looks.
+/// The vessel wall by view ray, turned `uSpin` half-turns; `uMix` weighs the three looks.
 pub const TUNNEL_FS: &str = r#"#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -13,6 +13,7 @@ uniform vec3 uBg;
 uniform vec3 uMix;
 uniform vec2 uBore;
 uniform float uScroll;
+uniform float uSpin;
 uniform float uBeat;
 uniform float uT;
 uniform float uReveal;
@@ -34,7 +35,8 @@ void main() {
     float b = dot(e, d.xy);
     float h = max(b * b - a * (dot(e, e) - bore * bore), 0.0);
     vec3 p = uEye + d * ((-b + sqrt(h)) / a);
-    float turn = atan(p.x, p.y - uBore.y) / PI;
+    float turn = atan(p.x, p.y - uBore.y) / PI + uSpin;
+    turn -= 2.0 * floor((turn + 1.0) / 2.0);
     float along = p.z + uScroll;
     float fog = exp(-max(p.z, 0.0) * 0.0009);
 

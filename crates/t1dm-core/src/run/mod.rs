@@ -25,6 +25,8 @@ use std::sync::{Arc, Mutex};
 const DM: f32 = 10.0;
 const SPARKS: usize = 420;
 const VEIL_S: f32 = 0.4;
+/// The vessel's turn about its axis at the start speed; it doubles by the top speed.
+const SPIN_RAD_S: f32 = 0.16;
 
 /// `Intro` is the hand-off from the panel and the camera's fly-in; `Countdown` precedes every run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -165,6 +167,8 @@ struct World {
     veil: f32,
     streak_due: f32,
     dust_due: f32,
+    /// How far the vessel has turned about its axis (rad); it turns only while the run does.
+    spin: f32,
     /// The distance last frame; a smaller one now is a restart.
     was_dist: f32,
     t: f32,
@@ -256,6 +260,7 @@ impl World {
             veil: 0.0,
             streak_due: 0.0,
             dust_due: 0.0,
+            spin: 0.0,
             was_dist: 0.0,
             t: 0.0,
             time0: spec.time_s,
@@ -280,6 +285,9 @@ impl World {
             self.sparks.clear();
         }
         self.was_dist = self.game.dist;
+        if self.game.phase == RunPhase::Running {
+            self.spin = (self.spin + dt * SPIN_RAD_S * (1.0 + self.game.pace())) % (2.0 * std::f32::consts::PI);
+        }
         self.pose.step(dt, &self.game);
         self.pose_body();
         self.camera.step(dt, &self.game);

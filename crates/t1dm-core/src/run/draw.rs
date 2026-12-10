@@ -172,7 +172,7 @@ impl Gl {
         let full = s.fullscreen_vs.as_c_str();
         let world = ["uC1", "uC2", "uC3", "uBg", "uReveal"];
         let backdrop = Prog::build(full, &s.backdrop_fs, &["uC1", "uBg"])?;
-        let bore = ["uInvVp", "uEye", "uT", "uMix", "uBore", "uScroll", "uBeat"];
+        let bore = ["uInvVp", "uEye", "uT", "uMix", "uBore", "uScroll", "uSpin", "uBeat"];
         let tunnel = Prog::build(full, &c(TUNNEL_FS)?, &[&world[..], &bore[..]].concat())?;
         let lanes = ["uMvp", "uLane", "uWall", "uScroll"];
         let track = Prog::build(&c(TRACK_VS)?, &c(TRACK_FS)?, &[&world[..], &lanes[..]].concat())?;
@@ -306,6 +306,7 @@ impl World {
             gl.tunnel.f2("uBore", bore, axis);
             // Every pattern along the wall repeats within this, so the wrap never shows.
             gl.tunnel.f1("uScroll", (dist * DM) % 6300.0);
+            gl.tunnel.f1("uSpin", self.spin / std::f32::consts::PI);
             gl.tunnel.f1("uBeat", beat);
             glDrawArrays(TRIANGLES, 0, 3);
 
@@ -418,12 +419,21 @@ impl World {
             list.clear();
         }
         let pitch = scene::DRIFTER_PITCH_M;
+        let (sin, cos) = self.spin.sin_cos();
         let slots = ((dist - SCENERY_BEHIND_M) / pitch).floor() as i32..=((dist + DRIFT_AHEAD_M) / pitch).floor() as i32;
         for slot in slots {
             for side in [-1, 1] {
                 for row in 0..2 {
                     let Some(d) = scene::drifter(slot, side, row) else { continue };
-                    let at = [-d.x * DM, d.y * DM, (d.z - dist) * DM];
+                    // Carried round the vessel's axis with its wall.
+                    let (x, y) = (-d.x, d.y - scene::TUNNEL_Y_M);
+                    let up = scene::TUNNEL_Y_M + x * sin + y * cos;
+                    // Gone before the floor: under its glass a cell would read as on the track.
+                    let shown = ((up - 1.2) / 1.5).clamp(0.0, 1.0);
+                    if shown == 0.0 {
+                        continue;
+                    }
+                    let at = [(x * cos - y * sin) * DM, up * DM, (d.z - dist) * DM];
                     let spin = self.t * (0.3 + d.seed * 0.02) + d.seed;
                     let (mesh, size, tint) = match g.stage_at(d.z) {
                         Stage::Vessel => (CELL, d.size, col.primary),
@@ -433,7 +443,7 @@ impl World {
                     };
                     let list = &mut self.props[mesh];
                     list.extend_from_slice(&at);
-                    list.extend_from_slice(&[size * DRIFTER, spin * 0.7, spin]);
+                    list.extend_from_slice(&[size * shown * DRIFTER, spin * 0.7, spin]);
                     list.extend_from_slice(&tint);
                 }
             }
