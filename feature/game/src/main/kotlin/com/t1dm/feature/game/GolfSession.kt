@@ -45,13 +45,13 @@ class GolfHudState {
     var value by mutableStateOf(GolfHud.EMPTY)
 }
 
-/** Share of a full-power 45° carry a par shot is taken to cover; the rest is slope and bounce. */
-private const val PAR_CARRY_FRAC = 0.7f
+/** A par shot's reach in `v²/g`: `carry_probe` has a full 45° shot carry 1.17 and roll 0.80. */
+private const val PAR_REACH = 1.35f
 
 /** Shots to cover [distanceM] at par pace, plus the one that holes it; 0 when either is unknown. */
 internal fun golfPar(distanceM: Float, carryM: Float): Int {
     if (!(distanceM > 0f) || !(carryM > 0f)) return 0
-    val shots = ceil(distanceM / (carryM * PAR_CARRY_FRAC))
+    val shots = ceil(distanceM / (carryM * PAR_REACH))
     return if (shots.isFinite()) shots.toInt().coerceIn(1, 998) + 1 else 0
 }
 

@@ -300,9 +300,9 @@ class GolfParTest {
     @Test
     fun par_is_the_shots_to_cover_the_hole_plus_the_one_that_holes_it() {
         assertEquals(2, golfPar(50f, 180f))
-        assertEquals(2, golfPar(120f, 180f))
-        assertEquals(3, golfPar(130f, 180f))
-        assertEquals(36, golfPar(4320f, 180f))
+        assertEquals(2, golfPar(230f, 180f))
+        assertEquals(3, golfPar(260f, 180f))
+        assertEquals(19, golfPar(4320f, 180f))
     }
 
     @Test

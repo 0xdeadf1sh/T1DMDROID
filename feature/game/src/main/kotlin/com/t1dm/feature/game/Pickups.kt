@@ -24,8 +24,8 @@ private const val SLOPE_M = 15f
 private const val LIP_CLIMB = 0.10f
 private const val LIP_BREAK = 0.22f
 
-/** Speed a car leaves a lip at for the arc's gems to sit under it; a third of the limiter. */
-private const val ARC_SPEED_MS = 36f
+/** Speed a car leaves a lip at for the arc's gems to sit under it; `airtime_probe` peaks at 58. */
+private const val ARC_SPEED_MS = 50f
 private const val LIP_STEP_S = 0.3f
 
 /** Gems closer than this in x are one gem. */
