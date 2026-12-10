@@ -39,6 +39,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.common.GameWorld
 import com.t1dm.core.design.HapticEvent
+import com.t1dm.core.design.LocalAnimationsEnabled
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberHapticMixer
 import com.t1dm.core.design.rememberT1dmHaptics
@@ -173,6 +174,8 @@ private fun GameStage(
     val sceneArt = remember(dpPx) { SceneArt(dpPx) }
     val pickups = remember(scene, tuning) { buildPickups(scene.track, tuning.gravity) }
     val score = remember(pickups) { DriveScore(pickups) }
+    val motionOn = LocalAnimationsEnabled.current
+    val fx = remember(motionOn) { DriveFx(motionOn) }
     val gemPath = remember { Path() }
     val digitStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     val digitMeasurer = rememberTextMeasurer(cacheSize = 16)
@@ -241,6 +244,7 @@ private fun GameStage(
                     world, bus, camera, zoom, controls, viewport,
                     gate, commands, hud, feel,
                     score = score,
+                    fx = fx,
                 )
             } finally {
                 // Refcounted in Rust, freed by a JVM Cleaner: dropping it leaks the heightfield.
@@ -272,8 +276,14 @@ private fun GameStage(
                 translate(top = -f.carLiftM * p.pxPerYM) {
                     // Before the car, so the plume sits behind it, inside the same lift.
                     drawSmoke(art, f, skin, p.camLeftM, p.floorPx, p.pxPerXM, worldY = p.pxPerYM)
+                    drawDust(f, art, skin, p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM)
                     drawCar(art, f, skin, p.camLeftM, p.floorPx, p.pxPerXM, worldY = p.pxPerYM)
                 }
+                drawPop(
+                    f, digits, skin, p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM,
+                    liftM = tuning.wheelRadius * 3f, dpPx = dpPx,
+                )
+                drawConfetti(f, skin, p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM, dpPx)
             }
         },
         drawOverlay = { f, p ->
@@ -348,7 +358,9 @@ private fun TerminalCard(
         RunState.Finished -> stringResource(R.string.game_drive_reached_now)
         RunState.Running -> return
     }
-    Surface(modifier, color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+    val appear = rememberAppear(240)
+    val count by rememberAppear(800)
+    Surface(modifier.cardEntrance(appear), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
         Column(
             Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -356,13 +368,14 @@ private fun TerminalCard(
             Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             h.summary?.let { s ->
                 Stars(
-                    s.stars,
+                    // Lit one at a time as the score counts up.
+                    minOf(s.stars, (count * 3.99f).toInt()),
                     lit = LocalT1dmSemantics.current.high,
                     dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(
-                    s.score.toString(),
+                    (s.score * count).toInt().toString(),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )

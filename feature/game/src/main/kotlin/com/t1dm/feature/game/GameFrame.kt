@@ -17,6 +17,14 @@ open class WorldFrame {
 
     /** Simulated seconds since the drop: the scenery's clock, so a hold freezes the sky too. */
     var simS = 0f
+
+    /** Presentation seconds: runs on through a finished run, so an effect can play out over it. */
+    var fxS = 0f
+
+    /** [fxS] the run was won at, and where; NaN until it is. */
+    var burstAtS = Float.NaN
+    var burstX = 0f
+    var burstY = 0f
 }
 
 /** Flat scalars, PLAIN memory, outside Compose snapshot: the sim writes, nothing observes it. */
@@ -57,6 +65,14 @@ class CarFrame : WorldFrame() {
     var score = 0
     var gems = 0
     var gemTotal = 0
+
+    /** The latest award and the [fxS] it landed at; awards a beat apart add up. */
+    var popPoints = 0
+    var popAtS = Float.NaN
+
+    /** The latest touchdown: its [fxS] and how hard, in [0, 1]. */
+    var dustAtS = Float.NaN
+    var dustK = 0f
 
     fun set(
         s: CarState,

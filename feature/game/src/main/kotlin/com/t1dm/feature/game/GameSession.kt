@@ -111,6 +111,7 @@ internal suspend fun runGameLoop(
     feel: FeelSink = FeelSink.None,
     pacer: FrameClockPacer = FrameClockPacer(),
     score: DriveScore? = null,
+    fx: DriveFx? = null,
 ) {
     val trackLength = world.trackLength
     var placed = false
@@ -165,6 +166,7 @@ internal suspend fun runGameLoop(
         }
         // Read BEFORE opening: off last frame's state the loop would owe the caller a frame of sim.
         val animating = !gate.paused && presentDt > 0f
+        if (animating) fx?.tick(presentDt / 1000f)
         // Last frame's speed: the view is sized before the solver runs.
         val viewW = if (animating) zoom.step(viewport.zoomedWidthM, lastSpeed, presentDt / 1000f) else zoom.spanM
         // Same factor on both axes — see `GameZoom.fov`; the car is true-scale.
@@ -181,8 +183,9 @@ internal suspend fun runGameLoop(
             // On the chart's viewport, not on the car: entering drive mode must not move the panel.
             seatX = s.x
             score?.start(s)
+            fx?.start(s)
             camera.seatAt(seatAtX, s.y, viewH)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
             if (!signalled) {
                 signalled = true
                 onFirstFrame()
@@ -197,9 +200,11 @@ internal suspend fun runGameLoop(
             val s = world.step(dtMs, controls.throttle, controls.brake)
             score?.observe(s, dtMs / 1000f, simS)
             camera.follow(s.x, s.y, s.vx, s.vy, viewW, viewH, trackLength, dtMs / 1000f)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score)
             // Simulated frames only: on a 120 Hz panel half the callbacks carry no timestep.
             feel.frame(s)
+            // After the frame's own cues: an award is the later sound when both land at once.
+            fx?.observe(s, score, feel)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
             lastSpeed = s.vx
             exhaustPhase = (
                 exhaustPhase + (dtMs / 1000f) * (SMOKE_IDLE_HZ + (SMOKE_HZ - SMOKE_IDLE_HZ) * s.throttleApplied)
@@ -214,7 +219,11 @@ internal suspend fun runGameLoop(
             // Republish every frame; state() not step(): shown not driven; camera eases the span.
             val s = world.state()
             camera.follow(s.x, s.y, 0f, 0f, viewW, viewH, trackLength, presentDt / 1000f)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
+        } else if (terminal && animating && fx != null && fx.playing) {
+            // The solver is done; the frame is republished so the ending plays out over it.
+            val s = world.state()
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
         } else if (paused != lastPaused || (paused && gate.holds.primary != hud.value.hold)) {
             // The reason can change while the answer does not, and the banner names the reason.
             hud.value = hud.value.copy(hold = gate.holds.primary)
@@ -238,6 +247,7 @@ private fun publish(
     progress: Float,
     simS: Float,
     score: DriveScore?,
+    fx: DriveFx?,
 ) {
     val f = bus.back()
     f.set(
@@ -250,6 +260,7 @@ private fun publish(
         f.gems = score.gems
         f.gemTotal = score.gemTotal
     }
+    fx?.write(f)
     bus.commit()
 }
 

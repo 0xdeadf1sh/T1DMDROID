@@ -133,6 +133,9 @@ internal interface FeelSink {
 
     fun hold()
 
+    /** The score paid out this frame. */
+    fun award(event: ScoreEvent) = Unit
+
     companion object {
         val None = object : FeelSink {
             override fun frame(s: CarState) = Unit
@@ -165,6 +168,26 @@ internal class GameFeel(
     override fun hold() {
         haptics.bed(0f)
         audio?.let { it.synth.engine = 0f }
+    }
+
+    /** Game thread only. A gem is a tick; a trick is the same chime, louder; the finish its own. */
+    override fun award(event: ScoreEvent) {
+        val synth = audio?.synth
+        when (event) {
+            ScoreEvent.None -> Unit
+            ScoreEvent.Gem -> {
+                haptics.cue(HapticCue.Blip, 0.6f)
+                synth?.trigger(GameSfx.Coin, 0.55f)
+            }
+            ScoreEvent.Air, ScoreEvent.Flip -> {
+                haptics.cue(HapticCue.Blip, 1f)
+                synth?.trigger(GameSfx.Coin, 1f)
+            }
+            ScoreEvent.Finish -> {
+                haptics.cue(HapticCue.Blip, 1f)
+                synth?.trigger(GameSfx.Holed, 1f)
+            }
+        }
     }
 
     /** An alarm is up: hand the actuator back. */

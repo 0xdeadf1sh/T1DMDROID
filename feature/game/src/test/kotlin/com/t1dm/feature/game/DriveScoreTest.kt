@@ -225,6 +225,77 @@ class DriveScoreTest {
     }
 }
 
+class DriveFxTest {
+    private class Awards : FeelSink {
+        val seen = mutableListOf<ScoreEvent>()
+        override fun frame(s: CarState) = Unit
+        override fun hold() = Unit
+        override fun award(event: ScoreEvent) {
+            seen += event
+        }
+    }
+
+    private fun frame(fx: DriveFx) = CarFrame().also { fx.write(it) }
+
+    @Test
+    fun two_gems_in_one_frame_are_one_pop_and_one_chime() {
+        val p = PickupField(floatArrayOf(100f, 110f), floatArrayOf(8f, 8f))
+        val score = DriveScore(p).also { it.start(car(0f, y = 8f)) }
+        val fx = DriveFx().also { it.start(car(0f, y = 8f)) }
+        val feel = Awards()
+        // One frame takes both: the car's box spans them.
+        score.observe(car(105f, y = 8f), DT, 0f)
+        fx.observe(car(105f, y = 8f), score, feel)
+        assertEquals(2 * GEM_POINTS, frame(fx).popPoints)
+        fx.tick(0.1f)
+        score.observe(car(106f, y = 8f, airborne = true), DT, 0f)
+        fx.observe(car(106f, y = 8f, airborne = true), score, feel)
+        assertEquals(listOf(ScoreEvent.Gem), feel.seen)
+    }
+
+    @Test
+    fun a_touchdown_raises_dust_and_a_crash_does_not() {
+        val fx = DriveFx().also { it.start(car(0f)) }
+        fx.observe(car(0f, airborne = true), null, FeelSink.None)
+        fx.tick(0.5f)
+        fx.observe(car(0f), null, FeelSink.None)
+        assertEquals(0.5f, frame(fx).dustAtS, 1e-6f)
+
+        val crash = DriveFx().also { it.start(car(0f)) }
+        crash.observe(car(0f, airborne = true), null, FeelSink.None)
+        crash.observe(car(0f, run = RunState.Crashed), null, FeelSink.None)
+        assertTrue(frame(crash).dustAtS.isNaN())
+    }
+
+    @Test
+    fun an_ended_run_plays_out_and_then_stops_asking_for_frames() {
+        val score = DriveScore(PickupField.EMPTY).also { it.start(car(0f)) }
+        val fx = DriveFx().also { it.start(car(0f)) }
+        assertFalse(fx.playing)
+        val end = car(400f, run = RunState.Finished)
+        score.observe(end, DT, 0f)
+        fx.observe(end, score, FeelSink.None)
+        assertTrue(fx.playing)
+        assertEquals(400f, frame(fx).burstX, 0f)
+        fx.tick(CELEBRATE_S + 0.1f)
+        assertFalse(fx.playing)
+        fx.start(car(0f))
+        assertTrue(frame(fx).burstAtS.isNaN())
+    }
+
+    @Test
+    fun the_shake_moves_the_camera_only_with_motion_on() {
+        fun shaken(motion: Boolean): Float {
+            val fx = DriveFx(motion).also { it.start(car(0f)) }
+            fx.observe(car(0f, run = RunState.Crashed), null, FeelSink.None)
+            fx.tick(0.01f)
+            return frame(fx).camLeft
+        }
+        assertEquals(0f, shaken(false), 0f)
+        assertTrue(shaken(true) != 0f)
+    }
+}
+
 class GolfParTest {
     @Test
     fun par_is_the_shots_to_cover_the_hole_plus_the_one_that_holes_it() {

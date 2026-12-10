@@ -58,7 +58,7 @@ internal class DriveScore(private val pickups: PickupField) {
     var bestAirS = 0f
         private set
 
-    /** This frame's award, if any; the latest wins when two land on one frame. */
+    /** This frame's award, if any: the latest kind, and everything the frame paid. */
     var event = ScoreEvent.None
         private set
     var eventPoints = 0
@@ -175,6 +175,6 @@ internal class DriveScore(private val pickups: PickupField) {
     private fun award(what: ScoreEvent, points: Int) {
         bonus += points
         event = what
-        eventPoints = points
+        eventPoints += points
     }
 }

@@ -190,6 +190,7 @@ private fun GolfStage(
     val signStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
     val propArt = remember(dpPx, propMeasurer, signStyle) { PropArt(propMeasurer, signStyle, dpPx) }
     val sceneArt = remember(dpPx) { SceneArt(dpPx) }
+    val trail = remember { BallTrail() }
 
     val bus = remember { GolfFrameBus() }
     // Tighter and longer-sighted than the drive's: the ball outruns a car's follow at launch.
@@ -304,6 +305,7 @@ private fun GolfStage(
                     gate, commands, hud, feel,
                     Golfer(tuning.ballRadius, tuning.maxLaunchSpeed).also { it.stancePx = STANCE_H * golferPx },
                     carryM = tuning.maxLaunchSpeed * tuning.maxLaunchSpeed / tuning.gravity,
+                    trail = trail,
                 )
             } finally {
                 // Refcounted in Rust, freed by a JVM Cleaner: dropping it leaks the heightfield.
@@ -333,11 +335,13 @@ private fun GolfStage(
             // Drawn centre less physical centre; the drop's lift rides the vertical scale.
             val ballDy = art.ballRadius * p.pxPerYM - rPx - f.ballLiftM * p.pxPerYM
             if (f.ballShown) {
+                drawTrail(trail, skin, p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM, ballDy, rPx)
                 // World metres, so the opening drop rides the vertical scale.
                 translate(top = -f.ballLiftM * p.pxPerYM) {
                     drawBall(art, f, skin, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx)
                 }
             }
+            drawConfetti(f, skin, p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM, dpPx)
             if (f.aiming) {
                 val n = arcOf(art, f, scene.track)
                 drawAimArc(art, n, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx, skin, ballDy)
@@ -415,7 +419,9 @@ private fun EndCard(
 ) {
     val h = hud.value
     if (h.run == GolfRun.Playing) return
-    Surface(modifier, color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+    val appear = rememberAppear(240)
+    val count by rememberAppear(800)
+    Surface(modifier.cardEntrance(appear), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
         Column(
             Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -432,7 +438,7 @@ private fun EndCard(
             Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (h.par > 0) {
                 Stars(
-                    h.stars,
+                    minOf(h.stars, (count * 3.99f).toInt()),
                     lit = LocalT1dmSemantics.current.high,
                     dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                     modifier = Modifier.padding(vertical = 6.dp),

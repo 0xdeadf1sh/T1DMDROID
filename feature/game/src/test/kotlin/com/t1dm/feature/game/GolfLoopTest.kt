@@ -412,17 +412,24 @@ class GolfLoopTest {
         settle()
         // Holing is simulated; it must reach the HUD at once or the end card never appears.
         val stepsAtHole = world.steps
-        val tickAtHole = bus.tick
         assertEquals(GolfRun.Holed, hud.value.run)
 
         val describedAtHole = feel.frames
+        // The ending plays out over the held solver: published, never stepped.
+        repeat((CELEBRATE_S * 1000f / 20f).toInt() + 10) {
+            t += FRAME
+            frame(t)
+        }
+        settle()
+        assertEquals("a holed round is not stepped", stepsAtHole, world.steps)
+        val tickAtRest = bus.tick
         repeat(20) {
             t += FRAME
             frame(t)
         }
         settle()
         assertEquals("a frozen scene is not stepped", stepsAtHole, world.steps)
-        assertEquals("...nor re-published", tickAtHole, bus.tick)
+        assertEquals("...nor re-published", tickAtRest, bus.tick)
         assertEquals(describedAtHole, feel.frames)
         assertTrue("and every held frame says so", feel.holds >= 20)
 

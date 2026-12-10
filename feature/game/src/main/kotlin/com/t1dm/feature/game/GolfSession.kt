@@ -55,6 +55,34 @@ internal fun golfPar(distanceM: Float, carryM: Float): Int {
     return if (shots.isFinite()) shots.toInt().coerceIn(1, 998) + 1 else 0
 }
 
+/** The ball's last positions, newest last; loop-written, draw-read, plain memory. */
+internal class BallTrail {
+    val xs = FloatArray(TRAIL_POINTS)
+    val ys = FloatArray(TRAIL_POINTS)
+
+    /** Slot the next point goes in, and how many are live. */
+    @Volatile
+    var head = 0
+
+    @Volatile
+    var count = 0
+
+    fun push(x: Float, y: Float) {
+        xs[head] = x
+        ys[head] = y
+        head = (head + 1) % TRAIL_POINTS
+        if (count < TRAIL_POINTS) count++
+    }
+
+    fun clear() {
+        count = 0
+    }
+
+    companion object {
+        const val TRAIL_POINTS = 16
+    }
+}
+
 /** 4 Hz: the end card and exit confirm need nothing faster. */
 private const val HUD_PERIOD_NS = 250_000_000L
 
@@ -85,6 +113,7 @@ internal suspend fun runGolfLoop(
     pacer: FrameClockPacer = FrameClockPacer(),
     /** A full-power 45° shot's carry, `v²/g`; 0 leaves the hole without a par. */
     carryM: Float = 0f,
+    trail: BallTrail? = null,
 ) {
     val cup = world.cup
     var par = 0
@@ -103,6 +132,9 @@ internal suspend fun runGolfLoop(
     var splashX = 0f
     var splashY = 0f
     var splash = 0f
+    // Presentation seconds, and the one the ball dropped at: the ending outlives the solver.
+    var fxS = 0f
+    var burstAtS = Float.NaN
 
     /** Teed at or past the lip reads as complete rather than dividing by nothing. */
     fun progressOf(x: Float): Float {
@@ -136,6 +168,10 @@ internal suspend fun runGolfLoop(
         simS += dtS
         f.simS = simS
         f.shotPending = pendingShot != 0L
+        f.fxS = fxS
+        f.burstAtS = burstAtS
+        f.burstX = (cup.x0 + cup.x1) * 0.5f
+        f.burstY = cup.rimY
         // After the set, before the commit: the figure reads the frame it is published on.
         if (golfer != null) {
             val pxX = (viewport.widthPx - viewport.plotInsetPx).coerceAtLeast(1f) / viewW.coerceAtLeast(1e-3f)
@@ -165,6 +201,7 @@ internal suspend fun runGolfLoop(
         }
         // Read BEFORE opening: off last frame's state the loop would owe the caller a frame of sim.
         val animating = !gate.paused && presentDt > 0f
+        if (animating) fxS += presentDt / 1000f
         // Last frame's speed: the view is sized before the solver runs.
         val viewW = if (animating) zoom.step(viewport.zoomedWidthM, lastSpeed, presentDt / 1000f) else zoom.spanM
         // Same factor on both axes — see `GameZoom.fov`; the ball is true-scale.
@@ -186,6 +223,8 @@ internal suspend fun runGolfLoop(
             par = golfPar(cup.x1 - teeX, carryM)
             penalties = s.penalties
             splash = 0f
+            burstAtS = Float.NaN
+            trail?.clear()
             // On the chart's viewport, not the ball: entering golf mode must not move the panel.
             camera.seatAt(seatAtX, s.y, viewH)
             publish(s, viewW, viewH, 0f, placing = true)
@@ -219,6 +258,8 @@ internal suspend fun runGolfLoop(
             } else if (splash > 0f) {
                 splash = (splash - (dtMs / 1000f) / SPLASH_LIFE_S).coerceAtLeast(0f)
             }
+            if (s.run != GolfRun.Playing && burstAtS.isNaN()) burstAtS = fxS
+            if (s.atRest) trail?.clear() else trail?.push(s.x, s.y)
             camera.follow(s.x, s.y, s.vx, s.vy, viewW, viewH, cup.x1, dtMs / 1000f)
             publish(s, viewW, viewH, dtMs / 1000f, placing = false)
             // Simulated frames only: on a 120 Hz panel half the callbacks carry no timestep.
@@ -235,6 +276,9 @@ internal suspend fun runGolfLoop(
             val s = world.state()
             camera.follow(s.x, s.y, 0f, 0f, viewW, viewH, cup.x1, presentDt / 1000f)
             publish(s, viewW, viewH, presentDt / 1000f, placing = false)
+        } else if (terminal && animating && fxS - burstAtS < CELEBRATE_S) {
+            // The solver is done; the frame is republished so the cheer and the burst play out.
+            publish(world.state(), viewW, viewH, presentDt / 1000f, placing = false)
         } else if (paused != lastPaused || (paused && gate.holds.primary != hud.value.hold)) {
             // The reason can change while the answer does not, and the banner names the reason.
             hud.value = hud.value.copy(hold = gate.holds.primary)

@@ -1,18 +1,41 @@
 package com.t1dm.feature.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import com.t1dm.core.design.LocalAnimationsEnabled
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+/** 0 to 1 once, from entering composition; already 1 with motion off. */
+@Composable
+internal fun rememberAppear(durationMs: Int): State<Float> {
+    val motionOn = LocalAnimationsEnabled.current
+    val a = remember { Animatable(if (motionOn) 0f else 1f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(durationMs)) }
+    return a.asState()
+}
+
+/** An end card's entrance: fades in while growing the last tenth of its size. */
+internal fun Modifier.cardEntrance(appear: State<Float>): Modifier = graphicsLayer {
+    val k = appear.value
+    alpha = k
+    scaleX = 0.9f + 0.1f * k
+    scaleY = 0.9f + 0.1f * k
+}
 
 /** Inner vertex radius of a five-point star, as a share of the outer. */
 private const val STAR_INNER = 0.42f

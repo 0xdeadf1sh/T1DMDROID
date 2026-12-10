@@ -72,6 +72,7 @@ class GameSkin(p: T1dmPalette) {
     val soilMid: Color = lerp(soil, darkN, 0.30f)
     val soilDeep: Color = lerp(soil, darkN, 0.55f)
     val bedrock: Color = lerp(soil, darkN, 0.75f)
+    val dust: Color = lerp(soil, lightN, 0.45f)
 
     /** The light neutral: stars and the moon must read on a night sky in a light theme too. */
     val moonLit: Color = lerp(lightN, p.high, 0.12f)
