@@ -92,7 +92,7 @@ private val NOT_ELIGIBLE_DASH: PathEffect = PathEffect.dashPathEffect(floatArray
 private val FLAG_TICK_DASH: PathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
 
 /** Alpha factor the fan and median fade to, from the displayed horizon to the last step. */
-private const val TAIL_ALPHA = 0.3f
+private const val TAIL_ALPHA = 0.1f
 
 internal fun DrawScope.drawPredSeries(
     s: PredSeries,
