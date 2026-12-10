@@ -15,13 +15,13 @@ private const val ANCHOR_X = 0.38f
 private const val V_DEAD_BAND = 0.18f
 
 /** Seconds of velocity the camera looks ahead by. */
-private const val LEAD_S = 0.45f
+private const val LEAD_S = 0.6f
 
 /** Ceiling on the lead as a fraction of the visible span; proportional so it scales with speed. */
 private const val LEAD_MAX_FRAC = 0.12f
 
-/** Exponential rate, 1/s. ~6 settles in a couple of hundred ms. */
-private const val FOLLOW_HZ = 6.5f
+/** Exponential rate, 1/s. ~4.5 settles in a third of a second: the car leads, the view glides. */
+private const val FOLLOW_HZ = 4.5f
 
 /** Slack past either heightfield end, a fraction of the visible span: ~23m at 6h, ~93m at 24h. */
 private const val EDGE_SLACK_FRAC = 0.12f
@@ -29,8 +29,8 @@ private const val EDGE_SLACK_FRAC = 0.12f
 /** Ground kept below the bottom edge when the car is near the world floor. */
 private const val FLOOR_MARGIN_M = 2.5f
 
-/** Exponential rate, 1/s. ~1.6 settles in about two seconds. */
-private const val ZOOM_HZ = 1.6f
+/** Exponential rate, 1/s. ~1.2 settles in under three seconds. */
+private const val ZOOM_HZ = 1.2f
 
 /** The drop, once the zoom has arrived. */
 private const val REVEAL_S = 0.42f
