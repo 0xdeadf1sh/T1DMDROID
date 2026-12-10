@@ -167,6 +167,9 @@
     <string name="settings_games_sec_scenery">Manzara</string>
     <string name="settings_games_props_label">Manzara yoğunluğu</string>
     <string name="settings_games_props_sub">Sürüş ve Golf oyunlarında iz boyunca ağaçlar, bulutlar, fosiller ve tabelalar</string>
+    <string name="settings_games_reset_bests">Rekorları sıfırla</string>
+    <string name="settings_games_reset_bests_title">Sürüş ve Golf rekorları sıfırlansın mı?</string>
+    <string name="settings_games_reset">Sıfırla</string>
     <string name="settings_games_sec_run">Koşucu</string>
     <string name="settings_games_run_music_label">Müzik</string>
     <string name="settings_games_run_music_sub">Her bölüme bir şarkı</string>

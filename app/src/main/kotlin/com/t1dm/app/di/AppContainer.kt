@@ -75,6 +75,7 @@ import com.t1dm.core.model.ErrorGridLattices
 import com.t1dm.core.model.ZoneLattice
 import com.t1dm.core.model.CgmSourceDescriptor
 import com.t1dm.core.model.CurveKind
+import com.t1dm.core.model.GameBests
 import com.t1dm.core.model.GamePropDensity
 import com.t1dm.core.model.CurveEvent
 import com.t1dm.core.model.InferenceCause
@@ -261,6 +262,8 @@ private const val KV_WARMUP_HOURS = "inference.warmup_hours"
 private const val KV_TWIN_RUN_BEST = "twin.run_best"
 private const val KV_TWIN_RUN_SCORES = "twin.run_scores"
 private const val KV_TWIN_RUN_NAME = "twin.run_name"
+private const val KV_GAME_DRIVE_BEST = "game.drive.best_per_km"
+private const val KV_GAME_GOLF_BEST = "game.golf.best_vs_par"
 
 private const val KEY_LIBRE3_ACCOUNT = "libre3.accountId"
 
@@ -3198,6 +3201,41 @@ class AppContainer(context: Context) {
     /** Eager: a minigame keys its scene on this, and a first emission after mount reloads it. */
     val gameProps: StateFlow<GamePropDensity> =
         settingsStore.gameProps.stateIn(appScope, SharingStarted.Eagerly, GamePropDensity.Sparse)
+
+    val gameBests: StateFlow<GameBests> =
+        combine(repository.observeKv(KV_GAME_DRIVE_BEST), repository.observeKv(KV_GAME_GOLF_BEST)) { drive, golf ->
+            GameBests(drive?.toIntOrNull() ?: 0, golf?.toIntOrNull())
+        }.stateIn(appScope, SharingStarted.Eagerly, GameBests())
+
+    private val gameBestLock = Mutex()
+
+    /** Kept only when it beats the stored one; read back under the lock, not off the flow. */
+    fun recordDriveRun(perKm: Int) {
+        if (perKm <= 0) return
+        appScope.launch {
+            gameBestLock.withLock {
+                val best = repository.getKv(KV_GAME_DRIVE_BEST)?.toIntOrNull() ?: 0
+                if (perKm > best) repository.putKv(KV_GAME_DRIVE_BEST, perKm.toString(), System.currentTimeMillis())
+            }
+        }
+    }
+
+    fun recordGolfRound(vsPar: Int) {
+        appScope.launch {
+            gameBestLock.withLock {
+                val best = repository.getKv(KV_GAME_GOLF_BEST)?.toIntOrNull()
+                if (best == null || vsPar < best) {
+                    repository.putKv(KV_GAME_GOLF_BEST, vsPar.toString(), System.currentTimeMillis())
+                }
+            }
+        }
+    }
+
+    fun clearGameBests() {
+        appScope.launch {
+            gameBestLock.withLock { repository.deleteKv(listOf(KV_GAME_DRIVE_BEST, KV_GAME_GOLF_BEST)) }
+        }
+    }
 
     val graphRange: Flow<BgRange> get() = graphSettings.range
     val graphWindowHours: Flow<Int> get() = graphSettings.windowHours

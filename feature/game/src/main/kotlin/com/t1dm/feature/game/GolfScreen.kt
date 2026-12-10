@@ -39,6 +39,7 @@ import com.t1dm.core.design.rememberHapticMixer
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.CgmReading
+import com.t1dm.core.model.GameBests
 import com.t1dm.core.model.GamePropDensity
 import com.t1dm.core.model.GolfRun
 import com.t1dm.core.model.GolfTuning
@@ -91,6 +92,9 @@ fun GolfScreen(
     gameDispatcher: CoroutineDispatcher,
     alarmRaised: Boolean,
     onExit: () -> Unit,
+    bests: GameBests = GameBests(),
+    /** A holed round's strokes against par. */
+    onResult: (vsPar: Int) -> Unit = {},
 ) {
     // Ids, not the list: PaintStroke equals by identity; a re-emit would restart the round.
     val strokeIds = remember(paintStrokes) { paintStrokes.map { it.id } }
@@ -127,6 +131,8 @@ fun GolfScreen(
                     gameDispatcher = gameDispatcher,
                     alarmRaised = alarmRaised,
                     onExit = onExit,
+                    bests = bests,
+                    onResult = onResult,
                 )
             }
         }
@@ -168,6 +174,9 @@ private fun GolfStage(
     gameDispatcher: CoroutineDispatcher,
     alarmRaised: Boolean,
     onExit: () -> Unit,
+    bests: GameBests = GameBests(),
+    /** A holed round's strokes against par. */
+    onResult: (vsPar: Int) -> Unit = {},
 ) {
     val palette = LocalT1dmSemantics.current
     val skin = remember(palette) { GameSkin(palette) }
@@ -352,6 +361,8 @@ private fun GolfStage(
             Modifier.align(Alignment.Center),
             onRestart = { haptics.perform(HapticEvent.Tap); commands.reset = true },
             onExit = onExit,
+            bests = bests,
+            onResult = onResult,
         )
     }
 
@@ -372,6 +383,13 @@ private fun arcOf(art: GolfArt, f: BallFrame, track: GameTrack): Int = ballistic
     f.x, f.y, f.aimVx, f.aimVy, art.gravity, ARC_STEP_S, art.ballRadius, track, art.arc,
 )
 
+/** Signed with a true minus; level par is a bare 0. */
+internal fun vsParText(vsPar: Int): String = when {
+    vsPar < 0 -> Char(0x2212).toString() + (-vsPar)
+    vsPar > 0 -> "+$vsPar"
+    else -> "0"
+}
+
 /** Strokes so far against par; reads the 4 Hz cell, so a shot recomposes this and nothing else. */
 @Composable
 private fun ScoreLine(hud: GolfHudState, modifier: Modifier) {
@@ -386,7 +404,14 @@ private fun ScoreLine(hud: GolfHudState, modifier: Modifier) {
 }
 
 @Composable
-private fun EndCard(hud: GolfHudState, modifier: Modifier, onRestart: () -> Unit, onExit: () -> Unit) {
+private fun EndCard(
+    hud: GolfHudState,
+    modifier: Modifier,
+    onRestart: () -> Unit,
+    onExit: () -> Unit,
+    bests: GameBests,
+    onResult: (vsPar: Int) -> Unit,
+) {
     val h = hud.value
     if (h.run == GolfRun.Playing) return
     Surface(modifier, color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
@@ -416,6 +441,18 @@ private fun EndCard(hud: GolfHudState, modifier: Modifier, onRestart: () -> Unit
             if (h.par > 0) score += " | " + stringResource(R.string.game_golf_par, h.par)
             if (h.penalties > 0) score = stringResource(R.string.game_golf_score_water, score, h.penalties)
             Text(score, style = MaterialTheme.typography.bodyMedium)
+            if (h.par > 0) {
+                val vsPar = h.score - h.par
+                // As it stood when the ball dropped: recording this round moves the live value.
+                val before = remember { bests.golfVsPar }
+                LaunchedEffect(Unit) { onResult(vsPar) }
+                val best = if (before == null || vsPar < before) {
+                    stringResource(R.string.game_new_best)
+                } else {
+                    stringResource(R.string.game_best, vsParText(before))
+                }
+                Text("${vsParText(vsPar)} | $best", style = MaterialTheme.typography.bodyMedium)
+            }
             Row {
                 TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }
                 TextButton(onClick = onExit) { Text(stringResource(R.string.game_exit)) }

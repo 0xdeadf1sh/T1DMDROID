@@ -4,6 +4,9 @@
     <string name="game_discard">Vazgeç</string>
     <string name="game_restart">Yeniden başlat</string>
     <string name="game_exit">Çık</string>
+    <string name="game_best">En iyi %1$s</string>
+    <string name="game_new_best">Yeni rekor</string>
+    <string name="game_drive_rate">%1$d/km</string>
     <string name="game_golf_no_ground">Oynamak için yeterli zemin yok</string>
     <string name="game_golf_unplayable">Bu kısım oynanamaz</string>
     <string name="game_golf_discard_title">Tur silinsin mi?</string>

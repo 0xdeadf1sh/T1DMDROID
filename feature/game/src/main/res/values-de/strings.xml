@@ -4,6 +4,9 @@
     <string name="game_discard">Verwerfen</string>
     <string name="game_restart">Neustart</string>
     <string name="game_exit">Beenden</string>
+    <string name="game_best">Bestwert %1$s</string>
+    <string name="game_new_best">Neuer Bestwert</string>
+    <string name="game_drive_rate">%1$d/km</string>
     <string name="game_golf_no_ground">Zu wenig Strecke zum Spielen</string>
     <string name="game_golf_unplayable">Dieser Abschnitt ist nicht spielbar</string>
     <string name="game_golf_discard_title">Runde verwerfen?</string>

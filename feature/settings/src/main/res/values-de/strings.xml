@@ -167,6 +167,9 @@
     <string name="settings_games_sec_scenery">Kulisse</string>
     <string name="settings_games_props_label">Kulissendichte</string>
     <string name="settings_games_props_sub">Bäume, Wolken, Fossilien und Schilder entlang der Spur in Fahren und Golf</string>
+    <string name="settings_games_reset_bests">Bestwerte zurücksetzen</string>
+    <string name="settings_games_reset_bests_title">Bestwerte von Fahren und Golf zurücksetzen?</string>
+    <string name="settings_games_reset">Zurücksetzen</string>
     <string name="settings_games_sec_run">Läufer</string>
     <string name="settings_games_run_music_label">Musik</string>
     <string name="settings_games_run_music_sub">Ein Lied pro Abschnitt</string>

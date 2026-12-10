@@ -45,6 +45,7 @@ import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.CarTuning
 import com.t1dm.core.model.CgmReading
+import com.t1dm.core.model.GameBests
 import com.t1dm.core.model.GamePropDensity
 import com.t1dm.core.model.PaintStroke
 import com.t1dm.core.model.RunState
@@ -91,6 +92,9 @@ fun GameScreen(
     gameDispatcher: CoroutineDispatcher,
     alarmRaised: Boolean,
     onExit: () -> Unit,
+    bests: GameBests = GameBests(),
+    /** A finished or crashed run's points per km; 0 for one too short to rate. */
+    onResult: (perKm: Int) -> Unit = {},
 ) {
     // Ids, not the list: PaintStroke equals by identity; a re-emit would restart the run.
     val strokeIds = remember(paintStrokes) { paintStrokes.map { it.id } }
@@ -127,6 +131,8 @@ fun GameScreen(
                     gameDispatcher = gameDispatcher,
                     alarmRaised = alarmRaised,
                     onExit = onExit,
+                    bests = bests,
+                    onResult = onResult,
                 )
             }
         }
@@ -149,6 +155,9 @@ private fun GameStage(
     gameDispatcher: CoroutineDispatcher,
     alarmRaised: Boolean,
     onExit: () -> Unit,
+    bests: GameBests = GameBests(),
+    /** A finished or crashed run's points per km; 0 for one too short to rate. */
+    onResult: (perKm: Int) -> Unit = {},
 ) {
     val palette = LocalT1dmSemantics.current
     val skin = remember(palette) { GameSkin(palette) }
@@ -304,6 +313,8 @@ private fun GameStage(
             Modifier.align(Alignment.Center),
             onRestart = { haptics.perform(HapticEvent.Tap); commands.reset = true },
             onExit = onExit,
+            bests = bests,
+            onResult = onResult,
         )
     }
 
@@ -320,7 +331,14 @@ private fun GameStage(
 }
 
 @Composable
-private fun TerminalCard(hud: HudState, modifier: Modifier, onRestart: () -> Unit, onExit: () -> Unit) {
+private fun TerminalCard(
+    hud: HudState,
+    modifier: Modifier,
+    onRestart: () -> Unit,
+    onExit: () -> Unit,
+    bests: GameBests,
+    onResult: (perKm: Int) -> Unit,
+) {
     val h = hud.value
     val run = h.run
     if (run == RunState.Running) return
@@ -354,6 +372,18 @@ private fun TerminalCard(hud: HudState, modifier: Modifier, onRestart: () -> Uni
                     line += " | " + stringResource(R.string.game_drive_air, air)
                 }
                 Text(line, style = MaterialTheme.typography.bodyMedium)
+                if (s.perKm > 0) {
+                    // As it stood when the run ended: recording this run moves the live value.
+                    val before = remember(s) { bests.drivePerKm }
+                    LaunchedEffect(s) { onResult(s.perKm) }
+                    val rate = stringResource(R.string.game_drive_rate, s.perKm)
+                    val best = if (s.perKm > before) {
+                        stringResource(R.string.game_new_best)
+                    } else {
+                        stringResource(R.string.game_best, stringResource(R.string.game_drive_rate, before))
+                    }
+                    Text("$rate | $best", style = MaterialTheme.typography.bodyMedium)
+                }
             }
             Row {
                 TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }

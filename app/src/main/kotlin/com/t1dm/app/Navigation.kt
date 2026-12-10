@@ -2637,7 +2637,10 @@ private fun T1dmNavHost(
             val effects by container.settingsStore.runEffects.collectAsState(true)
             val stats by container.settingsStore.runStats.collectAsState(false)
             val prefs = RunPrefs(music, effects, stats)
+            val bests by container.gameBests.collectAsState()
             GameSettingsScreen(
+                hasBests = bests.drivePerKm > 0 || bests.golfVsPar != null,
+                onResetBests = container::clearGameBests,
                 props = props,
                 onSetProps = { d -> scope.launch { container.settingsStore.setGameProps(d) } },
                 run = prefs,
@@ -3039,6 +3042,7 @@ private fun DashboardGamePanel(
 ) {
     val glucoseUnit by container.statsRepository.unitSpace.collectAsState(UnitSpace.MgDl)
     val propDensity by container.gameProps.collectAsState()
+    val bests by container.gameBests.collectAsState()
     val alarm by container.alarmState.collectAsState()
     val predicted by container.predictiveAlertRaised.collectAsState()
     val biohacker by container.biohackerMode.collectAsState(false)
@@ -3080,6 +3084,8 @@ private fun DashboardGamePanel(
             gameDispatcher = container.dispatchers.game,
             alarmRaised = alarmRaised,
             onExit = onExit,
+            bests = bests,
+            onResult = container::recordDriveRun,
         )
         GameKind.Golf -> GolfScreen(
             modifier = modifier,
@@ -3101,6 +3107,8 @@ private fun DashboardGamePanel(
             gameDispatcher = container.dispatchers.game,
             alarmRaised = alarmRaised,
             onExit = onExit,
+            bests = bests,
+            onResult = container::recordGolfRound,
         )
     }
 }

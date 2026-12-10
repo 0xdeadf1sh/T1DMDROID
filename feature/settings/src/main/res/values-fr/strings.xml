@@ -175,6 +175,9 @@
     <string name="settings_games_sec_scenery">Décor</string>
     <string name="settings_games_props_label">Densité du décor</string>
     <string name="settings_games_props_sub">Arbres, nuages, fossiles et panneaux le long du tracé dans Conduite et Golf</string>
+    <string name="settings_games_reset_bests">Effacer les records</string>
+    <string name="settings_games_reset_bests_title">Effacer les records de Conduite et Golf ?</string>
+    <string name="settings_games_reset">Effacer</string>
     <string name="settings_games_sec_run">Coureur</string>
     <string name="settings_games_run_music_label">Musique</string>
     <string name="settings_games_run_music_sub">Un morceau par étape</string>

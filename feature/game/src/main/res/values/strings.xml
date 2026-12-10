@@ -4,6 +4,9 @@
     <string name="game_discard">Discard</string>
     <string name="game_restart">Restart</string>
     <string name="game_exit">Exit</string>
+    <string name="game_best">Best %1$s</string>
+    <string name="game_new_best">New best</string>
+    <string name="game_drive_rate">%1$d/km</string>
     <string name="game_golf_no_ground">Not enough ground to play</string>
     <string name="game_golf_unplayable">This stretch cannot be played</string>
     <string name="game_golf_discard_title">Discard round?</string>

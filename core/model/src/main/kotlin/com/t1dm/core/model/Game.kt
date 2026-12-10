@@ -8,6 +8,9 @@ enum class GameKind {
     Golf,
 }
 
+/** All-time bests. Drive: points per km, 0 = none. Golf: strokes against par, null = none. */
+data class GameBests(val drivePerKm: Int = 0, val golfVsPar: Int? = null)
+
 /** How thickly both games dress the trace with scenery; a Settings choice, stored by name. */
 enum class GamePropDensity {
     Sparse,

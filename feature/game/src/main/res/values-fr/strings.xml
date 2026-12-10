@@ -4,6 +4,9 @@
     <string name="game_discard">Abandonner</string>
     <string name="game_restart">Recommencer</string>
     <string name="game_exit">Quitter</string>
+    <string name="game_best">Record %1$s</string>
+    <string name="game_new_best">Nouveau record</string>
+    <string name="game_drive_rate">%1$d/km</string>
     <string name="game_golf_no_ground">Pas assez de terrain pour jouer</string>
     <string name="game_golf_unplayable">Ce tronçon est injouable</string>
     <string name="game_golf_discard_title">Abandonner la partie ?</string>

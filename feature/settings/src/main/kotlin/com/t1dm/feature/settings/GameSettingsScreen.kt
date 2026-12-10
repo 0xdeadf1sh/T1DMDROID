@@ -1,7 +1,16 @@
 package com.t1dm.feature.settings
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.t1dm.core.design.HapticEvent
+import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.GamePropDensity
 import com.t1dm.core.model.RunPrefs
 
@@ -11,7 +20,12 @@ fun GameSettingsScreen(
     onSetProps: (GamePropDensity) -> Unit,
     run: RunPrefs,
     onSetRun: (RunPrefs) -> Unit,
+    /** Whether Drive or Golf has a best saved; the reset is dead without one. */
+    hasBests: Boolean = false,
+    onResetBests: () -> Unit = {},
 ) {
+    val haptics = rememberT1dmHaptics()
+    var confirming by remember { mutableStateOf(false) }
     SettingsScaffold(SettingsScreenKey.GAMES) {
         SettingsSectionHeader(gameProps.section)
         ChipPicker(
@@ -22,10 +36,27 @@ fun GameSettingsScreen(
             ),
             props,
         ) { onSetProps(it) }
+        TextButton(enabled = hasBests, onClick = { haptics.perform(HapticEvent.Tap); confirming = true }) {
+            Text(stringResource(R.string.settings_games_reset_bests))
+        }
         SettingsSectionHeader(RUN_SECTION)
         ToggleRow(runMusic, run.music) { onSetRun(run.copy(music = it)) }
         ToggleRow(runEffects, run.effects) { onSetRun(run.copy(effects = it)) }
         ToggleRow(runStats, run.stats) { onSetRun(run.copy(stats = it)) }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.settings_games_reset_bests_title)) },
+            confirmButton = {
+                TextButton(onClick = { haptics.perform(HapticEvent.Commit); confirming = false; onResetBests() }) {
+                    Text(stringResource(R.string.settings_games_reset))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.settings_data_cancel)) }
+            },
+        )
     }
 }
 
