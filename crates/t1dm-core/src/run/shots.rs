@@ -104,7 +104,8 @@ fn shots() {
         w.game.dist = at;
         w.was_dist = at;
         w.spin += 1.1;
-        w.sway_t += 1.2;
+        w.sway.turn = scene::Turn::Full(1.0);
+        w.sway.phase = 1.4 + at / 500.0;
         // The first tick lays the rows from here on; none may stand on the runner.
         w.game.advance(game::TICK_S);
         w.game.obstacles.retain(|o| o.z > at + 20.0);

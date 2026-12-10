@@ -1,9 +1,9 @@
 //! The vessel the run passes through, a pure function of the slot index, and the chase camera.
 
-use super::game::{Game, MAX_SPEED, START_SPEED};
-use super::math::ease;
+use super::game::{Game, Rng, MAX_SPEED, START_SPEED};
+use super::math::{ease, smooth};
 use super::RunPhase;
-use std::f32::consts::PI;
+use std::f32::consts::{FRAC_PI_4, PI, TAU};
 
 pub const DRIFTER_PITCH_M: f32 = 5.0;
 pub const ARCH_PITCH_M: f32 = 90.0;
@@ -15,6 +15,11 @@ pub const TUNNEL_Y_M: f32 = 3.8;
 /// Floats per prop vertex: xyz, then how strongly it glows.
 pub const PROP_STRIDE: usize = 4;
 const BEAT_S: f32 = 0.83;
+/// How far a sway tips the level to each side.
+const SWAY_RAD: f32 = FRAC_PI_4;
+/// The share of stretches that stay level and that sway; the rest turn right over.
+const LEVEL_SHARE: f32 = 0.5;
+const SWAY_SHARE: f32 = 0.4;
 
 /// 0 until 1, the same for the same `i` and `salt`.
 pub fn hash(i: i32, salt: i32) -> f32 {
@@ -57,6 +62,59 @@ pub fn drifter(slot: i32, side: i32, row: i32) -> Option<Drifter> {
     }
     let z = (slot as f32 + hash(k, 3)) * DRIFTER_PITCH_M;
     Some(Drifter { x: side as f32 * x, y, z, size: 0.55 + 0.6 * hash(k, 4), seed: hash(k, 5) * 40.0 })
+}
+
+/// What the level does for one stretch; the sign is the side it goes to first.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Turn {
+    Level,
+    Sway(f32),
+    Full(f32),
+}
+
+/// The level's roll about the track: equal stretches, each drawn level, swaying or turning over.
+pub struct Roll {
+    pub turn: Turn,
+    /// 0 to 2π through the stretch.
+    pub phase: f32,
+    rng: Rng,
+}
+
+impl Roll {
+    /// A run opens level.
+    pub fn new(seed: u64) -> Roll {
+        Roll { turn: Turn::Level, phase: 0.0, rng: Rng::new(seed) }
+    }
+
+    pub fn reset(&mut self) {
+        self.turn = Turn::Level;
+        self.phase = 0.0;
+    }
+
+    /// Every stretch starts and ends level, so one follows another without a jump.
+    pub fn step(&mut self, by: f32) {
+        self.phase += by;
+        while self.phase >= TAU {
+            self.phase -= TAU;
+            let side = if self.rng.unit() < 0.5 { -1.0 } else { 1.0 };
+            let draw = self.rng.unit();
+            self.turn = if draw < LEVEL_SHARE {
+                Turn::Level
+            } else if draw < LEVEL_SHARE + SWAY_SHARE {
+                Turn::Sway(side)
+            } else {
+                Turn::Full(side)
+            };
+        }
+    }
+
+    pub fn angle(&self) -> f32 {
+        match self.turn {
+            Turn::Level => 0.0,
+            Turn::Sway(side) => side * SWAY_RAD * self.phase.sin(),
+            Turn::Full(side) => side * TAU * smooth(self.phase / TAU),
+        }
+    }
 }
 
 fn tri(out: &mut Vec<f32>, p: [[f32; 4]; 3]) {
@@ -257,6 +315,42 @@ mod tests {
             assert!(!mesh.is_empty() && mesh.len() % (PROP_STRIDE * 3) == 0);
             assert!(mesh.chunks_exact(PROP_STRIDE).all(|v| v[..3].iter().all(|c| c.abs() <= 1.0 + 1e-4) && (0.0..=1.0).contains(&v[3])));
         }
+    }
+
+    #[test]
+    fn the_roll_opens_level_keeps_its_shares_and_never_jumps() {
+        let mut roll = Roll::new(9);
+        let (mut counts, mut was, mut upside_down) = ([0usize; 3], 0.0f32, false);
+        assert_eq!((roll.turn, roll.angle()), (Turn::Level, 0.0));
+        for step in 0..4_000_000 {
+            roll.step(0.01);
+            if step < 600 {
+                assert_eq!(roll.angle(), 0.0, "the first stretch is level");
+            }
+            let a = roll.angle();
+            // A finished full turn reads as level again: compare on the circle.
+            let moved = (a - was).rem_euclid(TAU);
+            assert!(moved.min(TAU - moved) < 0.05, "{was} to {a}");
+            was = a;
+            upside_down |= (a.abs() - PI).abs() < 0.05;
+            // True once a stretch, on the step that drew it.
+            if roll.phase < 0.01 {
+                counts[match roll.turn {
+                    Turn::Level => 0,
+                    Turn::Sway(_) => 1,
+                    Turn::Full(_) => 2,
+                }] += 1;
+            }
+            if let Turn::Sway(_) = roll.turn {
+                assert!(a.abs() <= SWAY_RAD + 1e-4);
+            }
+        }
+        let all = counts.iter().sum::<usize>() as f32;
+        let share = |i: usize| counts[i] as f32 / all;
+        assert!(all > 6000.0 && upside_down);
+        assert!((share(0) - 0.5).abs() < 0.03 && (share(1) - 0.4).abs() < 0.03 && (share(2) - 0.1).abs() < 0.02, "{counts:?}");
+        roll.reset();
+        assert_eq!((roll.turn, roll.angle()), (Turn::Level, 0.0));
     }
 
     #[test]
