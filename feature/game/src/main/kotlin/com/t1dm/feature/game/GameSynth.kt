@@ -58,7 +58,12 @@ class GameSynth(private val sampleRate: Int) {
     private var engineLevel = 0f
     private var engineLoad = 0f
     private var engineGrit = 0f
+    private var engineLp = 0f
     private var masterNow = 0f
+
+    /** The ambient piece under everything; it keeps its place across [reset]. */
+    internal val music = GameMusic(sampleRate)
+    private var musicBuf = FloatArray(1024)
 
     /** Drop every voice and every ramp, so a resumed run does not restart mid-crash. */
     fun reset() {
@@ -72,6 +77,9 @@ class GameSynth(private val sampleRate: Int) {
     /** [frames] mono samples into [out]. Audio thread only, once per HAL burst. */
     fun render(out: FloatArray, frames: Int) {
         drainTriggers()
+        // A HAL burst is a few hundred frames; this grows once, if ever.
+        if (musicBuf.size < frames) musicBuf = FloatArray(frames)
+        music.render(musicBuf, frames)
 
         val rev = ((rpm - IDLE_RPM) / (REV_FULL_RPM - IDLE_RPM)).coerceIn(0f, 1f)
         val f0Target = (rpm.coerceIn(0f, MAX_RPM) / RPM_PER_HZ).coerceAtLeast(12f)
@@ -92,7 +100,7 @@ class GameSynth(private val sampleRate: Int) {
             engineLoad += (loadTarget - engineLoad) * GAIN_GLIDE
             masterNow += (masterTarget - masterNow) * MASTER_GLIDE
 
-            var s = 0f
+            var s = musicBuf[i]
             if (engineLevel > 1e-4f) {
                 enginePhase += engineF0 / sampleRate
                 if (enginePhase >= 1f) enginePhase -= floor(enginePhase)
@@ -101,7 +109,9 @@ class GameSynth(private val sampleRate: Int) {
                 // Induction roar, one-poled so it is texture and not hiss.
                 engineGrit += (white() - engineGrit) * 0.28f
                 e += engineGrit * (0.06f + 0.16f * engineLoad)
-                s += e * norm * engineLevel
+                // One pole down: the engine is a hum under the music, not a voice over it.
+                engineLp += (e - engineLp) * ENGINE_LP
+                s += engineLp * norm * engineLevel
             }
 
             for (v in 0 until VOICES) {
@@ -155,40 +165,40 @@ class GameSynth(private val sampleRate: Int) {
         }
     }
 
-    /** Pitched clear of the engine bed: acquisitions above it, collisions under it. */
+    /** Bells on A and E, notes every piece's scale holds; collisions stay low and short. */
     private fun spawn(sfx: GameSfx, gain: Float) = when (sfx) {
         GameSfx.Coin -> {
-            voice(f0 = 988f, f1 = 988f, durS = 0.07f, amp = 0.26f * gain, timbre = 0.35f)
-            voice(f0 = 1319f, f1 = 1319f, durS = 0.20f, amp = 0.28f * gain, timbre = 0.30f, delayS = 0.055f)
+            voice(f0 = 1319f, f1 = 1319f, durS = 0.45f, amp = 0.15f * gain, timbre = 0.18f)
+            voice(f0 = 1760f, f1 = 1760f, durS = 0.70f, amp = 0.13f * gain, timbre = 0.12f, delayS = 0.07f)
         }
         GameSfx.Landing -> {
-            voice(f0 = 150f, f1 = 52f, durS = 0.24f, amp = 0.62f * gain, timbre = 0.25f)
-            voice(f0 = 0f, f1 = 0f, durS = 0.07f, amp = 0.22f * gain, noise = 1f)
+            voice(f0 = 110f, f1 = 55f, durS = 0.22f, amp = 0.40f * gain, timbre = 0.20f)
+            voice(f0 = 0f, f1 = 0f, durS = 0.06f, amp = 0.10f * gain, noise = 1f)
         }
         GameSfx.Crash -> {
-            voice(f0 = 110f, f1 = 36f, durS = 0.50f, amp = 0.68f * gain, timbre = 0.40f)
-            voice(f0 = 0f, f1 = 0f, durS = 0.34f, amp = 0.52f * gain, noise = 1f)
+            voice(f0 = 110f, f1 = 41f, durS = 0.50f, amp = 0.50f * gain, timbre = 0.35f)
+            voice(f0 = 0f, f1 = 0f, durS = 0.30f, amp = 0.30f * gain, noise = 1f)
         }
         // A click, not a thud: the club meets the ball for a couple of milliseconds.
         GameSfx.Strike -> {
-            voice(f0 = 1_760f, f1 = 620f, durS = 0.05f, amp = 0.40f * gain, timbre = 0.55f)
-            voice(f0 = 0f, f1 = 0f, durS = 0.02f, amp = 0.30f * gain, noise = 1f)
+            voice(f0 = 880f, f1 = 660f, durS = 0.08f, amp = 0.30f * gain, timbre = 0.30f)
+            voice(f0 = 0f, f1 = 0f, durS = 0.02f, amp = 0.18f * gain, noise = 1f)
         }
         // Shorter and higher than Landing: turf under a small ball, and it repeats.
         GameSfx.Bounce -> {
-            voice(f0 = 320f, f1 = 160f, durS = 0.09f, amp = 0.34f * gain, timbre = 0.20f)
-            voice(f0 = 0f, f1 = 0f, durS = 0.03f, amp = 0.16f * gain, noise = 1f)
+            voice(f0 = 330f, f1 = 220f, durS = 0.10f, amp = 0.22f * gain, timbre = 0.15f)
+            voice(f0 = 0f, f1 = 0f, durS = 0.03f, amp = 0.08f * gain, noise = 1f)
         }
         // Noise that opens then shuts, with a low gulp under it.
         GameSfx.Splash -> {
-            voice(f0 = 0f, f1 = 0f, durS = 0.26f, amp = 0.42f * gain, noise = 1f)
-            voice(f0 = 240f, f1 = 90f, durS = 0.22f, amp = 0.28f * gain, timbre = 0.15f, delayS = 0.02f)
+            voice(f0 = 0f, f1 = 0f, durS = 0.28f, amp = 0.30f * gain, noise = 1f)
+            voice(f0 = 220f, f1 = 110f, durS = 0.22f, amp = 0.20f * gain, timbre = 0.15f, delayS = 0.02f)
         }
-        // A rattle in the cup: two knocks, the second quieter.
+        // Three bells up the fifth and the octave.
         GameSfx.Holed -> {
-            voice(f0 = 660f, f1 = 660f, durS = 0.06f, amp = 0.30f * gain, timbre = 0.30f)
-            voice(f0 = 494f, f1 = 494f, durS = 0.10f, amp = 0.22f * gain, timbre = 0.25f, delayS = 0.07f)
-            voice(f0 = 988f, f1 = 988f, durS = 0.26f, amp = 0.26f * gain, timbre = 0.20f, delayS = 0.16f)
+            voice(f0 = 880f, f1 = 880f, durS = 0.50f, amp = 0.18f * gain, timbre = 0.18f)
+            voice(f0 = 1319f, f1 = 1319f, durS = 0.60f, amp = 0.16f * gain, timbre = 0.15f, delayS = 0.12f)
+            voice(f0 = 1760f, f1 = 1760f, durS = 0.90f, amp = 0.15f * gain, timbre = 0.12f, delayS = 0.24f)
         }
     }
 
@@ -256,7 +266,7 @@ class GameSynth(private val sampleRate: Int) {
         return rngSeed * INV_INT
     }
 
-    private companion object {
+    internal companion object {
         const val VOICES = 8
 
         /** Idle; [MAX_RPM] is a guard against an absurd tuning, not a range anything reaches. */
@@ -269,7 +279,8 @@ class GameSynth(private val sampleRate: Int) {
         /** Crank speed to fundamental: idle=40Hz (phone-audible engine). */
         const val RPM_PER_HZ = 20f
 
-        const val ENGINE_TRIM = 0.34f
+        const val ENGINE_TRIM = 0.20f
+        const val ENGINE_LP = 0.10f
 
         /** One-pole coeffs at 48 kHz: ~25 ms pitch, ~12 ms gain, ~30 ms master. */
         const val PITCH_GLIDE = 0.0008f
