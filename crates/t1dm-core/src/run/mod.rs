@@ -27,6 +27,10 @@ const SPARKS: usize = 420;
 const VEIL_S: f32 = 0.4;
 /// The vessel's turn about its axis at the start speed; it doubles by the top speed.
 const SPIN_RAD_S: f32 = 0.16;
+/// The level sways this far to each side, at this rate at the start speed and twice it at the top.
+const SWAY_RAD: f32 = std::f32::consts::FRAC_PI_4;
+const SWAY_RAD_S: f32 = 0.55;
+const SWAY_IN_M: f32 = 150.0;
 
 /// `Intro` is the hand-off from the panel and the camera's fly-in; `Countdown` precedes every run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -169,6 +173,9 @@ struct World {
     dust_due: f32,
     /// How far the vessel has turned about its axis (rad); it turns only while the run does.
     spin: f32,
+    /// The whole level's roll about the track (rad), and the clock its sway runs on.
+    roll: f32,
+    sway_t: f32,
     /// The distance last frame; a smaller one now is a restart.
     was_dist: f32,
     t: f32,
@@ -261,6 +268,8 @@ impl World {
             streak_due: 0.0,
             dust_due: 0.0,
             spin: 0.0,
+            roll: 0.0,
+            sway_t: 0.0,
             was_dist: 0.0,
             t: 0.0,
             time0: spec.time_s,
@@ -283,9 +292,19 @@ impl World {
         if self.game.dist < self.was_dist {
             self.veil = 1.0;
             self.sparks.clear();
+            self.sway_t = 0.0;
         }
         self.was_dist = self.game.dist;
+        // Level off the line, swaying fully by `SWAY_IN_M`; a crash or a menu levels it again.
+        let sway = match self.game.phase {
+            RunPhase::Running | RunPhase::Paused => {
+                SWAY_RAD * (self.game.dist / SWAY_IN_M).min(1.0) * self.sway_t.sin()
+            }
+            _ => 0.0,
+        };
+        self.roll = math::ease(self.roll, sway, 5.0, dt);
         if self.game.phase == RunPhase::Running {
+            self.sway_t += dt * SWAY_RAD_S * (1.0 + self.game.pace());
             self.spin = (self.spin + dt * SPIN_RAD_S * (1.0 + self.game.pace())) % (2.0 * std::f32::consts::PI);
         }
         self.pose.step(dt, &self.game);

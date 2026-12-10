@@ -104,6 +104,7 @@ fn shots() {
         w.game.dist = at;
         w.was_dist = at;
         w.spin += 1.1;
+        w.sway_t += 1.2;
         // The first tick lays the rows from here on; none may stand on the runner.
         w.game.advance(game::TICK_S);
         w.game.obstacles.retain(|o| o.z > at + 20.0);

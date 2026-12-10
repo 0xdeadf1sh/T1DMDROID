@@ -19,6 +19,8 @@ const POST: f32 = 0.4;
 const PICKUP: f32 = 2.2;
 const PAD: f32 = 4.5;
 const ARCH_BAR: f32 = 0.9;
+/// The height on the runner the level rolls about (dm).
+const ROLL_PIVOT: f32 = 9.0;
 /// A drifter of size 1 is this wide (dm).
 const DRIFTER: f32 = 8.0;
 /// Floats per instance: centre, half-extents, tint (rgb, fill), yaw.
@@ -254,9 +256,17 @@ impl World {
 
     unsafe fn render(&mut self) {
         let Some(gl) = self.gl.take() else { return };
-        let (eye, look) = (self.camera.eye, self.camera.look);
+        let look = self.camera.look;
         let proj = perspective(self.camera.fov_deg, self.aspect, NEAR, FAR);
-        let mvp = mul(&proj, &look_at(eye, look));
+        // The level rolls about the track through the runner; the eye is taken back into its frame.
+        let (sin, cos) = self.roll.sin_cos();
+        let (px, py) = (look[0], ROLL_PIVOT);
+        let mut roll = [0.0; 16];
+        (roll[0], roll[1], roll[4], roll[5], roll[10], roll[15]) = (cos, sin, -sin, cos, 1.0, 1.0);
+        (roll[12], roll[13]) = (px - cos * px + sin * py, py - sin * px - cos * py);
+        let (ex, ey) = (self.camera.eye[0] - px, self.camera.eye[1] - py);
+        let eye = [px + cos * ex + sin * ey, py - sin * ex + cos * ey, self.camera.eye[2]];
+        let mvp = mul(&proj, &mul(&look_at(self.camera.eye, look), &roll));
         let col = &self.colors;
         let (bg, c1, c2, c3) = (col.bg, col.primary, col.secondary, col.accent);
         let reveal = self.camera.reveal;
@@ -271,7 +281,7 @@ impl World {
             glEnable(DEPTH_TEST);
             glDepthMask(1);
             // Body first: the backdrop then fails the depth test under it, so no pixel fades twice.
-            self.body_pass(&gl, &mvp);
+            self.body_pass(&gl, &mvp, eye);
             self.backdrop_pass(&gl);
             glBlendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA);
             glBindVertexArray(0);
@@ -355,7 +365,7 @@ impl World {
 
         glEnable(DEPTH_TEST);
         glDepthMask(1);
-        self.body_pass(&gl, &mvp);
+        self.body_pass(&gl, &mvp, eye);
 
         glEnable(BLEND);
         glDepthMask(0);
@@ -395,10 +405,10 @@ impl World {
         glDrawArrays(TRIANGLES, 0, 3);
     }
 
-    unsafe fn body_pass(&self, gl: &Gl, mvp: &Mat4) {
+    unsafe fn body_pass(&self, gl: &Gl, mvp: &Mat4, eye: [f32; 3]) {
         glUseProgram(gl.body.id);
         gl.body.mat("uMvp", mvp);
-        gl.body.f3("uEye", self.camera.eye);
+        gl.body.f3("uEye", eye);
         gl.body.f1("uT", self.time0 + self.t);
         gl.body.f3("uC1", self.colors.primary);
         gl.body.f3("uC2", self.colors.secondary);
