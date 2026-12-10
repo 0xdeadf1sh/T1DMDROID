@@ -272,6 +272,10 @@ private fun GameStage(
                     pickups, skin, gemPath, p.camLeftM, p.camWidthM, p.pxPerXM, p.pxPerYM, p.floorPx,
                     f.simS, dpPx,
                 )
+                drawGroundShadow(
+                    skin, scene.track, f.x, f.y, RIDE_M, tuning.chassisHalfLen * p.pxPerXM,
+                    p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM,
+                )
                 // World metres, so it rides the vertical scale.
                 translate(top = -f.carLiftM * p.pxPerYM) {
                     // Before the car, so the plume sits behind it, inside the same lift.

@@ -170,6 +170,10 @@ internal fun DrawScope.drawGroundProps(
         val kind = f.kindAt(i)
         val w = 2f * propHalfW(kind, seed) * pxX
         val h = propH(kind, seed) * pxY
+        // What stands casts; grass and flowers are the ground's own texture.
+        if (kind != PropKind.Tuft && kind != PropKind.Grass && kind != PropKind.Flowers) {
+            drawOval(skin.shadow, Offset(sx - w * 0.6f, sy - 1.1f * u), Size(w * 1.2f, 2.6f * u))
+        }
         when (kind) {
             PropKind.Tree -> drawTree(skin, u, sx, sy, w, h)
             PropKind.Pine -> drawPine(skin, art.path, u, sx, sy, w, h)
@@ -333,11 +337,14 @@ private fun DrawScope.drawCloud(skin: GameSkin, u: Float, x: Float, y: Float, se
             drawCircle(skin.cloud, 10f * s, Offset(x, y - 3f * s))
             drawCircle(skin.cloud, 7f * s, Offset(x + 8f * s, y + 1f * s))
             drawRect(skin.cloud, Offset(x - 12f * s, y + 1f * s), Size(25f * s, 5f * s))
+            drawCircle(skin.cloudLit, 7f * s, Offset(x + 2f * s, y - 5f * s))
+            drawCircle(skin.cloudLit, 4.5f * s, Offset(x + 9.5f * s, y - 0.5f * s))
         }
         // Stratus: a long low streak.
         1 -> {
             drawOval(skin.cloud, Offset(x - 18f * s, y - 3f * s), Size(36f * s, 6f * s))
             drawOval(skin.cloud, Offset(x - 8f * s, y - 6f * s), Size(20f * s, 6f * s))
+            drawOval(skin.cloudLit, Offset(x - 4f * s, y - 6f * s), Size(15f * s, 3f * s))
         }
         // A tower: domes stacked, the top one smallest.
         else -> {
@@ -346,6 +353,8 @@ private fun DrawScope.drawCloud(skin: GameSkin, u: Float, x: Float, y: Float, se
             drawCircle(skin.cloud, 7f * s, Offset(x + 5f * s, y - 7f * s))
             drawCircle(skin.cloud, 5f * s, Offset(x + 1f * s, y - 13f * s))
             drawRect(skin.cloud, Offset(x - 10f * s, y + 1f * s), Size(20f * s, 5f * s))
+            drawCircle(skin.cloudLit, 4.6f * s, Offset(x + 6.5f * s, y - 8.5f * s))
+            drawCircle(skin.cloudLit, 3.4f * s, Offset(x + 2f * s, y - 14f * s))
         }
     }
 }
@@ -565,9 +574,12 @@ private fun DrawScope.drawChest(skin: GameSkin, art: PropArt, x: Float, y: Float
 
 private fun DrawScope.drawTree(skin: GameSkin, u: Float, x: Float, y: Float, w: Float, h: Float) {
     drawRect(skin.wood, Offset(x - w * 0.09f, y - h * 0.55f), Size(w * 0.18f, h * 0.55f))
-    drawOval(skin.leaf, Offset(x - w * 0.5f, y - h * 0.78f), Size(w * 0.62f, h * 0.44f))
+    drawRect(skin.woodDeep, Offset(x - w * 0.09f, y - h * 0.55f), Size(w * 0.08f, h * 0.55f))
+    // Shaded mass first, the crown over it, then the lit cap where the light lands.
+    drawOval(skin.leafDeep, Offset(x - w * 0.5f, y - h * 0.78f), Size(w * 0.62f, h * 0.44f))
     drawOval(skin.leaf, Offset(x - w * 0.12f, y - h * 0.78f), Size(w * 0.62f, h * 0.44f))
     drawOval(skin.leaf, Offset(x - w * 0.34f, y - h), Size(w * 0.68f, h * 0.5f))
+    drawOval(skin.leafLit, Offset(x - w * 0.04f, y - h * 0.96f), Size(w * 0.36f, h * 0.22f))
 }
 
 private fun DrawScope.drawPine(skin: GameSkin, path: Path, u: Float, x: Float, y: Float, w: Float, h: Float) {
@@ -581,6 +593,13 @@ private fun DrawScope.drawPine(skin: GameSkin, path: Path, u: Float, x: Float, y
         path.lineTo(x - half, base)
         path.close()
         drawPath(path, skin.leaf)
+        // The side away from the light: the same tier, cut at its spine.
+        path.rewind()
+        path.moveTo(x, base - h * 0.42f)
+        path.lineTo(x, base)
+        path.lineTo(x - half, base)
+        path.close()
+        drawPath(path, skin.leafDeep)
         base -= h * 0.18f
         half *= 0.72f
     }
@@ -593,9 +612,10 @@ private fun DrawScope.drawBirch(skin: GameSkin, u: Float, x: Float, y: Float, w:
         val ty = y - h * (0.08f + k * 0.11f)
         drawLine(skin.figure, Offset(x - trunkW * 0.5f, ty), Offset(x + trunkW * (if (k % 2 == 0) 0.1f else -0.2f), ty), 1f * u)
     }
-    drawOval(skin.leaf, Offset(x - w * 0.5f, y - h * 0.82f), Size(w * 0.55f, h * 0.36f))
+    drawOval(skin.leafDeep, Offset(x - w * 0.5f, y - h * 0.82f), Size(w * 0.55f, h * 0.36f))
     drawOval(skin.leaf, Offset(x - w * 0.05f, y - h * 0.82f), Size(w * 0.55f, h * 0.36f))
     drawOval(skin.leaf, Offset(x - w * 0.3f, y - h), Size(w * 0.6f, h * 0.4f))
+    drawOval(skin.leafLit, Offset(x - w * 0.02f, y - h * 0.97f), Size(w * 0.3f, h * 0.18f))
 }
 
 private fun DrawScope.drawPalm(skin: GameSkin, u: Float, x: Float, y: Float, w: Float, h: Float, seed: Float) {
@@ -619,7 +639,9 @@ private fun DrawScope.drawPalm(skin: GameSkin, u: Float, x: Float, y: Float, w: 
 
 private fun DrawScope.drawWillow(skin: GameSkin, u: Float, x: Float, y: Float, w: Float, h: Float, seed: Float, tS: Float) {
     drawRect(skin.wood, Offset(x - w * 0.07f, y - h * 0.55f), Size(w * 0.14f, h * 0.55f))
-    drawOval(skin.leaf, Offset(x - w * 0.45f, y - h), Size(w * 0.9f, h * 0.55f))
+    drawOval(skin.leafDeep, Offset(x - w * 0.45f, y - h), Size(w * 0.9f, h * 0.55f))
+    drawOval(skin.leaf, Offset(x - w * 0.3f, y - h), Size(w * 0.75f, h * 0.48f))
+    drawOval(skin.leafLit, Offset(x + w * 0.02f, y - h * 0.97f), Size(w * 0.34f, h * 0.2f))
     // Fronds hang from the crown's rim and swing together in the wind.
     val sway = w * 0.03f * sin(tS * 1.1f + seed * TAU)
     for (k in 0 until 9) {
@@ -656,15 +678,20 @@ private fun DrawScope.drawFlowers(skin: GameSkin, u: Float, x: Float, y: Float, 
 private fun DrawScope.drawBush(skin: GameSkin, x: Float, y: Float, w: Float, h: Float, seed: Float) {
     when (variant(seed, 3)) {
         0 -> {
-            drawOval(skin.leaf, Offset(x - w * 0.5f, y - h * 0.8f), Size(w * 0.5f, h * 0.8f))
+            drawOval(skin.leafDeep, Offset(x - w * 0.5f, y - h * 0.8f), Size(w * 0.5f, h * 0.8f))
             drawOval(skin.leaf, Offset(x, y - h * 0.8f), Size(w * 0.5f, h * 0.8f))
             drawOval(skin.leaf, Offset(x - w * 0.3f, y - h), Size(w * 0.6f, h))
+            drawOval(skin.leafLit, Offset(x, y - h * 0.95f), Size(w * 0.26f, h * 0.4f))
         }
         // A hedge: one long low mound.
-        1 -> drawOval(skin.leaf, Offset(x - w * 0.5f, y - h), Size(w, h * 1.6f))
+        1 -> {
+            drawOval(skin.leafDeep, Offset(x - w * 0.5f, y - h), Size(w, h * 1.6f))
+            drawOval(skin.leaf, Offset(x - w * 0.38f, y - h), Size(w * 0.88f, h * 1.4f))
+        }
         // A berry bush: the mound with fruit.
         else -> {
-            drawOval(skin.leaf, Offset(x - w * 0.4f, y - h), Size(w * 0.8f, h * 1.6f))
+            drawOval(skin.leafDeep, Offset(x - w * 0.4f, y - h), Size(w * 0.8f, h * 1.6f))
+            drawOval(skin.leaf, Offset(x - w * 0.28f, y - h), Size(w * 0.68f, h * 1.4f))
             for (k in 0 until 4) {
                 drawCircle(skin.petal, h * 0.1f, Offset(x - w * 0.25f + k * w * 0.17f, y - h * (0.35f + 0.3f * (k % 2))))
             }
@@ -682,6 +709,9 @@ private fun DrawScope.drawTuft(skin: GameSkin, u: Float, x: Float, y: Float, w: 
 private fun DrawScope.drawBarn(skin: GameSkin, path: Path, u: Float, x: Float, y: Float, w: Float, h: Float, seed: Float) {
     val wall = h * 0.65f
     drawRect(skin.roof, Offset(x - w * 0.5f, y - wall), Size(w, wall))
+    drawRect(skin.roofDeep, Offset(x - w * 0.5f, y - wall), Size(w * 0.3f, wall))
+    // The eave's shadow on the wall under it.
+    drawRect(skin.roofDeep, Offset(x - w * 0.5f, y - wall), Size(w, wall * 0.08f))
     // A gambrel roof: two pitches a side, meeting at the ridge.
     path.rewind()
     path.moveTo(x - w * 0.55f, y - wall)
@@ -691,6 +721,13 @@ private fun DrawScope.drawBarn(skin: GameSkin, path: Path, u: Float, x: Float, y
     path.lineTo(x + w * 0.55f, y - wall)
     path.close()
     drawPath(path, skin.wood)
+    path.rewind()
+    path.moveTo(x - w * 0.55f, y - wall)
+    path.lineTo(x - w * 0.42f, y - h * 0.88f)
+    path.lineTo(x, y - h)
+    path.lineTo(x, y - wall)
+    path.close()
+    drawPath(path, skin.woodDeep)
     val doorW = w * 0.22f
     drawRect(skin.figure, Offset(x - doorW * 0.5f, y - wall * 0.6f), Size(doorW, wall * 0.6f))
     drawLine(skin.signFace, Offset(x - doorW * 0.5f, y - wall * 0.6f), Offset(x + doorW * 0.5f, y), 1f * u)
@@ -707,6 +744,12 @@ private fun DrawScope.drawTent(skin: GameSkin, path: Path, u: Float, x: Float, y
     path.lineTo(x + w * 0.5f, y)
     path.close()
     drawPath(path, ink)
+    path.rewind()
+    path.moveTo(x - w * 0.5f, y)
+    path.lineTo(x, y - h)
+    path.lineTo(x, y)
+    path.close()
+    drawPath(path, if (ink == skin.cloth) skin.clothDeep else skin.kiteDeep)
     // The flap: a darker inner triangle for the open door.
     path.rewind()
     path.moveTo(x - w * 0.12f, y)
@@ -728,6 +771,7 @@ private fun DrawScope.drawWaterTower(skin: GameSkin, art: PropArt, x: Float, y: 
     drawLine(skin.wood, Offset(x - w * 0.4f, y - h * 0.2f), Offset(x + w * 0.35f, y - h * 0.4f), 1f * u)
     drawLine(skin.wood, Offset(x + w * 0.4f, y - h * 0.2f), Offset(x - w * 0.35f, y - h * 0.4f), 1f * u)
     drawRect(skin.stone, Offset(x - w * 0.5f, y - h * 0.92f), Size(w, h * 0.32f))
+    drawRect(skin.stoneDeep, Offset(x - w * 0.5f, y - h * 0.92f), Size(w * 0.34f, h * 0.32f))
     drawRect(skin.figure, Offset(x - w * 0.5f, y - h * 0.92f), Size(w, h * 0.32f), style = art.hair)
     drawLine(skin.figure, Offset(x - w * 0.5f, y - h * 0.76f), Offset(x + w * 0.5f, y - h * 0.76f), 1f * u)
     drawOval(skin.roof, Offset(x - w * 0.55f, y - h), Size(w * 1.1f, h * 0.14f))
@@ -736,12 +780,24 @@ private fun DrawScope.drawWaterTower(skin: GameSkin, art: PropArt, x: Float, y: 
 private fun DrawScope.drawCabin(skin: GameSkin, path: Path, u: Float, x: Float, y: Float, w: Float, h: Float, tS: Float) {
     val wall = h * 0.6f
     drawRect(skin.wood, Offset(x - w * 0.5f, y - wall), Size(w, wall))
+    drawRect(skin.woodDeep, Offset(x - w * 0.5f, y - wall), Size(w, wall * 0.1f))
+    // Log courses: the wall is stacked, not poured.
+    for (k in 1..3) {
+        val ly = y - wall * k / 4f
+        drawLine(skin.woodDeep, Offset(x - w * 0.5f, ly), Offset(x + w * 0.5f, ly), 0.6f * u)
+    }
     path.rewind()
     path.moveTo(x - w * 0.58f, y - wall)
     path.lineTo(x, y - h)
     path.lineTo(x + w * 0.58f, y - wall)
     path.close()
     drawPath(path, skin.roof)
+    path.rewind()
+    path.moveTo(x - w * 0.58f, y - wall)
+    path.lineTo(x, y - h)
+    path.lineTo(x, y - wall)
+    path.close()
+    drawPath(path, skin.roofDeep)
     drawRect(skin.figure, Offset(x - w * 0.1f, y - wall * 0.55f), Size(w * 0.2f, wall * 0.55f))
     drawRect(skin.window, Offset(x + w * 0.18f, y - wall * 0.75f), Size(w * 0.2f, wall * 0.3f))
     drawRect(skin.stone, Offset(x + w * 0.22f, y - h * 0.98f), Size(w * 0.14f, h * 0.3f))
@@ -765,6 +821,13 @@ private fun DrawScope.drawWindmill(skin: GameSkin, path: Path, u: Float, x: Floa
     path.lineTo(x - w * 0.22f, y - tower)
     path.close()
     drawPath(path, skin.stone)
+    path.rewind()
+    path.moveTo(x - w * 0.5f, y)
+    path.lineTo(x, y)
+    path.lineTo(x, y - tower)
+    path.lineTo(x - w * 0.22f, y - tower)
+    path.close()
+    drawPath(path, skin.stoneDeep)
     val hubY = y - tower
     val spin = tS * (0.6f + 0.6f * seed)
     val blade = h * 0.5f

@@ -319,6 +319,7 @@ private fun GolfStage(
                 groundPath, paintPath, chalk,
                 pxPerWorldY = p.pxPerYM,
                 scene = sceneArt,
+                finishFlag = false,
                 // With the ball, not before it: the scenery lands when the drop does.
                 props = if (f.ballShown) scene.props else null,
                 propArt = propArt,
@@ -327,7 +328,7 @@ private fun GolfStage(
                 plotTop = p.plotTop,
                 plotBottom = p.plotBottom,
             )
-            drawCup(art, skin, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx)
+            drawCup(art, skin, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx, f.simS)
             drawTee(art, f, skin, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx)
             drawSplash(art, f, skin, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx)
             drawGolfer(art, f, skin, scene.track, p.camLeftM, p.pxPerXM, p.pxPerYM, p.floorPx)
@@ -335,6 +336,10 @@ private fun GolfStage(
             // Drawn centre less physical centre; the drop's lift rides the vertical scale.
             val ballDy = art.ballRadius * p.pxPerYM - rPx - f.ballLiftM * p.pxPerYM
             if (f.ballShown) {
+                drawGroundShadow(
+                    skin, scene.track, f.x, f.y, art.ballRadius, rPx * 1.15f,
+                    p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM,
+                )
                 drawTrail(trail, skin, p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM, ballDy, rPx)
                 // World metres, so the opening drop rides the vertical scale.
                 translate(top = -f.ballLiftM * p.pxPerYM) {

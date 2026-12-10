@@ -143,6 +143,8 @@ internal fun DrawScope.drawCup(
     pxX: Float,
     pxY: Float,
     floorPx: Float,
+    /** Scenery seconds: the pennant flutters on the clock the clouds drift on. */
+    tS: Float = 0f,
 ) {
     val cup = art.cup ?: return
     val x0 = (cup.x0 - camLeft) * pxX
@@ -168,7 +170,7 @@ internal fun DrawScope.drawCup(
     val pennant = art.flagPath
     pennant.rewind()
     pennant.moveTo(poleX, poleTop)
-    pennant.lineTo(poleX - fly, poleTop + drop * 0.5f)
+    pennant.lineTo(poleX - fly, poleTop + drop * (0.5f + 0.2f * sin(tS * 5f)))
     pennant.lineTo(poleX, poleTop + drop)
     pennant.close()
     drawPath(pennant, skin.finish, style = Fill)

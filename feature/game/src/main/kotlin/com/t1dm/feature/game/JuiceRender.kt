@@ -5,7 +5,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import com.t1dm.ui.game.GameTrack
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -111,6 +113,41 @@ internal fun DrawScope.drawConfetti(
         }
     }
 }
+
+/** Metres over its resting height at which a body's shadow has faded out. */
+private const val SHADOW_FADE_M = 45f
+
+/** A body's shadow on the ground under it, lying along the slope; fainter the higher it rides. */
+internal fun DrawScope.drawGroundShadow(
+    skin: GameSkin,
+    track: GameTrack,
+    x: Float,
+    y: Float,
+    restM: Float,
+    halfWPx: Float,
+    camLeft: Float,
+    floorPx: Float,
+    pxX: Float,
+    pxY: Float,
+) {
+    val ground = track.groundAt(x)
+    if (ground.isNaN()) return
+    val up = ((y - restM - ground) / SHADOW_FADE_M).coerceIn(0f, 1f)
+    if (up >= 1f) return
+    val spanM = halfWPx / pxX.coerceAtLeast(1e-3f)
+    val a = track.groundAt(x - spanM)
+    val b = track.groundAt(x + spanM)
+    val deg = if (a.isNaN() || b.isNaN()) 0f else -atan2((b - a) * pxY, 2f * spanM * pxX) * DEG_PER_RAD
+    val w = halfWPx * (1f - 0.35f * up)
+    val h = (w * 0.14f).coerceAtLeast(1.5f)
+    val cx = (x - camLeft) * pxX
+    val cy = floorPx - ground * pxY
+    rotate(degrees = deg, pivot = Offset(cx, cy)) {
+        drawOval(skin.shadow, Offset(cx - w, cy - h * 0.5f), Size(2f * w, h), alpha = 1f - up)
+    }
+}
+
+private const val DEG_PER_RAD = (180.0 / PI).toFloat()
 
 /** The ball's wake, oldest first: each point smaller and fainter than the one after it. */
 internal fun DrawScope.drawTrail(

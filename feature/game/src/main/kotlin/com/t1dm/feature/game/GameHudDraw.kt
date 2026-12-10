@@ -73,7 +73,7 @@ internal class DigitStrip(measurer: TextMeasurer, style: TextStyle) {
     }
 }
 
-/** A cut stone: lit face, shaded face, table highlight, edge. [path] is scratch. */
+/** A cut stone, lit from the upper right like everything else in the scene. [path] is scratch. */
 internal fun DrawScope.drawGem(skin: GameSkin, path: Path, cx: Float, cy: Float, r: Float, alpha: Float = 1f) {
     val w = r * 0.78f
     val girdle = cy - r * 0.28f
@@ -86,14 +86,14 @@ internal fun DrawScope.drawGem(skin: GameSkin, path: Path, cx: Float, cy: Float,
     drawPath(path, skin.gem, alpha = alpha)
     path.rewind()
     path.moveTo(cx, cy - r)
-    path.lineTo(cx + w, girdle)
+    path.lineTo(cx - w, girdle)
     path.lineTo(cx, cy + r)
     path.close()
     drawPath(path, skin.gemDeep, alpha = alpha)
     path.rewind()
     path.moveTo(cx, cy - r)
-    path.lineTo(cx - w, girdle)
-    path.lineTo(cx - w * 0.3f, girdle)
+    path.lineTo(cx + w, girdle)
+    path.lineTo(cx + w * 0.3f, girdle)
     path.close()
     drawPath(path, skin.gemLight, alpha = alpha)
     path.rewind()

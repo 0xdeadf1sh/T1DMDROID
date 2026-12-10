@@ -131,6 +131,23 @@ class GameSkin(p: T1dmPalette) {
     val signLow: Color = p.urgentLow
     val signHigh: Color = p.urgentHigh
     val signText: Color = if (p.dark) p.surface else p.ink
+
+    /** Scenery's lit and shaded sides; the light is up and to the right, as it is on the ball. */
+    val leafLit: Color = lerp(leaf, lightN, 0.24f)
+    val leafDeep: Color = lerp(leaf, darkN, 0.32f)
+    val woodDeep: Color = lerp(wood, darkN, 0.32f)
+    val roofDeep: Color = lerp(roof, darkN, 0.30f)
+    val stoneDeep: Color = lerp(stone, darkN, 0.30f)
+    val clothDeep: Color = lerp(cloth, darkN, 0.30f)
+    val kiteDeep: Color = lerp(kite, darkN, 0.30f)
+    val cloudLit: Color = lerp(cloud, lightN, 0.45f)
+
+    /** The finish flag's two squares: the neutrals themselves, so it reads in every theme. */
+    val flagLight: Color = lightN
+    val flagDark: Color = darkN
+
+    /** What a body throws on the ground under it. */
+    val shadow: Color = darkN.copy(alpha = if (p.dark) 0.45f else 0.22f)
 }
 
 /** Built once per tuning, car-local metres, y already flipped; no geometry recomputed per frame. */
@@ -572,6 +589,8 @@ fun DrawScope.drawGameWorld(
     plotBottom: Float = 0f,
     /** Sky, hills and filled ground; null draws the bare trace over whatever is behind. */
     scene: SceneArt? = null,
+    /** False where the game plants its own flag at the end, as Golf does at the cup. */
+    finishFlag: Boolean = true,
 ) {
     if (scene != null) drawBackdrop(scene, skin, camLeft, camWidth * pxPerWorld, plotTop, plotBottom, hour)
     if (props != null && propArt != null) {
@@ -598,8 +617,11 @@ fun DrawScope.drawGameWorld(
     if (props != null && propArt != null) {
         drawSigns(props, propArt, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx)
     }
-    drawEndMarker(0f, skin.marker, camLeft, camWidth, pxPerWorld, floorPx, track)
-    drawEndMarker(track.length, skin.finish, camLeft, camWidth, pxPerWorld, floorPx, track)
+    val dp = scene?.dpPx ?: 1f
+    drawEndPost(0f, false, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, track, dp, simS)
+    if (finishFlag) {
+        drawEndPost(track.length, true, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, track, dp, simS)
+    }
 }
 
 /** Local hour of the day, [0, 24), at a world x; sun and moon ride the camera's centre. */
@@ -611,27 +633,47 @@ internal fun hourAt(map: WorldMap, tzOffsetMin: Int, worldX: Float): Float {
 
 private const val DAY_MS = 86_400_000L
 
-/** The start line, and the present moment. */
-private fun DrawScope.drawEndMarker(
+/** The start line is a bare post; the present moment flies a chequered flag. Sized in dp. */
+private fun DrawScope.drawEndPost(
     worldX: Float,
-    color: Color,
+    flag: Boolean,
+    skin: GameSkin,
     camLeft: Float,
     camWidth: Float,
-    pxPerWorld: Float,
+    pxX: Float,
+    pxY: Float,
     floorPx: Float,
     track: GameTrack,
+    dp: Float,
+    tS: Float,
 ) {
-    if (worldX < camLeft - 2f || worldX > camLeft + camWidth + 2f) return
+    val reach = FLAG_W_DP * dp / pxX.coerceAtLeast(1e-3f)
+    if (worldX < camLeft - reach || worldX > camLeft + camWidth + reach) return
     val ground = track.groundAt(worldX)
     if (!ground.isFinite()) return
-    val sx = (worldX - camLeft) * pxPerWorld
-    val baseY = floorPx - ground * pxPerWorld
-    drawLine(
-        color,
-        Offset(sx, baseY),
-        Offset(sx, baseY - MARKER_HEIGHT_M * pxPerWorld),
-        strokeWidth = pxPerWorld * 0.18f,
-    )
+    val sx = (worldX - camLeft) * pxX
+    val baseY = floorPx - ground * pxY
+    val top = baseY - POST_H_DP * dp
+    drawLine(skin.marker, Offset(sx, baseY), Offset(sx, top), 2f * dp, StrokeCap.Round)
+    drawCircle(if (flag) skin.finish else skin.marker, 2.2f * dp, Offset(sx, top))
+    if (!flag) return
+    val cw = FLAG_W_DP * dp / FLAG_COLS
+    val ch = FLAG_H_DP * dp / FLAG_ROWS
+    for (c in 0 until FLAG_COLS) {
+        // Each column rides the same wave a beat behind the one nearer the pole.
+        val wave = sin(tS * 5f - c * 0.9f) * 1.4f * dp * (c + 1) / FLAG_COLS
+        for (r in 0 until FLAG_ROWS) {
+            drawRect(
+                if ((c + r) % 2 == 0) skin.flagLight else skin.flagDark,
+                Offset(sx - (c + 1) * cw, top + 2f * dp + r * ch + wave),
+                androidx.compose.ui.geometry.Size(cw + 0.5f, ch + 0.5f),
+            )
+        }
+    }
 }
 
-private const val MARKER_HEIGHT_M = 6f
+private const val POST_H_DP = 34f
+private const val FLAG_W_DP = 20f
+private const val FLAG_H_DP = 12f
+private const val FLAG_COLS = 5
+private const val FLAG_ROWS = 3
