@@ -92,6 +92,7 @@ fn shots() {
         ..tests::spec()
     };
     let mut w = World::new(spec).expect("the spec is valid");
+    w.game.order = game::STAGES;
     draw(&mut w, 90);
     save(&dir, "0-fly-in");
     while w.game.phase != RunPhase::Running {

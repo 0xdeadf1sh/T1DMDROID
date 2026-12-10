@@ -425,7 +425,7 @@ impl World {
                     let Some(d) = scene::drifter(slot, side, row) else { continue };
                     let at = [-d.x * DM, d.y * DM, (d.z - dist) * DM];
                     let spin = self.t * (0.3 + d.seed * 0.02) + d.seed;
-                    let (mesh, size, tint) = match d.stage {
+                    let (mesh, size, tint) = match g.stage_at(d.z) {
                         Stage::Vessel => (CELL, d.size, col.primary),
                         // The heart's cells swell on the beat.
                         Stage::Heart => (CELL, d.size * (1.0 + 0.25 * beat), col.secondary),

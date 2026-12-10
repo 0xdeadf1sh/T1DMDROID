@@ -49,7 +49,12 @@ const AHEAD_M: f32 = 330.0;
 const BEHIND_M: f32 = 10.0;
 const NEAR_M: f32 = 4.0;
 
-/// The body the run passes through, in order, then round again.
+/// Which of a lap's stages `z` metres falls in.
+fn lap_slot(z: f32) -> usize {
+    (z.max(0.0) / STAGE_M) as usize % STAGES.len()
+}
+
+/// The body the run passes through; each game shuffles their order, then laps it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stage {
     Vessel,
@@ -60,10 +65,6 @@ pub enum Stage {
 pub const STAGES: [Stage; 3] = [Stage::Vessel, Stage::Heart, Stage::Brain];
 
 impl Stage {
-    pub fn at(z: f32) -> Stage {
-        STAGES[(z.max(0.0) / STAGE_M) as usize % STAGES.len()]
-    }
-
     /// A lane's draw: below `.0` open, then plaque, then a valve, then a clot.
     fn odds(self) -> (f32, f32, f32) {
         match self {
@@ -135,6 +136,8 @@ impl Rng {
 }
 
 pub struct Game {
+    /// This game's order for the stages.
+    pub order: [Stage; 3],
     pub phase: RunPhase,
     /// Seconds in `phase`.
     pub phase_s: f32,
@@ -167,7 +170,8 @@ pub struct Game {
 
 impl Game {
     pub fn new(seed: u64) -> Game {
-        Game {
+        let mut g = Game {
+            order: STAGES,
             phase: RunPhase::Intro,
             phase_s: 0.0,
             count: COUNTS,
@@ -190,7 +194,9 @@ impl Game {
             count_step: COUNT_S,
             rows: 0,
             weave: 0,
-        }
+        };
+        g.shuffle(None);
+        g
     }
 
     pub fn score(&self) -> u32 {
@@ -198,25 +204,41 @@ impl Game {
     }
 
     pub fn stage(&self) -> Stage {
-        Stage::at(self.dist)
+        self.stage_at(self.dist)
+    }
+
+    pub fn stage_at(&self, z: f32) -> Stage {
+        self.order[lap_slot(z)]
+    }
+
+    /// A new order for the stages; after the first game, never opening on the last one's opener.
+    fn shuffle(&mut self, after: Option<Stage>) {
+        loop {
+            for i in (1..self.order.len()).rev() {
+                self.order.swap(i, self.rng.below(i + 1));
+            }
+            if Some(self.order[0]) != after {
+                return;
+            }
+        }
     }
 
     /// Each stage's share of the look, summing to 1; two are above 0 only near a boundary.
     pub fn stage_mix(&self) -> [f32; 3] {
         let at = self.dist.max(0.0) / STAGE_M;
-        let here = at as usize % STAGES.len();
+        let here = lap_slot(self.dist);
         let into = at.fract().min(1.0 - at.fract()) * STAGE_M;
         let mut mix = [0.0; 3];
         // The first stage has nothing before it to blend from.
         if into >= STAGE_BLEND_M / 2.0 || at < 0.5 {
-            mix[here] = 1.0;
+            mix[self.order[here] as usize] = 1.0;
             return mix;
         }
         let w = 0.5 + into / STAGE_BLEND_M;
         let w = w * w * (3.0 - 2.0 * w);
         let step = if at.fract() < 0.5 { STAGES.len() - 1 } else { 1 };
-        mix[here] = w;
-        mix[(here + step) % STAGES.len()] = 1.0 - w;
+        mix[self.order[here] as usize] = w;
+        mix[self.order[(here + step) % STAGES.len()] as usize] = 1.0 - w;
         mix
     }
 
@@ -439,7 +461,7 @@ impl Game {
     /// One barrier row and its pickups; at least one lane is never a wall.
     fn spawn_row(&mut self) {
         let z = self.next_row_z;
-        let stage = Stage::at(z);
+        let stage = self.stage_at(z);
         let (open, low, high) = stage.odds();
         let mut kinds: [Option<Barrier>; 3] = [None; 3];
         for k in kinds.iter_mut() {
@@ -509,6 +531,7 @@ impl Game {
         self.next_milestone = STAGE_M;
         self.rows = 0;
         self.weave = 0;
+        self.shuffle(Some(self.order[0]));
         self.obstacles.clear();
         self.items.clear();
     }
@@ -708,6 +731,7 @@ mod tests {
     #[test]
     fn the_stages_follow_in_order_and_blend_only_at_their_boundaries() {
         let mut g = started(1);
+        g.order = STAGES;
         assert_eq!((g.stage(), g.stage_mix()), (Stage::Vessel, [1.0, 0.0, 0.0]));
         g.dist = STAGE_M - 1.0;
         let m = g.stage_mix();
@@ -722,11 +746,38 @@ mod tests {
             let m = g.stage_mix();
             assert!((m.iter().sum::<f32>() - 1.0).abs() < 1e-5 && m.iter().all(|w| (0.0..=1.0).contains(w)));
         }
+        g.order = [Stage::Brain, Stage::Vessel, Stage::Heart];
+        g.dist = STAGE_M - 1.0;
+        let m = g.stage_mix();
+        assert!(g.stage() == Stage::Brain && m[2] > 0.5 && m[0] > 0.4 && m[1] == 0.0);
+    }
+
+    #[test]
+    fn every_game_shuffles_the_stages_and_a_retry_opens_on_another() {
+        let mut openers = [0; 3];
+        for seed in 1..=60u64 {
+            let mut g = started(seed);
+            let mut sorted = g.order.map(|s| s as usize);
+            sorted.sort_unstable();
+            assert_eq!(sorted, [0, 1, 2]);
+            openers[g.order[0] as usize] += 1;
+            for _ in 0..8 {
+                let was = g.order[0];
+                g.input(RunInput::Pause);
+                g.input(RunInput::Restart);
+                assert_ne!(g.order[0], was);
+                while g.phase != RunPhase::Running {
+                    g.advance(FRAME);
+                }
+            }
+        }
+        assert!(openers.iter().all(|n| *n >= 8), "{openers:?}");
     }
 
     #[test]
     fn the_heart_beats_in_pairs_and_the_brain_is_mostly_clots() {
         let mut g = started(3);
+        g.order = STAGES;
         g.speed = MAX_SPEED;
         g.obstacles.clear();
         g.next_row_z = STAGE_M + 1.0;
@@ -735,14 +786,14 @@ mod tests {
         }
         let mut rows: Vec<f32> = g.obstacles.iter().map(|o| o.z).collect();
         rows.dedup();
-        let in_heart = |w: &&[f32]| Stage::at(w[0]) == Stage::Heart && Stage::at(w[1]) == Stage::Heart;
+        let in_heart = |w: &&[f32]| g.stage_at(w[0]) == Stage::Heart && g.stage_at(w[1]) == Stage::Heart;
         let gaps: Vec<f32> = rows.windows(2).filter(in_heart).map(|w| w[1] - w[0]).collect();
         let fair = MAX_SPEED * REACT_S;
         assert!(gaps.iter().all(|d| *d >= fair - 1e-3), "no gap is under the reaction distance");
         assert!(gaps.iter().filter(|d| **d < fair * 1.2).count() > gaps.len() / 3);
         assert!(gaps.iter().filter(|d| **d > fair * 1.8).count() > gaps.len() / 3);
         let share = |stage: Stage, kind: Barrier| {
-            let all: Vec<_> = g.obstacles.iter().filter(|o| Stage::at(o.z) == stage).collect();
+            let all: Vec<_> = g.obstacles.iter().filter(|o| g.stage_at(o.z) == stage).collect();
             all.iter().filter(|o| o.kind == kind).count() as f32 / all.len() as f32
         };
         assert!(share(Stage::Heart, Barrier::High) > 0.45 && share(Stage::Brain, Barrier::Wall) > 0.5);

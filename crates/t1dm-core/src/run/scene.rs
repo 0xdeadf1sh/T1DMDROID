@@ -1,6 +1,6 @@
 //! The vessel the run passes through, a pure function of the slot index, and the chase camera.
 
-use super::game::{Game, Stage, MAX_SPEED, START_SPEED};
+use super::game::{Game, MAX_SPEED, START_SPEED};
 use super::math::ease;
 use super::RunPhase;
 use std::f32::consts::PI;
@@ -39,7 +39,6 @@ pub struct Drifter {
     pub z: f32,
     pub size: f32,
     pub seed: f32,
-    pub stage: Stage,
 }
 
 /// `side` is -1 or 1; `row` 0 or 1. Some slots stand empty, as does the start.
@@ -57,7 +56,7 @@ pub fn drifter(slot: i32, side: i32, row: i32) -> Option<Drifter> {
         return None;
     }
     let z = (slot as f32 + hash(k, 3)) * DRIFTER_PITCH_M;
-    Some(Drifter { x: side as f32 * x, y, z, size: 0.55 + 0.6 * hash(k, 4), seed: hash(k, 5) * 40.0, stage: Stage::at(z) })
+    Some(Drifter { x: side as f32 * x, y, z, size: 0.55 + 0.6 * hash(k, 4), seed: hash(k, 5) * 40.0 })
 }
 
 fn tri(out: &mut Vec<f32>, p: [[f32; 4]; 3]) {
@@ -247,8 +246,7 @@ mod tests {
                     assert!(d.x * side as f32 > 0.0 && d.y - d.size * 0.5 > 0.0);
                     assert!(d.x.hypot(d.y - TUNNEL_Y_M) + d.size < TUNNEL_R_M, "inside the wall");
                     assert!(d.x.abs() - d.size > LANE_W * 1.5 || d.y - d.size > WALL_H, "clear of the lanes");
-                    assert_eq!(d.stage, Stage::at(d.z));
-                    seen[d.stage as usize] += 1;
+                    seen[(d.z / STAGE_M) as usize % 3] += 1;
                 }
             }
         }
