@@ -28,14 +28,19 @@ private const val TAU = (2.0 * PI).toFloat()
 
 /** Disc radius in dp, and the rings of its halo: each wider and fainter than the last. */
 private const val SUN_R_DP = 22f
+private const val SUN_R_MAX = 0.07f
+
+/** The arc, as shares of the plot's height: its ends clear the far ridge's highest peak. */
+private const val SUN_LOW = 0.25f
+private const val SUN_ARC = 0.16f
 private const val HALO_RINGS = 5
 private const val HALO_STEP = 0.55f
 private const val HALO_ALPHA = 0.07f
 
-/** Ridges far to near: dp scrolled per world metre, baseline as a share of the plot, relief. */
+/** Ridges far to near: dp scrolled per world metre, then baseline and relief as plot shares. */
 private val RIDGE_SCROLL = floatArrayOf(0.015f, 0.04f, 0.08f, 0.14f)
 private val RIDGE_BASE = floatArrayOf(0.44f, 0.54f, 0.64f, 0.74f)
-private val RIDGE_RELIEF_DP = floatArrayOf(52f, 40f, 30f, 22f)
+private val RIDGE_RELIEF = floatArrayOf(0.11f, 0.09f, 0.07f, 0.055f)
 private val RIDGE_FREQ = floatArrayOf(0.0105f, 0.0088f, 0.0081f, 0.0097f)
 private val RIDGE_PHASE = floatArrayOf(1.7f, 4.1f, 0.6f, 2.9f)
 
@@ -98,8 +103,8 @@ internal fun DrawScope.drawBackdrop(
         val day = hour in SUNRISE_H..SUNSET_H
         // Both bodies cross the same arc: in at the left, over the top at noon or midnight.
         val phase = if (day) (hour - SUNRISE_H) / (SUNSET_H - SUNRISE_H) else ((hour + 6f) % 24f) / 12f
-        val c = Offset(plotW * (0.10f + 0.80f * phase), plotTop + plotH * (0.50f - 0.36f * sin(phase * PI.toFloat())))
-        val r = SUN_R_DP * dp * (if (day) 1f + 0.5f * skin.low else 0.7f)
+        val c = Offset(plotW * (0.10f + 0.80f * phase), plotTop + plotH * (SUN_LOW - SUN_ARC * sin(phase * PI.toFloat())))
+        val r = minOf(SUN_R_DP * dp, plotH * SUN_R_MAX) * (if (day) 1f + 0.4f * skin.low else 0.7f)
         val halo = HALO_ALPHA * (1f + 0.6f * skin.low)
         for (k in HALO_RINGS downTo 1) drawCircle(skin.sun.copy(alpha = halo), r * (1f + k * HALO_STEP), c)
         drawCircle(skin.sun, r, c)
@@ -107,7 +112,7 @@ internal fun DrawScope.drawBackdrop(
     for (i in RIDGE_BASE.indices) {
         drawRidge(
             art, skin.ridge(i), camLeft * RIDGE_SCROLL[i], RIDGE_FREQ[i], RIDGE_PHASE[i], RIDGE_JAG[i],
-            plotW, plotTop + plotH * RIDGE_BASE[i], RIDGE_RELIEF_DP[i] * dp, plotBottom,
+            plotW, plotTop + plotH * RIDGE_BASE[i], plotH * RIDGE_RELIEF[i], plotBottom,
         )
     }
 }
