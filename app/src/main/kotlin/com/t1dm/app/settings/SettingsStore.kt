@@ -156,6 +156,14 @@ class SettingsStore(
 
     suspend fun setGameProps(density: GamePropDensity) = put(K_GAME_PROPS, density.name)
 
+    val runMusic: Flow<Boolean> = boolFlow(K_RUN_MUSIC, true)
+    val runEffects: Flow<Boolean> = boolFlow(K_RUN_EFFECTS, true)
+    val runStats: Flow<Boolean> = boolFlow(K_RUN_STATS, false)
+
+    suspend fun setRunMusic(on: Boolean) = put(K_RUN_MUSIC, if (on) "1" else "0")
+    suspend fun setRunEffects(on: Boolean) = put(K_RUN_EFFECTS, if (on) "1" else "0")
+    suspend fun setRunStats(on: Boolean) = put(K_RUN_STATS, if (on) "1" else "0")
+
     val lowPowerEnabled: Flow<Boolean> = boolFlow(K_POWER_ENABLED, true)
     val lowPowerPercent: Flow<Int> = intFlow(K_POWER_PCT, DEFAULT_LOW_POWER_PCT)
     val lowPowerUseOsSaver: Flow<Boolean> = boolFlow(K_POWER_OS_SAVER, true)
@@ -817,6 +825,9 @@ class SettingsStore(
         const val DEFAULT_WARNING_SOUND_ON = false
 
         private const val K_GAME_PROPS = "game.props"
+        private const val K_RUN_MUSIC = "game.run.music"
+        private const val K_RUN_EFFECTS = "game.run.effects"
+        private const val K_RUN_STATS = "game.run.stats"
 
         private const val K_POWER_ENABLED = "power.low_enabled"
         private const val K_POWER_PCT = "power.low_pct"

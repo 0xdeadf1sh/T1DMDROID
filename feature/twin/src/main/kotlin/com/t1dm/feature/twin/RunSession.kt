@@ -21,6 +21,9 @@ import com.t1dm.core.model.RunPhase
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
 import com.t1dm.core.model.RunStage
+import com.t1dm.core.model.RunStats
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.pow
 
@@ -51,14 +54,51 @@ internal class RunSession(val world: RunWorld) {
         runCatching { world.input(input) }
     }
 
+    /** Set by the UI to have the GL thread publish [meter]. */
+    @Volatile var metered = false
+
+    @Volatile var meter: RunMeter? = null
+        private set
+    private var meterNs = 0L
+    private var lastNs = 0L
+    private var frames = 0
+    private var worstNs = 0L
+
     /** GL thread. Throws what the Rust side refuses. */
     fun draw(dtS: Float) {
         val f = world.frame(dtS)
         panel = f.panel
         if (f.events.isNotEmpty()) events += f.events
         frame = f
+        if (metered) measure() else lastNs = 0L
+    }
+
+    private fun measure() {
+        val now = System.nanoTime()
+        if (lastNs == 0L) {
+            meterNs = now
+            frames = 0
+            worstNs = 0L
+        } else {
+            frames++
+            worstNs = maxOf(worstNs, now - lastNs)
+        }
+        lastNs = now
+        val span = now - meterNs
+        if (span < METER_NS || frames == 0) return
+        meter = RunMeter(frames * 1e9f / span, span / 1e6f / frames, worstNs / 1e6f, world.stats())
+        meterNs = now
+        frames = 0
+        worstNs = 0L
+    }
+
+    private companion object {
+        const val METER_NS = 500_000_000L
     }
 }
+
+/** Half a second of frames: their rate, mean and worst interval, and the last one's cost. */
+internal class RunMeter(val fps: Float, val frameMs: Float, val worstMs: Float, val last: RunStats)
 
 /** Starts a run after [TAPS] taps on the heart and ends it; main thread only. */
 @Stable
@@ -198,5 +238,136 @@ internal class RunSoundPlayer(sound: (RunEvent) -> RunSound) {
 
     private companion object {
         const val STREAK_NS = 600_000_000L
+    }
+}
+
+/** Loops the stage's song on the media stream, mixing two while one gives way to the next. */
+internal class RunMusic(private val song: (RunStage) -> RunSound) {
+    private val lock = Object()
+    private var playing = false
+    private var stage = 0
+    private var rewind = false
+    private var quit = false
+
+    init {
+        Thread({ runCatching { run() }.onFailure { Log.e("RunSound", "no game music", it) } }, "run-music").start()
+    }
+
+    /** Resumes where it paused; a new [stage] fades in at the same place in the loop. */
+    fun play(stage: RunStage) = synchronized(lock) {
+        this.stage = stage.ordinal
+        playing = true
+        lock.notifyAll()
+    }
+
+    fun pause() = synchronized(lock) { playing = false }
+
+    /** Silent at once; the next [play] starts from the top. */
+    fun stop() = synchronized(lock) {
+        playing = false
+        rewind = true
+        lock.notifyAll()
+    }
+
+    fun release() = synchronized(lock) {
+        quit = true
+        lock.notifyAll()
+    }
+
+    private fun gone() = synchronized(lock) { quit }
+
+    private fun run() {
+        var rate = 0
+        val songs = RunStage.entries.map { s ->
+            if (gone()) return
+            val sound = song(s)
+            rate = sound.rate
+            ShortArray(sound.pcm.size / 2).also {
+                ByteBuffer.wrap(sound.pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it)
+            }
+        }
+        val length = songs.minOf { it.size }
+        val floor = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val track = AudioTrack(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build(),
+            AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(rate)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build(),
+            maxOf(floor, BLOCK * 4),
+            AudioTrack.MODE_STREAM,
+            AudioManager.AUDIO_SESSION_ID_GENERATE,
+        )
+        try {
+            track.setVolume(VOLUME)
+            mix(track, songs, length, 1f / (FADE_S * rate))
+        } finally {
+            track.release()
+        }
+    }
+
+    private fun mix(track: AudioTrack, songs: List<ShortArray>, length: Int, fadeStep: Float) {
+        val block = ShortArray(BLOCK)
+        var at = 0
+        var from = -1
+        var to = -1
+        var fade = 1f
+        var started = false
+        while (true) {
+            var on: Boolean
+            var want: Int
+            var top: Boolean
+            synchronized(lock) {
+                if (!quit && !playing && !rewind && !started) lock.wait()
+                on = playing && !quit
+                want = stage
+                top = rewind
+                rewind = false
+            }
+            if (gone()) return
+            // An AudioTrack call can block, so none is made under the lock a touch waits on.
+            if (started && (!on || top)) {
+                track.pause()
+                started = false
+            }
+            if (top) {
+                track.flush()
+                at = 0
+                to = -1
+            }
+            if (!on) continue
+            if (to < 0) {
+                from = want
+                to = want
+                fade = 1f
+            } else if (want != to) {
+                from = to
+                to = want
+                fade = 0f
+            }
+            val (a, b) = songs[from] to songs[to]
+            for (i in 0 until BLOCK) {
+                block[i] = if (fade >= 1f) b[at] else (a[at] + (b[at] - a[at]) * fade).toInt().toShort()
+                fade += fadeStep
+                if (++at == length) at = 0
+            }
+            if (!started) {
+                track.play()
+                started = true
+            }
+            track.write(block, 0, BLOCK)
+        }
+    }
+
+    private companion object {
+        const val BLOCK = 1024
+        const val FADE_S = 1.5f
+
+        /** Under the effects, which play at full level. */
+        const val VOLUME = 0.55f
     }
 }

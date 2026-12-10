@@ -11,6 +11,7 @@ mod scene;
 mod shaders;
 #[cfg(all(test, feature = "host-gl"))]
 mod shots;
+mod song;
 mod synth;
 
 use crate::CoreError;
@@ -18,8 +19,10 @@ use body::{rest_pose, Anim, Body, Skin};
 use game::Game;
 use particles::{Look, Particles};
 use scene::{Camera, PanelView};
+use std::cell::Cell;
 use std::ffi::CString;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 /// The scene is in decimetres, like the body; the rules are in metres.
 const DM: f32 = 10.0;
@@ -124,6 +127,25 @@ pub fn run_sound(event: RunEvent) -> RunSound {
     RunSound { rate: synth::RATE, pcm }
 }
 
+/// The loop that plays through `stage`, numbered as [`RunFrame::stage`].
+#[uniffi::export]
+pub fn run_song(stage: u32) -> Result<RunSound, CoreError> {
+    let stage = game::STAGES.get(stage as usize).ok_or_else(|| decode(format!("no stage {stage}")))?;
+    let pcm = song::render(*stage).iter().flat_map(|s| s.to_le_bytes()).collect();
+    Ok(RunSound { rate: synth::RATE, pcm })
+}
+
+/// What the last frame cost; times are CPU-side, so the GPU's own work is not in them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, uniffi::Record)]
+pub struct RunStats {
+    pub draws: u32,
+    pub triangles: u32,
+    pub instances: u32,
+    pub sparks: u32,
+    pub step_us: u32,
+    pub draw_us: u32,
+}
+
 struct Palette {
     bg: [f32; 3],
     primary: [f32; 3],
@@ -181,6 +203,8 @@ struct World {
     aspect: f32,
     /// True while the panel still draws beneath this frame.
     overlay: bool,
+    /// A `Cell`, so the passes that only read the world can still count what they draw.
+    stats: Cell<RunStats>,
     gl: Option<draw::Gl>,
 }
 
@@ -273,6 +297,7 @@ impl World {
             time0: spec.time_s,
             aspect: spec.width.max(1) as f32 / spec.height.max(1) as f32,
             overlay: true,
+            stats: Cell::default(),
             gl: None,
             body,
         })
@@ -448,10 +473,22 @@ impl RunWorld {
         for i in self.queue()?.drain(..) {
             w.game.input(i);
         }
+        let began = Instant::now();
         let frame = w.step(if dt_s.is_finite() { dt_s.clamp(0.0, 0.1) } else { 0.0 });
+        let stepped = Instant::now();
+        w.stats.set(RunStats { sparks: w.sparks.count() as u32, ..RunStats::default() });
         w.draw().map_err(|reason| CoreError::Internal { reason })?;
+        let mut stats = w.stats.get();
+        stats.step_us = (stepped - began).as_micros() as u32;
+        stats.draw_us = stepped.elapsed().as_micros() as u32;
+        w.stats.set(stats);
         w.overlay = frame.panel > 0.0;
         Ok(frame)
+    }
+
+    /// The last frame's counts and times.
+    pub fn stats(&self) -> Result<RunStats, CoreError> {
+        Ok(self.lock()?.stats.get())
     }
 }
 
@@ -566,5 +603,14 @@ mod tests {
     fn the_sounds_cross_as_even_length_pcm() {
         let s = run_sound(RunEvent::Crash);
         assert_eq!((s.rate, s.pcm.len() % 2), (44_100, 0));
+    }
+
+    #[test]
+    fn each_stage_has_a_song_and_no_other_does() {
+        for stage in 0..3 {
+            let s = run_song(stage).expect("the stage has a song");
+            assert_eq!((s.rate, s.pcm.len()), (44_100, song::LEN * 2));
+        }
+        assert!(run_song(3).is_err());
     }
 }

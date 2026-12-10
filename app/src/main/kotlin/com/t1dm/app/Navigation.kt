@@ -121,6 +121,7 @@ import com.t1dm.core.model.InferenceState
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.core.model.RUN_NAME_DEFAULT
+import com.t1dm.core.model.RunPrefs
 import com.t1dm.core.model.InsulinPresetSpec
 import com.t1dm.core.model.BezierCurve
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -1432,8 +1433,16 @@ private fun T1dmNavHost(
             val runScores by container.twinRunScores.collectAsState(emptyList())
             val runName by container.twinRunName.collectAsState(RUN_NAME_DEFAULT)
             val run = remember {
-                TwinRun(container.nativeCore::createRunWorld, container.nativeCore::runSound, container.twinRunBoard)
+                TwinRun(
+                    container.nativeCore::createRunWorld,
+                    container.nativeCore::runSound,
+                    container.nativeCore::runSong,
+                    container.twinRunBoard,
+                )
             }
+            val runMusic by container.settingsStore.runMusic.collectAsState(true)
+            val runEffects by container.settingsStore.runEffects.collectAsState(true)
+            val runStats by container.settingsStore.runStats.collectAsState(false)
             // Unloaded would read as no scan, and the body would morph in from neutral.
             val loaded = scans ?: return@composable
             TwinScreen(
@@ -1451,6 +1460,7 @@ private fun T1dmNavHost(
                 runScores = runScores,
                 runName = runName,
                 onRunScore = container::addTwinRunScore,
+                runPrefs = RunPrefs(runMusic, runEffects, runStats),
             )
         }
         composable(
@@ -2623,9 +2633,21 @@ private fun T1dmNavHost(
         composable("settings/games") {
             val scope = rememberCoroutineScope()
             val props by container.settingsStore.gameProps.collectAsState(GamePropDensity.Sparse)
+            val music by container.settingsStore.runMusic.collectAsState(true)
+            val effects by container.settingsStore.runEffects.collectAsState(true)
+            val stats by container.settingsStore.runStats.collectAsState(false)
+            val prefs = RunPrefs(music, effects, stats)
             GameSettingsScreen(
                 props = props,
                 onSetProps = { d -> scope.launch { container.settingsStore.setGameProps(d) } },
+                run = prefs,
+                onSetRun = { p ->
+                    scope.launch {
+                        if (p.music != prefs.music) container.settingsStore.setRunMusic(p.music)
+                        if (p.effects != prefs.effects) container.settingsStore.setRunEffects(p.effects)
+                        if (p.stats != prefs.stats) container.settingsStore.setRunStats(p.stats)
+                    }
+                },
             )
         }
         composable("settings/background") {

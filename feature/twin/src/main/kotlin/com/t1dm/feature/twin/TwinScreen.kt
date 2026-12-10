@@ -30,9 +30,11 @@ import com.t1dm.core.design.scanIcon
 import com.t1dm.core.model.RUN_NAME_DEFAULT
 import com.t1dm.core.model.RunBoard
 import com.t1dm.core.model.RunEvent
+import com.t1dm.core.model.RunPrefs
 import com.t1dm.core.model.RunScore
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
+import com.t1dm.core.model.RunStage
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
 
@@ -40,6 +42,7 @@ import com.t1dm.core.model.TwinTrait
 class TwinRun(
     val open: (RunSpec) -> RunWorld,
     val sound: (RunEvent) -> RunSound,
+    val song: (RunStage) -> RunSound,
     val board: RunBoard = RunBoard { null },
 )
 
@@ -61,6 +64,7 @@ fun TwinScreen(
     runScores: List<RunScore> = emptyList(),
     runName: String = RUN_NAME_DEFAULT,
     onRunScore: (RunScore) -> Unit = {},
+    runPrefs: RunPrefs = RunPrefs(),
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -148,7 +152,10 @@ fun TwinScreen(
         }
         // Above the bars: it takes every touch while a run is on.
         if (session != null && run != null) {
-            RunOverlay(session, run.sound, runScores, runName, onRunScore, run.board, onExit = { runner?.stop() })
+            RunOverlay(
+                session, run.sound, run.song, runPrefs, runScores, runName, onRunScore, run.board,
+                onExit = { runner?.stop() },
+            )
         }
     }
 }

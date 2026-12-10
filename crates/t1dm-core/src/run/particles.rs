@@ -47,7 +47,6 @@ impl Particles {
         Particles { cap, live: Vec::with_capacity(cap), rng: Rng::new(7) }
     }
 
-    #[cfg(test)]
     pub fn count(&self) -> usize {
         self.live.len()
     }

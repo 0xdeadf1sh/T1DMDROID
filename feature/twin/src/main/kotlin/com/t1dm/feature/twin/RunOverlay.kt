@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -64,6 +65,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -82,9 +84,11 @@ import com.t1dm.core.model.RunEvent
 import com.t1dm.core.model.RunFrame
 import com.t1dm.core.model.RunInput
 import com.t1dm.core.model.RunPhase
+import com.t1dm.core.model.RunPrefs
 import com.t1dm.core.model.RunScore
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunStage
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -97,6 +101,8 @@ import kotlinx.coroutines.delay
 internal fun RunOverlay(
     session: RunSession,
     sound: (RunEvent) -> RunSound,
+    song: (RunStage) -> RunSound,
+    prefs: RunPrefs,
     scores: List<RunScore>,
     name: String,
     onScore: (RunScore) -> Unit,
@@ -105,8 +111,14 @@ internal fun RunOverlay(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberT1dmHaptics()
-    val player = remember { RunSoundPlayer(sound) }
-    DisposableEffect(player) { onDispose { player.release() } }
+    val player = remember(prefs.effects) { if (prefs.effects) RunSoundPlayer(sound) else null }
+    DisposableEffect(player) { onDispose { player?.release() } }
+    val music = remember(prefs.music) { if (prefs.music) RunMusic(song) else null }
+    DisposableEffect(music) { onDispose { music?.release() } }
+    DisposableEffect(session, prefs.stats) {
+        session.metered = prefs.stats
+        onDispose { session.metered = false }
+    }
     val exit by rememberUpdatedState(onExit)
 
     // Read through lambdas below, so a new score redraws its own text and nothing else.
@@ -122,12 +134,21 @@ internal fun RunOverlay(
             if (f != hud.value) hud.value = f
             while (true) {
                 val e = session.events.poll() ?: break
-                player.play(e)
+                player?.play(e)
                 haptics.perform(e.haptic())
             }
         }
     }
     val phase by remember(session) { derivedStateOf { hud.value.phase } }
+    val stage by remember(session) { derivedStateOf { hud.value.stage } }
+    // A pause holds the song's place; a crash, or a retry from the pause menu, sends it to the top.
+    LaunchedEffect(music, phase, stage) {
+        when (phase) {
+            RunPhase.Running -> music?.play(stage)
+            RunPhase.Crashed -> music?.stop()
+            RunPhase.Intro, RunPhase.Countdown, RunPhase.Paused -> music?.pause()
+        }
+    }
     val live = phase == RunPhase.Running || phase == RunPhase.Countdown
     BackHandler { if (live) session.send(RunInput.Pause) else exit() }
 
@@ -159,13 +180,17 @@ internal fun RunOverlay(
         if (live || phase == RunPhase.Intro) Box(Modifier.fillMaxSize().swipes(session))
         val shown by animateFloatAsState(if (live || phase == RunPhase.Paused) 1f else 0f, tween(400), label = "hud")
         Hud(hud, scores.firstOrNull()?.score ?: 0, live, { session.send(RunInput.Pause) }, Modifier.alpha(shown))
+        if (prefs.stats) Stats(session, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 64.dp))
         when (phase) {
             RunPhase.Countdown -> Count(hud.value.count, Modifier.align(Alignment.Center))
             RunPhase.Paused -> Scrim(Brush.verticalGradient(listOf(SCRIM, SCRIM))) {
                 Panel(Modifier.align(Alignment.Center)) {
                     Text(stringResource(R.string.twin_run_paused), style = arcade(26.sp), color = MaterialTheme.colorScheme.primary)
                     ArcadeButton(stringResource(R.string.twin_run_resume), filled = true) { session.send(RunInput.Tap) }
-                    ArcadeButton(stringResource(R.string.twin_run_retry), filled = false) { session.send(RunInput.Restart) }
+                    ArcadeButton(stringResource(R.string.twin_run_retry), filled = false) {
+                        music?.stop()
+                        session.send(RunInput.Restart)
+                    }
                     ArcadeButton(stringResource(R.string.twin_run_quit), filled = false) { exit() }
                 }
             }
@@ -239,6 +264,31 @@ private fun Hud(hud: State<RunFrame>, best: Int, live: Boolean, onPause: () -> U
             }
         }
     }
+}
+
+/** The frame's cost, re-read four times a second; abbreviations, so nothing here is translated. */
+@Composable
+private fun Stats(session: RunSession, modifier: Modifier) {
+    val meter by produceState<RunMeter?>(null, session) {
+        while (true) {
+            value = session.meter
+            delay(250)
+        }
+    }
+    val m = meter ?: return
+    val s = m.last
+    val text = String.format(
+        Locale.ROOT,
+        "FPS %.0f  %.1f ms  MAX %.1f\nCPU %.2f + %.2f ms\nDRAWS %d  TRIS %d\nINST %d  SPARKS %d",
+        m.fps, m.frameMs, m.worstMs, s.stepUs / 1000f, s.drawUs / 1000f, s.draws, s.triangles, s.instances, s.sparks,
+    )
+    val cs = MaterialTheme.colorScheme
+    Text(
+        text,
+        modifier.background(cs.surface.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 3.dp),
+        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp),
+        color = cs.onSurface,
+    )
 }
 
 @Composable

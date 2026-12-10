@@ -81,6 +81,7 @@ import com.t1dm.core.model.RunPhase
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
 import com.t1dm.core.model.RunStage
+import com.t1dm.core.model.RunStats
 import com.t1dm.core.model.PrevGlucose
 import com.t1dm.core.model.TimeHead
 import uniffi.t1dm_core.CoreException
@@ -157,6 +158,7 @@ import uniffi.t1dm_core.RunEvent as UniffiRunEvent
 import uniffi.t1dm_core.RunInput as UniffiRunInput
 import uniffi.t1dm_core.RunSpec as UniffiRunSpec
 import uniffi.t1dm_core.RunWorld as UniffiRunWorldObject
+import uniffi.t1dm_core.runSong as uniffiRunSong
 import uniffi.t1dm_core.runSound as uniffiRunSound
 import uniffi.t1dm_core.CgEga as UniffiCgEga
 import uniffi.t1dm_core.CgEgaRegion as UniffiCgEgaRegion
@@ -549,6 +551,9 @@ class UniffiNativeCore : NativeCore {
 
     override fun runSound(event: RunEvent): RunSound =
         uniffiRunSound(UniffiRunEvent.entries[event.ordinal]).let { RunSound(it.rate.toInt(), it.pcm) }
+
+    override fun runSong(stage: RunStage): RunSound =
+        uniffiRunSong(stage.ordinal.toUInt()).let { RunSound(it.rate.toInt(), it.pcm) }
 }
 
 /** The enums cross by ordinal: both sides declare them in the same order. */
@@ -569,6 +574,17 @@ private class UniffiRunWorld(private val rust: UniffiRunWorldObject) : RunWorld 
             stage = RunStage.entries[f.stage.toInt()],
             panel = f.panel,
             events = if (f.events.isEmpty()) emptyList() else f.events.map { RunEvent.entries[it.ordinal] },
+        )
+    }
+
+    override fun stats(): RunStats = rust.stats().let { s ->
+        RunStats(
+            draws = s.draws.toInt(),
+            triangles = s.triangles.toInt(),
+            instances = s.instances.toInt(),
+            sparks = s.sparks.toInt(),
+            stepUs = s.stepUs.toInt(),
+            drawUs = s.drawUs.toInt(),
         )
     }
 

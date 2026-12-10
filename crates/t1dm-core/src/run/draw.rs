@@ -318,7 +318,7 @@ impl World {
             gl.tunnel.f1("uScroll", (dist * DM) % 6300.0);
             gl.tunnel.f1("uSpin", self.spin / std::f32::consts::PI);
             gl.tunnel.f1("uBeat", beat);
-            glDrawArrays(TRIANGLES, 0, 3);
+            self.arrays(TRIANGLES, 3);
 
             glEnable(DEPTH_TEST);
             glDepthMask(1);
@@ -337,7 +337,7 @@ impl World {
                 glBindVertexArray(vao);
                 glBindBuffer(ARRAY_BUFFER, vbo);
                 upload(instances, DYNAMIC_DRAW);
-                glDrawArraysInstanced(TRIANGLES, 0, verts, (instances.len() / PROP_INSTANCE) as i32);
+                self.instanced(verts, (instances.len() / PROP_INSTANCE) as i32);
             }
 
             glEnable(BLEND);
@@ -349,7 +349,7 @@ impl World {
             gl.track.f1("uWall", (bore * bore - axis * axis).sqrt());
             gl.track.f1("uScroll", (dist * DM) % 60.0);
             glBindVertexArray(gl.empty_vao);
-            glDrawArrays(TRIANGLE_STRIP, 0, 4);
+            self.arrays(TRIANGLE_STRIP, 4);
 
             glDepthMask(1);
             self.boxes();
@@ -359,7 +359,7 @@ impl World {
             glBindVertexArray(gl.box_vao);
             glBindBuffer(ARRAY_BUFFER, gl.box_vbo);
             upload(&self.instances, DYNAMIC_DRAW);
-            glDrawArraysInstanced(TRIANGLES, 0, 36, (self.instances.len() / BOX_STRIDE) as i32);
+            self.instanced(36, (self.instances.len() / BOX_STRIDE) as i32);
             glDisable(BLEND);
         }
 
@@ -380,7 +380,7 @@ impl World {
             glBindVertexArray(gl.streak_vao);
             glBindBuffer(ARRAY_BUFFER, gl.streak_vbo);
             upload(&self.streaks, DYNAMIC_DRAW);
-            glDrawArrays(TRIANGLES, 0, (self.streaks.len() / STRIDE) as i32);
+            self.arrays(TRIANGLES, (self.streaks.len() / STRIDE) as i32);
         }
         glDisable(DEPTH_TEST);
         glBlendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA);
@@ -389,7 +389,7 @@ impl World {
                 glUseProgram(gl.veil.id);
                 glUniform4f(gl.veil.at("uColor"), rgb[0], rgb[1], rgb[2], alpha.min(1.0));
                 glBindVertexArray(gl.empty_vao);
-                glDrawArrays(TRIANGLES, 0, 3);
+                self.arrays(TRIANGLES, 3);
             }
         }
         glDepthMask(1);
@@ -402,7 +402,25 @@ impl World {
         glUseProgram(gl.backdrop.id);
         gl.backdrop.f3("uC1", self.colors.primary);
         gl.backdrop.f3("uBg", self.colors.bg);
-        glDrawArrays(TRIANGLES, 0, 3);
+        self.arrays(TRIANGLES, 3);
+    }
+
+    unsafe fn arrays(&self, mode: u32, verts: i32) {
+        glDrawArrays(mode, 0, verts);
+        self.count(mode, verts, 0);
+    }
+
+    unsafe fn instanced(&self, verts: i32, instances: i32) {
+        glDrawArraysInstanced(TRIANGLES, 0, verts, instances);
+        self.count(TRIANGLES, verts * instances, instances);
+    }
+
+    fn count(&self, mode: u32, verts: i32, instances: i32) {
+        let mut s = self.stats.get();
+        s.draws += 1;
+        s.triangles += if mode == TRIANGLE_STRIP { verts - 2 } else { verts / 3 }.max(0) as u32;
+        s.instances += instances as u32;
+        self.stats.set(s);
     }
 
     unsafe fn body_pass(&self, gl: &Gl, mvp: &Mat4, eye: [f32; 3]) {
@@ -417,7 +435,7 @@ impl World {
         glBindVertexArray(gl.body_vao);
         glBindBuffer(ARRAY_BUFFER, gl.body_vbo);
         upload(&self.expanded, DYNAMIC_DRAW);
-        glDrawArrays(TRIANGLES, 0, (self.expanded.len() / 3) as i32);
+        self.arrays(TRIANGLES, (self.expanded.len() / 3) as i32);
     }
 
     /// The cells, neurons and glucose in view, as instances per mesh.

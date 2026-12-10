@@ -33,6 +33,7 @@ import com.t1dm.core.model.PredictedTime
 import com.t1dm.core.model.RunEvent
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
+import com.t1dm.core.model.RunStage
 import com.t1dm.core.model.StatSample
 import com.t1dm.core.model.Obstacle
 import com.t1dm.core.model.TerrainSpec
@@ -255,4 +256,7 @@ interface NativeCore {
 
     /** The runner's synthesised effect for [event]. */
     fun runSound(event: RunEvent): RunSound
+
+    /** The loop that plays through [stage]; about 2.6 MB, and a second or so to render. */
+    fun runSong(stage: RunStage): RunSound
 }

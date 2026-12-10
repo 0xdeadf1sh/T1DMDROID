@@ -48,7 +48,7 @@
     <string name="settings_hub_graph_row">BG grafik aralığı &amp; penceresi</string>
     <string name="settings_hub_graph_row_sub">Alt sınır, üst sınır, varsayılan pencere</string>
     <string name="settings_hub_games_row">Oyunlar</string>
-    <string name="settings_hub_games_row_sub">Sürüş &amp; Golf manzarası</string>
+    <string name="settings_hub_games_row_sub">Manzara, koşucu sesi, istatistikler</string>
     <string name="settings_hub_alarms">Alarmlar</string>
     <string name="settings_hub_thresholds_row">Alarm eşikleri</string>
     <string name="settings_hub_thresholds_row_sub">Acil düşük / düşük / yüksek / acil yüksek - sınırsız</string>
@@ -167,6 +167,11 @@
     <string name="settings_games_sec_scenery">Manzara</string>
     <string name="settings_games_props_label">Manzara yoğunluğu</string>
     <string name="settings_games_props_sub">Sürüş ve Golf oyunlarında iz boyunca ağaçlar, bulutlar, fosiller ve tabelalar</string>
+    <string name="settings_games_sec_run">Koşucu</string>
+    <string name="settings_games_run_music_label">Müzik</string>
+    <string name="settings_games_run_effects_label">Efektler</string>
+    <string name="settings_games_run_stats_label">İstatistikleri göster</string>
+    <string name="settings_games_run_stats_sub">FPS, kare süresi, çizim çağrıları</string>
 
     <string name="settings_alarm_note">mg/dL | acil bantlar DND modunu atlar</string>
     <string name="settings_alarm_out_of_order">Sıra dışı - bantlar tuhaf sınıflanır</string>

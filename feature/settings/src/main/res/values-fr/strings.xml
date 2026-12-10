@@ -52,7 +52,7 @@
     <string name="settings_hub_graph_row">Plage &amp; fenêtre du graphique de BG</string>
     <string name="settings_hub_graph_row_sub">Plancher, plafond, fenêtre par défaut</string>
     <string name="settings_hub_games_row">Jeux</string>
-    <string name="settings_hub_games_row_sub">Décor de Conduite &amp; Golf</string>
+    <string name="settings_hub_games_row_sub">Décor, son du coureur, stats</string>
     <string name="settings_hub_alarms">Alarmes</string>
     <string name="settings_hub_thresholds_row">Seuils d\'alarme</string>
     <string name="settings_hub_thresholds_row_sub">Basse urgente / basse / haute / haute urgente - sans limite</string>
@@ -175,6 +175,11 @@
     <string name="settings_games_sec_scenery">Décor</string>
     <string name="settings_games_props_label">Densité du décor</string>
     <string name="settings_games_props_sub">Arbres, nuages, fossiles et panneaux le long du tracé dans Conduite et Golf</string>
+    <string name="settings_games_sec_run">Coureur</string>
+    <string name="settings_games_run_music_label">Musique</string>
+    <string name="settings_games_run_effects_label">Effets</string>
+    <string name="settings_games_run_stats_label">Afficher les stats</string>
+    <string name="settings_games_run_stats_sub">FPS, durée d\'image, appels de dessin</string>
 
     <!-- Alarm thresholds -->
     <string name="settings_alarm_note">mg/dL | les bandes urgentes contournent NPD</string>

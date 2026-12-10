@@ -48,7 +48,7 @@
     <string name="settings_hub_graph_row">BG-Grafikbereich &amp; Fenster</string>
     <string name="settings_hub_graph_row_sub">Untergrenze, Obergrenze, Standardfenster</string>
     <string name="settings_hub_games_row">Spiele</string>
-    <string name="settings_hub_games_row_sub">Kulisse für Fahren &amp; Golf</string>
+    <string name="settings_hub_games_row_sub">Kulisse, Läufer-Ton, Statistik</string>
     <string name="settings_hub_alarms">Alarme</string>
     <string name="settings_hub_thresholds_row">Alarmschwellen</string>
     <string name="settings_hub_thresholds_row_sub">Dringend niedrig / niedrig / hoch / dringend hoch - unbegrenzt</string>
@@ -167,6 +167,11 @@
     <string name="settings_games_sec_scenery">Kulisse</string>
     <string name="settings_games_props_label">Kulissendichte</string>
     <string name="settings_games_props_sub">Bäume, Wolken, Fossilien und Schilder entlang der Spur in Fahren und Golf</string>
+    <string name="settings_games_sec_run">Läufer</string>
+    <string name="settings_games_run_music_label">Musik</string>
+    <string name="settings_games_run_effects_label">Effekte</string>
+    <string name="settings_games_run_stats_label">Statistik anzeigen</string>
+    <string name="settings_games_run_stats_sub">FPS, Framezeit, Draw Calls</string>
 
     <string name="settings_alarm_note">mg/dL | dringende Bänder umgehen DND</string>
     <string name="settings_alarm_out_of_order">Falsche Reihenfolge - Bänder werden seltsam klassifiziert</string>

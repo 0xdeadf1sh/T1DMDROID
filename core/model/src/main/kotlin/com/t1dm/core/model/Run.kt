@@ -59,3 +59,16 @@ data class RunFrame(
 
 /** Mono 16-bit little-endian PCM at [rate] Hz. */
 class RunSound(val rate: Int, val pcm: ByteArray)
+
+/** What the last frame cost; the times are CPU-side and leave out the GPU's own work. */
+data class RunStats(
+    val draws: Int,
+    val triangles: Int,
+    val instances: Int,
+    val sparks: Int,
+    val stepUs: Int,
+    val drawUs: Int,
+)
+
+/** The player's switches for a run; [stats] lays the frame's cost over the game. */
+data class RunPrefs(val music: Boolean = true, val effects: Boolean = true, val stats: Boolean = false)
