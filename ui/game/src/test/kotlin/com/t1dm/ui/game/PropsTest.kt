@@ -46,11 +46,11 @@ class PropsTest {
         val rs = day { 120 }
         val sparse = buildProps(trackOf(rs), rs, alarms,GamePropDensity.Sparse)
         val busy = buildProps(trackOf(rs), rs, alarms,GamePropDensity.Busy)
-        for (f in listOf(sparse.underground, sparse.ground, sparse.clouds, sparse.birds, sparse.sky)) {
+        for (f in listOf(sparse.ground, sparse.clouds, sparse.birds)) {
             assertTrue(ascending(f))
         }
         assertTrue("${busy.ground.size} vs ${sparse.ground.size}", busy.ground.size > 3 * sparse.ground.size / 2)
-        assertTrue(busy.underground.size > sparse.underground.size)
+        assertTrue(busy.clouds.size > sparse.clouds.size)
         // 1080 m at 110 m ± 40 %: between 6 and 17 stands.
         assertTrue("${sparse.ground.size}", sparse.ground.size in 6..17)
     }
@@ -60,42 +60,20 @@ class PropsTest {
         val rs = day { if (it in 30..41) null else 120 }.filter { it.bgMgdl != null }
         val track = trackOf(rs)
         val set = buildProps(track, rs, alarms,GamePropDensity.Busy)
-        for (f in listOf(set.underground, set.ground, set.sky)) {
-            for (i in 0 until f.size) assertTrue("x=${f.xs[i]}", track.groundAt(f.xs[i]).isFinite())
-        }
+        val f = set.ground
+        for (i in 0 until f.size) assertTrue("x=${f.xs[i]}", track.groundAt(f.xs[i]).isFinite())
     }
 
-    @Test fun buriedPropsSitUnderTheGroundAndSkyPropsAbove() {
+    @Test fun groundPropsStandOnTheGroundAndSkyPropsAbove() {
         val rs = day { 140 }
         val track = trackOf(rs)
         val set = buildProps(track, rs, alarms,GamePropDensity.Busy)
-        for (i in 0 until set.underground.size) {
-            val f = set.underground
-            val g = track.groundAt(f.xs[i])
-            val kind = f.kindAt(i)
-            if (hangsFromGround(kind)) {
-                assertEquals(g, f.ys[i], 1e-3f)
-            } else {
-                assertTrue("${kind} top above ground", f.ys[i] + propH(kind, f.seeds[i]) * 0.5f <= g + 1e-3f)
-                assertTrue("${kind} below the world floor", f.ys[i] - propH(kind, f.seeds[i]) * 0.5f >= -1e-3f)
-            }
+        for (i in 0 until set.ground.size) {
+            assertEquals(track.groundAt(set.ground.xs[i]), set.ground.ys[i], 1e-3f)
         }
-        for (f in listOf(set.clouds, set.birds, set.sky)) {
+        for (f in listOf(set.clouds, set.birds)) {
             for (i in 0 until f.size) assertTrue(f.ys[i] > track.groundAt(f.xs[i]) + 10f)
         }
-    }
-
-    @Test fun aKiteKeepsItsStringLength() {
-        val rs = day { 90 }
-        val track = trackOf(rs)
-        val set = buildProps(track, rs, alarms,GamePropDensity.Busy)
-        var kites = 0
-        for (i in 0 until set.sky.size) {
-            if (set.sky.kindAt(i) != PropKind.Kite) continue
-            kites++
-            assertEquals(set.sky.ys[i] - track.groundAt(set.sky.xs[i]), set.sky.amounts[i], 1e-3f)
-        }
-        assertTrue(kites > 0)
     }
 
     @Test fun oneSignPerExcursionAtItsExtreme() {
@@ -122,23 +100,6 @@ class PropsTest {
         assertEquals(200f, set.signs.amounts[0], 0f)
     }
 
-    @Test fun nothingBuriedSurfacesWhereTheGroundSitsAtTheWorldFloor() {
-        // A trace flat on the axis minimum: every ground sample maps to world y = 0 exactly.
-        val rs = day { DEFAULT_AXIS_MIN_MGDL }
-        val track = trackOf(rs)
-        val set = buildProps(track, rs, alarms, GamePropDensity.Busy)
-        assertEquals(0f, track.groundAt(track.length * 0.5f), 1e-3f)
-        var buried = 0
-        for (i in 0 until set.underground.size) {
-            val kind = set.underground.kindAt(i)
-            if (hangsFromGround(kind)) continue
-            buried++
-            val top = set.underground.ys[i] + propH(kind, set.underground.seeds[i]) * 0.5f
-            assertTrue("$kind top above ground", top <= track.groundAt(set.underground.xs[i]) + 1e-3f)
-        }
-        assertTrue(buried > 0)
-    }
-
     @Test fun aDropoutCutsAnExcursionInTwo() {
         val rs = listOf(
             reading(T0, 60), reading(T0 + GRID, 55),
@@ -153,13 +114,10 @@ class PropsTest {
         val track = trackOf(rs)
         val set = buildProps(track, rs, alarms, GamePropDensity.Busy)
         val all = set.obstacles(teeX = -1_000f, behindM = 0f, aheadM = 0f)
-        val soft = setOf(PropKind.Bush, PropKind.Tuft, PropKind.Grass, PropKind.Flowers)
-        val solid = (0 until set.ground.size).count { set.ground.kindAt(it) !in soft }
-        assertTrue("${all.size} boxes for $solid stands", all.size >= solid)
+        assertTrue("${all.size} boxes for ${set.ground.size} stands", all.size >= set.ground.size)
         for (o in all) {
             assertTrue(o.halfW > 0f && o.h > 0f && o.lift >= 0f)
             assertTrue(track.groundAt(o.x).isFinite())
-            assertTrue("nothing soft stands at ${o.x}", (0 until set.ground.size).none { set.ground.xs[it] == o.x && set.ground.kindAt(it) in soft })
         }
         val inset = set.obstacles(teeX = -1_000f, behindM = 0f, aheadM = 0f, insetM = 3f)
         assertEquals(all.size, inset.size)

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +33,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.t1dm.core.common.GolfWorld
 import com.t1dm.core.design.HapticEvent
-import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberHapticMixer
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
@@ -178,8 +176,7 @@ private fun GolfStage(
     /** A holed round's strokes against par. */
     onResult: (vsPar: Int) -> Unit = {},
 ) {
-    val palette = LocalT1dmSemantics.current
-    val skin = remember(palette) { GameSkin(palette) }
+    val skin = remember { GameSkin() }
     val art = remember(tuning) { GolfArt(tuning) }
     val dpPx = with(LocalDensity.current) { 1.dp.toPx() }
     val chalk = remember(dpPx) { ChalkPens(dpPx) }
@@ -209,6 +206,11 @@ private fun GolfStage(
     // Explicit teardown: a generator thread outliving its screen writes silence forever.
     val mixer = rememberHapticMixer()
     val audio = rememberGameAudio()
+    // The piece is the hour's the round starts in; it holds for the round.
+    LaunchedEffect(audio, scene, dropAtMs) {
+        val map = scene.track.map
+        audio?.synth?.music?.song = songFor(hourAt(map, scene.tzOffsetMin, map.worldXOf(dropAtMs)))
+    }
     val feel = remember(mixer, audio, tuning) { GolfFeel(audio, mixer, tuning.maxLaunchSpeed) }
     val chrome = remember(scene, thresholds, runClock, kovatchevF) {
         GameChrome(scene.track.map, scene.unit, scene.tzOffsetMin, thresholds, runClock, kovatchevF)
@@ -363,8 +365,8 @@ private fun GolfStage(
         ScoreLine(
             hud,
             Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = GraphInsets.top(runClock != null) + 2.dp, end = GraphInsets.Right + 8.dp),
+                .align(Alignment.TopCenter)
+                .padding(top = GraphInsets.top(runClock != null) + 6.dp),
         )
         EndCard(
             hud,
@@ -408,8 +410,9 @@ private fun ScoreLine(hud: GolfHudState, modifier: Modifier) {
     Text(
         "${h.score} | " + stringResource(R.string.game_golf_par, h.par),
         modifier,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        color = CARD_INK,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Light,
     )
 }
 
@@ -426,11 +429,8 @@ private fun EndCard(
     if (h.run == GolfRun.Playing) return
     val appear = rememberAppear(240)
     val count by rememberAppear(800)
-    Surface(modifier.cardEntrance(appear), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
-        Column(
-            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+    GameCard(modifier, appear) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val title = when {
                 h.par <= 0 -> R.string.game_golf_holed
                 h.score == 1 -> R.string.game_golf_hole_in_one
@@ -440,12 +440,12 @@ private fun EndCard(
                 h.score == h.par + 1 -> R.string.game_golf_bogey
                 else -> R.string.game_golf_holed
             }
-            Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Light)
             if (h.par > 0) {
                 Stars(
                     minOf(h.stars, (count * 3.99f).toInt()),
-                    lit = LocalT1dmSemantics.current.high,
-                    dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                    lit = CARD_LIT,
+                    dim = CARD_INK.copy(alpha = 0.35f),
                     modifier = Modifier.padding(vertical = 6.dp),
                 )
             }
@@ -466,8 +466,8 @@ private fun EndCard(
                 Text("${vsParText(vsPar)} | $best", style = MaterialTheme.typography.bodyMedium)
             }
             Row {
-                TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }
-                TextButton(onClick = onExit) { Text(stringResource(R.string.game_exit)) }
+                CardAction(stringResource(R.string.game_restart), onRestart)
+                CardAction(stringResource(R.string.game_exit), onExit)
             }
         }
     }

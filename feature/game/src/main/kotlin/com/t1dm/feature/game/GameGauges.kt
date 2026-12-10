@@ -89,42 +89,23 @@ private fun DrawScope.drawDial(
     val box = Size(radius * 2f, radius * 2f)
     val topLeft = Offset(centre.x - radius, centre.y - radius)
 
-    // Translucent, so the track still reads through the face.
-    drawCircle(ink.copy(alpha = 0.22f), radius, centre)
+    // No face, ticks or needle: a hairline for the scale, a heavier arc along it for the value.
+    val hair = (radius * 0.03f).coerceAtLeast(1f)
     drawArc(
-        color = ink.copy(alpha = 0.45f),
+        color = ink.copy(alpha = 0.35f),
         startAngle = START_DEG, sweepAngle = SWEEP_DEG, useCenter = false,
-        topLeft = topLeft, size = box,
-        style = Stroke(width = radius * 0.09f, cap = StrokeCap.Round),
+        topLeft = topLeft, size = box, style = Stroke(width = hair, cap = StrokeCap.Round),
     )
     if (redlineFrom < 1f) {
-        drawArc(
-            color = warn.copy(alpha = 0.75f),
-            startAngle = START_DEG + SWEEP_DEG * redlineFrom,
-            sweepAngle = SWEEP_DEG * (1f - redlineFrom),
-            useCenter = false, topLeft = topLeft, size = box,
-            style = Stroke(width = radius * 0.09f, cap = StrokeCap.Round),
-        )
+        val a = (START_DEG + SWEEP_DEG * redlineFrom) * PI.toFloat() / 180f
+        drawCircle(warn, hair * 2f, Offset(centre.x + cos(a) * radius, centre.y + sin(a) * radius))
     }
-    for (i in 0..10) {
-        val a = (START_DEG + SWEEP_DEG * i / 10f) * PI.toFloat() / 180f
-        val outer = radius * 0.86f
-        val inner = if (i % 5 == 0) radius * 0.66f else radius * 0.76f
-        drawLine(
-            ink.copy(alpha = 0.55f),
-            Offset(centre.x + cos(a) * inner, centre.y + sin(a) * inner),
-            Offset(centre.x + cos(a) * outer, centre.y + sin(a) * outer),
-            strokeWidth = radius * 0.045f,
-        )
-    }
-    val na = (START_DEG + SWEEP_DEG * f) * PI.toFloat() / 180f
-    drawLine(
-        if (f >= redlineFrom) warn else needle,
-        Offset(centre.x - cos(na) * radius * 0.14f, centre.y - sin(na) * radius * 0.14f),
-        Offset(centre.x + cos(na) * radius * 0.72f, centre.y + sin(na) * radius * 0.72f),
-        strokeWidth = radius * 0.075f,
-        cap = StrokeCap.Round,
+    val lit = if (f >= redlineFrom) warn else needle
+    drawArc(
+        color = lit,
+        startAngle = START_DEG, sweepAngle = SWEEP_DEG * f, useCenter = false,
+        topLeft = topLeft, size = box, style = Stroke(width = hair * 3f, cap = StrokeCap.Round),
     )
-    drawCircle(needle, radius * 0.10f, centre)
-
+    val na = (START_DEG + SWEEP_DEG * f) * PI.toFloat() / 180f
+    drawCircle(lit, hair * 3f, Offset(centre.x + cos(na) * radius, centre.y + sin(na) * radius))
 }

@@ -3,8 +3,19 @@ package com.t1dm.feature.game
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -35,6 +46,35 @@ internal fun Modifier.cardEntrance(appear: State<Float>): Modifier = graphicsLay
     alpha = k
     scaleX = 0.9f + 0.1f * k
     scaleY = 0.9f + 0.1f * k
+}
+
+/** A dusk veil and paper type: the cards take the scene's colours, not the theme's. */
+internal val CARD_FILL = Color(0xB8141222)
+internal val CARD_INK = Color(0xFFF7F4EC)
+internal val CARD_LIT = Color(0xFFFFD27A)
+
+/** An end card: a translucent veil over the scene, no border and no elevation. */
+@Composable
+internal fun GameCard(modifier: Modifier, appear: State<Float>, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier.cardEntrance(appear),
+        shape = RoundedCornerShape(18.dp),
+        color = CARD_FILL,
+        contentColor = CARD_INK,
+    ) {
+        Column(
+            Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun CardAction(text: String, onClick: () -> Unit) {
+    TextButton(onClick, colors = ButtonDefaults.textButtonColors(contentColor = CARD_INK)) {
+        Text(text, fontWeight = FontWeight.Light, letterSpacing = 1.5.sp)
+    }
 }
 
 /** Inner vertex radius of a five-point star, as a share of the outer. */

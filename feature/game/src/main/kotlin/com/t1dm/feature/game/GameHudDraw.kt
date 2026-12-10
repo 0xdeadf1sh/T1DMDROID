@@ -73,36 +73,19 @@ internal class DigitStrip(measurer: TextMeasurer, style: TextStyle) {
     }
 }
 
-/** A cut stone, lit from the upper right like everything else in the scene. [path] is scratch. */
+/** A flat lozenge in its own glow. [path] is scratch. */
 internal fun DrawScope.drawGem(skin: GameSkin, path: Path, cx: Float, cy: Float, r: Float, alpha: Float = 1f) {
-    val w = r * 0.78f
-    val girdle = cy - r * 0.28f
+    drawCircle(skin.gem, r * 1.9f, Offset(cx, cy), alpha = alpha * 0.14f)
+    drawCircle(skin.gem, r * 1.35f, Offset(cx, cy), alpha = alpha * 0.22f)
+    val w = r * 0.72f
     path.rewind()
     path.moveTo(cx, cy - r)
-    path.lineTo(cx + w, girdle)
+    path.lineTo(cx + w, cy)
     path.lineTo(cx, cy + r)
-    path.lineTo(cx - w, girdle)
+    path.lineTo(cx - w, cy)
     path.close()
     drawPath(path, skin.gem, alpha = alpha)
-    path.rewind()
-    path.moveTo(cx, cy - r)
-    path.lineTo(cx - w, girdle)
-    path.lineTo(cx, cy + r)
-    path.close()
-    drawPath(path, skin.gemDeep, alpha = alpha)
-    path.rewind()
-    path.moveTo(cx, cy - r)
-    path.lineTo(cx + w, girdle)
-    path.lineTo(cx + w * 0.3f, girdle)
-    path.close()
-    drawPath(path, skin.gemLight, alpha = alpha)
-    path.rewind()
-    path.moveTo(cx, cy - r)
-    path.lineTo(cx + w, girdle)
-    path.lineTo(cx, cy + r)
-    path.lineTo(cx - w, girdle)
-    path.close()
-    drawPath(path, skin.bodyEdge, alpha = alpha * 0.7f, style = Stroke(width = (r * 0.12f).coerceAtLeast(1f)))
+    drawCircle(skin.gemLight, r * 0.22f, Offset(cx, cy), alpha = alpha)
 }
 
 /** Culled to the camera with one binary search; taken gems burst for [GEM_POP_S] then are gone. */
@@ -143,18 +126,18 @@ internal fun DrawScope.drawPickups(
     }
 }
 
-/** Score, right-aligned at the plot's top corner, with the gems taken beside it. */
+/** Score, centred at the plot's top, with the gems taken hung to its left. */
 internal fun DrawScope.drawScoreHud(
     f: CarFrame,
     digits: DigitStrip,
     skin: GameSkin,
     path: Path,
-    right: Float,
+    centreX: Float,
     top: Float,
     ink: Color,
     dpPx: Float,
 ) = with(digits) {
-    var x = drawNumber(f.score, right, top, ink)
+    var x = drawNumber(f.score, centreX + widthOf(f.score) * 0.5f, top, ink)
     if (f.gemTotal > 0) {
         x -= 14f * dpPx
         x = drawNumber(f.gemTotal, x, top, ink, alpha = 0.6f)

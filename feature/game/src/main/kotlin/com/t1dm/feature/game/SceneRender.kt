@@ -2,100 +2,62 @@ package com.t1dm.feature.game
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
 import com.t1dm.ui.game.GameTrack
 import com.t1dm.ui.game.appendGroundFill
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.sin
 
-/** Hours over which the sky turns, centred on sunrise and sunset. */
-private const val DAWN_H = 6f
-private const val DUSK_H = 18f
-private const val TURN_H = 1.2f
+/** Hours the sun is up; the moon takes the same arc through the other twelve. */
+private const val SUNRISE_H = 6f
+private const val SUNSET_H = 18f
 
-/** How far up the plot the low-sun glow reaches, and its strength at the horizon. */
-private const val GLOW_REACH = 0.62f
-private const val GLOW_ALPHA = 0.55f
+/** Flat bands the sky is laid in: at ~10 px each a step is under two levels, so none shows. */
+private const val SKY_BANDS = 64
 
-/** Dp of ridge scrolled per world metre the camera moves: the far range, then the near one. */
-private const val FAR_SCROLL = 0.05f
-private const val NEAR_SCROLL = 0.14f
+/** Where the middle sky colour sits, as a share of the plot's height from its top. */
+private const val SKY_MID_AT = 0.55f
 
-/** Ridge baselines as shares of the plot's height from its top, and their relief in dp. */
-private const val FAR_BASE = 0.50f
-private const val NEAR_BASE = 0.66f
-private const val FAR_RELIEF_DP = 34f
-private const val NEAR_RELIEF_DP = 26f
+private const val STAR_COUNT = 40
+private const val TAU = (2.0 * PI).toFloat()
+
+/** Disc radius in dp, and the rings of its halo: each wider and fainter than the last. */
+private const val SUN_R_DP = 22f
+private const val HALO_RINGS = 5
+private const val HALO_STEP = 0.55f
+private const val HALO_ALPHA = 0.07f
+
+/** Ridges far to near: dp scrolled per world metre, baseline as a share of the plot, relief. */
+private val RIDGE_SCROLL = floatArrayOf(0.015f, 0.04f, 0.08f, 0.14f)
+private val RIDGE_BASE = floatArrayOf(0.44f, 0.54f, 0.64f, 0.74f)
+private val RIDGE_RELIEF_DP = floatArrayOf(52f, 40f, 30f, 22f)
+private val RIDGE_FREQ = floatArrayOf(0.0105f, 0.0088f, 0.0081f, 0.0097f)
+private val RIDGE_PHASE = floatArrayOf(1.7f, 4.1f, 0.6f, 2.9f)
+
+/** How much of a ridge is peaks rather than swells: the far ranges are mountains. */
+private val RIDGE_JAG = floatArrayOf(0.85f, 0.55f, 0.2f, 0f)
 
 /** Dp between ridge samples. */
-private const val RIDGE_STEP_DP = 10f
+private const val RIDGE_STEP_DP = 8f
 
-/** Turf thickness, and the depth each soil stratum starts at, in dp. */
-private const val TURF_DP = 5f
-private const val STRATUM_1_DP = 16f
-private const val STRATUM_2_DP = 44f
-private const val STRATUM_3_DP = 96f
+/** Dp under the trace the ground's deeper tone starts at. */
+private const val DEEP_DP = 54f
 
-/** Past the plot's bottom, so a stratum shifted down still closes off-screen. */
-private const val FILL_SLACK_DP = 140f
+/** Past the plot's bottom, so the shifted fill still closes off-screen. */
+private const val FILL_SLACK_DP = 100f
 
-/** 0 at night, 1 by day, eased across [TURN_H] either side of sunrise and sunset. */
-internal fun dayness(hour: Float): Float {
-    if (!hour.isFinite()) return 1f
-    val up = ((hour - (DAWN_H - TURN_H)) / (2f * TURN_H)).coerceIn(0f, 1f)
-    val down = (((DUSK_H + TURN_H) - hour) / (2f * TURN_H)).coerceIn(0f, 1f)
-    val k = minOf(up, down)
-    return k * k * (3f - 2f * k)
-}
-
-/** 1 at sunrise and sunset, 0 an hour and a half either side. */
-internal fun twilight(hour: Float): Float {
-    if (!hour.isFinite()) return 0f
-    val d = minOf(abs(hour - DAWN_H), abs(hour - DUSK_H))
-    return (1f - d / (TURN_H * 1.25f)).coerceIn(0f, 1f)
-}
-
-/** Scratch paths, strokes and the sky's brushes; rebuilt only when the plot's height changes. */
+/** Scratch paths; one per panel. */
 class SceneArt(val dpPx: Float) {
     val ridge = Path()
     val fill = Path()
-    val turfStroke = Stroke(width = TURF_DP * dpPx, cap = StrokeCap.Butt, join = StrokeJoin.Round)
-
-    private var top = Float.NaN
-    private var bottom = Float.NaN
-    private var skinFor: GameSkin? = null
-    var night: Brush? = null
-        private set
-    var day: Brush? = null
-        private set
-    var glow: Brush? = null
-        private set
-
-    fun ensure(skin: GameSkin, plotTop: Float, plotBottom: Float) {
-        if (plotTop == top && plotBottom == bottom && skin === skinFor) return
-        top = plotTop
-        bottom = plotBottom
-        skinFor = skin
-        night = Brush.verticalGradient(listOf(skin.skyNightTop, skin.skyNightLow), plotTop, plotBottom)
-        day = Brush.verticalGradient(listOf(skin.skyDayTop, skin.skyDayLow), plotTop, plotBottom)
-        val h = plotBottom - plotTop
-        glow = Brush.verticalGradient(
-            listOf(Color.Transparent, skin.skyGlow.copy(alpha = GLOW_ALPHA)),
-            plotBottom - h * GLOW_REACH,
-            plotBottom,
-        )
-    }
 }
 
-/** Sky, then two ranges of hills; all of it behind the ground and none of it world-anchored. */
+/** Sky, sun or moon, stars, then four ranges of hills; none of it world-anchored. */
 internal fun DrawScope.drawBackdrop(
     art: SceneArt,
     skin: GameSkin,
@@ -104,34 +66,66 @@ internal fun DrawScope.drawBackdrop(
     plotTop: Float,
     plotBottom: Float,
     hour: Float,
+    tS: Float,
 ) {
-    art.ensure(skin, plotTop, plotBottom)
     val plotH = (plotBottom - plotTop).coerceAtLeast(1f)
-    val topLeft = Offset(0f, plotTop)
-    val box = Size(plotW, plotH)
-    val day = dayness(hour)
-    art.night?.let { drawRect(it, topLeft, box) }
-    if (day > 0f) art.day?.let { drawRect(it, topLeft, box, alpha = day) }
-    val low = twilight(hour)
-    if (low > 0f) art.glow?.let { drawRect(it, topLeft, box, alpha = low) }
-
-    drawRidge(
-        art, lerp(skin.hillFarNight, skin.hillFarDay, day), camLeft * FAR_SCROLL, 0.0061f, 1.7f,
-        plotW, plotTop + plotH * FAR_BASE, FAR_RELIEF_DP * art.dpPx, plotBottom,
-    )
-    drawRidge(
-        art, lerp(skin.hillNearNight, skin.hillNearDay, day), camLeft * NEAR_SCROLL, 0.0093f, 4.1f,
-        plotW, plotTop + plotH * NEAR_BASE, NEAR_RELIEF_DP * art.dpPx, plotBottom,
-    )
+    val band = plotH / SKY_BANDS
+    for (i in 0 until SKY_BANDS) {
+        val v = (i + 0.5f) / SKY_BANDS
+        val c = if (v < SKY_MID_AT) {
+            mix(skin.skyTop, skin.skyMid, v / SKY_MID_AT)
+        } else {
+            mix(skin.skyMid, skin.skyLow, (v - SKY_MID_AT) / (1f - SKY_MID_AT))
+        }
+        // A pixel of overlap: adjacent bands must not leave a seam at a fractional edge.
+        drawRect(c, Offset(0f, plotTop + i * band), Size(plotW, band + 1f))
+    }
+    val dp = art.dpPx
+    if (skin.night > 0f) {
+        for (k in 0 until STAR_COUNT) {
+            // A fixed constellation: golden-ratio stepping spreads the stars without a table.
+            val fx = (k * 0.6180339f) % 1f
+            val fy = ((k * 0.7548777f) % 1f) * 0.5f
+            val twinkle = 0.6f + 0.4f * sin(tS * 1.3f + k * 1.7f)
+            drawCircle(
+                skin.star.copy(alpha = skin.star.alpha * twinkle),
+                (0.6f + 0.7f * ((k * 0.377f) % 1f)) * dp,
+                Offset(plotW * fx, plotTop + plotH * fy),
+            )
+        }
+    }
+    if (hour.isFinite()) {
+        val day = hour in SUNRISE_H..SUNSET_H
+        // Both bodies cross the same arc: in at the left, over the top at noon or midnight.
+        val phase = if (day) (hour - SUNRISE_H) / (SUNSET_H - SUNRISE_H) else ((hour + 6f) % 24f) / 12f
+        val c = Offset(plotW * (0.10f + 0.80f * phase), plotTop + plotH * (0.50f - 0.36f * sin(phase * PI.toFloat())))
+        val r = SUN_R_DP * dp * (if (day) 1f + 0.5f * skin.low else 0.7f)
+        val halo = HALO_ALPHA * (1f + 0.6f * skin.low)
+        for (k in HALO_RINGS downTo 1) drawCircle(skin.sun.copy(alpha = halo), r * (1f + k * HALO_STEP), c)
+        drawCircle(skin.sun, r, c)
+    }
+    for (i in RIDGE_BASE.indices) {
+        drawRidge(
+            art, skin.ridge(i), camLeft * RIDGE_SCROLL[i], RIDGE_FREQ[i], RIDGE_PHASE[i], RIDGE_JAG[i],
+            plotW, plotTop + plotH * RIDGE_BASE[i], RIDGE_RELIEF_DP[i] * dp, plotBottom,
+        )
+    }
 }
 
-/** Three sines of unrelated period: no table, no seam, the same range every time it scrolls by. */
+/** A triangle wave in [-1, 1] with the period of `sin`. */
+private fun tri(x: Float): Float {
+    val u = x / TAU
+    return 4f * abs(u - floor(u + 0.5f)) - 1f
+}
+
+/** Waves of unrelated period: no table, no seam; [jag] trades swells for peaks. */
 private fun DrawScope.drawRidge(
     art: SceneArt,
     color: Color,
     scrollDp: Float,
     freq: Float,
     phase: Float,
+    jag: Float,
     plotW: Float,
     baseY: Float,
     relief: Float,
@@ -144,9 +138,12 @@ private fun DrawScope.drawRidge(
     var x = 0f
     while (true) {
         val u = x / art.dpPx + scrollDp
-        val h = 0.58f * sin(u * freq + phase) + 0.30f * sin(u * freq * 2.31f + phase * 1.9f) +
-            0.12f * sin(u * freq * 5.17f + phase * 0.7f)
-        p.lineTo(x, baseY - relief * h)
+        val a = u * freq + phase
+        val b = u * freq * 2.31f + phase * 1.9f
+        val c = u * freq * 5.17f + phase * 0.7f
+        val soft = 0.58f * sin(a) + 0.30f * sin(b) + 0.12f * sin(c)
+        val hard = 0.50f * tri(a) + 0.32f * tri(b) + 0.18f * tri(c)
+        p.lineTo(x, baseY - relief * (soft + (hard - soft) * jag))
         if (x >= plotW) break
         x = (x + step).coerceAtMost(plotW)
     }
@@ -155,8 +152,8 @@ private fun DrawScope.drawRidge(
     drawPath(p, color)
 }
 
-/** Soil under the trace in three strata that follow its shape. Call before the buried props. */
-internal fun DrawScope.drawSoil(
+/** The ground under the trace: one flat tone, a deeper one sunk under it. */
+internal fun DrawScope.drawGround(
     art: SceneArt,
     skin: GameSkin,
     track: GameTrack,
@@ -169,13 +166,6 @@ internal fun DrawScope.drawSoil(
 ) {
     val dp = art.dpPx
     track.appendGroundFill(art.fill, camLeft, camWidth, pxX, floorPx, pxY, plotBottom + FILL_SLACK_DP * dp)
-    drawPath(art.fill, skin.soil)
-    translate(top = STRATUM_1_DP * dp) { drawPath(art.fill, skin.soilMid) }
-    translate(top = STRATUM_2_DP * dp) { drawPath(art.fill, skin.soilDeep) }
-    translate(top = STRATUM_3_DP * dp) { drawPath(art.fill, skin.bedrock) }
-}
-
-/** The grass: the ground line's own path, stroked wide and sunk so the trace stays its top edge. */
-internal fun DrawScope.drawTurf(art: SceneArt, skin: GameSkin, groundLine: Path) {
-    translate(top = TURF_DP * art.dpPx * 0.5f) { drawPath(groundLine, skin.turf, style = art.turfStroke) }
+    drawPath(art.fill, skin.ground)
+    translate(top = DEEP_DP * dp) { drawPath(art.fill, skin.groundDeep) }
 }

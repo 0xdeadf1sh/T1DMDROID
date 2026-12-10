@@ -176,11 +176,10 @@ internal fun DrawScope.drawTrail(
     }
 }
 
-/** The burst's colours, cycled; all the palette's own, so it matches every theme. */
-internal fun GameSkin.confetti(i: Int): Color = when (i % 5) {
+/** The burst's colours, cycled: the skin's warm marks and its lights. */
+internal fun GameSkin.confetti(i: Int): Color = when (i % 4) {
     0 -> gem
     1 -> accent
-    2 -> finish
-    3 -> body
+    2 -> gemDeep
     else -> gemLight
 }

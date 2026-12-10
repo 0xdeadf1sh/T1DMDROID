@@ -26,10 +26,6 @@ private const val BALL_MAX_PX = 8f
 private const val FLAG_POLE_R = 6f
 private const val FLAG_FLY_R = 2.4f
 
-/** The lit body inside the ball's own disc, and how far up-right it sits; the rest is shadow. */
-private const val BALL_LIT = 0.78f
-private const val BALL_LIGHT_R = 0.20f
-
 /** The figure's proportions, as shares of its screen height: feet at 0, crown at 1. */
 private const val HIP_H = 0.47f
 private const val SHOULDER_H = 0.78f
@@ -128,7 +124,6 @@ internal class GolfArt(tuning: GolfTuning) {
 
     /** Styles outlive the frame too: a `Stroke(...)` in the draw is an allocation at 60 Hz. */
     val cupStroke = Stroke(width = 2.2f)
-    val ballStroke = Stroke(width = 1f)
     val splashStroke = Stroke(width = SPLASH_W_PX)
 
     /** Sampled once per frame while aiming; never allocated in the draw. */
@@ -154,7 +149,7 @@ internal fun DrawScope.drawCup(
     if (x1 < -pxX || x0 > size.width + pxX) return
 
     // Opaque, so the ground line drawn a moment ago does not bridge the mouth.
-    drawRect(skin.bedrock, topLeft = Offset(x0, rim), size = Size((x1 - x0).coerceAtLeast(1f), bottom - rim))
+    drawRect(skin.groundDeep, topLeft = Offset(x0, rim), size = Size((x1 - x0).coerceAtLeast(1f), bottom - rim))
     art.cupPath.rewind()
     art.cupPath.moveTo(x0, rim)
     art.cupPath.lineTo(x0, bottom)
@@ -289,11 +284,9 @@ internal fun DrawScope.drawBall(
     val cy = ballCentrePx(art, f.y, pxY, floorPx, r)
     if (cx + r < 0f || cx - r > size.width) return
 
-    drawCircle(skin.ballShade, r, Offset(cx, cy))
-    // The lit body, offset up-right; what the shade disc still shows is the crescent under it.
-    drawCircle(skin.ball, r * BALL_LIT, Offset(cx + r * BALL_LIGHT_R, cy - r * BALL_LIGHT_R))
-    // No seam: at five pixels across an arc inside the disc is a smudge. The crescent is not.
-    drawCircle(skin.ballEdge, r, Offset(cx, cy), style = art.ballStroke)
+    // A flat disc in a faint glow: it must read on the dark ground and on a pale sky alike.
+    drawCircle(skin.ball, r * 1.8f, Offset(cx, cy), alpha = 0.18f)
+    drawCircle(skin.ball, r, Offset(cx, cy))
 }
 
 /** Two segments, the elbow bowed BACK off the line the hand hangs on. */

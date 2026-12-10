@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.t1dm.core.common.GameWorld
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalAnimationsEnabled
-import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.rememberHapticMixer
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.model.AlertThresholds
@@ -160,8 +158,7 @@ private fun GameStage(
     /** A finished or crashed run's points per km; 0 for one too short to rate. */
     onResult: (perKm: Int) -> Unit = {},
 ) {
-    val palette = LocalT1dmSemantics.current
-    val skin = remember(palette) { GameSkin(palette) }
+    val skin = remember { GameSkin() }
     val art = remember(tuning) { CarArt(tuning) }
     val dpPx = with(LocalDensity.current) { 1.dp.toPx() }
     val chalk = remember(dpPx) { ChalkPens(dpPx) }
@@ -177,7 +174,7 @@ private fun GameStage(
     val motionOn = LocalAnimationsEnabled.current
     val fx = remember(motionOn) { DriveFx(motionOn) }
     val gemPath = remember { Path() }
-    val digitStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    val digitStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Light)
     val digitMeasurer = rememberTextMeasurer(cacheSize = 16)
     val digits = remember(digitMeasurer, digitStyle) { DigitStrip(digitMeasurer, digitStyle) }
 
@@ -195,6 +192,11 @@ private fun GameStage(
     // Explicit teardown: a generator thread outliving its screen writes silence forever.
     val mixer = rememberHapticMixer()
     val audio = rememberGameAudio()
+    // The piece is the hour's the run starts in; it holds for the run.
+    LaunchedEffect(audio, scene, dropAtMs) {
+        val map = scene.track.map
+        audio?.synth?.music?.song = songFor(hourAt(map, scene.tzOffsetMin, map.worldXOf(dropAtMs)))
+    }
     val feel = remember(mixer, audio) { GameFeel(audio, mixer) }
     val chrome = remember(scene, thresholds, runClock, kovatchevF) {
         GameChrome(scene.track.map, scene.unit, scene.tzOffsetMin, thresholds, runClock, kovatchevF)
@@ -217,7 +219,6 @@ private fun GameStage(
     // Pixels per car-local metre, off tune's own length so a retune cannot change the drawn size.
     val carScalePx = with(density) { CAR_DRAW_DP.toPx() } / (tuning.chassisHalfLen * 2f)
     val gaugeInsetPx = with(density) { 8.dp.toPx() }
-    val furnitureColors = MaterialTheme.colorScheme
 
     GameShell(
         bus = bus,
@@ -298,15 +299,15 @@ private fun GameStage(
                 bottomY = p.plotBottom - gaugeInsetPx,
                 radius = gaugeRadiusPx,
                 measurer = measurer,
-                ink = furnitureColors.onSurface,
-                accent = furnitureColors.primary,
-                warn = furnitureColors.error,
+                ink = skin.ink,
+                accent = skin.ink,
+                warn = skin.accent,
             )
             if (f.carShown) {
                 drawScoreHud(
                     f, digits, skin, gemPath,
-                    right = p.plotRight - 8f * dpPx, top = p.plotTop + 2f * dpPx,
-                    ink = furnitureColors.onSurface, dpPx = dpPx,
+                    centreX = (p.plotLeft + p.plotRight) * 0.5f, top = p.plotTop + 6f * dpPx,
+                    ink = skin.ink, dpPx = dpPx,
                 )
             }
         },
@@ -364,24 +365,21 @@ private fun TerminalCard(
     }
     val appear = rememberAppear(240)
     val count by rememberAppear(800)
-    Surface(modifier.cardEntrance(appear), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
-        Column(
-            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    GameCard(modifier, appear) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Light)
             h.summary?.let { s ->
                 Stars(
                     // Lit one at a time as the score counts up.
                     minOf(s.stars, (count * 3.99f).toInt()),
-                    lit = LocalT1dmSemantics.current.high,
-                    dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                    lit = CARD_LIT,
+                    dim = CARD_INK.copy(alpha = 0.35f),
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(
                     (s.score * count).toInt().toString(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Light,
                 )
                 var line = stringResource(R.string.game_drive_gems, s.gems, s.gemTotal)
                 if (s.flips > 0) line += " | " + stringResource(R.string.game_drive_flips, s.flips)
@@ -404,8 +402,8 @@ private fun TerminalCard(
                 }
             }
             Row {
-                TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }
-                TextButton(onClick = onExit) { Text(stringResource(R.string.game_exit)) }
+                CardAction(stringResource(R.string.game_restart), onRestart)
+                CardAction(stringResource(R.string.game_exit), onExit)
             }
         }
     }
@@ -439,7 +437,7 @@ private fun PedalZone(
         val r = size.minDimension * 0.5f
         val c = Offset(size.width * 0.5f, size.height * 0.5f)
         drawCircle(if (pressed) skin.pedalDown else skin.pedalIdle, r, c)
-        drawCircle(skin.pedalInk, r, c, style = Stroke(width = r * 0.06f), alpha = 0.5f)
+        drawCircle(skin.pedalInk, r * 0.98f, c, style = Stroke(width = r * 0.025f), alpha = 0.5f)
         val ink = skin.pedalInk
         if (brake) {
             drawRoundRect(
