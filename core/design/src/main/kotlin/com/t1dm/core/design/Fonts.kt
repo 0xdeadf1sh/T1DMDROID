@@ -38,7 +38,8 @@ fun T1dmFontId.label(): String =
 private fun variableFont(res: Int, weight: FontWeight, vararg extra: FontVariation.Setting) =
     Font(res, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight), *extra))
 
-private val OrbitronFamily: FontFamily by lazy {
+/** The display face; the runner's HUD wears it under every theme. */
+val OrbitronFamily: FontFamily by lazy {
     FontFamily(
         variableFont(R.font.orbitron, FontWeight.Medium),
         variableFont(R.font.orbitron, FontWeight.Bold),

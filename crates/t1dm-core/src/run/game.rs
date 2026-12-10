@@ -20,8 +20,13 @@ const JUMP_V: f32 = 12.0;
 const DIVE_V: f32 = 20.0;
 pub const SLIDE_S: f32 = 0.5;
 pub const RETRY_LOCK_S: f32 = 0.6;
+/// Far enough that the fallen runner lies clear of a clot.
+const RECOIL_M: f32 = 2.4;
 pub const PICKUP_SCORE: u32 = 10;
-const MILESTONE_M: f32 = 500.0;
+/// A stage's length; passing its end is the milestone.
+pub const STAGE_M: f32 = 500.0;
+/// One stage's look gives way to the next over this, centred on the boundary.
+pub const STAGE_BLEND_M: f32 = 60.0;
 /// Feet this high clear a low barrier.
 pub const LOW_H: f32 = 0.6;
 pub const HIGH_BASE: f32 = 1.05;
@@ -44,7 +49,32 @@ const AHEAD_M: f32 = 330.0;
 const BEHIND_M: f32 = 10.0;
 const NEAR_M: f32 = 4.0;
 
-/// `Low` is jumped, `High` is slid under, `Wall` is dodged.
+/// The body the run passes through, in order, then round again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    Vessel,
+    Heart,
+    Brain,
+}
+
+pub const STAGES: [Stage; 3] = [Stage::Vessel, Stage::Heart, Stage::Brain];
+
+impl Stage {
+    pub fn at(z: f32) -> Stage {
+        STAGES[(z.max(0.0) / STAGE_M) as usize % STAGES.len()]
+    }
+
+    /// A lane's draw: below `.0` open, then plaque, then a valve, then a clot.
+    fn odds(self) -> (f32, f32, f32) {
+        match self {
+            Stage::Vessel => (0.35, 0.60, 0.80),
+            Stage::Heart => (0.30, 0.45, 0.82),
+            Stage::Brain => (0.30, 0.45, 0.58),
+        }
+    }
+}
+
+/// `Low` (plaque) is jumped, `High` (a valve) is slid under, `Wall` (a clot) is dodged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Barrier {
     Low,
@@ -129,6 +159,10 @@ pub struct Game {
     next_milestone: f32,
     acc: f32,
     count_step: f32,
+    /// Rows laid this run; the heart spaces them by its parity.
+    rows: u32,
+    /// The lane the brain's pickups last ran in.
+    weave: i32,
 }
 
 impl Game {
@@ -151,14 +185,44 @@ impl Game {
             vy: 0.0,
             slide_queued: false,
             next_row_z: FIRST_ROW_M,
-            next_milestone: MILESTONE_M,
+            next_milestone: STAGE_M,
             acc: 0.0,
             count_step: COUNT_S,
+            rows: 0,
+            weave: 0,
         }
     }
 
     pub fn score(&self) -> u32 {
         self.dist as u32 + self.pickups * PICKUP_SCORE
+    }
+
+    pub fn stage(&self) -> Stage {
+        Stage::at(self.dist)
+    }
+
+    /// Each stage's share of the look, summing to 1; two are above 0 only near a boundary.
+    pub fn stage_mix(&self) -> [f32; 3] {
+        let at = self.dist.max(0.0) / STAGE_M;
+        let here = at as usize % STAGES.len();
+        let into = at.fract().min(1.0 - at.fract()) * STAGE_M;
+        let mut mix = [0.0; 3];
+        // The first stage has nothing before it to blend from.
+        if into >= STAGE_BLEND_M / 2.0 || at < 0.5 {
+            mix[here] = 1.0;
+            return mix;
+        }
+        let w = 0.5 + into / STAGE_BLEND_M;
+        let w = w * w * (3.0 - 2.0 * w);
+        let step = if at.fract() < 0.5 { STAGES.len() - 1 } else { 1 };
+        mix[here] = w;
+        mix[(here + step) % STAGES.len()] = 1.0 - w;
+        mix
+    }
+
+    /// Where the view stands along the track: a crash throws the runner back off what it struck.
+    pub fn view_dist(&self) -> f32 {
+        if self.phase == RunPhase::Crashed { self.dist - RECOIL_M * (1.0 - (-self.phase_s * 6.0).exp()) } else { self.dist }
     }
 
     pub fn airborne(&self) -> bool {
@@ -188,15 +252,14 @@ impl Game {
                     self.enter(RunPhase::Paused);
                 }
             }
-            RunPhase::Paused => {
-                if i != RunInput::Pause {
-                    self.countdown(RETRY_COUNT_S);
-                }
-            }
+            RunPhase::Paused => match i {
+                RunInput::Tap => self.countdown(RETRY_COUNT_S),
+                RunInput::Restart => self.restart(),
+                _ => {}
+            },
             RunPhase::Crashed => {
-                if i == RunInput::Tap && self.phase_s >= RETRY_LOCK_S {
-                    self.reset();
-                    self.countdown(RETRY_COUNT_S);
+                if i == RunInput::Restart && self.phase_s >= RETRY_LOCK_S {
+                    self.restart();
                 }
             }
             RunPhase::Running => {
@@ -244,8 +307,13 @@ impl Game {
                     self.events.push(RunEvent::Slide);
                 }
             }
-            RunInput::Tap | RunInput::Pause => {}
+            RunInput::Tap | RunInput::Pause | RunInput::Restart => {}
         }
+    }
+
+    fn restart(&mut self) {
+        self.reset();
+        self.countdown(RETRY_COUNT_S);
     }
 
     /// Wall-clock `dt`; a stall is capped, never caught up.
@@ -274,7 +342,14 @@ impl Game {
                     self.tick();
                 }
             }
-            RunPhase::Paused | RunPhase::Crashed => {}
+            // A runner struck in the air still comes down.
+            RunPhase::Crashed => {
+                if self.y > 0.0 {
+                    self.vy -= GRAVITY * dt;
+                    self.y = (self.y + self.vy * dt).max(0.0);
+                }
+            }
+            RunPhase::Paused => {}
         }
     }
 
@@ -302,7 +377,7 @@ impl Game {
             self.slide_s = (self.slide_s - h).max(0.0);
         }
         if self.dist >= self.next_milestone {
-            self.next_milestone += MILESTONE_M;
+            self.next_milestone += STAGE_M;
             self.events.push(RunEvent::Milestone);
         }
         while self.next_row_z < self.dist + AHEAD_M {
@@ -313,6 +388,8 @@ impl Game {
         self.items.retain(|p| p.z >= behind);
         self.collect();
         if self.hit() {
+            self.vy = self.vy.min(0.0);
+            self.slide_queued = false;
             self.enter(RunPhase::Crashed);
             self.events.push(RunEvent::Crash);
         }
@@ -362,14 +439,16 @@ impl Game {
     /// One barrier row and its pickups; at least one lane is never a wall.
     fn spawn_row(&mut self) {
         let z = self.next_row_z;
+        let stage = Stage::at(z);
+        let (open, low, high) = stage.odds();
         let mut kinds: [Option<Barrier>; 3] = [None; 3];
         for k in kinds.iter_mut() {
             let r = self.rng.unit();
-            *k = if r < 0.35 {
+            *k = if r < open {
                 None
-            } else if r < 0.60 {
+            } else if r < low {
                 Some(Barrier::Low)
-            } else if r < 0.80 {
+            } else if r < high {
                 Some(Barrier::High)
             } else {
                 Some(Barrier::Wall)
@@ -383,11 +462,26 @@ impl Game {
                 self.obstacles.push(Obstacle { z, lane: l as i32 - 1, kind });
             }
         }
-        let gap = MIN_GAP_M.max(self.speed * REACT_S) * (1.0 + self.rng.unit() * 0.5);
+        let spread = self.rng.unit();
+        let gap = MIN_GAP_M.max(self.speed * REACT_S)
+            * match stage {
+                // Lub-dub: a close pair of rows, then a rest.
+                Stage::Heart if self.rows % 2 == 0 => 1.0,
+                Stage::Heart => 1.9 + spread * 0.3,
+                _ => 1.0 + spread * 0.5,
+            };
+        self.rows += 1;
         if self.rng.unit() < PICKUP_CHANCE {
             let open: Vec<usize> = (0..3).filter(|&l| kinds[l] != Some(Barrier::Wall)).collect();
-            let l = open[self.rng.below(open.len())];
+            let mut l = open[self.rng.below(open.len())];
+            // The brain's trail crosses a lane each row where it can.
+            if stage == Stage::Brain {
+                if let Some(&o) = open.iter().find(|&&o| o as i32 - 1 != self.weave) {
+                    l = o;
+                }
+            }
             let lane = l as i32 - 1;
+            self.weave = lane;
             if kinds[l] == Some(Barrier::Low) {
                 self.items.push(Pickup { z, lane, y: PICKUP_ARC_Y, taken: false });
             }
@@ -412,7 +506,9 @@ impl Game {
         self.pickups = 0;
         self.acc = 0.0;
         self.next_row_z = FIRST_ROW_M;
-        self.next_milestone = MILESTONE_M;
+        self.next_milestone = STAGE_M;
+        self.rows = 0;
+        self.weave = 0;
         self.obstacles.clear();
         self.items.clear();
     }
@@ -480,6 +576,8 @@ mod tests {
         g.input(RunInput::Pause);
         run(&mut g, 0.5);
         assert_eq!((g.phase, g.dist), (RunPhase::Paused, at));
+        g.input(RunInput::Slide);
+        assert_eq!(g.phase, RunPhase::Paused);
         g.input(RunInput::Tap);
         assert_eq!(g.phase, RunPhase::Countdown);
         run(&mut g, RETRY_COUNT_S * COUNTS as f32 + 0.2);
@@ -570,12 +668,85 @@ mod tests {
         run_to(&mut g, at + 20.0, 0.0);
         assert_eq!((g.phase, g.pickups), (RunPhase::Crashed, 1));
         assert_eq!(g.score(), g.dist as u32 + PICKUP_SCORE);
-        g.input(RunInput::Tap);
-        assert_eq!(g.phase, RunPhase::Crashed, "a tap right after the crash is ignored");
+        g.input(RunInput::Restart);
+        assert_eq!(g.phase, RunPhase::Crashed, "a restart right after the crash is ignored");
         g.advance(RETRY_LOCK_S);
         g.input(RunInput::Tap);
+        assert_eq!(g.phase, RunPhase::Crashed, "the menu restarts, a stray tap does not");
+        g.input(RunInput::Restart);
         assert_eq!((g.phase, g.score()), (RunPhase::Countdown, 0));
         assert!(g.obstacles.is_empty());
+    }
+
+    #[test]
+    fn a_runner_struck_in_the_air_falls_to_the_ground() {
+        let mut g = with(Barrier::Wall, 14.0);
+        let z = g.obstacles[0].z;
+        let lead = g.speed * 0.12;
+        run_to(&mut g, z, lead);
+        g.input(RunInput::Jump);
+        run_to(&mut g, z + 5.0, 0.0);
+        assert_eq!(g.phase, RunPhase::Crashed);
+        assert!(g.y > 0.3, "struck mid-jump at {}", g.y);
+        let at = g.dist;
+        run(&mut g, 1.0);
+        assert_eq!((g.y, g.dist), (0.0, at));
+        assert!(!g.airborne());
+    }
+
+    #[test]
+    fn a_restart_from_the_pause_menu_starts_from_nothing() {
+        let mut g = started(1);
+        run(&mut g, 1.0);
+        g.input(RunInput::Pause);
+        g.input(RunInput::Left);
+        assert_eq!(g.phase, RunPhase::Paused, "a swipe does not leave the menu");
+        g.input(RunInput::Restart);
+        assert_eq!((g.phase, g.dist), (RunPhase::Countdown, 0.0));
+    }
+
+    #[test]
+    fn the_stages_follow_in_order_and_blend_only_at_their_boundaries() {
+        let mut g = started(1);
+        assert_eq!((g.stage(), g.stage_mix()), (Stage::Vessel, [1.0, 0.0, 0.0]));
+        g.dist = STAGE_M - 1.0;
+        let m = g.stage_mix();
+        assert!(m[0] > 0.5 && m[1] > 0.4 && m[2] == 0.0);
+        g.dist = STAGE_M * 1.5;
+        assert_eq!((g.stage(), g.stage_mix()), (Stage::Heart, [0.0, 1.0, 0.0]));
+        g.dist = STAGE_M * 3.0 + 1.0;
+        let m = g.stage_mix();
+        assert!(g.stage() == Stage::Vessel && m[0] > 0.5 && m[2] > 0.4);
+        for k in 0..3000 {
+            g.dist = k as f32 * 1.7;
+            let m = g.stage_mix();
+            assert!((m.iter().sum::<f32>() - 1.0).abs() < 1e-5 && m.iter().all(|w| (0.0..=1.0).contains(w)));
+        }
+    }
+
+    #[test]
+    fn the_heart_beats_in_pairs_and_the_brain_is_mostly_clots() {
+        let mut g = started(3);
+        g.speed = MAX_SPEED;
+        g.obstacles.clear();
+        g.next_row_z = STAGE_M + 1.0;
+        while g.next_row_z < STAGE_M * 40.0 {
+            g.spawn_row();
+        }
+        let mut rows: Vec<f32> = g.obstacles.iter().map(|o| o.z).collect();
+        rows.dedup();
+        let in_heart = |w: &&[f32]| Stage::at(w[0]) == Stage::Heart && Stage::at(w[1]) == Stage::Heart;
+        let gaps: Vec<f32> = rows.windows(2).filter(in_heart).map(|w| w[1] - w[0]).collect();
+        let fair = MAX_SPEED * REACT_S;
+        assert!(gaps.iter().all(|d| *d >= fair - 1e-3), "no gap is under the reaction distance");
+        assert!(gaps.iter().filter(|d| **d < fair * 1.2).count() > gaps.len() / 3);
+        assert!(gaps.iter().filter(|d| **d > fair * 1.8).count() > gaps.len() / 3);
+        let share = |stage: Stage, kind: Barrier| {
+            let all: Vec<_> = g.obstacles.iter().filter(|o| Stage::at(o.z) == stage).collect();
+            all.iter().filter(|o| o.kind == kind).count() as f32 / all.len() as f32
+        };
+        assert!(share(Stage::Heart, Barrier::High) > 0.45 && share(Stage::Brain, Barrier::Wall) > 0.5);
+        assert!(share(Stage::Vessel, Barrier::High) < 0.4 && share(Stage::Vessel, Barrier::Wall) < 0.4);
     }
 
     /// Reads the next row and takes its nearest lane that is not a wall.

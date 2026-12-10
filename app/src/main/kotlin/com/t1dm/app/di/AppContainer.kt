@@ -90,6 +90,15 @@ import com.t1dm.core.model.PaintStroke
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
 import com.t1dm.core.model.RolledForecast
+import com.t1dm.core.model.RUN_NAME_DEFAULT
+import com.t1dm.core.model.RunBoard
+import com.t1dm.core.model.RunScore
+import com.t1dm.core.model.decodeRunScores
+import com.t1dm.core.model.encodeRunScores
+import com.t1dm.core.model.runName
+import com.t1dm.core.model.withRun
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.t1dm.core.model.ThermalStatus
 import com.t1dm.calc.AdviceResult
 import com.t1dm.calc.AnchorInfo
@@ -250,6 +259,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val KV_WARMUP_HOURS = "inference.warmup_hours"
 
 private const val KV_TWIN_RUN_BEST = "twin.run_best"
+private const val KV_TWIN_RUN_SCORES = "twin.run_scores"
+private const val KV_TWIN_RUN_NAME = "twin.run_name"
 
 private const val KEY_LIBRE3_ACCOUNT = "libre3.accountId"
 
@@ -2059,10 +2070,28 @@ class AppContainer(context: Context) {
 
     val twinOverrides: Flow<Map<String, Double>> get() = repository.observeTwinOverrides()
 
-    val twinRunBest: Flow<Int> get() = repository.observeKv(KV_TWIN_RUN_BEST).map { it?.toIntOrNull() ?: 0 }
+    /** Best first. A best from before the board existed stands as its one row. */
+    val twinRunScores: Flow<List<RunScore>>
+        get() = combine(repository.observeKv(KV_TWIN_RUN_SCORES), repository.observeKv(KV_TWIN_RUN_BEST)) { board, best ->
+            decodeRunScores(board).ifEmpty { listOfNotNull(best?.toIntOrNull()?.let { RunScore(RUN_NAME_DEFAULT, it, 0L) }) }
+        }
 
-    fun setTwinRunBest(score: Int) {
-        appScope.launch { repository.putKv(KV_TWIN_RUN_BEST, score.toString(), System.currentTimeMillis()) }
+    val twinRunName: Flow<String> get() = repository.observeKv(KV_TWIN_RUN_NAME).map(::runName)
+
+    /** No server keeps a leaderboard yet; sending a score there needs its own privacy switch. */
+    val twinRunBoard = RunBoard { null }
+
+    private val runBoardLock = Mutex()
+
+    /** Puts [run] on the board, or renames it there, and keeps its initials for the next run. */
+    fun addTwinRunScore(run: RunScore) {
+        appScope.launch {
+            runBoardLock.withLock {
+                val board = twinRunScores.first().withRun(run)
+                val now = System.currentTimeMillis()
+                repository.putKvBatch(mapOf(KV_TWIN_RUN_SCORES to encodeRunScores(board), KV_TWIN_RUN_NAME to run.name), now)
+            }
+        }
     }
 
     /** null clears the edit, so the trait follows the scan again. */

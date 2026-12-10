@@ -24,16 +24,17 @@ pub const VERTEX_SHADER: u32 = 0x8B31;
 pub const COMPILE_STATUS: u32 = 0x8B81;
 pub const LINK_STATUS: u32 = 0x8B82;
 
-// Android links libGLESv3; a host gets stubs returning zero, so the crate builds and tests.
+// Android links libGLESv3; a host gets stubs returning zero, or its own GLES under `host-gl`.
 macro_rules! gl_api {
     ($(fn $name:ident($($arg:ident: $ty:ty),*) $(-> $ret:ty)?;)*) => {
-        #[cfg(target_os = "android")]
-        #[link(name = "GLESv3")]
+        #[cfg(any(target_os = "android", feature = "host-gl"))]
+        #[cfg_attr(target_os = "android", link(name = "GLESv3"))]
+        #[cfg_attr(not(target_os = "android"), link(name = "GLESv2"))]
         extern "C" {
             $(pub fn $name($($arg: $ty),*) $(-> $ret)?;)*
         }
         $(
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", feature = "host-gl")))]
             pub unsafe fn $name($(_: $ty),*) $(-> $ret)? {
                 $(<$ret>::default())?
             }
@@ -56,6 +57,7 @@ gl_api! {
     fn glUseProgram(program: u32);
     fn glGetUniformLocation(program: u32, name: *const c_char) -> i32;
     fn glUniform1f(loc: i32, x: f32);
+    fn glUniform2f(loc: i32, x: f32, y: f32);
     fn glUniform3f(loc: i32, x: f32, y: f32, z: f32);
     fn glUniform4f(loc: i32, x: f32, y: f32, z: f32, w: f32);
     fn glUniformMatrix4fv(loc: i32, count: i32, transpose: u8, value: *const f32);

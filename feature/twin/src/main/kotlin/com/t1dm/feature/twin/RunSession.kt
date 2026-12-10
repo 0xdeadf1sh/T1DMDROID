@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.util.Log
 import androidx.compose.runtime.Stable
@@ -19,6 +20,7 @@ import com.t1dm.core.model.RunInput
 import com.t1dm.core.model.RunPhase
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
+import com.t1dm.core.model.RunStage
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.pow
 
@@ -33,7 +35,7 @@ internal class RunStart(
 
 /** One run: the GL thread steps and draws [world]; the UI reads [frame] and drains [events]. */
 internal class RunSession(val world: RunWorld) {
-    @Volatile var frame = RunFrame(RunPhase.Intro, 0, 0, 0, 1f, emptyList())
+    @Volatile var frame = RunFrame(RunPhase.Intro, 0, 0, 0, RunStage.Vessel, 1f, emptyList())
         private set
     val events = ConcurrentLinkedQueue<RunEvent>()
 
@@ -127,14 +129,21 @@ class TwinRunController internal constructor(
     }
 }
 
-/** Plays the runner's effects as game audio on the media stream; main thread only. */
+/** Plays the runner's effects as game audio on the media stream, on a thread of its own. */
 internal class RunSoundPlayer(sound: (RunEvent) -> RunSound) {
+    // An AudioTrack call can block for milliseconds; on the main thread that is a dropped frame.
+    private val thread = HandlerThread("run-sound").apply { start() }
+    private val worker = Handler(thread.looper)
     private val tracks = HashMap<RunEvent, AudioTrack>()
     private val rates = HashMap<RunEvent, Int>()
     private var streak = 0
     private var lastPickupNs = 0L
 
     init {
+        worker.post { build(sound) }
+    }
+
+    private fun build(sound: (RunEvent) -> RunSound) {
         runCatching {
             for (e in RunEvent.entries) {
                 val s = sound(e)
@@ -161,25 +170,30 @@ internal class RunSoundPlayer(sound: (RunEvent) -> RunSound) {
 
     /** Pickups taken in quick succession climb a semitone each, up to an octave. */
     fun play(e: RunEvent) {
-        val track = tracks[e] ?: return
-        var rate = rates[e] ?: return
-        if (e == RunEvent.Pickup) {
-            val now = System.nanoTime()
-            streak = if (now - lastPickupNs < STREAK_NS) minOf(streak + 1, 12) else 0
-            lastPickupNs = now
-            rate = (rate * 2f.pow(streak / 12f)).toInt()
-        }
-        runCatching {
-            track.stop()
-            track.reloadStaticData()
-            track.setPlaybackRate(rate)
-            track.play()
+        val now = System.nanoTime()
+        worker.post {
+            val track = tracks[e] ?: return@post
+            var rate = rates[e] ?: return@post
+            if (e == RunEvent.Pickup) {
+                streak = if (now - lastPickupNs < STREAK_NS) minOf(streak + 1, 12) else 0
+                lastPickupNs = now
+                rate = (rate * 2f.pow(streak / 12f)).toInt()
+            }
+            runCatching {
+                track.stop()
+                track.reloadStaticData()
+                track.setPlaybackRate(rate)
+                track.play()
+            }
         }
     }
 
     fun release() {
-        tracks.values.forEach { runCatching { it.release() } }
-        tracks.clear()
+        worker.post {
+            tracks.values.forEach { runCatching { it.release() } }
+            tracks.clear()
+        }
+        thread.quitSafely()
     }
 
     private companion object {

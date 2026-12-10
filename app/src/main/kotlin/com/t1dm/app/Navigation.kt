@@ -120,6 +120,7 @@ import com.t1dm.core.model.InferenceCause
 import com.t1dm.core.model.InferenceState
 import com.t1dm.core.model.ReadingFlag
 import com.t1dm.core.model.ReadingProvenance
+import com.t1dm.core.model.RUN_NAME_DEFAULT
 import com.t1dm.core.model.InsulinPresetSpec
 import com.t1dm.core.model.BezierCurve
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -1428,8 +1429,11 @@ private fun T1dmNavHost(
             val overrides by container.twinOverrides.collectAsState(null)
             val sensors by container.twinSensors.collectAsState(emptyList())
             val lossMin by container.settingsStore.lossMin.collectAsState(20)
-            val runBest by container.twinRunBest.collectAsState(0)
-            val run = remember { TwinRun(container.nativeCore::createRunWorld, container.nativeCore::runSound) }
+            val runScores by container.twinRunScores.collectAsState(emptyList())
+            val runName by container.twinRunName.collectAsState(RUN_NAME_DEFAULT)
+            val run = remember {
+                TwinRun(container.nativeCore::createRunWorld, container.nativeCore::runSound, container.twinRunBoard)
+            }
             // Unloaded would read as no scan, and the body would morph in from neutral.
             val loaded = scans ?: return@composable
             TwinScreen(
@@ -1444,8 +1448,9 @@ private fun T1dmNavHost(
                 onScanSkin = { navController.navigate("twin/shoot/skin") { launchSingleTop = true } },
                 onCaptures = { navController.navigate("twin/captures") { launchSingleTop = true } },
                 run = run,
-                runBest = runBest,
-                onRunBest = container::setTwinRunBest,
+                runScores = runScores,
+                runName = runName,
+                onRunScore = container::addTwinRunScore,
             )
         }
         composable(

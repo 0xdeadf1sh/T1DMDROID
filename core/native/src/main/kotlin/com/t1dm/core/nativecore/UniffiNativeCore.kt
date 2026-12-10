@@ -80,6 +80,7 @@ import com.t1dm.core.model.RunInput
 import com.t1dm.core.model.RunPhase
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
+import com.t1dm.core.model.RunStage
 import com.t1dm.core.model.PrevGlucose
 import com.t1dm.core.model.TimeHead
 import uniffi.t1dm_core.CoreException
@@ -565,6 +566,7 @@ private class UniffiRunWorld(private val rust: UniffiRunWorldObject) : RunWorld 
             score = f.score.toInt(),
             pickups = f.pickups.toInt(),
             count = f.count.toInt(),
+            stage = RunStage.entries[f.stage.toInt()],
             panel = f.panel,
             events = if (f.events.isEmpty()) emptyList() else f.events.map { RunEvent.entries[it.ordinal] },
         )

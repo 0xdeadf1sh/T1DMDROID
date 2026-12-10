@@ -1,10 +1,10 @@
 //! Draws a stepped [`World`] into the current GLES 3 context.
 
-use super::game::{self, Barrier};
+use super::game::{self, Barrier, Stage};
 use super::gl::*;
 use super::math::{invert, look_at, mul, perspective, Mat4};
 use super::particles::STRIDE;
-use super::scene::{self, PALM_STRIDE};
+use super::scene::{self, PROP_STRIDE};
 use super::shaders::*;
 use super::{World, DM};
 use std::collections::HashMap;
@@ -14,17 +14,21 @@ const NEAR: f32 = 4.0;
 const FAR: f32 = 5200.0;
 const SCENERY_BEHIND_M: f32 = 30.0;
 const SCENERY_AHEAD_M: f32 = 430.0;
-const PALMS_AHEAD_M: f32 = 320.0;
+const DRIFT_AHEAD_M: f32 = 300.0;
 const POST: f32 = 0.4;
-const PICKUP: f32 = 1.5;
+const PICKUP: f32 = 2.2;
 const PAD: f32 = 4.5;
 const ARCH_BAR: f32 = 0.9;
+/// A drifter of size 1 is this wide (dm).
+const DRIFTER: f32 = 8.0;
 /// Floats per instance: centre, half-extents, tint (rgb, fill), yaw.
 const BOX_STRIDE: usize = 11;
-/// Centre, half-extents, window seed.
-const BUILDING_STRIDE: usize = 7;
-/// Foot, then size and turn.
-const PALM_INSTANCE: usize = 5;
+/// Centre, then size, turn and tumble, then tint.
+const PROP_INSTANCE: usize = 9;
+/// The prop meshes, in the order `World::props` holds their instances.
+pub(super) const CELL: usize = 0;
+pub(super) const NEURON: usize = 1;
+pub(super) const HEX: usize = 2;
 
 /// A ±1 cube as 12 triangles.
 fn cube() -> Vec<f32> {
@@ -93,6 +97,10 @@ impl Prog {
         glUniform1f(self.at(name), v);
     }
 
+    unsafe fn f2(&self, name: &str, x: f32, y: f32) {
+        glUniform2f(self.at(name), x, y);
+    }
+
     unsafe fn f3(&self, name: &str, v: [f32; 3]) {
         glUniform3f(self.at(name), v[0], v[1], v[2]);
     }
@@ -105,12 +113,11 @@ impl Prog {
 /// Every program, array and buffer; valid for one GL context.
 pub struct Gl {
     backdrop: Prog,
-    sky: Prog,
+    tunnel: Prog,
     track: Prog,
     body: Prog,
     boxes: Prog,
-    buildings: Prog,
-    palms: Prog,
+    props: Prog,
     streaks: Prog,
     veil: Prog,
     empty_vao: u32,
@@ -118,11 +125,8 @@ pub struct Gl {
     body_vbo: u32,
     box_vao: u32,
     box_vbo: u32,
-    building_vao: u32,
-    building_vbo: u32,
-    palm_vao: u32,
-    palm_vbo: u32,
-    palm_verts: i32,
+    /// Per prop mesh: its array, its instance buffer and its vertex count.
+    prop: [(u32, u32, i32); 3],
     streak_vao: u32,
     streak_vbo: u32,
 }
@@ -168,12 +172,13 @@ impl Gl {
         let full = s.fullscreen_vs.as_c_str();
         let world = ["uC1", "uC2", "uC3", "uBg", "uReveal"];
         let backdrop = Prog::build(full, &s.backdrop_fs, &["uC1", "uBg"])?;
-        let sky = Prog::build(full, &c(SKY_FS)?, &[&world[..], &["uInvVp", "uEye", "uT"][..]].concat())?;
-        let track = Prog::build(&c(TRACK_VS)?, &c(TRACK_FS)?, &[&world[..], &["uMvp", "uLane", "uScroll"][..]].concat())?;
+        let bore = ["uInvVp", "uEye", "uT", "uMix", "uBore", "uScroll", "uBeat"];
+        let tunnel = Prog::build(full, &c(TUNNEL_FS)?, &[&world[..], &bore[..]].concat())?;
+        let lanes = ["uMvp", "uLane", "uWall", "uScroll"];
+        let track = Prog::build(&c(TRACK_VS)?, &c(TRACK_FS)?, &[&world[..], &lanes[..]].concat())?;
         let body = Prog::build(&s.body_vs, &s.body_fs, &["uMvp", "uEye", "uT", "uC1", "uC2", "uHeadY", "uHeadFade"])?;
         let boxes = Prog::build(&c(BOX_VS)?, &c(BOX_FS)?, &["uMvp", "uReveal"])?;
-        let buildings = Prog::build(&c(BUILDING_VS)?, &c(BUILDING_FS)?, &[&world[..], &["uMvp", "uHaze"][..]].concat())?;
-        let palms = Prog::build(&c(PALM_VS)?, &c(PALM_FS)?, &[&world[..], &["uMvp", "uHaze", "uT"][..]].concat())?;
+        let props = Prog::build(&c(PROP_VS)?, &c(PROP_FS)?, &["uMvp", "uEye", "uBg", "uHaze", "uReveal"])?;
         let streaks = Prog::build(&c(STREAK_VS)?, &c(STREAK_FS)?, &["uMvp", "uAspect", "uFocal"])?;
         let veil = Prog::build(full, &c(VEIL_FS)?, &["uColor"])?;
 
@@ -186,36 +191,32 @@ impl Gl {
         upload(&bary, STATIC_DRAW);
         attributes(1, &[3], 0);
 
-        let cube = cube();
-        let instanced = |sizes: &[i32]| {
+        let instanced = |mesh: &[f32], width: i32, sizes: &[i32]| {
             let vao = gen_vao();
             gen_buffer();
-            upload(&cube, STATIC_DRAW);
-            attributes(0, &[3], 0);
+            upload(mesh, STATIC_DRAW);
+            attributes(0, &[width], 0);
             let vbo = gen_buffer();
             attributes(1, sizes, 1);
             (vao, vbo)
         };
-        let (box_vao, box_vbo) = instanced(&[3, 3, 4, 1]);
-        let (building_vao, building_vbo) = instanced(&[3, 3, 1]);
-        let palm_vao = gen_vao();
-        gen_buffer();
-        upload(&w.palm, STATIC_DRAW);
-        attributes(0, &[PALM_STRIDE as i32], 0);
-        let palm_vbo = gen_buffer();
-        attributes(1, &[3, 2], 1);
+        let (box_vao, box_vbo) = instanced(&cube(), 3, &[3, 3, 4, 1]);
+        let mut prop = [(0, 0, 0); 3];
+        for (slot, mesh) in prop.iter_mut().zip(&w.meshes) {
+            let (vao, vbo) = instanced(mesh, PROP_STRIDE as i32, &[3, 3, 3]);
+            *slot = (vao, vbo, (mesh.len() / PROP_STRIDE) as i32);
+        }
         let streak_vao = gen_vao();
         let streak_vbo = gen_buffer();
         attributes(0, &[3, 3, 2, 4], 0);
         glBindVertexArray(0);
         Ok(Gl {
             backdrop,
-            sky,
+            tunnel,
             track,
             body,
             boxes,
-            buildings,
-            palms,
+            props,
             streaks,
             veil,
             empty_vao,
@@ -223,11 +224,7 @@ impl Gl {
             body_vbo,
             box_vao,
             box_vbo,
-            building_vao,
-            building_vbo,
-            palm_vao,
-            palm_vbo,
-            palm_verts: (w.palm.len() / PALM_STRIDE) as i32,
+            prop,
             streak_vao,
             streak_vbo,
         })
@@ -263,7 +260,7 @@ impl World {
         let col = &self.colors;
         let (bg, c1, c2, c3) = (col.bg, col.primary, col.secondary, col.accent);
         let reveal = self.camera.reveal;
-        let dist = self.game.dist;
+        let dist = self.game.view_dist();
 
         if self.overlay {
             // The panel's frame is beneath: fade this one in over it by constant alpha.
@@ -298,55 +295,39 @@ impl World {
             let haze = [bg[0] + c2[0] * 0.3, bg[1] + c2[1] * 0.3, bg[2] + c2[2] * 0.3];
             glEnable(BLEND);
             glBlendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA);
-            glUseProgram(gl.sky.id);
-            palette(&gl.sky);
-            gl.sky.mat("uInvVp", &invert(&mvp));
-            gl.sky.f3("uEye", eye);
-            gl.sky.f1("uT", self.t);
+            let beat = scene::beat(self.t);
+            let (bore, axis) = (scene::TUNNEL_R_M * DM, scene::TUNNEL_Y_M * DM);
+            glUseProgram(gl.tunnel.id);
+            palette(&gl.tunnel);
+            gl.tunnel.mat("uInvVp", &invert(&mvp));
+            gl.tunnel.f3("uEye", eye);
+            gl.tunnel.f1("uT", self.t);
+            gl.tunnel.f3("uMix", self.game.stage_mix());
+            gl.tunnel.f2("uBore", bore, axis);
+            // Every pattern along the wall repeats within this, so the wrap never shows.
+            gl.tunnel.f1("uScroll", (dist * DM) % 6300.0);
+            gl.tunnel.f1("uBeat", beat);
             glDrawArrays(TRIANGLES, 0, 3);
 
             glEnable(DEPTH_TEST);
             glDepthMask(1);
             glDisable(BLEND);
-            self.instances.clear();
-            let slots = |pitch: f32, ahead: f32| {
-                ((dist - SCENERY_BEHIND_M) / pitch).floor() as i32..=((dist + ahead) / pitch).floor() as i32
-            };
-            for row in 0..2 {
-                for side in [-1, 1] {
-                    for slot in slots(scene::BUILDING_PITCH_M, SCENERY_AHEAD_M) {
-                        let Some(b) = scene::building(slot, side, row) else { continue };
-                        let hy = b.h * DM / 2.0;
-                        self.instances.extend_from_slice(&[-b.x * DM, hy, (b.z - dist) * DM, b.half_w * DM, hy, b.half_d * DM, b.seed]);
-                    }
+            self.drifters(beat);
+            glUseProgram(gl.props.id);
+            gl.props.mat("uMvp", &mvp);
+            gl.props.f3("uEye", eye);
+            gl.props.f3("uBg", bg);
+            gl.props.f3("uHaze", haze);
+            gl.props.f1("uReveal", reveal);
+            for (&(vao, vbo, verts), instances) in gl.prop.iter().zip(&self.props) {
+                if instances.is_empty() {
+                    continue;
                 }
+                glBindVertexArray(vao);
+                glBindBuffer(ARRAY_BUFFER, vbo);
+                upload(instances, DYNAMIC_DRAW);
+                glDrawArraysInstanced(TRIANGLES, 0, verts, (instances.len() / PROP_INSTANCE) as i32);
             }
-            glUseProgram(gl.buildings.id);
-            palette(&gl.buildings);
-            gl.buildings.mat("uMvp", &mvp);
-            gl.buildings.f3("uHaze", haze);
-            glBindVertexArray(gl.building_vao);
-            glBindBuffer(ARRAY_BUFFER, gl.building_vbo);
-            upload(&self.instances, DYNAMIC_DRAW);
-            glDrawArraysInstanced(TRIANGLES, 0, 36, (self.instances.len() / BUILDING_STRIDE) as i32);
-
-            self.instances.clear();
-            for side in [-1, 1] {
-                for slot in slots(scene::PALM_PITCH_M, PALMS_AHEAD_M) {
-                    let Some((size, turn)) = scene::palm(slot, side) else { continue };
-                    let z = (slot as f32 * scene::PALM_PITCH_M - dist) * DM;
-                    self.instances.extend_from_slice(&[side as f32 * scene::PALM_X_M * DM, 0.0, z, size, turn]);
-                }
-            }
-            glUseProgram(gl.palms.id);
-            palette(&gl.palms);
-            gl.palms.mat("uMvp", &mvp);
-            gl.palms.f3("uHaze", haze);
-            gl.palms.f1("uT", self.t);
-            glBindVertexArray(gl.palm_vao);
-            glBindBuffer(ARRAY_BUFFER, gl.palm_vbo);
-            upload(&self.instances, DYNAMIC_DRAW);
-            glDrawArraysInstanced(TRIANGLES, 0, gl.palm_verts, (self.instances.len() / PALM_INSTANCE) as i32);
 
             glEnable(BLEND);
             glDepthMask(0);
@@ -354,6 +335,7 @@ impl World {
             palette(&gl.track);
             gl.track.mat("uMvp", &mvp);
             gl.track.f1("uLane", game::LANE_W * DM);
+            gl.track.f1("uWall", (bore * bore - axis * axis).sqrt());
             gl.track.f1("uScroll", (dist * DM) % 60.0);
             glBindVertexArray(gl.empty_vao);
             glDrawArrays(TRIANGLE_STRIP, 0, 4);
@@ -427,9 +409,47 @@ impl World {
         glDrawArrays(TRIANGLES, 0, (self.expanded.len() / 3) as i32);
     }
 
-    /// The arches, barriers, pickups and the runner's pad as instances, farthest first.
+    /// The cells, neurons and glucose in view, as instances per mesh.
+    fn drifters(&mut self, beat: f32) {
+        let g = &self.game;
+        let dist = g.view_dist();
+        let col = &self.colors;
+        for list in self.props.iter_mut() {
+            list.clear();
+        }
+        let pitch = scene::DRIFTER_PITCH_M;
+        let slots = ((dist - SCENERY_BEHIND_M) / pitch).floor() as i32..=((dist + DRIFT_AHEAD_M) / pitch).floor() as i32;
+        for slot in slots {
+            for side in [-1, 1] {
+                for row in 0..2 {
+                    let Some(d) = scene::drifter(slot, side, row) else { continue };
+                    let at = [-d.x * DM, d.y * DM, (d.z - dist) * DM];
+                    let spin = self.t * (0.3 + d.seed * 0.02) + d.seed;
+                    let (mesh, size, tint) = match d.stage {
+                        Stage::Vessel => (CELL, d.size, col.primary),
+                        // The heart's cells swell on the beat.
+                        Stage::Heart => (CELL, d.size * (1.0 + 0.25 * beat), col.secondary),
+                        Stage::Brain => (NEURON, d.size * 1.6, col.accent),
+                    };
+                    let list = &mut self.props[mesh];
+                    list.extend_from_slice(&at);
+                    list.extend_from_slice(&[size * DRIFTER, spin * 0.7, spin]);
+                    list.extend_from_slice(&tint);
+                }
+            }
+        }
+        for p in g.items.iter().filter(|p| !p.taken) {
+            let list = &mut self.props[HEX];
+            list.extend_from_slice(&[-p.lane as f32 * game::LANE_W * DM, p.y * DM, (p.z - dist) * DM]);
+            list.extend_from_slice(&[PICKUP, self.t * 3.0 + p.z, 0.0]);
+            list.extend_from_slice(&col.accent);
+        }
+    }
+
+    /// The arches, barriers and the runner's pad as instances, farthest first.
     fn boxes(&mut self) {
         let g = &self.game;
+        let dist = g.view_dist();
         let col = &self.colors;
         let (c1, c2, c3) = (col.primary, col.secondary, col.accent);
         let mixed = [(c1[0] + c2[0]) * 0.5, (c1[1] + c2[1]) * 0.5, (c1[2] + c2[2]) * 0.5];
@@ -440,8 +460,8 @@ impl World {
         order.clear();
         let pitch = scene::ARCH_PITCH_M;
         let (aw, ah) = (scene::ARCH_HALF_W_M * DM, scene::ARCH_H_M * DM);
-        for slot in (g.dist / pitch).floor() as i32..=((g.dist + SCENERY_AHEAD_M) / pitch).floor() as i32 {
-            let z = ((slot as f32 + 0.5) * pitch - g.dist) * DM;
+        for slot in (dist / pitch).floor() as i32..=((dist + SCENERY_AHEAD_M) / pitch).floor() as i32 {
+            let z = ((slot as f32 + 0.5) * pitch - dist) * DM;
             let from = v.len();
             push_box(v, [0.0, ah, z], [aw + ARCH_BAR, ARCH_BAR, ARCH_BAR], c3, 0.5, 0.0);
             push_box(v, [-aw, ah / 2.0, z], [ARCH_BAR, ah / 2.0, ARCH_BAR], c2, 0.3, 0.0);
@@ -451,26 +471,39 @@ impl World {
         let w = game::BARRIER_HALF_W * DM;
         for o in &g.obstacles {
             let x = -o.lane as f32 * game::LANE_W * DM;
-            let z = (o.z - g.dist) * DM;
+            let z = (o.z - dist) * DM;
             let d = o.kind.half_depth() * DM;
             let from = v.len();
             match o.kind {
-                Barrier::Low => push_box(v, [x, game::LOW_H * DM / 2.0, z], [w, game::LOW_H * DM / 2.0, d], c1, 0.2, 0.0),
-                Barrier::Wall => push_box(v, [x, game::WALL_H * DM / 2.0, z], [w, game::WALL_H * DM / 2.0, d], mixed, 0.2, 0.0),
+                // Plaque: a slab with a ragged crest, none of it above the height to clear.
+                Barrier::Low => {
+                    let slab = game::LOW_H * DM * 0.36;
+                    push_box(v, [x, slab, z], [w, slab, d], c1, 0.25, 0.0);
+                    for k in -1..=1 {
+                        let lump = slab * (0.38 - 0.08 * (k as f32).abs());
+                        let turn = 0.6 + 0.5 * scene::hash(o.z as i32, k);
+                        push_box(v, [x + k as f32 * w * 0.6, slab * 2.0 + lump, z], [lump * 1.5, lump, lump * 1.5], c1, 0.5, turn);
+                    }
+                }
+                // A clot: slabs stacked askew, inside the lane and up to the wall's height.
+                Barrier::Wall => {
+                    let layer = game::WALL_H * DM / 8.0;
+                    for k in 0..4 {
+                        let turn = (scene::hash(o.z as i32, 20 + k) - 0.5) * 0.7;
+                        let half = w * (0.9 - 0.12 * k as f32);
+                        push_box(v, [x, layer * (2 * k + 1) as f32, z], [half, layer, d * 0.8], mixed, 0.25, turn);
+                    }
+                }
+                // A valve: a bar on posts, its lit lip marking what to slide under.
                 Barrier::High => {
                     let base = game::HIGH_BASE * DM;
                     let bar = game::HIGH_BAR_H * DM / 2.0;
                     push_box(v, [x, base + bar, z], [w, bar, d], c2, 0.2, 0.0);
+                    push_box(v, [x, base + 0.3, z], [w - POST * 2.0, 0.3, d * 1.3], c3, 0.7, 0.0);
                     push_box(v, [x - w + POST, base / 2.0, z], [POST, base / 2.0, POST], c2, 0.2, 0.0);
                     push_box(v, [x + w - POST, base / 2.0, z], [POST, base / 2.0, POST], c2, 0.2, 0.0);
                 }
             }
-            order.push((z, from, v.len()));
-        }
-        for p in g.items.iter().filter(|p| !p.taken) {
-            let z = (p.z - g.dist) * DM;
-            let from = v.len();
-            push_box(v, [-p.lane as f32 * game::LANE_W * DM, p.y * DM, z], [PICKUP; 3], c3, 0.5, self.t * 3.0 + p.z);
             order.push((z, from, v.len()));
         }
         // A pad under the runner that shrinks as the feet leave it, so a jump's height reads.

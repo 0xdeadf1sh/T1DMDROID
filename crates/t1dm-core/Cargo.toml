@@ -13,6 +13,10 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 
+[features]
+# Links the host's GLES so `run::shots` can draw the runner off the phone; tests only.
+host-gl = []
+
 [dependencies]
 # `cli` pulls in `uniffi::uniffi_bindgen_main`, used by the bindgen binary above to
 # emit the Kotlin bindings in library mode. thiserror drives CoreError.

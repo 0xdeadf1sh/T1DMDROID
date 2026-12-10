@@ -5,7 +5,14 @@ package com.t1dm.core.model
 /** [Intro] is the hand-off from the panel and the camera's fly-in; [Countdown] precedes a run. */
 enum class RunPhase { Intro, Countdown, Running, Paused, Crashed }
 
-enum class RunInput { Left, Right, Jump, Slide, Tap, Pause }
+/** [Tap] resumes a paused run; [Restart] begins again from a menu. */
+enum class RunInput { Left, Right, Jump, Slide, Tap, Pause, Restart }
+
+/** The body the run passes through, in order, then round again. */
+enum class RunStage { Vessel, Heart, Brain }
+
+/** One leaderboard row; [atMs] is when the run ended and names the row. */
+data class RunScore(val name: String, val score: Int, val atMs: Long)
 
 /** What the screen answers with sound and haptics; [Bump] is a lane change refused. */
 enum class RunEvent { Count, Go, Lane, Bump, Jump, Land, Slide, Pickup, Crash, Milestone }
@@ -45,6 +52,7 @@ data class RunFrame(
     val pickups: Int,
     /** The countdown's number while [phase] is [RunPhase.Countdown]. */
     val count: Int,
+    val stage: RunStage,
     val panel: Float,
     val events: List<RunEvent>,
 )

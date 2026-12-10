@@ -27,14 +27,21 @@ import com.t1dm.core.design.capturesIcon
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.scanIcon
+import com.t1dm.core.model.RUN_NAME_DEFAULT
+import com.t1dm.core.model.RunBoard
 import com.t1dm.core.model.RunEvent
+import com.t1dm.core.model.RunScore
 import com.t1dm.core.model.RunSound
 import com.t1dm.core.model.RunSpec
 import com.t1dm.core.model.TwinScan
 import com.t1dm.core.model.TwinTrait
 
 /** The Rust runner's two entry points; five taps on the twin's heart start a run with them. */
-class TwinRun(val open: (RunSpec) -> RunWorld, val sound: (RunEvent) -> RunSound)
+class TwinRun(
+    val open: (RunSpec) -> RunWorld,
+    val sound: (RunEvent) -> RunSound,
+    val board: RunBoard = RunBoard { null },
+)
 
 /** [latest] null: no scan yet, and the twin stands at MakeHuman's neutral. */
 @Composable
@@ -51,8 +58,9 @@ fun TwinScreen(
     onScanSkin: () -> Unit = {},
     onCaptures: () -> Unit = {},
     run: TwinRun? = null,
-    runBest: Int = 0,
-    onRunBest: (Int) -> Unit = {},
+    runScores: List<RunScore> = emptyList(),
+    runName: String = RUN_NAME_DEFAULT,
+    onRunScore: (RunScore) -> Unit = {},
 ) {
     val haptics = rememberT1dmHaptics()
     val draft = remember { mutableStateMapOf<String, Double>() }
@@ -140,7 +148,7 @@ fun TwinScreen(
         }
         // Above the bars: it takes every touch while a run is on.
         if (session != null && run != null) {
-            RunOverlay(session, run.sound, runBest, onRunBest, onExit = { runner?.stop() })
+            RunOverlay(session, run.sound, runScores, runName, onRunScore, run.board, onExit = { runner?.stop() })
         }
     }
 }

@@ -1,7 +1,7 @@
 //! The runner's own GLSL ES 3.00; the body and backdrop shaders are the panel's, passed in.
 
-/// The sky by view ray: haze, stars, a striped sun down the track and a ridge on the horizon.
-pub const SKY_FS: &str = r#"#version 300 es
+/// The vessel wall by view ray; `uMix` weighs the vessel, heart and brain looks.
+pub const TUNNEL_FS: &str = r#"#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform mat4 uInvVp;
@@ -10,46 +10,60 @@ uniform vec3 uC1;
 uniform vec3 uC2;
 uniform vec3 uC3;
 uniform vec3 uBg;
+uniform vec3 uMix;
+uniform vec2 uBore;
+uniform float uScroll;
+uniform float uBeat;
 uniform float uT;
 uniform float uReveal;
 out vec4 o;
 const float PI = 3.14159265;
-const float SUN_EL = 0.2;
-const float SUN_R = 0.125;
 float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
-float peaks(float az, float n, float salt) {
-    float x = (az / PI * 0.5 + 0.5) * n;
-    float i = floor(x);
-    return mix(hash(vec2(mod(i, n), salt)), hash(vec2(mod(i + 1.0, n), salt)), fract(x));
+float line(float v, float width) {
+    return 1.0 - min(abs(fract(v - 0.5) - 0.5) / (fwidth(v) * width), 1.0);
 }
 void main() {
     vec4 far = uInvVp * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize(far.xyz / far.w - uEye);
-    float el = d.y / max(length(d.xz), 1e-4);
-    float az = atan(d.x, d.z);
-    float up = max(el, 0.0);
-    vec3 c = uBg + uC2 * 0.32 * exp(-up * 5.0) + uC1 * 0.07 * exp(-up * 1.5);
+    // The heart's wall swells on the beat.
+    float bore = uBore.x * (1.0 + 0.05 * uBeat * uMix.y);
+    vec2 e = uEye.xy - vec2(0.0, uBore.y);
+    float a = max(dot(d.xy, d.xy), 1e-6);
+    float b = dot(e, d.xy);
+    float h = max(b * b - a * (dot(e, e) - bore * bore), 0.0);
+    vec3 p = uEye + d * ((-b + sqrt(h)) / a);
+    float turn = atan(p.x, p.y - uBore.y) / PI;
+    float along = p.z + uScroll;
+    float fog = exp(-max(p.z, 0.0) * 0.0009);
 
-    vec2 g = vec2(az, el) * 46.0;
-    vec2 id = floor(g);
-    float star = step(0.986, hash(id)) * smoothstep(0.3, 0.0, length(fract(g) - 0.5)) * step(0.06, el);
-    c += vec3(star) * (0.55 + 0.45 * sin(uT * 2.0 + hash(id + 3.0) * 6.28));
-
-    vec2 sp = vec2(az, el - SUN_EL);
-    float sr = length(sp);
-    vec3 sun = mix(uC2, uC3, clamp((el - SUN_EL + SUN_R) / (2.0 * SUN_R), 0.0, 1.0));
-    float low = clamp((SUN_EL + 0.04 - el) / (SUN_R + 0.04), 0.0, 1.0);
-    float gap = step(fract(el * 24.0 - uT * 0.12), low * 0.62);
-    float disc = smoothstep(SUN_R, SUN_R - 0.006, sr) * (1.0 - gap);
-    c = mix(c, sun * 1.3, disc);
-    c += sun * 0.3 * exp(-max(sr - SUN_R, 0.0) * 6.0) * (1.0 - disc);
-
-    float m = 0.03 + 0.085 * peaks(az, 36.0, 1.0) + 0.03 * peaks(az, 110.0, 2.0);
-    c = mix(c, uBg * 0.55 + uC1 * 0.025, smoothstep(m, m - 0.004, el));
-    c += uC1 * 0.7 * smoothstep(0.005, 0.0, abs(el - m));
-    c = mix(c, uBg, smoothstep(0.0, -0.02, el));
+    vec3 c = vec3(0.0);
+    if (uMix.x > 0.0) {
+        float ring = line(along / 90.0, 1.5);
+        float rib = line(turn * 9.0, 1.2);
+        vec2 cell = vec2(turn * 10.0, along / 60.0);
+        float blot = step(0.72, hash(floor(cell))) * smoothstep(0.5, 0.15, length(fract(cell) - 0.5));
+        float pulse = 0.5 + 0.5 * sin(along * 0.012 - uT * 5.0);
+        c += uMix.x * (uC2 * ring * (0.5 + 0.5 * pulse) + uC1 * rib * 0.18 + uC2 * blot * 0.22);
+    }
+    if (uMix.y > 0.0) {
+        float fibre = smoothstep(0.35, 0.5, abs(fract(turn * 5.0 + along / 150.0) - 0.5));
+        float ring = line(along / 150.0, 3.0);
+        c += uMix.y * (uC1 * fibre * (0.1 + 0.3 * uBeat) + uC2 * ring * (0.4 + 0.6 * uBeat));
+    }
+    if (uMix.z > 0.0) {
+        float fold = line(turn * 7.0 + sin(along / 45.0) * 0.35 + sin(along / 17.0) * 0.08, 1.6);
+        float lane = floor(turn * 14.0);
+        float run = fract(along / 700.0 - uT * (0.25 + 0.5 * hash(vec2(lane, 3.0))) + hash(vec2(lane, 7.0)));
+        float spark = line(turn * 14.0 + 0.5, 2.0) * smoothstep(0.06, 0.0, run) * step(0.5, hash(vec2(lane, 9.0)));
+        c += uMix.z * (uC2 * fold * 0.4 + uC1 * fold * 0.12 + uC3 * spark * 1.4);
+    }
+    vec3 haze = uBg + uC2 * 0.3;
+    // The far end glows where the bore runs out of sight.
+    float depth = clamp(1.0 - fog, 0.0, 1.0);
+    vec3 end = haze + (uC3 * 0.35 + uC2 * 0.25) * pow(depth, 6.0);
+    c = mix(end, uBg * 0.6 + c, fog);
     o = vec4(c, uReveal);
 }
 "#;
@@ -64,11 +78,12 @@ void main() {
 }
 "#;
 
-/// Decimetres. Three lanes of `uLane` between bright rails; the cross lines scroll by `uScroll`.
+/// Decimetres. Three lanes of `uLane` between bright rails, out to the wall at `uWall`.
 pub const TRACK_FS: &str = r#"#version 300 es
 precision highp float;
 in vec3 vW;
 uniform float uLane;
+uniform float uWall;
 uniform float uScroll;
 uniform float uReveal;
 uniform vec3 uC1;
@@ -80,6 +95,7 @@ float grid(float v) {
 }
 void main() {
     float ax = abs(vW.x);
+    if (ax > uWall) discard;
     float inside = step(ax, uLane * 1.5);
     float lane = vW.x / uLane - 0.5;
     float rail = (1.0 - min(abs(fract(lane - 0.5) - 0.5) / (fwidth(lane) * 2.5), 1.0)) * step(ax, uLane * 1.6);
@@ -89,7 +105,7 @@ void main() {
     float glare = exp(-ax / 90.0) * (1.0 - fog);
     vec3 c = uC1 * rail + uC2 * cross_ * (0.14 + 0.3 * inside) + uC1 * side * 0.12 * (1.0 - inside);
     c += uC3 * glare * 0.5;
-    float a = rail + cross_ * (0.25 + 0.4 * inside) + side * 0.2 * (1.0 - inside) + 0.3 * inside + glare * 0.5;
+    float a = rail + cross_ * (0.25 + 0.4 * inside) + side * 0.2 * (1.0 - inside) + 0.45 * inside + glare * 0.5;
     o = vec4(c, clamp(a, 0.0, 1.0) * fog * uReveal);
 }
 "#;
@@ -138,104 +154,46 @@ void main() {
 }
 "#;
 
-pub const BUILDING_VS: &str = r#"#version 300 es
-layout(location = 0) in vec3 aPos;
-layout(location = 1) in vec3 aCentre;
-layout(location = 2) in vec3 aHalf;
-layout(location = 3) in float aSeed;
-uniform mat4 uMvp;
-out vec3 vL;
-out float vZ;
-flat out vec3 vHalf;
-flat out float vSeed;
-void main() {
-    vec3 w = aCentre + aPos * aHalf;
-    vL = aPos;
-    vZ = w.z;
-    vHalf = aHalf;
-    vSeed = aSeed;
-    gl_Position = uMvp * vec4(w, 1.0);
-}
-"#;
-
-/// A tower: dark faces, lit windows picked by `vSeed`, neon edges.
-pub const BUILDING_FS: &str = r#"#version 300 es
-precision highp float;
-in vec3 vL;
-in float vZ;
-flat in vec3 vHalf;
-flat in float vSeed;
-uniform vec3 uC1;
-uniform vec3 uC2;
-uniform vec3 uC3;
-uniform vec3 uBg;
-uniform vec3 uHaze;
-uniform float uReveal;
-out vec4 o;
-float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-void main() {
-    vec3 d = (1.0 - abs(vL)) * vHalf;
-    float mid = d.x + d.y + d.z - min(d.x, min(d.y, d.z)) - max(d.x, max(d.y, d.z));
-    float edge = 1.0 - smoothstep(0.6, 0.6 + fwidth(mid) * 1.5, mid);
-    vec3 a = abs(vL);
-    float roof = step(max(a.x, a.z), a.y);
-    vec2 uv = a.x > a.z ? vec2(vL.z * vHalf.z, vL.y * vHalf.y) : vec2(vL.x * vHalf.x, vL.y * vHalf.y);
-    vec2 cell = uv / vec2(11.0, 15.0);
-    vec2 f = fract(cell);
-    float h = hash(floor(cell) + vSeed);
-    float pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.25, f.y) * step(f.y, 0.8) * step(0.6, h);
-    // Far off, a window is smaller than a pixel: fade to the wall's mean glow.
-    float sharp = clamp(1.0 - max(fwidth(cell.x), fwidth(cell.y)), 0.0, 1.0);
-    vec3 lamp = mix(uC1, uC3, step(0.88, h));
-    vec3 c = uBg * 0.5 + uC2 * 0.035;
-    c += (lamp * pane * sharp * 0.8 + uC1 * 0.1 * (1.0 - sharp)) * (1.0 - roof);
-    c += uC2 * edge * 0.9;
-    c = mix(uHaze, c, exp(-max(vZ, 0.0) * 0.0009));
-    o = vec4(mix(uBg, c, uReveal), 1.0);
-}
-"#;
-
-/// One instance per palm: stood at `aAt`, sized and turned by `aLook`; its fronds sway.
-pub const PALM_VS: &str = r#"#version 300 es
+/// One instance per prop: sized, tumbled about x and turned about y by `aLook`, at `aAt`.
+pub const PROP_VS: &str = r#"#version 300 es
 layout(location = 0) in vec4 aPos;
 layout(location = 1) in vec3 aAt;
-layout(location = 2) in vec2 aLook;
+layout(location = 2) in vec3 aLook;
+layout(location = 3) in vec3 aTint;
 uniform mat4 uMvp;
-uniform float uT;
+out vec3 vW;
 out float vGlow;
-out float vZ;
-out float vY;
+flat out vec3 vTint;
 void main() {
-    float c = cos(aLook.y);
-    float s = sin(aLook.y);
     vec3 p = aPos.xyz * aLook.x;
-    vec3 w = aAt + vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
-    w.x += aPos.w * sin(uT * 1.7 + aLook.y * 5.0) * 1.3;
+    float cp = cos(aLook.z);
+    float sp = sin(aLook.z);
+    p = vec3(p.x, cp * p.y - sp * p.z, sp * p.y + cp * p.z);
+    float cy = cos(aLook.y);
+    float sy = sin(aLook.y);
+    vW = aAt + vec3(cy * p.x + sy * p.z, p.y, cy * p.z - sy * p.x);
     vGlow = aPos.w;
-    vZ = w.z;
-    vY = aPos.y;
-    gl_Position = uMvp * vec4(w, 1.0);
+    vTint = aTint;
+    gl_Position = uMvp * vec4(vW, 1.0);
 }
 "#;
 
-pub const PALM_FS: &str = r#"#version 300 es
+/// Faceted by the screen-space normal: dark faces, a lit rim, `vGlow` on top.
+pub const PROP_FS: &str = r#"#version 300 es
 precision highp float;
+in vec3 vW;
 in float vGlow;
-in float vZ;
-in float vY;
-uniform vec3 uC1;
-uniform vec3 uC2;
+flat in vec3 vTint;
+uniform vec3 uEye;
 uniform vec3 uBg;
 uniform vec3 uHaze;
 uniform float uReveal;
 out vec4 o;
 void main() {
-    vec3 trunk = uBg * 0.5 + uC2 * (0.1 + 0.35 * step(0.55, fract(vY * 0.22)));
-    vec3 frond = uC1 * (0.2 + 0.8 * vGlow);
-    vec3 c = mix(trunk, frond, step(0.01, vGlow));
-    c = mix(uHaze, c, exp(-max(vZ, 0.0) * 0.0009));
+    vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+    float facing = abs(dot(n, normalize(uEye - vW)));
+    vec3 c = vTint * (0.1 + 0.35 * facing + 0.7 * pow(1.0 - facing, 3.0) + 0.9 * vGlow);
+    c = mix(uHaze, c, exp(-max(vW.z, 0.0) * 0.0009));
     o = vec4(mix(uBg, c, uReveal), 1.0);
 }
 "#;

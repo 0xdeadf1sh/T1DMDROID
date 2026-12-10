@@ -9,6 +9,8 @@ mod particles;
 mod pose;
 mod scene;
 mod shaders;
+#[cfg(all(test, feature = "host-gl"))]
+mod shots;
 mod synth;
 
 use crate::CoreError;
@@ -42,6 +44,8 @@ pub enum RunInput {
     Slide,
     Tap,
     Pause,
+    /// From a menu: the run begins again from nothing.
+    Restart,
 }
 
 /// What the screen answers with sound and haptics; `Bump` is a lane change refused.
@@ -96,6 +100,8 @@ pub struct RunFrame {
     pub pickups: u32,
     /// The countdown's number while `phase` is `Countdown`.
     pub count: u32,
+    /// 0 the vessel, 1 the heart, 2 the brain.
+    pub stage: u32,
     pub panel: f32,
     pub events: Vec<RunEvent>,
 }
@@ -144,7 +150,9 @@ struct World {
     posed: Vec<f32>,
     /// Three vertices per triangle, as the body shader's barycentric edges need.
     expanded: Vec<f32>,
-    palm: Vec<f32>,
+    /// The cell, neuron and glucose meshes, and this frame's instances of each.
+    meshes: [Vec<f32>; 3],
+    props: [Vec<f32>; 3],
     instances: Vec<f32>,
     /// Box instances before sorting, and each group's z with its span in that list.
     box_scratch: Vec<f32>,
@@ -157,7 +165,8 @@ struct World {
     veil: f32,
     streak_due: f32,
     dust_due: f32,
-    was: RunPhase,
+    /// The distance last frame; a smaller one now is a restart.
+    was_dist: f32,
     t: f32,
     time0: f32,
     aspect: f32,
@@ -234,7 +243,8 @@ impl World {
             expanded: vec![0.0; tris * 9],
             rest,
             pivots,
-            palm: scene::palm_mesh(),
+            meshes: [scene::cell_mesh(), scene::neuron_mesh(), scene::hex_mesh()],
+            props: Default::default(),
             instances: Vec::new(),
             box_scratch: Vec::new(),
             box_order: Vec::new(),
@@ -246,7 +256,7 @@ impl World {
             veil: 0.0,
             streak_due: 0.0,
             dust_due: 0.0,
-            was: RunPhase::Intro,
+            was_dist: 0.0,
             t: 0.0,
             time0: spec.time_s,
             aspect: spec.width.max(1) as f32 / spec.height.max(1) as f32,
@@ -265,11 +275,11 @@ impl World {
         for e in &events {
             self.react(*e);
         }
-        if self.was == RunPhase::Crashed && self.game.phase == RunPhase::Countdown {
+        if self.game.dist < self.was_dist {
             self.veil = 1.0;
             self.sparks.clear();
         }
-        self.was = self.game.phase;
+        self.was_dist = self.game.dist;
         self.pose.step(dt, &self.game);
         self.pose_body();
         self.camera.step(dt, &self.game);
@@ -283,6 +293,7 @@ impl World {
             score: self.game.score(),
             pickups: self.game.pickups,
             count: self.game.count,
+            stage: self.game.stage() as u32,
             panel: 1.0 - self.game.handoff(),
             events,
         }
@@ -352,7 +363,7 @@ impl World {
         while self.streak_due >= 1.0 {
             self.streak_due -= 1.0;
             let side = if self.sparks.random() < 0.5 { -1.0 } else { 1.0 };
-            let pos = [side * (26.0 + 95.0 * self.sparks.random()), 2.0 + 65.0 * self.sparks.random(), 900.0 + 500.0 * self.sparks.random()];
+            let pos = [side * (26.0 + 60.0 * self.sparks.random()), 2.0 + 65.0 * self.sparks.random(), 900.0 + 500.0 * self.sparks.random()];
             let rgb = if self.sparks.random() < 0.5 { self.colors.primary } else { self.colors.secondary };
             let look = Look { rgb, alpha: 0.25 + 0.5 * pace, seconds: 4.0, width: 0.45, tail_s: 0.04 + 0.03 * pace, gravity: 0.0, anchored: true };
             self.sparks.emit(pos, [0.0; 3], look);
@@ -374,10 +385,12 @@ impl World {
     }
 }
 
-/// `Arc`-shared, locked: `frame` runs on the GL thread, `input` on the UI thread.
+/// `Arc`-shared: `frame` runs on the GL thread, `input` on the UI thread.
 #[derive(uniffi::Object)]
 pub struct RunWorld {
     inner: Mutex<World>,
+    /// Apart from `inner`, which a frame holds while it draws: a touch must never wait on one.
+    inputs: Mutex<Vec<RunInput>>,
 }
 
 #[uniffi::export]
@@ -385,11 +398,12 @@ impl RunWorld {
     /// Parses the assets and takes the panel's shape, pose and camera; touches no GL.
     #[uniffi::constructor]
     pub fn new(spec: RunSpec) -> Result<Arc<Self>, CoreError> {
-        Ok(Arc::new(Self { inner: Mutex::new(World::new(spec)?) }))
+        Ok(Arc::new(Self { inner: Mutex::new(World::new(spec)?), inputs: Mutex::new(Vec::new()) }))
     }
 
+    /// Taken up by the next frame.
     pub fn input(&self, input: RunInput) -> Result<(), CoreError> {
-        self.lock()?.game.input(input);
+        self.queue()?.push(input);
         Ok(())
     }
 
@@ -407,6 +421,9 @@ impl RunWorld {
     /// Steps by `dt_s` and draws into the current GL context; call on its thread only.
     pub fn frame(&self, dt_s: f32) -> Result<RunFrame, CoreError> {
         let mut w = self.lock()?;
+        for i in self.queue()?.drain(..) {
+            w.game.input(i);
+        }
         let frame = w.step(if dt_s.is_finite() { dt_s.clamp(0.0, 0.1) } else { 0.0 });
         w.draw().map_err(|reason| CoreError::Internal { reason })?;
         w.overlay = frame.panel > 0.0;
@@ -419,6 +436,10 @@ impl RunWorld {
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, World>, CoreError> {
         self.inner.lock().map_err(|_| CoreError::Internal { reason: "run world lock poisoned".into() })
     }
+
+    fn queue(&self) -> Result<std::sync::MutexGuard<'_, Vec<RunInput>>, CoreError> {
+        self.inputs.lock().map_err(|_| CoreError::Internal { reason: "run input lock poisoned".into() })
+    }
 }
 
 #[cfg(test)]
@@ -430,7 +451,7 @@ mod tests {
         std::fs::read(format!("{dir}{name}")).expect("the twin assets are checked in")
     }
 
-    fn spec() -> RunSpec {
+    pub(super) fn spec() -> RunSpec {
         let body = Body::parse(&asset("twin_body.bin")).expect("the body parses");
         let none = String::new;
         RunSpec {
