@@ -53,6 +53,11 @@ class GameSkin(p: T1dmPalette) {
     val lamp: Color = p.high
     val marker: Color = p.inkMuted
     val finish: Color = p.urgentHigh
+
+    /** Mixed, never alpha: a gem sits over turf, sky and trace alike. */
+    val gem: Color = p.high
+    val gemLight: Color = lerp(p.high, if (p.dark) p.ink else p.surface, 0.6f)
+    val gemDeep: Color = lerp(p.high, if (p.dark) p.surface else p.ink, 0.3f)
     val pedalIdle: Color = p.ink.copy(alpha = 0.10f)
     val pedalDown: Color = p.primary.copy(alpha = 0.26f)
     val pedalInk: Color = p.ink.copy(alpha = 0.55f)

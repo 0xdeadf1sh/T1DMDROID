@@ -10,10 +10,19 @@
     <string name="game_golf_keep">Keep playing</string>
     <string name="game_golf_holed">Holed</string>
     <plurals name="game_golf_strokes">
-        <item quantity="one">%1$d strokes</item>
+        <item quantity="one">%1$d stroke</item>
         <item quantity="other">%1$d strokes</item>
     </plurals>
     <string name="game_golf_score_water">%1$s | %2$d in water</string>
+    <string name="game_golf_par">Par %1$d</string>
+    <string name="game_golf_hole_in_one">Hole in one</string>
+    <string name="game_golf_eagle">Eagle</string>
+    <string name="game_golf_birdie">Birdie</string>
+    <string name="game_golf_at_par">Par</string>
+    <string name="game_golf_bogey">Bogey</string>
+    <string name="game_drive_gems">Gems %1$d/%2$d</string>
+    <string name="game_drive_flips">Flips %1$d</string>
+    <string name="game_drive_air">Air %1$s s</string>
     <string name="game_drive_no_ground">Not enough ground to drive</string>
     <string name="game_drive_discard_title">Discard run?</string>
     <string name="game_drive_keep">Keep driving</string>

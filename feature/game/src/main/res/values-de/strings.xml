@@ -14,6 +14,15 @@
         <item quantity="other">%1$d Schläge</item>
     </plurals>
     <string name="game_golf_score_water">%1$s | %2$d im Wasser</string>
+    <string name="game_golf_par">Par %1$d</string>
+    <string name="game_golf_hole_in_one">Hole-in-one</string>
+    <string name="game_golf_eagle">Eagle</string>
+    <string name="game_golf_birdie">Birdie</string>
+    <string name="game_golf_at_par">Par</string>
+    <string name="game_golf_bogey">Bogey</string>
+    <string name="game_drive_gems">Juwelen %1$d/%2$d</string>
+    <string name="game_drive_flips">Saltos %1$d</string>
+    <string name="game_drive_air">Luft %1$s s</string>
     <string name="game_drive_no_ground">Zu wenig Strecke zum Fahren</string>
     <string name="game_drive_discard_title">Fahrt verwerfen?</string>
     <string name="game_drive_keep">Weiterfahren</string>

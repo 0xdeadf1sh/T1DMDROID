@@ -54,6 +54,7 @@ import com.t1dm.core.model.UnitSpace
 import com.t1dm.ui.graph.ChalkPens
 import com.t1dm.ui.graph.PredictedClock
 import kotlinx.coroutines.CoroutineDispatcher
+import java.util.Locale
 
 /** Above the 48 dp touch-target floor; two fit without crowding the 220 dp panel. */
 private val PEDAL_SIZE = 76.dp
@@ -160,6 +161,12 @@ private fun GameStage(
     val propMeasurer = rememberTextMeasurer(cacheSize = 8)
     val signStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
     val propArt = remember(dpPx, propMeasurer, signStyle) { PropArt(propMeasurer, signStyle, dpPx) }
+    val pickups = remember(scene, tuning) { buildPickups(scene.track, tuning.gravity) }
+    val score = remember(pickups) { DriveScore(pickups) }
+    val gemPath = remember { Path() }
+    val digitStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    val digitMeasurer = rememberTextMeasurer(cacheSize = 16)
+    val digits = remember(digitMeasurer, digitStyle) { DigitStrip(digitMeasurer, digitStyle) }
 
     val bus = remember { GameFrameBus() }
     val camera = remember { GameCamera() }
@@ -223,6 +230,7 @@ private fun GameStage(
                     scene.track.map.worldXOf(seatAtMs),
                     world, bus, camera, zoom, controls, viewport,
                     gate, commands, hud, feel,
+                    score = score,
                 )
             } finally {
                 // Refcounted in Rust, freed by a JVM Cleaner: dropping it leaks the heightfield.
@@ -246,6 +254,10 @@ private fun GameStage(
             )
             // True scale on both axes. See [drawCar].
             if (f.carShown) {
+                drawPickups(
+                    pickups, skin, gemPath, p.camLeftM, p.camWidthM, p.pxPerXM, p.pxPerYM, p.floorPx,
+                    f.simS, dpPx,
+                )
                 // World metres, so it rides the vertical scale.
                 translate(top = -f.carLiftM * p.pxPerYM) {
                     // Before the car, so the plume sits behind it, inside the same lift.
@@ -266,6 +278,13 @@ private fun GameStage(
                 accent = furnitureColors.primary,
                 warn = furnitureColors.error,
             )
+            if (f.carShown) {
+                drawScoreHud(
+                    f, digits, skin, gemPath,
+                    right = p.plotRight - 8f * dpPx, top = p.plotTop + 2f * dpPx,
+                    ink = furnitureColors.onSurface, dpPx = dpPx,
+                )
+            }
         },
     ) {
         // Inset from the edges so the gesture navigation bar cannot swallow a press.
@@ -302,7 +321,8 @@ private fun GameStage(
 
 @Composable
 private fun TerminalCard(hud: HudState, modifier: Modifier, onRestart: () -> Unit, onExit: () -> Unit) {
-    val run = hud.value.run
+    val h = hud.value
+    val run = h.run
     if (run == RunState.Running) return
     val text = when (run) {
         RunState.Crashed -> stringResource(R.string.game_drive_crashed)
@@ -315,6 +335,26 @@ private fun TerminalCard(hud: HudState, modifier: Modifier, onRestart: () -> Uni
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            h.summary?.let { s ->
+                Stars(
+                    s.stars,
+                    lit = LocalT1dmSemantics.current.high,
+                    dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                Text(
+                    s.score.toString(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                var line = stringResource(R.string.game_drive_gems, s.gems, s.gemTotal)
+                if (s.flips > 0) line += " | " + stringResource(R.string.game_drive_flips, s.flips)
+                if (s.bestAirS >= AIR_MIN_S) {
+                    val air = String.format(Locale.getDefault(), "%.1f", s.bestAirS)
+                    line += " | " + stringResource(R.string.game_drive_air, air)
+                }
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+            }
             Row {
                 TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }
                 TextButton(onClick = onExit) { Text(stringResource(R.string.game_exit)) }

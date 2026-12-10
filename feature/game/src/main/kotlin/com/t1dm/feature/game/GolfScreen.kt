@@ -49,6 +49,7 @@ import com.t1dm.ui.game.obstacles
 import com.t1dm.core.model.UnitSpace
 import com.t1dm.ui.game.GameTrack
 import com.t1dm.ui.graph.ChalkPens
+import com.t1dm.ui.graph.GraphInsets
 import com.t1dm.ui.graph.PredictedClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -292,6 +293,7 @@ private fun GolfStage(
                     world, scene.track, bus, camera, zoom, controls, viewport,
                     gate, commands, hud, feel,
                     Golfer(tuning.ballRadius, tuning.maxLaunchSpeed).also { it.stancePx = STANCE_H * golferPx },
+                    carryM = tuning.maxLaunchSpeed * tuning.maxLaunchSpeed / tuning.gravity,
                 )
             } finally {
                 // Refcounted in Rust, freed by a JVM Cleaner: dropping it leaks the heightfield.
@@ -339,6 +341,12 @@ private fun GolfStage(
             anchor.live = f.ballShown && f.atRest && f.run == GolfRun.Playing.ordinal
         },
     ) {
+        ScoreLine(
+            hud,
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = GraphInsets.top(runClock != null) + 2.dp, end = GraphInsets.Right + 8.dp),
+        )
         EndCard(
             hud,
             Modifier.align(Alignment.Center),
@@ -364,6 +372,19 @@ private fun arcOf(art: GolfArt, f: BallFrame, track: GameTrack): Int = ballistic
     f.x, f.y, f.aimVx, f.aimVy, art.gravity, ARC_STEP_S, art.ballRadius, track, art.arc,
 )
 
+/** Strokes so far against par; reads the 4 Hz cell, so a shot recomposes this and nothing else. */
+@Composable
+private fun ScoreLine(hud: GolfHudState, modifier: Modifier) {
+    val h = hud.value
+    if (h.par <= 0) return
+    Text(
+        "${h.score} | " + stringResource(R.string.game_golf_par, h.par),
+        modifier,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+    )
+}
+
 @Composable
 private fun EndCard(hud: GolfHudState, modifier: Modifier, onRestart: () -> Unit, onExit: () -> Unit) {
     val h = hud.value
@@ -373,13 +394,27 @@ private fun EndCard(hud: GolfHudState, modifier: Modifier, onRestart: () -> Unit
             Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.game_golf_holed), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            val strokes = pluralStringResource(R.plurals.game_golf_strokes, h.score, h.score)
-            val score = if (h.penalties > 0) {
-                stringResource(R.string.game_golf_score_water, strokes, h.penalties)
-            } else {
-                strokes
+            val title = when {
+                h.par <= 0 -> R.string.game_golf_holed
+                h.score == 1 -> R.string.game_golf_hole_in_one
+                h.score <= h.par - 2 -> R.string.game_golf_eagle
+                h.score == h.par - 1 -> R.string.game_golf_birdie
+                h.score == h.par -> R.string.game_golf_at_par
+                h.score == h.par + 1 -> R.string.game_golf_bogey
+                else -> R.string.game_golf_holed
             }
+            Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (h.par > 0) {
+                Stars(
+                    h.stars,
+                    lit = LocalT1dmSemantics.current.high,
+                    dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+            var score = pluralStringResource(R.plurals.game_golf_strokes, h.score, h.score)
+            if (h.par > 0) score += " | " + stringResource(R.string.game_golf_par, h.par)
+            if (h.penalties > 0) score = stringResource(R.string.game_golf_score_water, score, h.penalties)
             Text(score, style = MaterialTheme.typography.bodyMedium)
             Row {
                 TextButton(onClick = onRestart) { Text(stringResource(R.string.game_restart)) }

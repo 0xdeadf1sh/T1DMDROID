@@ -10,6 +10,7 @@ import com.t1dm.core.model.GolfRun
 import com.t1dm.ui.game.GameTrack
 import kotlinx.coroutines.isActive
 import kotlin.coroutines.coroutineContext
+import kotlin.math.ceil
 import kotlin.math.hypot
 
 /** Rebuilt at HUD_PERIOD_NS, never at frame rate: the one cell whose change recomposes anything. */
@@ -18,9 +19,21 @@ data class GolfHud(
     val penalties: Int,
     val run: GolfRun,
     val hold: GameHold?,
+    /** 0 when the hole has none. */
+    val par: Int = 0,
 ) {
     /** What the end card reads out: a penalty costs a stroke. */
     val score: Int get() = strokes + penalties
+
+    /** 3 under par, 2 at it, 1 within two over; 0 past that or with no par to rate against. */
+    val stars: Int
+        get() = when {
+            par <= 0 || run == GolfRun.Playing -> 0
+            score < par -> 3
+            score == par -> 2
+            score <= par + 2 -> 1
+            else -> 0
+        }
 
     companion object {
         val EMPTY = GolfHud(0, 0, GolfRun.Playing, null)
@@ -30,6 +43,16 @@ data class GolfHud(
 /** Own holder, so the card is the only composable that reads it. */
 class GolfHudState {
     var value by mutableStateOf(GolfHud.EMPTY)
+}
+
+/** Share of a full-power 45° carry a par shot is taken to cover; the rest is slope and bounce. */
+private const val PAR_CARRY_FRAC = 0.7f
+
+/** Shots to cover [distanceM] at par pace, plus the one that holes it; 0 when either is unknown. */
+internal fun golfPar(distanceM: Float, carryM: Float): Int {
+    if (!(distanceM > 0f) || !(carryM > 0f)) return 0
+    val shots = ceil(distanceM / (carryM * PAR_CARRY_FRAC))
+    return if (shots.isFinite()) shots.toInt().coerceIn(1, 998) + 1 else 0
 }
 
 /** 4 Hz: the end card and exit confirm need nothing faster. */
@@ -60,8 +83,11 @@ internal suspend fun runGolfLoop(
     /** Advanced on the frame it is published with; null leaves the figure undrawn. */
     golfer: Golfer? = null,
     pacer: FrameClockPacer = FrameClockPacer(),
+    /** A full-power 45° shot's carry, `v²/g`; 0 leaves the hole without a par. */
+    carryM: Float = 0f,
 ) {
     val cup = world.cup
+    var par = 0
     // Bound once: a method reference is an allocation, and this one is taken every frame.
     val groundAt: (Float) -> Float = track::groundAt
     var placed = false
@@ -93,6 +119,7 @@ internal suspend fun runGolfLoop(
             penalties = s.penalties,
             run = s.run,
             hold = gate.holds.primary,
+            par = par,
         )
     }
 
@@ -156,6 +183,7 @@ internal suspend fun runGolfLoop(
             terminal = s.run != GolfRun.Playing
             teeX = s.x
             teeY = s.y
+            par = golfPar(cup.x1 - teeX, carryM)
             penalties = s.penalties
             splash = 0f
             // On the chart's viewport, not the ball: entering golf mode must not move the panel.

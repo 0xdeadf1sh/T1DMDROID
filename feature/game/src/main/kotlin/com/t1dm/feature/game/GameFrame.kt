@@ -54,6 +54,10 @@ class CarFrame : WorldFrame() {
     /** Emission phase in puff-intervals, loop-advanced; wrapped, never grows into float's range. */
     var exhaustPhase = 0f
 
+    var score = 0
+    var gems = 0
+    var gemTotal = 0
+
     fun set(
         s: CarState,
         throttleIn: Float,

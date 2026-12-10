@@ -68,6 +68,8 @@ data class GameHud(
     val distanceM: Float,
     val run: RunState,
     val hold: GameHold?,
+    /** Null until the run ends. */
+    val summary: DriveSummary? = null,
 ) {
     companion object {
         val EMPTY = GameHud(0f, RunState.Running, null)
@@ -108,6 +110,7 @@ internal suspend fun runGameLoop(
     hud: HudState,
     feel: FeelSink = FeelSink.None,
     pacer: FrameClockPacer = FrameClockPacer(),
+    score: DriveScore? = null,
 ) {
     val trackLength = world.trackLength
     var placed = false
@@ -132,7 +135,12 @@ internal suspend fun runGameLoop(
 
     fun pushHud(s: CarState, atNs: Long) {
         hudAtNs = atNs
-        hud.value = GameHud(distanceM = s.distanceM, run = s.run, hold = gate.holds.primary)
+        hud.value = GameHud(
+            distanceM = s.distanceM,
+            run = s.run,
+            hold = gate.holds.primary,
+            summary = if (s.run == RunState.Running) null else score?.summary(),
+        )
     }
     // A terminal run is a hold: simulating it is sixty FFI round trips a second of a frozen frame.
     var terminal = false
@@ -172,8 +180,9 @@ internal suspend fun runGameLoop(
             terminal = s.run != RunState.Running
             // On the chart's viewport, not on the car: entering drive mode must not move the panel.
             seatX = s.x
+            score?.start(s)
             camera.seatAt(seatAtX, s.y, viewH)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score)
             if (!signalled) {
                 signalled = true
                 onFirstFrame()
@@ -186,8 +195,9 @@ internal suspend fun runGameLoop(
             // Ramp before stepping: a boolean step from rest lifts the nose at this thrust ratio.
             controls.ramp(dtMs / 1000f)
             val s = world.step(dtMs, controls.throttle, controls.brake)
+            score?.observe(s, dtMs / 1000f, simS)
             camera.follow(s.x, s.y, s.vx, s.vy, viewW, viewH, trackLength, dtMs / 1000f)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score)
             // Simulated frames only: on a 120 Hz panel half the callbacks carry no timestep.
             feel.frame(s)
             lastSpeed = s.vx
@@ -204,7 +214,7 @@ internal suspend fun runGameLoop(
             // Republish every frame; state() not step(): shown not driven; camera eases the span.
             val s = world.state()
             camera.follow(s.x, s.y, 0f, 0f, viewW, viewH, trackLength, presentDt / 1000f)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score)
         } else if (paused != lastPaused || (paused && gate.holds.primary != hud.value.hold)) {
             // The reason can change while the answer does not, and the banner names the reason.
             hud.value = hud.value.copy(hold = gate.holds.primary)
@@ -227,6 +237,7 @@ private fun publish(
     exhaustPhase: Float,
     progress: Float,
     simS: Float,
+    score: DriveScore?,
 ) {
     val f = bus.back()
     f.set(
@@ -234,6 +245,11 @@ private fun publish(
         camWidthM, camHeightM, carShown, carLiftM, exhaustPhase, progress,
     )
     f.simS = simS
+    if (score != null) {
+        f.score = score.score
+        f.gems = score.gems
+        f.gemTotal = score.gemTotal
+    }
     bus.commit()
 }
 
