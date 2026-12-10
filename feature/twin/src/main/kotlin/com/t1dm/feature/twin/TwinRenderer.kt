@@ -73,6 +73,10 @@ internal class TwinRenderer(
     @Volatile var run: RunSession? = null
         private set
     @Volatile private var pendingRun: RunStart? = null
+    @Volatile private var pulseNs = 0L
+
+    /** Where the heart was last drawn, in the body's frame. */
+    private val heartAt = FloatArray(3)
 
     /** Where the heart was last drawn: NDC x, y and a tap radius in NDC y; null if off screen. */
     @Volatile var heartNdc: FloatArray? = null
@@ -163,6 +167,11 @@ internal class TwinRenderer(
     /** NDC, y up; answered through [onPick] on the next frame. */
     fun requestPick(x: Float, y: Float) {
         pickNdc = floatArrayOf(x, y)
+    }
+
+    /** Any thread: a wave runs out through the body from the heart. */
+    fun pulse() {
+        pulseNs = System.nanoTime()
     }
 
     /** The next frame hands its shape, pose and camera to a run and cross-fades into it. */
@@ -335,6 +344,8 @@ internal class TwinRenderer(
         val inside = 1f - smoothstep(BRAIN_FULL_ZOOM, BRAIN_START_ZOOM, z)
         glUniform1f(loc(bodyProg, "uHeadY"), headY)
         glUniform1f(loc(bodyProg, "uHeadFade"), inside)
+        val wave = if (still || pulseNs == 0L) 0f else (now - pulseNs) / 1e9f * PULSE_DM_S
+        glUniform4f(loc(bodyProg, "uPulse"), heartAt[0], heartAt[1], heartAt[2], if (wave < PULSE_REACH_DM) wave else 0f)
         glBindVertexArray(bodyVao)
         glDrawArrays(GL_TRIANGLES, 0, tris * 3)
 
@@ -375,6 +386,7 @@ internal class TwinRenderer(
             val atria = exp(-((phase - 0.06f) / 0.045f).let { it * it })
             val ventricles = smoothstep(0.14f, 0.24f, phase) * (1f - smoothstep(0.36f, 0.5f, phase))
             organFrame(organProg, h, chestBone)
+            centre.copyInto(heartAt)
             val w = mvp[3] * centre[0] + mvp[7] * centre[1] + mvp[11] * centre[2] + mvp[15]
             heartNdc = if (w <= 0f) null else floatArrayOf(
                 (mvp[0] * centre[0] + mvp[4] * centre[1] + mvp[8] * centre[2] + mvp[12]) / w,
@@ -744,6 +756,10 @@ internal class TwinRenderer(
 
         /** A tap this near the heart's centre counts as on it. */
         const val HEART_TAP_DM = 1.3f
+
+        /** A tap's wave: how fast it runs, and the radius it dies at; the shader fades to that. */
+        const val PULSE_DM_S = 20f
+        const val PULSE_REACH_DM = 22f
         const val FOV_DEG = 35f
         const val MIN_ZOOM = 0.3f
 

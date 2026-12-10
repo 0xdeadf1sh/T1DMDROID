@@ -82,7 +82,10 @@ uniform vec3 uC1;
 uniform vec3 uC2;
 uniform float uHeadY;
 uniform float uHeadFade;
+// A wave from xyz, now at radius w; none at 0.
+uniform vec4 uPulse;
 out vec4 o;
+const float PULSE_REACH = 22.0;
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 void main() {
     vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -99,6 +102,11 @@ void main() {
     ivec2 q = ivec2(gl_FragCoord.xy) & 3;
     if (hf * (1.0 - edge) > (BAYER[q.y * 4 + q.x] + 0.5) / 16.0) discard;
     c *= 1.0 - 0.55 * hf;
+    if (uPulse.w > 0.0) {
+        float off = (distance(vW, uPulse.xyz) - uPulse.w) / 0.8;
+        float wave = exp(-off * off) * max(1.0 - uPulse.w / PULSE_REACH, 0.0);
+        c += (uC2 * 0.8 + uC1 * 0.5) * wave * (0.3 + edge);
+    }
     o = vec4(c * flick, 1.0);
 }
 """

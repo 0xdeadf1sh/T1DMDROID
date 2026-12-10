@@ -86,6 +86,10 @@ fun TwinView(
                 val dx = (2f * x / view.width - 1f - (h?.get(0) ?: 0f)) * view.width / view.height
                 val dy = 1f - 2f * y / view.height - (h?.get(1) ?: 0f)
                 val on = h != null && hypot(dx, dy) <= h[2]
+                if (on) {
+                    view.renderer.pulse()
+                    view.kick()
+                }
                 if (run.tap(on, SystemClock.uptimeMillis(), accent)) haptics.perform(HapticEvent.ScrubTick)
             }
             else -> null
