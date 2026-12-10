@@ -102,6 +102,7 @@ internal fun DrawScope.drawPredSeries(
     plotBottom: Float,
     lineColor: Color,
     fanColor: Color,
+    tailColor: Color,
     flagColor: Color,
     scratch: Path,
 ) {
@@ -144,8 +145,10 @@ internal fun DrawScope.drawPredSeries(
             path.close()
             val c = fanColor.copy(alpha = a)
             if (cutFrac < 1f) {
+                // Two stops at cutFrac: a hard hue switch at the displayed horizon, not a blend.
                 val brush = Brush.horizontalGradient(
-                    0f to c, cutFrac to c, 1f to fanColor.copy(alpha = a * TAIL_ALPHA),
+                    0f to c, cutFrac to c,
+                    cutFrac to tailColor.copy(alpha = a), 1f to tailColor.copy(alpha = a * TAIL_ALPHA),
                     startX = x0, endX = x1,
                 )
                 drawPath(path, brush)
@@ -159,7 +162,7 @@ internal fun DrawScope.drawPredSeries(
     for (i in 0 until s.size - 1) {
         val tail = s.tsMs[i] >= cutMs
         drawLine(
-            lineColor.copy(alpha = medAlpha * fade(s.tsMs[i + 1])),
+            (if (tail) tailColor else lineColor).copy(alpha = medAlpha * fade(s.tsMs[i + 1])),
             androidx.compose.ui.geometry.Offset(px(i), valToPx.of(s.median[i])),
             androidx.compose.ui.geometry.Offset(px(i + 1), valToPx.of(s.median[i + 1])),
             strokeWidth = if (tail) width * 0.6f else width,
@@ -169,7 +172,7 @@ internal fun DrawScope.drawPredSeries(
     }
     if (s.selected && !degenerate) {
         val li = s.size - 1
-        drawCircle(lineColor.copy(alpha = medAlpha * fade(lastMs)), 3.2f, androidx.compose.ui.geometry.Offset(px(li), valToPx.of(s.median[li])), style = Stroke(width = 1.6f))
+        drawCircle((if (hasTail) tailColor else lineColor).copy(alpha = medAlpha * fade(lastMs)), 3.2f, androidx.compose.ui.geometry.Offset(px(li), valToPx.of(s.median[li])), style = Stroke(width = 1.6f))
     }
     if (degenerate || s.stale) {
         val x = px(0)

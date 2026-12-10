@@ -1034,12 +1034,14 @@ fun GlucoseGraph(
                     fun absToPx(ms: Double): Float = (plotLeft + (ms - viewStartMs) * ppm).toFloat()
                     val predLine = cs.tertiary
                     val fan = cs.tertiary
+                    // Past the displayed horizon; no other layer here draws in outline.
+                    val tail = cs.outline
                     val flag = cs.error
                     for (s in predictions) if (!s.selected) {
-                        drawPredSeries(s, AbsToPx(::absToPx), ValToPx(::yToPx), plotTop, plotBottom, predLine, fan, flag, fanPath)
+                        drawPredSeries(s, AbsToPx(::absToPx), ValToPx(::yToPx), plotTop, plotBottom, predLine, fan, tail, flag, fanPath)
                     }
                     for (s in predictions) if (s.selected) {
-                        drawPredSeries(s, AbsToPx(::absToPx), ValToPx(::yToPx), plotTop, plotBottom, predLine, fan, flag, fanPath)
+                        drawPredSeries(s, AbsToPx(::absToPx), ValToPx(::yToPx), plotTop, plotBottom, predLine, fan, tail, flag, fanPath)
                     }
                 }
 
