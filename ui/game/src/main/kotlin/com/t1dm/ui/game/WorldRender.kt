@@ -67,6 +67,53 @@ fun DrawScope.drawWorldPaint(
     }
 }
 
+/** The ground as closed bodies, one per run, each dropped to [bottomPx]; a dropout stays open. */
+fun GameTrack.appendGroundFill(
+    path: Path,
+    camLeft: Float,
+    camWidth: Float,
+    pxPerWorld: Float,
+    floorPx: Float,
+    pxPerWorldY: Float,
+    bottomPx: Float,
+) {
+    path.rewind()
+    val n = heights.size
+    if (n == 0 || camWidth <= 0f || pxPerWorld <= 0f) return
+
+    val iLo = floor((camLeft - dx) / dx).toInt().coerceIn(0, n - 1)
+    val iHi = ceil((camLeft + camWidth + dx) / dx).toInt().coerceIn(0, n - 1)
+    val stride = ceil(1f / (dx * pxPerWorld)).toInt().coerceIn(1, 8)
+
+    var i = iLo
+    var open = false
+    var lastPx = 0f
+    while (i <= iHi) {
+        val h = heights[i]
+        if (h.isNaN()) {
+            if (open) {
+                path.lineTo(lastPx, bottomPx)
+                path.close()
+                open = false
+            }
+        } else {
+            val px = (i * dx - camLeft) * pxPerWorld
+            val py = floorPx - h * pxPerWorldY
+            if (!open) {
+                path.moveTo(px, bottomPx)
+                open = true
+            }
+            path.lineTo(px, py)
+            lastPx = px
+        }
+        i = if (i == iHi) i + 1 else (i + stride).coerceAtMost(iHi)
+    }
+    if (open) {
+        path.lineTo(lastPx, bottomPx)
+        path.close()
+    }
+}
+
 /** Open polyline, never filled, the BG curve; a dropout breaks the line rather than bridging it. */
 fun GameTrack.appendGroundLine(
     path: Path,

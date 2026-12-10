@@ -152,7 +152,7 @@ internal fun DrawScope.drawCup(
     if (x1 < -pxX || x0 > size.width + pxX) return
 
     // Opaque, so the ground line drawn a moment ago does not bridge the mouth.
-    drawRect(skin.sky, topLeft = Offset(x0, rim), size = Size((x1 - x0).coerceAtLeast(1f), bottom - rim))
+    drawRect(skin.bedrock, topLeft = Offset(x0, rim), size = Size((x1 - x0).coerceAtLeast(1f), bottom - rim))
     art.cupPath.rewind()
     art.cupPath.moveTo(x0, rim)
     art.cupPath.lineTo(x0, bottom)

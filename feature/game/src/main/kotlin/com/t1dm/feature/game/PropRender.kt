@@ -298,8 +298,8 @@ private fun DrawScope.drawSkyBodies(
             )
         }
     } else {
-        drawCircle(skin.moon, 8f * u, Offset(bx, by))
-        drawCircle(skin.sky, 7f * u, Offset(bx + 4f * u, by - 2f * u))
+        drawCircle(skin.moonLit, 8f * u, Offset(bx, by))
+        drawCircle(skin.moonShade, 7f * u, Offset(bx + 4f * u, by - 2f * u))
     }
     val night = when {
         hour >= STARS_OUT_H -> (hour - STARS_OUT_H).coerceIn(0f, 1f)

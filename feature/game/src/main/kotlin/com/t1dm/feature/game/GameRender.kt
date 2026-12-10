@@ -24,10 +24,6 @@ import kotlin.math.sin
 
 /** Resolved once from the palette; MaterialTheme reads composition locals in the draw phase. */
 class GameSkin(p: T1dmPalette) {
-    val sky: Color = p.background
-    val skyBand: Color = p.surface
-    val ground: Color = p.surfaceVariant
-    val groundDeep: Color = p.surface
     /** The terrain's top edge IS the BG trace, so it is stroked in the trace's own ink. */
     val trace: Color = p.primary
     val body: Color = p.inRange
@@ -53,6 +49,33 @@ class GameSkin(p: T1dmPalette) {
     val lamp: Color = p.high
     val marker: Color = p.inkMuted
     val finish: Color = p.urgentHigh
+
+    private val darkN: Color = if (p.dark) p.background else p.ink
+    private val lightN: Color = if (p.dark) p.ink else p.background
+
+    /** The scene's sky, top then horizon; a light theme's night dims rather than blacks out. */
+    val skyNightTop: Color = if (p.dark) lerp(p.background, p.secondary, 0.05f) else lerp(p.background, p.ink, 0.60f)
+    val skyNightLow: Color = if (p.dark) lerp(p.background, p.secondary, 0.20f) else lerp(p.background, p.ink, 0.40f)
+    val skyDayTop: Color = lerp(p.background, p.secondary, if (p.dark) 0.36f else 0.30f)
+    val skyDayLow: Color = lerp(p.background, p.secondary, if (p.dark) 0.16f else 0.08f)
+    val skyGlow: Color = p.high
+
+    /** Hills: the horizon's own colour, greened and dimmed with distance. */
+    val hillFarDay: Color = lerp(skyDayLow, p.inRange, 0.16f)
+    val hillNearDay: Color = lerp(lerp(skyDayLow, p.inRange, 0.30f), darkN, 0.18f)
+    val hillFarNight: Color = lerp(skyNightLow, p.inRange, 0.08f)
+    val hillNearNight: Color = lerp(lerp(skyNightLow, p.inRange, 0.12f), darkN, 0.30f)
+
+    /** Ground: turf over three strata, each a step toward the dark neutral. */
+    val turf: Color = lerp(p.inRange, darkN, 0.38f)
+    val soil: Color = lerp(lerp(p.surfaceVariant, p.primary, 0.30f), darkN, if (p.dark) 0.35f else 0.20f)
+    val soilMid: Color = lerp(soil, darkN, 0.30f)
+    val soilDeep: Color = lerp(soil, darkN, 0.55f)
+    val bedrock: Color = lerp(soil, darkN, 0.75f)
+
+    /** The light neutral: stars and the moon must read on a night sky in a light theme too. */
+    val moonLit: Color = lerp(lightN, p.high, 0.12f)
+    val moonShade: Color = lerp(moonLit, skyNightTop, 0.82f)
 
     /** Mixed, never alpha: a gem sits over turf, sky and trace alike. */
     val gem: Color = p.high
@@ -93,15 +116,14 @@ class GameSkin(p: T1dmPalette) {
     val birch: Color = lerp(p.surface, p.ink, if (p.dark) 0.5f else 0.1f)
     val petal: Color = p.urgentLow
     val petalAlt: Color = p.secondary
-    val cloud: Color = lerp(p.surface, p.ink, if (p.dark) 0.22f else 0.06f)
+    val cloud: Color = lerp(lightN, skyDayTop, if (p.dark) 0.62f else 0.10f)
     val bird: Color = p.inkMuted
     val balloon: Color = p.low
     val balloonBand: Color = p.ink
     val kite: Color = p.urgentHigh
     val string: Color = p.inkMuted.copy(alpha = 0.6f)
     val sun: Color = p.high
-    val moon: Color = lerp(p.surface, p.ink, 0.6f)
-    val star: Color = p.ink.copy(alpha = 0.8f)
+    val star: Color = lightN.copy(alpha = 0.8f)
 
     /** Road signs: a light face, the urgent red on both, dark text in every theme. */
     val signFace: Color = ball
@@ -539,8 +561,6 @@ fun DrawScope.drawGameWorld(
     chalk: ChalkPens,
     /** Vertical pixels per world metre; time and value scale independently of one another. */
     pxPerWorldY: Float = pxPerWorld,
-    /** The panel's per-theme backdrop paints behind the whole app; filling here would hide it. */
-    fillSky: Boolean = true,
     /** Scenery, both games; null draws the bare trace. [simS]: simulated seconds, held on hold. */
     props: PropSet? = null,
     propArt: PropArt? = null,
@@ -549,22 +569,29 @@ fun DrawScope.drawGameWorld(
     hour: Float = Float.NaN,
     plotTop: Float = 0f,
     plotBottom: Float = 0f,
+    /** Sky, hills and filled ground; null draws the bare trace over whatever is behind. */
+    scene: SceneArt? = null,
 ) {
-    if (fillSky) drawRect(skin.sky)
+    if (scene != null) drawBackdrop(scene, skin, camLeft, camWidth * pxPerWorld, plotTop, plotBottom, hour)
     if (props != null && propArt != null) {
         drawSkyProps(
             props, propArt, skin, track.length, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx,
             simS, hour, plotTop, plotBottom,
         )
     }
+    if (scene != null) {
+        drawSoil(scene, skin, track, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, plotBottom)
+    }
+    // Over the soil: a stroke the user drew below the trace must not vanish into the ground.
     drawWorldPaint(paint, camLeft, camWidth, pxPerWorld, floorPx, paintPath, chalk, pxPerWorldY)
     if (props != null && propArt != null) {
         drawUndergroundProps(props, propArt, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, simS)
         drawGroundProps(props, propArt, skin, camLeft, camWidth, pxPerWorld, pxPerWorldY, floorPx, simS)
     }
 
-    // Stroked, not filled: must read exactly as with the game off; nothing drawn below it.
+    // The BG trace is the ground's top edge, in its own ink and weight, with turf sunk under it.
     track.appendGroundLine(groundPath, camLeft, camWidth, pxPerWorld, floorPx, pxPerWorldY)
+    if (scene != null) drawTurf(scene, skin, groundPath)
     drawPath(groundPath, skin.trace, style = Stroke(width = TRACE_W, cap = StrokeCap.Round))
 
     if (props != null && propArt != null) {

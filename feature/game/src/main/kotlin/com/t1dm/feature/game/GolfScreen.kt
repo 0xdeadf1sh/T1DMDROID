@@ -189,6 +189,7 @@ private fun GolfStage(
     val propMeasurer = rememberTextMeasurer(cacheSize = 8)
     val signStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
     val propArt = remember(dpPx, propMeasurer, signStyle) { PropArt(propMeasurer, signStyle, dpPx) }
+    val sceneArt = remember(dpPx) { SceneArt(dpPx) }
 
     val bus = remember { GolfFrameBus() }
     // Tighter and longer-sighted than the drive's: the ball outruns a car's follow at launch.
@@ -315,7 +316,7 @@ private fun GolfStage(
                 p.camLeftM, p.camWidthM, p.pxPerXM, p.floorPx,
                 groundPath, paintPath, chalk,
                 pxPerWorldY = p.pxPerYM,
-                fillSky = false,
+                scene = sceneArt,
                 // With the ball, not before it: the scenery lands when the drop does.
                 props = if (f.ballShown) scene.props else null,
                 propArt = propArt,

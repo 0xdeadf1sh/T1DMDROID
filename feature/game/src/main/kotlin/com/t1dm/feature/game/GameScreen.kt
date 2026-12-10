@@ -170,6 +170,7 @@ private fun GameStage(
     val propMeasurer = rememberTextMeasurer(cacheSize = 8)
     val signStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
     val propArt = remember(dpPx, propMeasurer, signStyle) { PropArt(propMeasurer, signStyle, dpPx) }
+    val sceneArt = remember(dpPx) { SceneArt(dpPx) }
     val pickups = remember(scene, tuning) { buildPickups(scene.track, tuning.gravity) }
     val score = remember(pickups) { DriveScore(pickups) }
     val gemPath = remember { Path() }
@@ -252,7 +253,7 @@ private fun GameStage(
                 p.camLeftM, p.camWidthM, p.pxPerXM, p.floorPx,
                 groundPath, paintPath, chalk,
                 pxPerWorldY = p.pxPerYM,
-                fillSky = false,
+                scene = sceneArt,
                 // With the car, not before it: the scenery lands when the drop does.
                 props = if (f.carShown) scene.props else null,
                 propArt = propArt,
