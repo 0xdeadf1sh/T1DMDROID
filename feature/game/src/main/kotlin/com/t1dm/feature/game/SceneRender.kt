@@ -37,6 +37,10 @@ private const val HALO_RINGS = 5
 private const val HALO_STEP = 0.55f
 private const val HALO_ALPHA = 0.07f
 
+/** Phase past rise or set a body takes to sink out (~50 min), and its drop per unit phase. */
+private const val BODY_FADE = 0.07f
+private const val BODY_SINK = 3.9f
+
 /** Ridges far to near: dp scrolled per world metre, then baseline and relief as plot shares. */
 private val RIDGE_SCROLL = floatArrayOf(0.015f, 0.04f, 0.08f, 0.14f)
 private val RIDGE_BASE = floatArrayOf(0.44f, 0.54f, 0.64f, 0.74f)
@@ -100,14 +104,9 @@ internal fun DrawScope.drawBackdrop(
         }
     }
     if (hour.isFinite()) {
-        val day = hour in SUNRISE_H..SUNSET_H
-        // Both bodies cross the same arc: in at the left, over the top at noon or midnight.
-        val phase = if (day) (hour - SUNRISE_H) / (SUNSET_H - SUNRISE_H) else ((hour + 6f) % 24f) / 12f
-        val c = Offset(plotW * (0.10f + 0.80f * phase), plotTop + plotH * (SUN_LOW - SUN_ARC * sin(phase * PI.toFloat())))
-        val r = minOf(SUN_R_DP * dp, plotH * SUN_R_MAX) * (if (day) 1f + 0.4f * skin.low else 0.7f)
-        val halo = HALO_ALPHA * (1f + 0.6f * skin.low)
-        for (k in HALO_RINGS downTo 1) drawCircle(skin.sun.copy(alpha = halo), r * (1f + k * HALO_STEP), c)
-        drawCircle(skin.sun, r, c)
+        val base = minOf(SUN_R_DP * dp, plotH * SUN_R_MAX)
+        drawBody(skin, bodyPhase(hour, SUNRISE_H), base * (1f + 0.4f * skin.low), plotW, plotTop, plotH)
+        drawBody(skin, bodyPhase(hour, SUNSET_H), base * 0.7f, plotW, plotTop, plotH)
     }
     for (i in RIDGE_BASE.indices) {
         drawRidge(
@@ -115,6 +114,25 @@ internal fun DrawScope.drawBackdrop(
             plotW, plotTop + plotH * RIDGE_BASE[i], plotH * RIDGE_RELIEF[i], plotBottom,
         )
     }
+}
+
+/** 0 as a body rises at [riseH], 1 as it sets twelve hours on; in [-0.5, 1.5), so it runs past. */
+private fun bodyPhase(hour: Float, riseH: Float): Float {
+    val since = ((hour - riseH + 6f) % 24f + 24f) % 24f - 6f
+    return since / (SUNSET_H - SUNRISE_H)
+}
+
+/** In at the left, over the top at noon or midnight; past either end it sinks behind the ridges. */
+private fun DrawScope.drawBody(skin: GameSkin, phase: Float, r: Float, plotW: Float, plotTop: Float, plotH: Float) {
+    val over = maxOf(-phase, phase - 1f, 0f)
+    if (over >= BODY_FADE) return
+    val arc = sin(phase.coerceIn(0f, 1f) * PI.toFloat())
+    val c = Offset(plotW * (0.10f + 0.80f * phase), plotTop + plotH * (SUN_LOW - SUN_ARC * arc + BODY_SINK * over))
+    val u = over / BODY_FADE
+    val alpha = 1f - u * u * (3f - 2f * u)
+    val halo = HALO_ALPHA * (1f + 0.6f * skin.low) * alpha
+    for (k in HALO_RINGS downTo 1) drawCircle(skin.sun.copy(alpha = halo), r * (1f + k * HALO_STEP), c)
+    drawCircle(skin.sun, r, c, alpha = alpha)
 }
 
 /** A triangle wave in [-1, 1] with the period of `sin`. */
