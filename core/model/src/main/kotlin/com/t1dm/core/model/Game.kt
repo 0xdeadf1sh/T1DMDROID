@@ -41,6 +41,8 @@ data class Obstacle(
     val halfW: Float,
     val h: Float,
     val lift: Float = 0f,
+    /** Upward m/s a wheel on its top is thrown at: a trampoline. 0 = a plain box. */
+    val launch: Float = 0f,
 )
 
 /** Rust `defaultCarTuning()` is the single authority for these numbers — do not transcribe them. */
@@ -93,6 +95,10 @@ data class CarState(
     val run: RunState,
     /** Simulated seconds consumed — substeps actually run, not wall clock. */
     val elapsedS: Float,
+    /** A pad threw the car during this step. */
+    val launched: Boolean = false,
+    /** Nitro was delivered during this step. */
+    val boosting: Boolean = false,
 )
 
 /** The same trace played as a hole. [Holed] is TERMINAL: the world freezes until it is re-teed. */

@@ -123,12 +123,16 @@ pub struct Obstacle {
     pub half_w: f32,
     pub h: f32,
     pub lift: f32,
+    /// Upward speed (m/s) a wheel on its top is thrown at: a trampoline. 0 = a plain box.
+    pub launch: f32,
 }
 
 /// Bounds the collider set a hostile caller can ask for; a busy day of trace is ~100.
 const MAX_OBSTACLES: usize = 4096;
 /// Metres; larger than any glyph, small enough that a box never spans the world.
 const MAX_OBSTACLE_M: f32 = 1_000.0;
+/// m/s; under `MAX_SPEED`, so a pad cannot hand the rail a divergence.
+const MAX_LAUNCH: f32 = 100.0;
 
 /// Centre x, centre y, half w, half h of a placed box; the tuple rapier's cuboid wants.
 pub(crate) type Block = [f32; 4];
@@ -147,11 +151,12 @@ pub(crate) fn validate_obstacles(obstacles: &[Obstacle]) -> Result<(), CoreError
             && o.lift >= 0.0
             && o.half_w <= MAX_OBSTACLE_M
             && o.h <= MAX_OBSTACLE_M
-            && o.lift <= MAX_OBSTACLE_M;
+            && o.lift <= MAX_OBSTACLE_M
+            && (0.0..=MAX_LAUNCH).contains(&o.launch);
         if !ok {
             return Err(dec(format!(
-                "obstacle: x {} half_w {} h {} lift {} out of range",
-                o.x, o.half_w, o.h, o.lift
+                "obstacle: x {} half_w {} h {} lift {} launch {} out of range",
+                o.x, o.half_w, o.h, o.lift, o.launch
             )));
         }
     }

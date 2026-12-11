@@ -815,7 +815,7 @@ mod tests {
 
     #[test]
     fn a_ball_rebounds_off_a_wall() {
-        let wall = Obstacle { x: 60.0, half_w: 1.5, h: 30.0, lift: 0.0 };
+        let wall = Obstacle { x: 60.0, half_w: 1.5, h: 30.0, lift: 0.0, launch: 0.0 };
         let w = GolfWorld::with_obstacles(flat(), default_golf_tuning(), vec![wall]).unwrap();
         w.tee_at(0.0).unwrap();
         w.shoot(40.0, 0.0).unwrap();
@@ -834,7 +834,7 @@ mod tests {
 
     #[test]
     fn a_lifted_box_lets_a_rolling_ball_under_it() {
-        let canopy = Obstacle { x: 40.0, half_w: 6.0, h: 10.0, lift: 12.0 };
+        let canopy = Obstacle { x: 40.0, half_w: 6.0, h: 10.0, lift: 12.0, launch: 0.0 };
         let w = GolfWorld::with_obstacles(flat(), default_golf_tuning(), vec![canopy]).unwrap();
         w.tee_at(0.0).unwrap();
         w.shoot(40.0, 0.0).unwrap();
@@ -850,7 +850,7 @@ mod tests {
     #[test]
     fn a_box_over_the_cup_is_dropped() {
         let cup = world(flat()).cup().unwrap();
-        let over = Obstacle { x: 0.5 * (cup.x0 + cup.x1), half_w: 1.5, h: 30.0, lift: 0.0 };
+        let over = Obstacle { x: 0.5 * (cup.x0 + cup.x1), half_w: 1.5, h: 30.0, lift: 0.0, launch: 0.0 };
         let w = GolfWorld::with_obstacles(flat(), default_golf_tuning(), vec![over]).unwrap();
         assert!(w.inner.lock().unwrap().blocks.is_empty(), "a box over the mouth must not stand");
         let last = hole_out(&w, cup.x0 - 25.0);

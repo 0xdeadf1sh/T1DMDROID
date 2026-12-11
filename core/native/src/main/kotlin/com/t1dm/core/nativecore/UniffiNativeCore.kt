@@ -595,8 +595,8 @@ private class UniffiRunWorld(private val rust: UniffiRunWorldObject) : RunWorld 
 private class UniffiGameWorld(private val rust: UniffiGameWorldObject) : GameWorld {
     override val trackLength: Float = rust.trackLength()
 
-    override fun step(dtMs: Float, throttle: Float, brake: Float): CarState =
-        rust.step(dtMs, throttle, brake).toModel()
+    override fun step(dtMs: Float, throttle: Float, brake: Float, boost: Float): CarState =
+        rust.stepBoosted(dtMs, throttle, brake, boost).toModel()
 
     override fun state(): CarState = rust.state().toModel()
 
@@ -675,7 +675,7 @@ private fun TerrainSpec.toUniffi(): UniffiTerrainSpec = UniffiTerrainSpec(
     worldHeight = worldHeight,
 )
 
-private fun Obstacle.toUniffi(): UniffiObstacle = UniffiObstacle(x = x, halfW = halfW, h = h, lift = lift)
+private fun Obstacle.toUniffi(): UniffiObstacle = UniffiObstacle(x = x, halfW = halfW, h = h, lift = lift, launch = launch)
 
 private fun CarTuning.toUniffi(): UniffiCarTuning = UniffiCarTuning(
     chassisMass = chassisMass,
@@ -734,6 +734,8 @@ private fun UniffiCarState.toModel(): CarState = CarState(
     distanceM = distanceM,
     run = run.toModel(),
     elapsedS = elapsedS,
+    launched = launched,
+    boosting = boosting,
 )
 
 private fun UniffiConformalFit.toModel(): ConformalFit = ConformalFit(

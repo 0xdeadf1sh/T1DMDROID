@@ -37,7 +37,7 @@ private class FakeWorld : GameWorld {
     @Volatile var run = RunState.Running
     private var x = 0f
 
-    override fun step(dtMs: Float, throttle: Float, brake: Float): CarState {
+    override fun step(dtMs: Float, throttle: Float, brake: Float, boost: Float): CarState {
         callThreads += Thread.currentThread().name
         steps++
         totalDtMs += dtMs

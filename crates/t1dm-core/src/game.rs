@@ -81,6 +81,19 @@ const D_GRAVITY: f32 = 34.0;
 /// rad. ~80°, steeper than any climbable slope, so a hill cannot masquerade as a crash.
 const D_CRASH_TILT: f32 = 1.4;
 
+/// Nitro: thrust along the chassis (m/s², about two thirds of gravity) and the rev-limit lift.
+const NITRO_ACCEL: f32 = 22.0;
+const NITRO_OMEGA_GAIN: f32 = 1.35;
+const NITRO_TORQUE_GAIN: f32 = 1.5;
+/// Thrust fades out over the last `NITRO_FADE` m/s below this speed: a wide chasm stays wide.
+const NITRO_TOP_SPEED: f32 = 70.0;
+const NITRO_FADE: f32 = 10.0;
+
+/// A pad's least forward speed out (m/s): 56 at 34 up lands 100 m on, 6 m up; a crawl included.
+const PAD_MIN_VX: f32 = 56.0;
+/// Metres over the pad's top a wheel still counts as on it; a fast wheel skims, not rests.
+const PAD_REACH: f32 = 0.6;
+
 /// Non-finite ⇒ 0.
 #[inline]
 fn gain(v: f32, hi: f32) -> f32 {
@@ -170,6 +183,10 @@ pub struct CarState {
     pub run: RunState,
     /// Substeps actually run, not wall clock.
     pub elapsed_s: f32,
+    /// A pad threw the car during this `step`.
+    pub launched: bool,
+    /// Nitro was delivered during this `step`.
+    pub boosting: bool,
 }
 
 /// Exported so Kotlin never transcribes these numbers; the Rust is the single authority.
@@ -222,6 +239,16 @@ struct WheelPose {
     cx: f32,
     cy: f32,
     angle: f32,
+}
+
+/// A trampoline's top, placed on the ground; disarmed once it fires until the car is clear of it.
+#[derive(Clone, Copy)]
+struct Pad {
+    x0: f32,
+    x1: f32,
+    top: f32,
+    launch: f32,
+    armed: bool,
 }
 
 /// Chassis pose and velocity, plus the suspension extension the wheels hang at.
@@ -400,6 +427,7 @@ struct Sim {
     /// `Arc`: rebuild re-hangs the shape, not re-BVHs a 200000-segment polyline. `None` if all-gap.
     ground: Option<SharedShape>,
     blocks: Vec<Block>,
+    pads: Vec<Pad>,
     params: IntegrationParameters,
     gravity: Vector,
     phys: Phys,
@@ -424,6 +452,9 @@ struct Sim {
     /// Excess normal impulse accumulated since the last `step` boundary.
     impact: f32,
     throttle_applied: f32,
+    /// Per-`step` events, cleared at the top of `advance`.
+    launched: bool,
+    boosting: bool,
     /// The REPORTED grounded state: `!airborne`, after [`AIRBORNE_ARM_TICKS`] of hysteresis.
     any_contact: bool,
     /// Consecutive ticks with nothing touching.
@@ -439,6 +470,19 @@ impl Sim {
     fn new(terrain: Terrain, tune: CarTuning, obstacles: &[Obstacle]) -> Self {
         let ground = build_ground(&terrain.heights, terrain.dx);
         let blocks = place_obstacles(&terrain, obstacles);
+        let pads = obstacles
+            .iter()
+            .filter(|o| o.launch > 0.0)
+            .filter_map(|o| {
+                terrain.sample(o.x).map(|g| Pad {
+                    x0: o.x - o.half_w,
+                    x1: o.x + o.half_w,
+                    top: g + o.lift + o.h,
+                    launch: o.launch,
+                    armed: true,
+                })
+            })
+            .collect();
         let params = solver_params();
         // The extension at which both springs carry half the weight each.
         let sag = if tune.suspension_stiffness > 0.0 {
@@ -456,6 +500,7 @@ impl Sim {
             tune,
             ground,
             blocks,
+            pads,
             params,
             gravity: Vector::new(0.0, -tune.gravity),
             phys,
@@ -479,6 +524,8 @@ impl Sim {
             accumulator: 0.0,
             impact: 0.0,
             throttle_applied: 0.0,
+            launched: false,
+            boosting: false,
             any_contact: false,
             air_ticks: 0,
             sag_ext,
@@ -587,23 +634,31 @@ impl Sim {
         self.accumulator = 0.0;
         self.impact = 0.0;
         self.throttle_applied = 0.0;
+        self.launched = false;
+        self.boosting = false;
+        for p in &mut self.pads {
+            p.armed = true;
+        }
     }
 
-    fn advance(&mut self, dt_ms: f32, throttle: f32, brake: f32) {
+    fn advance(&mut self, dt_ms: f32, throttle: f32, brake: f32, boost: f32) {
         self.impact = 0.0;
+        self.launched = false;
+        self.boosting = false;
         if self.run != RunState::Running {
             self.throttle_applied = 0.0;
             return;
         }
         let thr = sane01(throttle);
         let brk = sane01(brake);
+        let nos = sane01(boost);
         let dt_s = if dt_ms.is_finite() { (dt_ms * 1e-3).clamp(0.0, MAX_FRAME_DT_S) } else { 0.0 };
         // Railed: a burst of long frames cannot bank unbounded simulation debt.
         self.accumulator = (self.accumulator + dt_s).clamp(0.0, MAX_FRAME_DT_S + FIXED_DT);
 
         let mut n = 0u32;
         while self.accumulator >= FIXED_DT && n < MAX_SUBSTEPS {
-            self.substep(FIXED_DT, thr, brk);
+            self.substep(FIXED_DT, thr, brk, nos);
             self.accumulator -= FIXED_DT;
             self.elapsed += FIXED_DT;
             n += 1;
@@ -617,13 +672,23 @@ impl Sim {
         }
     }
 
-    fn substep(&mut self, dt: f32, throttle: f32, brake: f32) {
+    fn substep(&mut self, dt: f32, throttle: f32, brake: f32, boost: f32) {
         let t = self.tune;
 
         let thr = throttle;
         self.throttle_applied = thr;
 
-        self.drive(thr, brake);
+        self.drive(thr, brake, boost);
+        if boost > 0.0 {
+            self.boosting = true;
+            let mass = t.chassis_mass + 2.0 * t.wheel_mass;
+            let (s, c) = self.ang.sin_cos();
+            if let Some(b) = self.phys.bodies.get_mut(self.phys.chassis) {
+                let fade = ((NITRO_TOP_SPEED - b.linvel().length()) / NITRO_FADE).clamp(0.0, 1.0);
+                let push = mass * NITRO_ACCEL * boost * fade * dt;
+                b.apply_impulse(Vector::new(c, s) * push, true);
+            }
+        }
         for i in 0..2 {
             let damp = if self.wheels[i].contact { WHEEL_SPIN_DAMPING } else { WHEEL_SPIN_DAMPING_AIR };
             if let Some(b) = self.phys.bodies.get_mut(self.phys.wheels[i]) {
@@ -657,6 +722,7 @@ impl Sim {
             }
         }
 
+        self.bounce([rear_c, front_c]);
         self.mirror(dt, [rear_c, front_c], self.air_ticks < AIRBORNE_ARM_TICKS);
 
         let carried = self.phys.normal_impulse(self.phys.wheel_cols[REAR])
@@ -685,17 +751,58 @@ impl Sim {
     }
 
     /// Motor targets RELATIVE rate `ω_wheel − ω_chassis`; +x forward = NEGATIVE spin (y-up, CCW+).
-    fn drive(&mut self, throttle: f32, brake: f32) {
+    fn drive(&mut self, throttle: f32, brake: f32, boost: f32) {
         let t = self.tune;
-        let target = (brake - throttle) * t.max_wheel_omega;
-        let tau = gain(throttle * t.motor_torque + brake * t.brake_torque, MAX_MOTOR_GAIN);
-        let factor = gain(DRIVE_MOTOR_GAIN * tau / t.max_wheel_omega, MAX_MOTOR_GAIN);
+        let omega = t.max_wheel_omega * (1.0 + (NITRO_OMEGA_GAIN - 1.0) * boost);
+        let motor = t.motor_torque * (1.0 + (NITRO_TORQUE_GAIN - 1.0) * boost);
+        let target = (brake - throttle) * omega;
+        let tau = gain(throttle * motor + brake * t.brake_torque, MAX_MOTOR_GAIN);
+        let factor = gain(DRIVE_MOTOR_GAIN * tau / omega, MAX_MOTOR_GAIN);
         let target = if target.is_finite() { target } else { 0.0 };
         if let Some(j) = self.phys.joints.get_mut(self.phys.susp[REAR], true) {
             j.data
                 .set_motor_velocity(JointAxis::AngX, target, factor)
                 .set_motor_max_force(JointAxis::AngX, tau);
         }
+    }
+
+    /// A wheel on an armed pad throws the whole car up and on, level; re-arms once clear of it.
+    fn bounce(&mut self, contact: [bool; 2]) {
+        let reach = 2.0 * self.tune.chassis_half_len;
+        let r = self.tune.wheel_radius;
+        let wheels = [
+            self.phys.bodies[self.phys.wheels[REAR]].translation(),
+            self.phys.bodies[self.phys.wheels[FRONT]].translation(),
+        ];
+        let mut throw = None;
+        for p in &mut self.pads {
+            if !p.armed {
+                p.armed = self.x < p.x0 - reach || self.x > p.x1 + reach;
+                continue;
+            }
+            let on = (0..2).any(|i| {
+                let w = wheels[i];
+                contact[i] && w.x >= p.x0 && w.x <= p.x1 && w.y - r <= p.top + PAD_REACH
+            });
+            if on {
+                p.armed = false;
+                throw = Some(p.launch);
+            }
+        }
+        let Some(up) = throw else { return };
+        let mut set = |h: RigidBodyHandle| {
+            if let Some(b) = self.phys.bodies.get_mut(h) {
+                let v = b.linvel();
+                b.set_linvel(Vector::new(v.x.max(PAD_MIN_VX), v.y.max(up)), true);
+            }
+        };
+        set(self.phys.chassis);
+        set(self.phys.wheels[REAR]);
+        set(self.phys.wheels[FRONT]);
+        if let Some(b) = self.phys.bodies.get_mut(self.phys.chassis) {
+            b.set_angvel(0.0, true);
+        }
+        self.launched = true;
     }
 
     fn solver_finite(&self) -> bool {
@@ -802,6 +909,8 @@ impl Sim {
             distance_m: (self.max_x - self.start_x).max(0.0),
             run: self.run,
             elapsed_s: self.elapsed,
+            launched: self.launched,
+            boosting: self.boosting,
         }
     }
 
@@ -842,8 +951,19 @@ impl GameWorld {
 
     /// `dt_ms`: wall-clock delta, 1/120s ticks; past MAX_SUBSTEPS drops, non-finite=released.
     pub fn step(&self, dt_ms: f32, throttle: f32, brake: f32) -> Result<CarState, CoreError> {
+        self.step_boosted(dt_ms, throttle, brake, 0.0)
+    }
+
+    /// As `step`, with `boost` in [0, 1] of nitro: thrust along the chassis, a higher rev limit.
+    pub fn step_boosted(
+        &self,
+        dt_ms: f32,
+        throttle: f32,
+        brake: f32,
+        boost: f32,
+    ) -> Result<CarState, CoreError> {
         let mut sim = self.lock()?;
-        sim.advance(dt_ms, throttle, brake);
+        sim.advance(dt_ms, throttle, brake, boost);
         Ok(sim.snapshot())
     }
 
@@ -1110,7 +1230,7 @@ mod tests {
 
     #[test]
     fn a_wall_stops_the_car_and_a_wall_over_a_gap_does_not_exist() {
-        let wall = Obstacle { x: 120.0, half_w: 2.0, h: 12.0, lift: 0.0 };
+        let wall = Obstacle { x: 120.0, half_w: 2.0, h: 12.0, lift: 0.0, launch: 0.0 };
         let w = GameWorld::with_obstacles(flat(), default_car_tuning(), vec![wall]).unwrap();
         let s = drive(&w, 900, 1.0, 0.0);
         assert!(s.x < 120.0, "drove through the wall to {}", s.x);
@@ -1125,12 +1245,73 @@ mod tests {
 
     #[test]
     fn rejects_a_malformed_obstacle() {
-        let bad = Obstacle { x: 10.0, half_w: -1.0, h: 5.0, lift: 0.0 };
+        let bad = Obstacle { x: 10.0, half_w: -1.0, h: 5.0, lift: 0.0, launch: 0.0 };
         assert!(GameWorld::with_obstacles(flat(), default_car_tuning(), vec![bad]).is_err());
-        let nan = Obstacle { x: f32::NAN, half_w: 1.0, h: 5.0, lift: 0.0 };
+        let nan = Obstacle { x: f32::NAN, half_w: 1.0, h: 5.0, lift: 0.0, launch: 0.0 };
         assert!(GameWorld::with_obstacles(flat(), default_car_tuning(), vec![nan]).is_err());
-        let sunk = Obstacle { x: 10.0, half_w: 1.0, h: 5.0, lift: -1.0 };
+        let sunk = Obstacle { x: 10.0, half_w: 1.0, h: 5.0, lift: -1.0, launch: 0.0 };
         assert!(GameWorld::with_obstacles(flat(), default_car_tuning(), vec![sunk]).is_err());
+        let wild = Obstacle { x: 10.0, half_w: 1.0, h: 1.0, lift: 0.0, launch: f32::NAN };
+        assert!(GameWorld::with_obstacles(flat(), default_car_tuning(), vec![wild]).is_err());
+    }
+
+    fn long_flat() -> TerrainSpec {
+        TerrainSpec { heights: vec![10.0; 1201], dx: 1.0, world_height: 200.0 }
+    }
+
+    /// Flat, with the drive course's chasm cut at `at`: 60 m wide, its far lip 6 m up.
+    fn chasm_at(at: usize) -> TerrainSpec {
+        let mut spec = long_flat();
+        for (i, h) in spec.heights.iter_mut().enumerate().skip(at) {
+            *h = if i < at + 60 { f32::NAN } else { 16.0 };
+        }
+        spec
+    }
+
+    #[test]
+    fn a_pad_throws_the_car_over_a_chasm() {
+        let spec = chasm_at(200);
+        let pad = Obstacle { x: 192.0, half_w: 5.0, h: 1.0, lift: 0.0, launch: 34.0 };
+        let w = GameWorld::with_obstacles(spec, default_car_tuning(), vec![pad]).unwrap();
+        let mut launched = false;
+        let mut s = w.state().unwrap();
+        for _ in 0..900 {
+            s = w.step(1000.0 / 60.0, 1.0, 0.0).unwrap();
+            launched |= s.launched;
+            if s.x > 330.0 || s.run != RunState::Running {
+                break;
+            }
+        }
+        assert!(launched, "the pad never fired");
+        assert_eq!(s.run, RunState::Running, "fell in at x {}", s.x);
+        assert!(s.x > 330.0, "stalled at {}", s.x);
+    }
+
+    #[test]
+    fn without_the_pad_the_chasm_takes_the_car_even_on_nitro() {
+        let w = world(chasm_at(900));
+        let mut s = w.state().unwrap();
+        for _ in 0..1200 {
+            s = w.step_boosted(1000.0 / 60.0, 1.0, 0.0, 1.0).unwrap();
+            if s.run != RunState::Running {
+                break;
+            }
+        }
+        assert_eq!(s.run, RunState::Crashed, "x {} y {} vx {}", s.x, s.y, s.vx);
+    }
+
+    #[test]
+    fn nitro_is_faster_than_the_throttle_alone() {
+        let plain = world(long_flat());
+        let boosted = world(long_flat());
+        let mut a = plain.state().unwrap();
+        let mut b = boosted.state().unwrap();
+        for _ in 0..180 {
+            a = plain.step(1000.0 / 60.0, 1.0, 0.0).unwrap();
+            b = boosted.step_boosted(1000.0 / 60.0, 1.0, 0.0, 1.0).unwrap();
+        }
+        assert!(b.boosting && !a.boosting);
+        assert!(b.x > a.x + 10.0, "boosted {} vs plain {}", b.x, a.x);
     }
 
     #[test]
