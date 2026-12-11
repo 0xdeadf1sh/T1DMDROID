@@ -430,6 +430,8 @@
     <string name="settings_polyphemus_url_locked">Sunucuyu değiştirmek için önce kodu unutun</string>
     <string name="settings_polyphemus_keep_label">Yüz çekimlerini sakla</string>
     <string name="settings_polyphemus_keep_sub">Yüz taramaları fotoğrafı telefonda şifreli saklar</string>
+    <string name="settings_polyphemus_reports_label">Raporları sakla</string>
+    <string name="settings_polyphemus_reports_sub">Kapalı: sonuç bir kez gösterilir, kaydedilmez</string>
     <string name="settings_polyphemus_metered_label">Mobil veri kullan</string>
     <string name="settings_polyphemus_metered_sub">Wi-Fi dışında model ve anahtar aktarımı</string>
     <string name="settings_polyphemus_account_label">Kod ve anahtarlar</string>

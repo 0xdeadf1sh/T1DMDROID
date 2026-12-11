@@ -5,6 +5,7 @@
     <string name="twin_action_scan_eye">Scan Eye</string>
     <string name="twin_action_scan_skin">Scan Skin</string>
     <string name="twin_action_captures">Captures</string>
+    <string name="twin_action_reports">Reports</string>
     <string name="twin_run_best">Best %1$d</string>
     <string name="twin_run_new_best">New best</string>
     <string name="twin_run_over">Game over</string>

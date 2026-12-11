@@ -430,6 +430,8 @@
     <string name="settings_polyphemus_url_locked">Erst den Code vergessen, dann Server ändern</string>
     <string name="settings_polyphemus_keep_label">Gesichtsaufnahmen behalten</string>
     <string name="settings_polyphemus_keep_sub">Gesichtsscans speichern das Foto verschlüsselt auf dem Telefon</string>
+    <string name="settings_polyphemus_reports_label">Berichte behalten</string>
+    <string name="settings_polyphemus_reports_sub">Aus: Ein Ergebnis wird einmal gezeigt und nicht gespeichert</string>
     <string name="settings_polyphemus_metered_label">Mobile Daten nutzen</string>
     <string name="settings_polyphemus_metered_sub">Modell- und Schlüsselübertragung ohne WLAN</string>
     <string name="settings_polyphemus_account_label">Code und Schlüssel</string>

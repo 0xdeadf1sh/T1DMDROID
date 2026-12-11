@@ -20,6 +20,9 @@
     <string name="app_nav_wheel_open">Ouvrir la navigation</string>
     <string name="app_crumb_scan">Scan</string>
     <string name="app_crumb_captures">Visages capturés</string>
+    <string name="app_crumb_reports">Rapports</string>
+    <string name="app_crumb_report">Rapport</string>
+    <string name="app_crumb_trend">Tendance</string>
     <string name="app_crumb_polyphemus">Polyphemus</string>
     <string name="app_crumb_place">Placer</string>
     <string name="app_crumb_circadian">Horloge circadienne</string>

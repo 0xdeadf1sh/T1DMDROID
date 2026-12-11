@@ -520,9 +520,9 @@ private fun Line(k: String, v: String) {
     }
 }
 
-private fun f1(v: Double) = String.format(Locale.ROOT, "%.1f", v)
-private fun f2(v: Double) = String.format(Locale.ROOT, "%.2f", v)
-private fun f3(v: Double) = String.format(Locale.ROOT, "%.3f", v)
+internal fun f1(v: Double): String = String.format(Locale.ROOT, "%.1f", v)
+internal fun f2(v: Double): String = String.format(Locale.ROOT, "%.2f", v)
+internal fun f3(v: Double): String = String.format(Locale.ROOT, "%.3f", v)
 
 @StringRes
 private fun triText(t: Tri) = when (t) {

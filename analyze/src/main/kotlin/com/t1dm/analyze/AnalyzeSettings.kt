@@ -13,6 +13,8 @@ object AnalyzeKeys {
     const val METERED_OK = "analyze.metered_ok"
     /** Face scans keep their photo unless "0". */
     const val KEEP_FACES = "analyze.keep_faces"
+    /** Results are written to the report store unless "0". */
+    const val KEEP_REPORTS = "analyze.keep_reports"
     /** Parameter set id for new key sets; empty means the server's default. */
     const val PARAM_SET = "analyze.param_set"
     const val TOKEN_ID = "polyphemus"
@@ -46,6 +48,10 @@ class AnalyzeSettings(
     suspend fun setParamSet(id: String) = putKv(AnalyzeKeys.PARAM_SET, id, clock())
 
     suspend fun setKeepFaces(on: Boolean) = putKv(AnalyzeKeys.KEEP_FACES, if (on) "1" else "0", clock())
+
+    suspend fun keepReports(): Boolean = getKv(AnalyzeKeys.KEEP_REPORTS) != "0"
+
+    suspend fun setKeepReports(on: Boolean) = putKv(AnalyzeKeys.KEEP_REPORTS, if (on) "1" else "0", clock())
 
     suspend fun setEnabled(on: Boolean) = putKv(AnalyzeKeys.ENABLED, if (on) "1" else "0", clock())
 

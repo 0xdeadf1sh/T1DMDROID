@@ -4,6 +4,7 @@
     <string name="twin_action_scan_eye">Göz Tara</string>
     <string name="twin_action_scan_skin">Cilt Tara</string>
     <string name="twin_action_captures">Çekimler</string>
+    <string name="twin_action_reports">Raporlar</string>
     <string name="twin_run_best">Rekor %1$d</string>
     <string name="twin_run_new_best">Yeni rekor</string>
     <string name="twin_run_over">Oyun bitti</string>

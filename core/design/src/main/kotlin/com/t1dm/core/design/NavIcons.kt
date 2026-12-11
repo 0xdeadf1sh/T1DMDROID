@@ -84,6 +84,15 @@ private fun captures(s: IconStyle) = glyph("captures", s) { // a 2x2 grid of til
 /** The captured-photos gallery's icon. */
 fun capturesIcon(style: IconStyle): ImageVector = captures(style)
 
+/** The stored reports' icon. */
+fun reportsIcon(style: IconStyle): ImageVector = reports(style)
+
+private fun reports(s: IconStyle) = glyph("reports", s) { // a sheet with a rising line
+    moveTo(5f, 3f); lineTo(19f, 3f); lineTo(19f, 21f); lineTo(5f, 21f); close()
+    moveTo(8f, 16f); lineTo(11f, 12f); lineTo(13f, 14f); lineTo(16f, 8f)
+    lineTo(16f, 10.5f); lineTo(13.3f, 16.2f); lineTo(11.2f, 14.2f); lineTo(8f, 18.2f); close()
+}
+
 private fun dashboard(s: IconStyle) = glyph("bg", s) { // a droplet
     moveTo(12f, 3f); curveTo(16f, 9f, 18f, 12f, 18f, 15f)
     arcTo(6f, 6f, 0f, true, true, 6f, 15f)

@@ -131,7 +131,7 @@ private fun DrawScope.rings(t: Float, c: Color, accent: Color) {
 }
 
 /** Deterministic 0..1 per (a, b), so glyphs change on a beat rather than every frame. */
-private fun hash(a: Int, b: Int): Float {
+internal fun hash(a: Int, b: Int): Float {
     var h = a * 374761393 + b * 668265263
     h = (h xor (h ushr 13)) * 1274126177
     return ((h xor (h ushr 16)) and 0xFFFFFF) / 16777215f

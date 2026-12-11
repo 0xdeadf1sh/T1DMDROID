@@ -17,6 +17,8 @@ fun PolyphemusSettingsScreen(
     onSaveUrl: (url: String, allowCleartext: Boolean) -> Unit,
     keepFaces: Boolean,
     onSetKeepFaces: (Boolean) -> Unit,
+    keepReports: Boolean,
+    onSetKeepReports: (Boolean) -> Unit,
     meteredOk: Boolean,
     onSetMeteredOk: (Boolean) -> Unit,
     account: @Composable () -> Unit,
@@ -36,6 +38,7 @@ fun PolyphemusSettingsScreen(
             )
         }
         ToggleRow(polyphemusKeepFaces, keepFaces) { onSetKeepFaces(it) }
+        ToggleRow(polyphemusKeepReports, keepReports) { onSetKeepReports(it) }
         ToggleRow(polyphemusMetered, meteredOk) { onSetMeteredOk(it) }
         SettingsSectionHeader(R.string.settings_polyphemus_account_label)
         SettingsAnchor(polyphemusAccount) { account() }
@@ -74,6 +77,15 @@ private val polyphemusKeepFaces = SettingsKnob(
     synonyms = listOf("photo", "photos", "captures", "gallery", "face scan", "store", "save"),
 )
 
+private val polyphemusKeepReports = SettingsKnob(
+    id = "polyphemus.keep_reports",
+    screen = SettingsScreenKey.POLYPHEMUS,
+    section = POLYPHEMUS_SECTION,
+    label = R.string.settings_polyphemus_reports_label,
+    subtitle = R.string.settings_polyphemus_reports_sub,
+    synonyms = listOf("report", "reports", "results", "history", "trend", "metrics", "store", "save"),
+)
+
 private val polyphemusMetered = SettingsKnob(
     id = "polyphemus.metered",
     screen = SettingsScreenKey.POLYPHEMUS,
@@ -96,5 +108,5 @@ private val polyphemusAccount = SettingsKnob(
 )
 
 internal val settingsPolyphemusKnobs = listOf(
-    polyphemusEnabled, polyphemusUrl, polyphemusKeepFaces, polyphemusMetered, polyphemusAccount,
+    polyphemusEnabled, polyphemusUrl, polyphemusKeepFaces, polyphemusKeepReports, polyphemusMetered, polyphemusAccount,
 )

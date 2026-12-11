@@ -1613,7 +1613,20 @@ class AppContainer(context: Context) {
             network = { com.t1dm.analyze.pipeline.netStateNow(appContext) },
             online = { com.t1dm.analyze.pipeline.onlineNow(appContext) },
             landmarks = { com.t1dm.analyze.pipeline.Landmarks(appContext) },
-            onResult = captureStore::addResult,
+            onResult = { job, y ->
+                val c = if (job.capture.isEmpty()) null else captureStore.also { it.load() }.items.value?.firstOrNull { it.id == job.capture }
+                val thumb = c?.let { captureStore.thumbBytes(it.id) }
+                reportStore.add(job, y, c?.takenAt ?: job.submittedAt, thumb, persist = analyzeSettings.keepReports())
+            },
+        )
+    }
+
+    // Its own directory and key: deleting a photo keeps its reports.
+    val reportStore: com.t1dm.analyze.store.ReportStore by lazy {
+        com.t1dm.analyze.store.ReportStore(
+            File(appContext.noBackupFilesDir, "reports"),
+            com.t1dm.analyze.store.KeystoreSealer("t1dm_reports_key"),
+            migrate = { sink -> captureStore.drainLegacy(sink) },
         )
     }
 
@@ -1700,6 +1713,7 @@ class AppContainer(context: Context) {
             // Stopped and joined before the token goes, so a running analysis writes nothing back.
             runCatching { analyzeController.wipeLocal() }
             runCatching { captureStore.wipe() }
+            runCatching { reportStore.wipe() }
             runCatching { tokenStore.clearAll() }
             com.t1dm.app.link.LinkKeyCipher.deleteKey()
             // Room-backed StateFlows self-heal from the wiped store; process-scoped caches do not.

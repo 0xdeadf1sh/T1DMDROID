@@ -19,6 +19,9 @@
     <string name="app_nav_wheel_open">Navigation öffnen</string>
     <string name="app_crumb_scan">Scan</string>
     <string name="app_crumb_captures">Aufgenommene Gesichter</string>
+    <string name="app_crumb_reports">Berichte</string>
+    <string name="app_crumb_report">Bericht</string>
+    <string name="app_crumb_trend">Verlauf</string>
     <string name="app_crumb_polyphemus">Polyphemus</string>
     <string name="app_crumb_place">Platzieren</string>
     <string name="app_crumb_circadian">Zirkadiane Uhr</string>

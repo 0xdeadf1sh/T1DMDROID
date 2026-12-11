@@ -24,6 +24,7 @@ import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.LocalT1dmSemantics
 import com.t1dm.core.design.ScanKind
 import com.t1dm.core.design.capturesIcon
+import com.t1dm.core.design.reportsIcon
 import com.t1dm.core.design.iconStyleForTheme
 import com.t1dm.core.design.rememberT1dmHaptics
 import com.t1dm.core.design.scanIcon
@@ -60,6 +61,7 @@ fun TwinScreen(
     onScanEye: () -> Unit = {},
     onScanSkin: () -> Unit = {},
     onCaptures: () -> Unit = {},
+    onReports: () -> Unit = {},
     run: TwinRun? = null,
     runScores: List<RunScore> = emptyList(),
     runName: String = RUN_NAME_DEFAULT,
@@ -144,6 +146,11 @@ fun TwinScreen(
                                 stringResource(R.string.twin_action_captures),
                                 remember(style) { capturesIcon(style) },
                                 { haptics.perform(HapticEvent.Tap); onCaptures() },
+                            ),
+                            PanelAction(
+                                stringResource(R.string.twin_action_reports),
+                                remember(style) { reportsIcon(style) },
+                                { haptics.perform(HapticEvent.Tap); onReports() },
                             ),
                         ),
                     )

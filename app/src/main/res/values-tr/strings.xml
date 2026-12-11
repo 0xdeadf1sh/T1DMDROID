@@ -19,6 +19,9 @@
     <string name="app_nav_wheel_open">Gezinmeyi aç</string>
     <string name="app_crumb_scan">Tara</string>
     <string name="app_crumb_captures">Yakalanan yüzler</string>
+    <string name="app_crumb_reports">Raporlar</string>
+    <string name="app_crumb_report">Rapor</string>
+    <string name="app_crumb_trend">Eğilim</string>
     <string name="app_crumb_polyphemus">Polyphemus</string>
     <string name="app_crumb_place">Yerleştir</string>
     <string name="app_crumb_circadian">Sirkadiyen saat</string>

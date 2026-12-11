@@ -448,6 +448,8 @@
     <string name="settings_polyphemus_url_locked">Forget the code to change the server</string>
     <string name="settings_polyphemus_keep_label">Keep captured faces</string>
     <string name="settings_polyphemus_keep_sub">Face scans save the photo, encrypted on the phone</string>
+    <string name="settings_polyphemus_reports_label">Keep reports</string>
+    <string name="settings_polyphemus_reports_sub">Off: a result shows once and is not saved</string>
     <string name="settings_polyphemus_metered_label">Use mobile data</string>
     <string name="settings_polyphemus_metered_sub">Model and key transfers off Wi-Fi</string>
     <string name="settings_polyphemus_account_label">Code and keys</string>

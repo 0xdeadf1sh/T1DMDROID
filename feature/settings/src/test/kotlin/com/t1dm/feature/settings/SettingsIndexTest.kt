@@ -143,6 +143,7 @@ class SettingsIndexTest {
         assertTop("trackers", "trackers.list")
         assertTop("caffeine", "trackers.list")
         assertTop("keep captured faces", "polyphemus.keep_faces")
+        assertTop("keep reports", "polyphemus.keep_reports")
         assertTop("language", "display.language")
         assertTop("csv", "data.export")
         assertTop("spreadsheet", "data.export")

@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -55,10 +56,11 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.t1dm.analyze.AnalyzeController
 import com.t1dm.analyze.AnalyzeState
 import com.t1dm.analyze.Fail
+import com.t1dm.analyze.JobInfo
 import com.t1dm.analyze.Keys
+import com.t1dm.analyze.store.Report
 import com.t1dm.analyze.face.FaceCovariates
 import com.t1dm.analyze.specialist.SkinMeta
 import com.t1dm.analyze.store.Capture
@@ -79,6 +81,7 @@ class CapturesActions(
     val cancel: () -> Unit,
     val dismiss: () -> Unit,
     val openSettings: () -> Unit,
+    val openReport: (String) -> Unit,
     /** Switch on, server saved when given, then redeem and setup; false when the URL is refused. */
     val connect: suspend (url: String?, allowCleartext: Boolean, code: String?) -> Boolean,
 )
@@ -93,6 +96,8 @@ class AnalyzeGate(val enabled: Boolean, val offline: Boolean, val serverUrl: Str
 @Composable
 fun CapturesScreen(
     captures: List<Capture>,
+    /** Newest first; each names the capture it came from. */
+    reports: List<Report>,
     state: AnalyzeState,
     gate: AnalyzeGate,
     actions: CapturesActions,
@@ -106,6 +111,7 @@ fun CapturesScreen(
     var selected by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var askDelete by remember { mutableStateOf<Set<String>?>(null) }
     val open = openedId?.let { id -> captures.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
+    val analysed = remember(reports) { reports.mapTo(HashSet()) { it.capture } }
 
     askDelete?.let { ids ->
         AlertDialog(
@@ -126,7 +132,7 @@ fun CapturesScreen(
     if (open != null) {
         BackHandler { openedId = null }
         CaptureDetail(
-            captures, open, state, gate, actions, thumbs, askId,
+            captures, reports, open, state, gate, actions, thumbs, askId,
             onPage = { openedId = captures[it].id },
             onDelete = { askDelete = setOf(it) },
             modifier,
@@ -166,7 +172,7 @@ fun CapturesScreen(
                         .then(if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.secondary) else Modifier),
                 ) {
                     Thumb(c.id, thumbs, actions.thumb, Modifier.fillMaxSize())
-                    if (c.results.isNotEmpty()) {
+                    if (c.id in analysed) {
                         Text(
                             stringResource(modelText(c.kind.model)),
                             Modifier.align(Alignment.BottomStart).background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f))
@@ -191,6 +197,7 @@ private fun Thumb(id: String, cache: ThumbCache, load: suspend (String) -> Bitma
 @Composable
 private fun CaptureDetail(
     captures: List<Capture>,
+    reports: List<Report>,
     start: Int,
     state: AnalyzeState,
     gate: AnalyzeGate,
@@ -210,6 +217,15 @@ private fun CaptureDetail(
     val count by rememberUpdatedState(captures.size)
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { if (it < count) page(it) } }
     val c = captures.getOrNull(pager.currentPage) ?: return
+    // The result just decrypted for the capture sent from here opens as its report.
+    LaunchedEffect(state.outcome, reports) {
+        val job = state.outcome?.job ?: return@LaunchedEffect
+        if (job.capture.isEmpty() || job.capture != sentFor) return@LaunchedEffect
+        val r = reports.firstOrNull { it.capture == job.capture && it.job.submittedAt == job.submittedAt } ?: return@LaunchedEffect
+        sentFor = null
+        actions.dismiss()
+        actions.openReport(r.id)
+    }
 
     Column(modifier.fillMaxSize()) {
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), userScrollEnabled = !zoomed, key = { captures[it].id }) { page ->
@@ -237,11 +253,9 @@ private fun CaptureDetail(
                     asking = c.id
                 }) { Text(stringResource(R.string.captures_analyze)) }
             }
-            c.results.asReversed().forEach { r ->
-                val o = remember(r) { runCatching { AnalyzeController.decode(r.job, r.y, resumed = false) }.getOrNull() }
-                if (o != null) {
-                    JobLine(o.job)
-                    Results(o)
+            reports.filter { it.capture == c.id }.forEach { r ->
+                Row(Modifier.fillMaxWidth().clickable { actions.openReport(r.id) }.padding(vertical = 8.dp)) {
+                    JobLine(JobInfo(r.model, r.modality, r.job.submittedAt, resumed = false, capture = r.capture))
                 }
             }
         }

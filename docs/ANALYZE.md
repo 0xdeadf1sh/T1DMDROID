@@ -223,11 +223,11 @@ model the stated covariates with the capture date; it is written as soon as the
   server does not refund a running job.
 - **Polyphemus settings** shows the number of pending results. Only **Fetch**
   there collects them: pending jobs are polled and the first finished one is
-  fetched, decrypted and stored with its capture. A result whose capture was
-  deleted is dropped; one from a record with no capture id is shown on that page
-  until **Done**. Opening the gallery collects nothing.
-- Each stored result carries a line naming its model and the time its photo was
-  sent.
+  fetched, decrypted and stored as a report (below). A result whose capture was
+  deleted is stored with the time its job was sent in place of the time the
+  photo was taken; one from a record with no capture id is also shown on that
+  page until **Done**. Opening the gallery collects nothing.
+- Each report carries a line naming its model and the time its photo was sent.
 - A record is removed after its result was decoded and shown, when the server
   answers `404` for it, when the job `failed` (the server returns its allowance),
   or when the server cannot be reached more than 24 h after the job was first
@@ -387,7 +387,7 @@ record, key files, an upload record, a result) is dropped.
   concurrently. While one runs, the screen's controls are disabled.
 - kv keys: `privacy.analyze` (switch, off by default), `analyze.url` (empty by
   default), `analyze.cleartext_host`, `analyze.metered_ok`, `analyze.keep_faces`
-  (on unless `0`), `analyze.param_set` (empty: the server's default).
+  (on unless `0`), `analyze.keep_reports` (on unless `0`), `analyze.param_set` (empty: the server's default).
 
 ## Captures
 
@@ -410,7 +410,7 @@ Every photo analysed is a stored capture; nothing else reaches the pipelines.
 - **Storage.** `noBackupFilesDir/captures/`, per capture: `<id>.img` (the JPEG
   as CameraX gave it, or the frame encoded at quality 95), `<id>.thumb` (upright,
   longer side 384 px, quality 80) and `<id>.meta` (kind, time taken, rotation,
-  vitals, and each result as its job record and decrypted output). Each file is
+  vitals). Each file is
   AES-256-GCM under a random 256-bit data key with the file name as associated
   data, so a file opens only under its own name. The data key is kept in
   `captures/key`, sealed by a non-exportable Android Keystore AES-256-GCM key
@@ -436,7 +436,7 @@ Every photo analysed is a stored capture; nothing else reaches the pipelines.
 ### Gallery
 
 **Twin → Captures** shows every capture, newest first, as a grid of
-thumbnails; one with results is labelled with its model.
+thumbnails; one with a report is labelled with its model.
 
 - A tap opens the capture: the photo above, its details below. Swiping turns to
   the next capture. Pinch zooms from 1× to 6× and pans while zoomed; a double
@@ -444,8 +444,9 @@ thumbnails; one with results is labelled with its model.
 - A long press starts a selection; taps then add or remove captures, **All**
   selects every one, and **Delete** removes them after confirmation. An open
   capture is deleted the same way.
-- Details: model, time taken, the vitals of a face scan, **Analyze**, and every
-  stored result, newest first, decoded from its stored output and job record.
+- Details: model, time taken, the vitals of a face scan, **Analyze**, and a row
+  for each report made from the capture, newest first; a tap opens the report.
+- Deleting a capture keeps its reports.
 - **Analyze** opens the analyze prompt, as each new capture does.
 
 ### Analyze prompt
@@ -456,7 +457,7 @@ thumbnails; one with results is labelled with its model.
   set on the server, model available) it shows the face form (age, sex, known
   conditions) or, for skin, the age, sex and body-site form; eye takes no
   answers. **Run** sends the job and closes the dialog; the capture shows its
-  progress, **Cancel**, and then the result.
+  progress and **Cancel**; once the result is decrypted its report opens.
 - When no code is stored, it asks for the server address (with the plain-http
   box for an `http://` URL) and the six-digit invite code. **Yes** turns the
   switch on, saves the address (an address `serverUrlValid` refuses is marked
@@ -488,8 +489,85 @@ and goes with the key set. A key set made before the record existed shows the
 id alone. The secret key is never hashed or shown.
 - **Face result.** Shown with the capture date and the age the job was
   submitted with, taken from its job record, under their own heading,
-  **Entered**, above the **Model output** heading. The note on a calibrated S(T)
-  says that it holds for the date and age entered.
+  **Entered**. The note on a calibrated S(T) says that it holds for the date
+  and age entered.
+
+## Reports
+
+Every decrypted result is a report: the job record it was submitted with and
+the decrypted output vector. Nothing decoded is stored; a report is decoded
+from those two each time it is read, so every screen shows what `FaceDecode`
+and `SpecialistMath` give for the stored record.
+
+- **Storage.** `noBackupFilesDir/reports/`, per report: `<id>.rep` (job record,
+  decrypted output, time decrypted, time the photo was taken) and `<id>.thumb`
+  (a copy of the capture's thumbnail, when it had one). Files are sealed as
+  capture files are, under their own data key (`reports/key`) and Keystore key
+  (`t1dm_reports_key`). A report whose file does not open is deleted when the
+  store loads.
+- **Keep reports** (`analyze.keep_reports`, on by default). Off: a result is
+  held in memory until the process ends, shown as a report marked **Not
+  saved**, and no file is written.
+- **Earlier results.** Results an earlier build kept inside a capture's `.meta`
+  are moved to the report store when it first loads, under ids derived from the
+  capture id and position, and then removed from the capture.
+- **Lifetime.** Deleting a capture keeps its reports. A report is deleted from
+  its own screen or from a selection in the list. The app-wide data reset
+  removes every file and the Keystore key. **Forget** keeps reports.
+
+### Report screen
+
+Opens when a result sent from the gallery is decrypted, from a capture's
+details, from **Twin → Reports**, and from a point on a trend.
+
+- Sections, in order: a header (thumbnail, model, time taken, the research
+  caveat); for a face, **Model output** (age dial with the entered age marked,
+  BMI on a 15–45 track with ticks at 18.5, 25 and 30, P(female)), **Race7**,
+  **S(T)** (its reading note, a curve over the horizons on a fixed 0–1 axis),
+  **Health logits** and **Specialist logits** (highest first, bars signed
+  around zero and scaled to the largest magnitude shown, under the ranking
+  note); for a specialist, **Model output** with each task as the earlier text
+  form listed it; then **Entered** (job line, time received, and for a face the
+  date, age, sex and revealed conditions).
+- A row whose metric is tracked carries a sparkline of that metric over every
+  report once two points exist, and opens the metric's trend.
+- **Theme.** One layout; the section frame, the bar stroke, the header backdrop
+  and the way sections come in follow the theme:
+
+  | Theme | Sections come in | Frame | Numbers |
+  |---|---|---|---|
+  | Polyphemus | scan line, top to bottom | cut corners | resolve from hex glyphs |
+  | Tron | wipe from the left behind a light bar | lit outline | resolve from hex glyphs |
+  | Umbrella | clockwise sector | cut corners | resolve from hex glyphs |
+  | Hello Kitty | scale up with overshoot | rounded | count up |
+  | Matrix | columns filling downward | corner brackets | resolve from hex glyphs |
+  | E-ink | at once | hairline | static |
+
+  Sections start 0.16 s apart and take 0.75 s each. With animations off, every
+  theme draws the final state at once and the backdrop does not move.
+
+### Reports list and trends
+
+**Twin → Reports** lists every report, newest first, with its thumbnail,
+model, time taken and, for a face, age and BMI. Chips switch to **Trends** and
+filter by model when more than one has reports. A long press starts a
+selection, as in the gallery.
+
+- **Tracked metrics.** Face: predicted age; age gap (predicted minus entered,
+  only where an age was entered); BMI; each live health and specialist group
+  logit not revealed in that job; S(T) per horizon. Specialist, per model and
+  modality: each binary task's probability, each regression value, each
+  ordinal task's expected level, each class of a categorical task.
+- **S(T) is tracked only under the probability reading** of contract.md §7. A
+  report read as a ranking or a risk score adds no S(T) point. A capture dated
+  after `claims.capture_year_max` is read as a risk score, so a photo taken now
+  adds none.
+- A point's time is when its photo was taken. A value that is not finite is
+  not a point.
+- **Trends** lists each metric with at least one point: a sparkline and the
+  latest value. A metric's screen draws its line over time, on a fixed 0–1 axis
+  for S(T) and a fitted one otherwise, above its points, newest first; a point
+  opens its report.
 
 ## Face pipeline
 

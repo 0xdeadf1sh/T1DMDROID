@@ -138,7 +138,14 @@ import com.t1dm.feature.settings.NightscoutSettingsScreen
 import com.t1dm.feature.settings.BiohackerModeScreen
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.t1dm.analyze.MetricKey
 import com.t1dm.analyze.store.CaptureKind
+import com.t1dm.analyze.store.Report
+import com.t1dm.feature.analyze.MetricScreen
+import com.t1dm.feature.analyze.ReportActions
+import com.t1dm.feature.analyze.ReportScreen
+import com.t1dm.feature.analyze.ReportsScreen
+import com.t1dm.feature.analyze.rememberReportData
 import com.t1dm.feature.analyze.AccountActions
 import com.t1dm.feature.analyze.AnalyzeCamera
 import com.t1dm.feature.analyze.AnalyzeGate
@@ -473,6 +480,28 @@ private const val HYDRATE_WAIT_MS = 2_000L
 private const val CAPTURE_VIEW_SIDE = 2048
 
 internal const val CAPTURES_ROUTE = "twin/captures?open={open}&ask={ask}"
+internal const val REPORTS_ROUTE = "twin/reports"
+internal const val REPORT_ROUTE = "twin/report/{id}"
+internal const val METRIC_ROUTE = "twin/metric/{key}"
+
+private fun reportRoute(id: String) = "twin/report/$id"
+
+@Composable
+private fun rememberReports(container: AppContainer): List<Report>? {
+    val reports by container.reportStore.items.collectAsState()
+    LaunchedEffect(Unit) { container.reportStore.load() }
+    return reports
+}
+
+private fun reportActions(container: AppContainer, nav: NavHostController) = ReportActions(
+    thumb = container.reportStore::thumb,
+    delete = { ids -> container.appScope.launch { container.reportStore.delete(ids) } },
+    openReport = { id -> nav.navigate(reportRoute(id)) { launchSingleTop = true } },
+    openMetric = { key -> nav.navigate(metricRoute(key)) { launchSingleTop = true } },
+    openCapture = { id -> nav.navigate(capturesRoute(id, ask = false)) { launchSingleTop = true } },
+)
+
+private fun metricRoute(key: MetricKey) = "twin/metric/${Uri.encode(key.encode())}"
 
 /** The gallery opened on [id]; [ask] also opens the analyze prompt on it. */
 private fun capturesRoute(id: String, ask: Boolean) = "twin/captures?open=$id" + if (ask) "&ask=$id" else ""
@@ -541,6 +570,9 @@ internal fun crumbsFor(
         null, "twin" -> listOf(Crumb(twin, null))
         "twin/scan" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
         CAPTURES_ROUTE -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_captures, null))
+        REPORTS_ROUTE -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_reports, null))
+        REPORT_ROUTE -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_reports, REPORTS_ROUTE), Crumb(R.string.app_crumb_report, null))
+        METRIC_ROUTE -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_reports, REPORTS_ROUTE), Crumb(R.string.app_crumb_trend, null))
         "twin/shoot/{kind}" -> listOf(Crumb(twin, "twin"), Crumb(R.string.app_crumb_scan, null))
         "twin/place/{sensorId}" -> listOf(Crumb(cgm, "cgm"), Crumb(R.string.app_crumb_place, null))
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
@@ -1424,6 +1456,7 @@ private fun T1dmNavHost(
                 onScanEye = { navController.navigate("twin/shoot/eye") { launchSingleTop = true } },
                 onScanSkin = { navController.navigate("twin/shoot/skin") { launchSingleTop = true } },
                 onCaptures = { navController.navigate("twin/captures") { launchSingleTop = true } },
+                onReports = { navController.navigate(REPORTS_ROUTE) { launchSingleTop = true } },
                 run = run,
                 runScores = runScores,
                 runName = runName,
@@ -1450,11 +1483,16 @@ private fun T1dmNavHost(
             val url by ss.analyzeUrl.collectAsState(null)
             val cleartext by ss.analyzeCleartext.collectAsState(false)
             val items by store.items.collectAsState()
-            LaunchedEffect(Unit) { store.load() }
+            val reports by container.reportStore.items.collectAsState()
+            LaunchedEffect(Unit) {
+                store.load()
+                container.reportStore.load()
+            }
             LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
             val list = items ?: return@composable
             CapturesScreen(
                 captures = list,
+                reports = reports.orEmpty(),
                 state = state,
                 gate = AnalyzeGate(enabled, offline, url, cleartext),
                 openId = entry.arguments?.getString("open"),
@@ -1474,6 +1512,7 @@ private fun T1dmNavHost(
                     cancel = ctl::cancel,
                     dismiss = ctl::dismiss,
                     openSettings = { navController.navigate("settings/polyphemus") { launchSingleTop = true } },
+                    openReport = { id -> navController.navigate(reportRoute(id)) { launchSingleTop = true } },
                     connect = { u, plain, code ->
                         ss.setAnalyze(true)
                         if (u != null && !ctl.saveServer(u, plain)) {
@@ -1485,6 +1524,28 @@ private fun T1dmNavHost(
                     },
                 ),
             )
+        }
+        composable(REPORTS_ROUTE) {
+            val data = rememberReportData(rememberReports(container)) ?: return@composable
+            ReportsScreen(data, reportActions(container, navController))
+        }
+        composable(REPORT_ROUTE) { entry ->
+            val id = entry.arguments?.getString("id") ?: return@composable
+            val captures by container.captureStore.items.collectAsState()
+            LaunchedEffect(Unit) { container.captureStore.load() }
+            val data = rememberReportData(rememberReports(container)) ?: return@composable
+            ReportScreen(
+                id = id,
+                data = data,
+                captureIds = remember(captures) { captures.orEmpty().mapTo(HashSet()) { it.id } },
+                actions = reportActions(container, navController),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(METRIC_ROUTE) { entry ->
+            val key = entry.arguments?.getString("key")?.let(MetricKey::parse) ?: return@composable
+            val data = rememberReportData(rememberReports(container)) ?: return@composable
+            MetricScreen(key, data, onOpenReport = { id -> navController.navigate(reportRoute(id)) { launchSingleTop = true } })
         }
         composable("twin/shoot/{kind}") { entry ->
             val kind = CaptureKind.of(entry.arguments?.getString("kind").orEmpty()) ?: return@composable
@@ -2610,6 +2671,7 @@ private fun T1dmNavHost(
             val url by ss.analyzeUrl.collectAsState(null)
             val cleartext by ss.analyzeCleartext.collectAsState(false)
             val keepFaces by ss.analyzeKeepFaces.collectAsState(true)
+            val keepReports by ss.analyzeKeepReports.collectAsState(true)
             val meteredOk by ss.analyzeMeteredOk.collectAsState(false)
             LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
             PolyphemusSettingsScreen(
@@ -2622,6 +2684,8 @@ private fun T1dmNavHost(
                 onSaveUrl = { u, plain -> container.appScope.launch { ctl.saveServer(u, plain) } },
                 keepFaces = keepFaces,
                 onSetKeepFaces = { on -> container.appScope.launch { container.analyzeSettings.setKeepFaces(on) } },
+                keepReports = keepReports,
+                onSetKeepReports = { on -> container.appScope.launch { container.analyzeSettings.setKeepReports(on) } },
                 meteredOk = meteredOk,
                 onSetMeteredOk = { on -> container.appScope.launch { container.analyzeSettings.setMeteredOk(on) } },
                 account = {

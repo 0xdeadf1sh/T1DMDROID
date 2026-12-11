@@ -216,6 +216,7 @@ class SettingsStore(
     val analyzeCleartext: Flow<Boolean> = repository.observeKv(AnalyzeKeys.CLEARTEXT_HOST).map { !it.isNullOrBlank() }
     val analyzeMeteredOk: Flow<Boolean> = boolFlow(AnalyzeKeys.METERED_OK, false)
     val analyzeKeepFaces: Flow<Boolean> = boolFlow(AnalyzeKeys.KEEP_FACES, true)
+    val analyzeKeepReports: Flow<Boolean> = boolFlow(AnalyzeKeys.KEEP_REPORTS, true)
 
     // Not exportable: whether this phone's OS backup may copy the record is this phone's choice.
     val systemBackup: Flow<Boolean> = boolFlow(K_SYSTEM_BACKUP, false)

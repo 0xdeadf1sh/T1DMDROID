@@ -449,6 +449,8 @@
     <string name="settings_polyphemus_url_locked">Oublier le code pour changer de serveur</string>
     <string name="settings_polyphemus_keep_label">Garder les visages capturés</string>
     <string name="settings_polyphemus_keep_sub">Les scans du visage gardent la photo, chiffrée sur le téléphone</string>
+    <string name="settings_polyphemus_reports_label">Garder les rapports</string>
+    <string name="settings_polyphemus_reports_sub">Désactivé : un résultat s\'affiche une fois, sans être enregistré</string>
     <string name="settings_polyphemus_metered_label">Utiliser les données mobiles</string>
     <string name="settings_polyphemus_metered_sub">Transferts de modèles et de clés hors Wi-Fi</string>
     <string name="settings_polyphemus_account_label">Code et clés</string>

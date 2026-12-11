@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.double
@@ -44,9 +43,6 @@ enum class CaptureKind(val id: String, val model: String, val modality: String) 
     }
 }
 
-/** A decrypted output and the job record it decodes with. */
-class StoredResult(val job: PendingJob, val y: DoubleArray, val at: Long)
-
 /** [rotation] turns the stored JPEG upright. */
 data class Capture(
     val id: String,
@@ -54,7 +50,6 @@ data class Capture(
     val takenAt: Long,
     val rotation: Int,
     val vitals: Map<String, Double>,
-    val results: List<StoredResult>,
 ) {
     fun captureDate(zone: ZoneId = ZoneId.systemDefault()): CaptureDate {
         val d = Instant.ofEpochMilli(takenAt).atZone(zone).toLocalDate()
@@ -62,7 +57,7 @@ data class Capture(
     }
 }
 
-/** Photos and their results, each file sealed by [BlobCrypt]; [items] is null until [load]. */
+/** Photos, each file sealed by [BlobCrypt]; [items] is null until [load]. */
 class CaptureStore(
     private val dir: File,
     sealer: Sealer,
@@ -72,6 +67,7 @@ class CaptureStore(
     private val crypt = BlobCrypt(File(dir, "key"), sealer)
     private val lock = Mutex()
     private val _items = MutableStateFlow<List<Capture>?>(null)
+    private val legacy = HashMap<String, List<LegacyResult>>()
     val items: StateFlow<List<Capture>?> = _items.asStateFlow()
 
     suspend fun load() {
@@ -88,7 +84,7 @@ class CaptureStore(
         return lock.withLock {
             withContext(io) {
                 val bytes = jpeg ?: encode(bitmap ?: error("no image"), FULL_QUALITY)
-                val c = Capture(newId(), kind, clock(), rotation, vitals, emptyList())
+                val c = Capture(newId(), kind, clock(), rotation, vitals)
                 write("${c.id}.img", bytes)
                 write("${c.id}.thumb", thumbnail(bytes, rotation))
                 writeMeta(c)
@@ -111,16 +107,25 @@ class CaptureStore(
         ImageLoad.fromCameraJpeg(read("${c.id}.img"), c.rotation, c.captureDate())
     }
 
-    /** A result for a capture since deleted is dropped. */
-    suspend fun addResult(job: PendingJob, y: DoubleArray) {
-        if (job.capture.isEmpty()) return
+    /** The stored JPEG thumbnail, or null. */
+    suspend fun thumbBytes(id: String): ByteArray? = withContext(io) {
+        runCatching { read("$id.thumb") }.getOrNull()
+    }
+
+    /** Hands each result an older build kept in a capture to [sink], then drops it there. */
+    suspend fun drainLegacy(sink: suspend (LegacyResult) -> Unit) {
         load()
         lock.withLock {
             withContext(io) {
-                val c = _items.value?.firstOrNull { it.id == job.capture } ?: return@withContext
-                val next = c.copy(results = c.results + StoredResult(job, y, clock()))
-                writeMeta(next)
-                _items.update { list -> list?.map { if (it.id == c.id) next else it } }
+                for ((id, list) in legacy.toList()) {
+                    val c = _items.value?.firstOrNull { it.id == id }
+                    if (c != null) {
+                        val thumb = runCatching { read("$id.thumb") }.getOrNull()
+                        list.forEach { sink(LegacyResult(it.id, it.job, it.y, it.at, c.takenAt, thumb)) }
+                        writeMeta(c)
+                    }
+                    legacy.remove(id)
+                }
             }
         }
     }
@@ -175,17 +180,6 @@ class CaptureStore(
                 "taken" to JsonPrimitive(c.takenAt),
                 "rot" to JsonPrimitive(c.rotation),
                 "vitals" to JsonObject(c.vitals.mapValues { JsonPrimitive(it.value) }),
-                "results" to JsonArray(
-                    c.results.map { r ->
-                        JsonObject(
-                            mapOf(
-                                "job" to JsonPrimitive(r.job.toJson()),
-                                "y" to JsonArray(r.y.map { JsonPrimitive(it) }),
-                                "at" to JsonPrimitive(r.at),
-                            ),
-                        )
-                    },
-                ),
             ),
         )
         write("${c.id}.meta", o.toString().toByteArray())
@@ -193,27 +187,33 @@ class CaptureStore(
 
     private fun parseMeta(id: String, text: String): Capture {
         val o = Json.parseToJsonElement(text).jsonObject
+        val old = o["results"]?.jsonArray.orEmpty().mapIndexedNotNull { i, e ->
+            runCatching {
+                val r = e.jsonObject
+                LegacyResult(
+                    "$id-$i",
+                    PendingJob.parse(r.getValue("job").jsonPrimitive.content),
+                    r.getValue("y").jsonArray.map { it.jsonPrimitive.double }.toDoubleArray(),
+                    r.getValue("at").jsonPrimitive.long,
+                    0L,
+                    null,
+                )
+            }.onFailure { Timber.w(it, "legacy result skipped") }.getOrNull()
+        }
+        if (old.isNotEmpty()) legacy[id] = old
         return Capture(
             id = id,
             kind = CaptureKind.of(o.getValue("kind").jsonPrimitive.content) ?: error("kind"),
             takenAt = o.getValue("taken").jsonPrimitive.long,
             rotation = o.getValue("rot").jsonPrimitive.int,
             vitals = o["vitals"]?.jsonObject?.mapValues { it.value.jsonPrimitive.double }.orEmpty(),
-            results = o["results"]?.jsonArray?.map { e ->
-                val r = e.jsonObject
-                StoredResult(
-                    PendingJob.parse(r.getValue("job").jsonPrimitive.content),
-                    r.getValue("y").jsonArray.map { it.jsonPrimitive.double }.toDoubleArray(),
-                    r.getValue("at").jsonPrimitive.long,
-                )
-            }.orEmpty(),
         )
     }
 
-    private companion object {
-        const val FULL_QUALITY = 95
-        const val THUMB_QUALITY = 80
-        const val THUMB_SIDE = 384
+    companion object {
+        private const val FULL_QUALITY = 95
+        private const val THUMB_QUALITY = 80
+        private const val THUMB_SIDE = 384
 
         fun newId(): String = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
