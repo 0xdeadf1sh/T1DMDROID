@@ -49,14 +49,9 @@ import timber.log.Timber
 fun bgIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_BG)
 
-/** A medication reminder's tap opens the medication list. */
-fun medsIntent(context: Context): Intent =
-    Intent(context, MainActivity::class.java).putExtra(EXTRA_ROUTE, ROUTE_MEDS)
-
 private const val EXTRA_ROUTE = "com.t1dm.app.ROUTE"
 private const val ROUTE_BG = "dashboard"
-private const val ROUTE_MEDS = "meds"
-private val OPENABLE_ROUTES = setOf(ROUTE_BG, ROUTE_MEDS)
+private val OPENABLE_ROUTES = setOf(ROUTE_BG)
 
 /** AppCompat, not ComponentActivity: setApplicationLocales reaches only AppCompat delegates. */
 class MainActivity : AppCompatActivity() {

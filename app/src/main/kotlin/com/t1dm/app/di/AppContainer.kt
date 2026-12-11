@@ -2172,7 +2172,8 @@ class AppContainer(context: Context) {
     val medicationReminders: com.t1dm.app.medication.MedicationReminders by lazy {
         com.t1dm.app.medication.MedicationReminders(
             appContext, repository, { settingsStore.currentMedHideNames() },
-            enabled = { com.t1dm.core.model.Trackers.MEDICATIONS in settingsStore.currentTrackers() },
+            // No screen answers a reminder; each sync cancels what an earlier build armed.
+            enabled = { false },
         )
     }
 

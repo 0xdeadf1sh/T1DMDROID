@@ -154,11 +154,9 @@ import com.t1dm.feature.twin.TWIN_TRAITS
 import com.t1dm.feature.twin.TWIN_VITALS
 import com.t1dm.feature.twin.TwinRange
 import com.t1dm.feature.twin.TwinTrendsContent
-import com.t1dm.feature.health.HealthScreen
 import com.t1dm.feature.settings.TrackerRow
 import com.t1dm.feature.settings.TrackersSettingsScreen
 import com.t1dm.core.model.Trackers
-import com.t1dm.feature.health.HealthTrackerScreen
 import com.t1dm.feature.health.labelRes
 import com.t1dm.feature.health.measurementTrends
 import com.t1dm.feature.health.measurementTrendsOf
@@ -166,10 +164,6 @@ import com.t1dm.feature.health.mealTotalTrends
 import com.t1dm.feature.health.trendCards
 import kotlinx.coroutines.flow.flowOf
 import com.t1dm.core.model.MeasurementType
-import com.t1dm.core.model.IntakeStatus
-import com.t1dm.feature.health.MedicationDetailScreen
-import com.t1dm.feature.health.MedicationEditScreen
-import com.t1dm.feature.health.MedicationsScreen
 import com.t1dm.app.notify.BgFormat
 import com.t1dm.app.notify.BgGlanceComputer
 import com.t1dm.core.model.SensitivityEstimate
@@ -298,13 +292,12 @@ private fun LinkSecurityState.toPanelDevice(res: Resources) = LinkPanelDevice(
 
 internal data class Destination(val route: String, @StringRes val label: Int)
 
-// Every top-level destination, in wheel order; [ringFor] is what the wheel and strip show.
+// Every top-level destination, in wheel order.
 internal val destinations = listOf(
     Destination("twin", R.string.app_nav_twin),
     Destination("dashboard", R.string.app_nav_bg),
     Destination("circadian", R.string.app_nav_clock),
     Destination("stats", R.string.app_nav_stats),
-    Destination("health", R.string.app_nav_health),
     Destination("models", R.string.app_nav_models),
     Destination("meals", R.string.app_nav_meals),
     Destination("insulin", R.string.app_nav_insulin),
@@ -315,13 +308,6 @@ internal val destinations = listOf(
     Destination("logs", R.string.app_nav_logs),
     Destination("settings", R.string.app_nav_settings),
 )
-
-/** Health leaves the ring while nothing it would list is switched on. */
-internal fun ringFor(healthShown: Boolean): List<Destination> =
-    if (healthShown) destinations else destinations.filter { it.route != "health" }
-
-/** Health lists only switched-on trackers and medications; unresolved reads as none. */
-internal fun healthShown(trackersOn: Set<String>?): Boolean = !trackersOn.isNullOrEmpty()
 
 @Composable
 fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: () -> Unit = {}) {
@@ -345,8 +331,7 @@ fun T1dmApp(container: AppContainer, openRoute: String? = null, onRouteOpened: (
     val receiptScope = rememberCoroutineScope()
     val appCtx = LocalContext.current
     val haptics = LocalT1dmHaptics.current
-    val trackersOn by container.trackers.collectAsState(null)
-    val ring = remember(trackersOn) { ringFor(healthShown(trackersOn)) }
+    val ring = destinations
     // Hoisted: the hub is in the `bottomBar` slot, the arc draws over the content. See NavWheel.kt.
     val wheel = rememberNavWheelState(ring.size)
     // Never read here: every field is unwrapped in a draw lambda.
@@ -446,11 +431,11 @@ private val HEALTH_MEDS = com.t1dm.feature.health.R.string.health_meds
 /** Meals → Daily totals: the last week of local days. */
 private const val MEAL_TOTAL_DAYS = 7
 
-/** Every tracker but steps, in Health screen order, with its label. */
+/** Every tracker but steps, with its label. */
 private fun trackerRows(): List<Pair<String, Int>> =
     listOf(Trackers.MEDICATIONS to HEALTH_MEDS) + MeasurementType.entries.map { it.key to it.labelRes() }
 
-/** The tracker filter for Health, Stats and the PDF; null (unresolved) shows nothing extra. */
+/** The tracker filter for Stats and the PDF; null (unresolved) shows nothing extra. */
 private fun List<MeasurementType>.tracked(on: Set<String>?): List<MeasurementType> = filter { on != null && it.key in on }
 
 /** Turning Record steps on asks for the activity grant first; a refusal leaves it off. */
@@ -469,9 +454,6 @@ private fun rememberRecordStepsSetter(container: AppContainer): (Boolean) -> Uni
         }
     }
 }
-
-private fun startOfToday(): Long =
-    java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** Null until the mode is read; a stall yields Twin. */
 @Composable
@@ -544,7 +526,6 @@ internal fun crumbsFor(
     route: String?,
     modelId: String?,
     editLabel: String? = null,
-    healthType: String? = null,
 ): List<Crumb> {
     fun settings(vararg tail: Crumb) = listOf(Crumb(R.string.app_nav_settings, "settings"), *tail)
     val twin = R.string.app_nav_twin
@@ -565,23 +546,6 @@ internal fun crumbsFor(
         "dashboard" -> listOf(Crumb(R.string.app_nav_bg, null))
         "circadian" -> listOf(Crumb(R.string.app_crumb_circadian, null))
         "stats" -> listOf(Crumb(R.string.app_nav_stats, null))
-        "health" -> listOf(Crumb(R.string.app_nav_health, null))
-        "health/{type}" -> listOf(
-            Crumb(R.string.app_nav_health, "health"),
-            healthType?.let(MeasurementType::forKey)?.let { Crumb(it.labelRes(), null) }
-                ?: Crumb(UiText.raw(healthType.orEmpty()), null),
-        )
-        "meds" -> listOf(Crumb(R.string.app_nav_health, "health"), Crumb(HEALTH_MEDS, null))
-        "meds/{id}" -> listOf(
-            Crumb(R.string.app_nav_health, "health"),
-            Crumb(HEALTH_MEDS, "meds"),
-            editLabel?.let { Crumb(UiText.raw(it), null) } ?: Crumb(HEALTH_MEDS, null),
-        )
-        "meds/{id}/edit" -> listOf(
-            Crumb(R.string.app_nav_health, "health"),
-            Crumb(HEALTH_MEDS, "meds"),
-            Crumb(edit(com.t1dm.feature.health.R.string.meds_add), null),
-        )
         "models" -> listOf(Crumb(models, null))
         "models/{modelId}/lora" -> listOf(Crumb(models, "models"), Crumb(R.string.app_crumb_adapters, null))
         "models/{modelId}" -> listOf(
@@ -689,7 +653,6 @@ private fun editedRowName(
     route: String?,
     mealId: Long?,
     foodId: Long?,
-    medId: Long?,
 ): String? = when {
     route == "meals/builder/meal/{mealId}" && mealId != null -> {
         val meals by container.savedMeals.collectAsState(emptyList())
@@ -698,10 +661,6 @@ private fun editedRowName(
     route == "meals/builder/food/{foodId}" && foodId != null -> {
         val foods by container.customFoods.collectAsState(emptyList())
         foods.firstOrNull { it.id == foodId }?.name
-    }
-    (route == "meds/{id}" || route == "meds/{id}/edit") && medId != null -> {
-        val meds by container.medications.collectAsState(emptyList())
-        meds.firstOrNull { it.id == medId }?.name
     }
     else -> null
 }
@@ -716,10 +675,8 @@ private fun Breadcrumb(navController: NavHostController, container: AppContainer
         route = route,
         mealId = backStackEntry?.arguments?.getString("mealId")?.toLongOrNull(),
         foodId = backStackEntry?.arguments?.getString("foodId")?.toLongOrNull(),
-        medId = backStackEntry?.arguments?.getString("id")?.toLongOrNull(),
     )
-    val healthType = backStackEntry?.arguments?.getString("type")
-    val crumbs = remember(route, modelId, editLabel, healthType) { crumbsFor(route, modelId, editLabel, healthType) }
+    val crumbs = remember(route, modelId, editLabel) { crumbsFor(route, modelId, editLabel) }
     val crumbLabels = crumbs.map { it.label.text() }
     val cs = MaterialTheme.colorScheme
     val glance by container.glanceReadings.collectAsState(GlanceReadings.EMPTY to null)
@@ -1711,133 +1668,6 @@ private fun T1dmNavHost(
                     )
                 },
                 correlationTab = { com.t1dm.app.stats.CorrelationRoute(container) },
-            )
-        }
-        composable("health") {
-            val latest by container.latestMeasurements.collectAsState(emptyList())
-            val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
-            val height by container.userHeightCm.collectAsState(null)
-            val meds by container.medications.collectAsState(emptyList())
-            val on by container.trackers.collectAsState(null)
-            val chosen = on ?: return@composable
-            HealthScreen(
-                latest = latest,
-                units = units,
-                heightCm = height,
-                meds = meds,
-                onOpen = { navController.navigate("health/${it.key}") { launchSingleTop = true } },
-                onOpenMeds = { navController.navigate("meds") { launchSingleTop = true } },
-                types = MeasurementType.entries.tracked(chosen),
-                showMeds = Trackers.MEDICATIONS in chosen,
-            )
-        }
-        composable("meds") {
-            val ctx = LocalContext.current
-            val meds by container.medications.collectAsState(emptyList())
-            val midnight = remember { startOfToday() }
-            val today by remember(midnight) { container.intakesSince(midnight) }.collectAsState(emptyList())
-            MedicationsScreen(
-                meds = meds,
-                today = today,
-                onMark = { m, slot, status ->
-                    container.appScope.launch {
-                        val (id, before) = container.recordIntake(m.id, slot, status)
-                        val res = if (status == IntakeStatus.TAKEN) {
-                            com.t1dm.feature.health.R.string.meds_logged_taken
-                        } else {
-                            com.t1dm.feature.health.R.string.meds_logged_skipped
-                        }
-                        onUndoable(ctx.getString(res, m.name)) { container.undoIntake(id, before) }
-                    }
-                },
-                onOpen = { navController.navigate("meds/${it.id}") { launchSingleTop = true } },
-                onAdd = { navController.navigate("meds/0/edit") { launchSingleTop = true } },
-                onExport = { navController.navigate("export/${ExportKind.MEDICATIONS.key}") { launchSingleTop = true } },
-            )
-        }
-        composable("meds/{id}") { entry ->
-            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
-            val ctx = LocalContext.current
-            val meds by container.medications.collectAsState(null)
-            val med = meds?.firstOrNull { it.id == id } ?: return@composable
-            val intakes by remember(id) { container.intakesFor(id) }.collectAsState(emptyList())
-            MedicationDetailScreen(
-                med = med,
-                intakes = intakes,
-                onEdit = { navController.navigate("meds/$id/edit") { launchSingleTop = true } },
-                onEditIntake = { row, at, status, note -> container.appScope.launch { container.editIntake(row, at, status, note) } },
-                onDeleteIntake = { row ->
-                    container.appScope.launch {
-                        val gone = container.deleteIntakes(listOf(row.id))
-                        if (gone.isEmpty()) return@launch
-                        onUndoable(ctx.getString(com.t1dm.feature.health.R.string.meds_removed)) {
-                            container.restoreIntakes(gone)
-                        }
-                    }
-                },
-            )
-        }
-        composable("meds/{id}/edit") { entry ->
-            val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
-            val ctx = LocalContext.current
-            val meds by container.medications.collectAsState(null)
-            val all = meds ?: return@composable
-            val med = all.firstOrNull { it.id == id }
-            if (id != 0L && med == null) return@composable
-            MedicationEditScreen(
-                initial = med,
-                onSave = { m ->
-                    container.appScope.launch { container.saveMedication(m) }
-                    navController.popBackStack()
-                },
-                onSetActive = { m, active ->
-                    container.appScope.launch { container.saveMedication(m.copy(active = active)) }
-                    navController.popBackStack()
-                },
-                onDelete = { m ->
-                    val msg = ctx.getString(com.t1dm.feature.health.R.string.meds_deleted)
-                    if (!navController.popBackStack("meds", inclusive = false)) navController.popBackStack()
-                    container.appScope.launch {
-                        val gone = container.deleteMedication(m.id) ?: return@launch
-                        onUndoable(msg) { container.restoreMedication(gone) }
-                    }
-                },
-            )
-        }
-        composable("health/{type}") { entry ->
-            val type = entry.arguments?.getString("type")?.let(MeasurementType::forKey) ?: return@composable
-            val ctx = LocalContext.current
-            val rows by remember(type) { container.measurements(listOf(type.key)) }.collectAsState(emptyList())
-            val units by container.settingsStore.healthUnits.collectAsState(emptyMap())
-            val height by container.userHeightCm.collectAsState(null)
-            val label = stringResource(type.labelRes())
-            HealthTrackerScreen(
-                type = type,
-                rows = rows,
-                unitKey = units[type.key],
-                onUnit = { u -> container.appScope.launch { container.settingsStore.setHealthUnit(type.key, u) } },
-                heightCm = height,
-                onLog = { ok ->
-                    container.appScope.launch {
-                        val ids = container.logMeasurement(type, ok.tsMs, ok.value, ok.value2, ok.note, ok.pulse)
-                        onUndoable(ctx.getString(com.t1dm.feature.health.R.string.health_logged, label)) {
-                            container.deleteMeasurements(ids)
-                        }
-                    }
-                },
-                onEdit = { row, ok ->
-                    container.appScope.launch { container.editMeasurement(row, ok.tsMs, ok.value, ok.value2, ok.note) }
-                },
-                onDelete = { row ->
-                    container.appScope.launch {
-                        val gone = container.deleteMeasurements(listOf(row.id))
-                        if (gone.isEmpty()) return@launch
-                        onUndoable(ctx.getString(com.t1dm.feature.health.R.string.health_removed, label)) {
-                            container.restoreMeasurements(gone)
-                        }
-                    }
-                },
-                onExport = { navController.navigate("export/${type.key}") { launchSingleTop = true } },
             )
         }
         composable("models/{modelId}/lora") { backStackEntry ->

@@ -18,13 +18,6 @@ class NavIconsTest {
     }
 
     @Test
-    fun `the health route has its own glyph in every geometry`() {
-        IconStyle.entries.forEach { style ->
-            assertNotEquals(navIcon("settings", style).name, navIcon("health", style).name)
-        }
-    }
-
-    @Test
     fun `an unregistered route still falls back to the gear`() {
         IconStyle.entries.forEach { style ->
             assertEquals(

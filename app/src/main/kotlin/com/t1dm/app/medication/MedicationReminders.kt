@@ -8,7 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.t1dm.app.R
-import com.t1dm.app.medsIntent
+import com.t1dm.app.bgIntent
 import com.t1dm.app.notify.NotificationIcons
 import com.t1dm.core.i18n.localized
 import com.t1dm.core.model.IntakeStatus
@@ -153,7 +153,7 @@ class MedicationReminders(
     }
 
     private fun open(medicationId: Long): PendingIntent = PendingIntent.getActivity(
-        app, RQ_OPEN + (medicationId.toInt() and 0xFFFF), medsIntent(app),
+        app, RQ_OPEN + (medicationId.toInt() and 0xFFFF), bgIntent(app),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
