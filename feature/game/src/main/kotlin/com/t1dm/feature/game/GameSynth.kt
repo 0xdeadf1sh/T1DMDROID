@@ -51,6 +51,8 @@ class GameSynth(private val sampleRate: Int) {
     private val life = IntArray(VOICES)
     private val rng = IntArray(VOICES)
     private var rngSeed = 0x1234_5678
+    private var sfxSeed = 0x2545_F491
+    private var coinVariant = 0
 
 
     private var enginePhase = 0f
@@ -164,12 +166,8 @@ class GameSynth(private val sampleRate: Int) {
 
     /** Bells for what is won; collisions stay low and short. */
     private fun spawn(sfx: GameSfx, gain: Float) = when (sfx) {
-        // Up a pentatonic scale with the run of gems: a bell, then its fifth just behind it.
-        GameSfx.Coin -> {
-            val f = COIN_HZ * COIN_RATIOS[coinStep.coerceIn(0, COIN_RATIOS.size - 1)]
-            voice(f0 = f, f1 = f, durS = 0.45f, amp = 0.16f * gain, timbre = 0.18f)
-            voice(f0 = f * 1.5f, f1 = f * 1.5f, durS = 0.60f, amp = 0.10f * gain, timbre = 0.12f, delayS = 0.06f)
-        }
+        // Up a pentatonic scale with the run of gems.
+        GameSfx.Coin -> coin(COIN_HZ * COIN_RATIOS[coinStep.coerceIn(0, COIN_RATIOS.size - 1)], gain)
         GameSfx.Landing -> {
             voice(f0 = 110f, f1 = 55f, durS = 0.22f, amp = 0.40f * gain, timbre = 0.20f)
             voice(f0 = 0f, f1 = 0f, durS = 0.06f, amp = 0.10f * gain, noise = 1f)
@@ -199,6 +197,55 @@ class GameSynth(private val sampleRate: Int) {
             voice(f0 = 1319f, f1 = 1319f, durS = 0.60f, amp = 0.16f * gain, timbre = 0.15f, delayS = 0.12f)
             voice(f0 = 1760f, f1 = 1760f, durS = 0.90f, amp = 0.15f * gain, timbre = 0.12f, delayS = 0.24f)
         }
+    }
+
+    /** One of four voicings, never the same twice running, each detuned and tinted a little. */
+    private fun coin(base: Float, gain: Float) {
+        coinVariant = (coinVariant + 1 + sfxPick(COIN_VARIANTS - 1)) % COIN_VARIANTS
+        val f = base * (1f + COIN_DETUNE * sfxSigned())
+        val p = f * COIN_PARTNERS[sfxPick(COIN_PARTNERS.size)]
+        val len = 1f + 0.25f * sfxSigned()
+        val a = gain * (1f + 0.10f * sfxSigned())
+        when (coinVariant) {
+            // Bell, its partner just behind it.
+            0 -> {
+                voice(f0 = f, f1 = f, durS = 0.45f * len, amp = 0.16f * a, timbre = 0.18f)
+                voice(f0 = p, f1 = p, durS = 0.60f, amp = 0.10f * a, timbre = 0.12f, delayS = 0.06f)
+            }
+            // Pluck: short and bright.
+            1 -> {
+                voice(f0 = f, f1 = f, durS = 0.16f * len, amp = 0.18f * a, timbre = 0.45f)
+                voice(f0 = p, f1 = p, durS = 0.12f, amp = 0.07f * a, timbre = 0.30f, delayS = 0.02f)
+            }
+            // Glass: nearly pure, sliding up a semitone into the note.
+            2 -> {
+                voice(f0 = f * 0.944f, f1 = f, durS = 0.35f * len, amp = 0.15f * a, timbre = 0.04f)
+                voice(f0 = p, f1 = p, durS = 0.50f, amp = 0.08f * a, timbre = 0.06f, delayS = 0.04f)
+            }
+            // Sparkle: a tick, a short bell, a glint at the twelfth.
+            else -> {
+                voice(f0 = 0f, f1 = 0f, durS = 0.015f, amp = 0.05f * a, noise = 1f)
+                voice(f0 = f, f1 = f, durS = 0.25f * len, amp = 0.13f * a, timbre = 0.20f)
+                voice(f0 = f * 3f, f1 = f * 3f, durS = 0.12f, amp = 0.05f * a, delayS = 0.03f)
+                voice(f0 = p, f1 = p, durS = 0.40f, amp = 0.07f * a, timbre = 0.10f, delayS = 0.05f)
+            }
+        }
+    }
+
+    /** Uniform in `[0, n)`. */
+    private fun sfxPick(n: Int): Int = (sfxNext() ushr 1) % n
+
+    /** Uniform in `[-1, 1]`. */
+    private fun sfxSigned(): Float = sfxNext() * INV_INT
+
+    /** xorshift32 apart from [white], which the engine advances every sample. */
+    private fun sfxNext(): Int {
+        var x = sfxSeed
+        x = x xor (x shl 13)
+        x = x xor (x ushr 17)
+        x = x xor (x shl 5)
+        sfxSeed = x
+        return x
     }
 
     private fun voice(
@@ -271,6 +318,13 @@ class GameSynth(private val sampleRate: Int) {
             val semis = intArrayOf(0, 2, 4, 7, 9)[it % 5] + 12 * (it / 5)
             Math.pow(2.0, semis / 12.0).toFloat()
         }
+        const val COIN_VARIANTS = 4
+
+        /** About ±14 cents: alive, still well inside the two-semitone gap between steps. */
+        const val COIN_DETUNE = 0.008f
+
+        /** Fifth, octave, major third. */
+        val COIN_PARTNERS = floatArrayOf(1.5f, 2f, 1.2599f)
 
         const val VOICES = 8
 

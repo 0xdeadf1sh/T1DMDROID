@@ -181,9 +181,9 @@ internal class GameFeel(
             ScoreEvent.None -> Unit
             ScoreEvent.Gem -> {
                 haptics.cue(HapticCue.Blip, 0.6f)
-                // A gem inside the window carries the run a step up; a gap starts it over.
+                // A gem inside the window steps up, wrapping past the top; a gap starts over.
                 val now = System.nanoTime()
-                chain = if (now - lastGemNs <= CHAIN_NS) minOf(chain + 1, COIN_STEPS - 1) else 0
+                chain = if (now - lastGemNs <= CHAIN_NS) (chain + 1) % COIN_STEPS else 0
                 lastGemNs = now
                 synth?.coinStep = chain
                 synth?.trigger(GameSfx.Coin, 0.7f)
@@ -222,7 +222,7 @@ internal class GameFeel(
 
     companion object {
         /** Longest gap between two gems of one run. */
-        private const val CHAIN_NS = 1_800_000_000L
+        private const val CHAIN_NS = 500_000_000L
 
         /** For a device that refused an `AudioTrack` and has no vibrator. */
         val None = GameFeel(null, HapticMixer.None)

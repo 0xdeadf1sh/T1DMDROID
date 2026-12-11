@@ -161,7 +161,7 @@ class GameSynthTest {
             s.take(0.1f)
             s.coinStep = step
             s.trigger(GameSfx.Coin, 1f)
-            // The first 50 ms: the bell alone, before its fifth joins it.
+            // A fresh synth draws the same voicing every time, so only the step differs.
             return s.take(0.05f).crossings(0)
         }
         var last = 0
@@ -169,6 +169,24 @@ class GameSynthTest {
             val n = rateAt(step)
             assertTrue("step $step: $n after $last", n > last)
             last = n
+        }
+    }
+
+    @Test
+    fun `gems at one step never ring twice the same`() {
+        val s = synth()
+        s.master = 1f
+        s.take(0.1f)
+        var last: FloatArray? = null
+        repeat(12) {
+            s.trigger(GameSfx.Coin, 1f)
+            val out = s.take(0.8f)
+            last?.let { prev ->
+                var diff = 0f
+                for (i in out.indices) diff = maxOf(diff, abs(out[i] - prev[i]))
+                assertTrue("gem $it matched the one before", diff > 0.01f)
+            }
+            last = out
         }
     }
 
