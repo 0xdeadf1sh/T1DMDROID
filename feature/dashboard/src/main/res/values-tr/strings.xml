@@ -39,8 +39,6 @@
     <string name="dashboard_hindsight">Geriye dönük</string>
     <string name="dashboard_paint">Boya</string>
     <string name="dashboard_edit">Düzenle</string>
-    <string name="dashboard_golf">Golf</string>
-    <string name="dashboard_drive">Sürüş</string>
     <string name="dashboard_window_h">%1$d sa</string>
     <string name="dashboard_logged_ago">%1$d dk önce kaydedildi</string>
     <string name="dashboard_adaptive_forecast">Uyarlanır tahmin</string>
@@ -60,8 +58,6 @@
     <string name="dashboard_remaining_s">%1$d sn</string>
     <string name="dashboard_device_temperature">Cihaz sıcaklığı</string>
     <string name="dashboard_steps_today">Bugünkü adım</string>
-    <string name="dashboard_tap_tee_off">Vuruşa başlamak için dokun</string>
-    <string name="dashboard_tap_drop_car">Arabayı bırakmak için dokun</string>
 
     <string name="dashboard_paint_fine">İnce</string>
     <string name="dashboard_paint_marker">Keçeli kalem</string>

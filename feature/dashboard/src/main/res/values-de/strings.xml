@@ -39,8 +39,6 @@
     <string name="dashboard_hindsight">Rückblick</string>
     <string name="dashboard_paint">Malen</string>
     <string name="dashboard_edit">Bearbeiten</string>
-    <string name="dashboard_golf">Golf</string>
-    <string name="dashboard_drive">Fahren</string>
     <string name="dashboard_window_h">%1$d h</string>
     <string name="dashboard_logged_ago">vor %1$d min eingetragen</string>
     <string name="dashboard_adaptive_forecast">Adaptive Prognose</string>
@@ -60,8 +58,6 @@
     <string name="dashboard_remaining_s">%1$d s</string>
     <string name="dashboard_device_temperature">Gerätetemperatur</string>
     <string name="dashboard_steps_today">Schritte heute</string>
-    <string name="dashboard_tap_tee_off">Tippen zum Abschlag</string>
-    <string name="dashboard_tap_drop_car">Tippen, um das Auto abzusetzen</string>
 
     <string name="dashboard_paint_fine">Fein</string>
     <string name="dashboard_paint_marker">Marker</string>

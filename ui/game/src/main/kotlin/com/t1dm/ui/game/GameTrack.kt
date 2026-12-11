@@ -57,6 +57,19 @@ class GameTrack internal constructor(
 
     fun groundAtMs(tsMs: Long): Float = groundAt(map.worldXOf(tsMs))
 
+    /** World x with [solidM] of ground ahead, chasms not counted; else the first solid sample. */
+    fun dropLeaving(solidM: Float): Float {
+        var ahead = 0f
+        for (i in heights.size - 1 downTo 1) {
+            if (heights[i].isFinite() && heights[i - 1].isFinite()) {
+                ahead += dx
+                if (ahead >= solidM) return (i - 1) * dx
+            }
+        }
+        val first = heights.indexOfFirst { it.isFinite() }
+        return if (first < 0) Float.NaN else first * dx
+    }
+
     companion object {
         val EMPTY = GameTrack(
             map = WorldMap(0L, METRES_PER_MINUTE, WORLD_HEIGHT_M, 0f, 1f),

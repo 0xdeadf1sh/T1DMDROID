@@ -42,10 +42,12 @@ fun SettingsScreen(
     onClearRecentSearches: () -> Unit = {},
     // False in public flavor: fail-open biohacker override compiled out, row withheld not inert.
     biohackerModeSupported: Boolean = true,
+    // The games are easter eggs: their row stays hidden until one has been found.
+    gamesFound: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize()) {
         SettingsSearchBar(
-            index = SettingsIndex.visible(biohackerModeSupported),
+            index = SettingsIndex.visible(biohackerModeSupported, gamesFound),
             recent = recentSearches,
             onOpen = onOpenKnob,
             onRecordSearch = onRecordSearch,
@@ -57,7 +59,9 @@ fun SettingsScreen(
                 SettingsSectionHeader(stringResource(R.string.settings_hub_display))
                 SettingsNavRow(stringResource(R.string.settings_hub_display_row), stringResource(R.string.settings_hub_display_row_sub), onClick = onOpenDisplay)
                 SettingsNavRow(stringResource(R.string.settings_hub_graph_row), stringResource(R.string.settings_hub_graph_row_sub), onClick = onOpenGraph)
-                SettingsNavRow(stringResource(R.string.settings_hub_games_row), stringResource(R.string.settings_hub_games_row_sub), onClick = onOpenGames)
+                if (gamesFound) {
+                    SettingsNavRow(stringResource(R.string.settings_hub_games_row), stringResource(R.string.settings_hub_games_row_sub), onClick = onOpenGames)
+                }
 
                 SettingsSectionHeader(stringResource(R.string.settings_hub_alarms))
                 SettingsNavRow(stringResource(R.string.settings_hub_thresholds_row), stringResource(R.string.settings_hub_thresholds_row_sub), onClick = onOpenAlarmThresholds)

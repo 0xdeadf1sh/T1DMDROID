@@ -156,6 +156,11 @@ class SettingsStore(
 
     suspend fun setGameProps(density: GamePropDensity) = put(K_GAME_PROPS, density.name)
 
+    /** Set by the first About easter egg; until then Settings shows no trace of the games. */
+    val gamesFound: Flow<Boolean> = boolFlow(K_GAMES_FOUND, false)
+
+    suspend fun setGamesFound() = put(K_GAMES_FOUND, "1")
+
     val runMusic: Flow<Boolean> = boolFlow(K_RUN_MUSIC, true)
     val runEffects: Flow<Boolean> = boolFlow(K_RUN_EFFECTS, true)
     val runStats: Flow<Boolean> = boolFlow(K_RUN_STATS, false)
@@ -825,6 +830,7 @@ class SettingsStore(
         const val DEFAULT_WARNING_SOUND_ON = false
 
         private const val K_GAME_PROPS = "game.props"
+        private const val K_GAMES_FOUND = "game.found"
         private const val K_RUN_MUSIC = "game.run.music"
         private const val K_RUN_EFFECTS = "game.run.effects"
         private const val K_RUN_STATS = "game.run.stats"

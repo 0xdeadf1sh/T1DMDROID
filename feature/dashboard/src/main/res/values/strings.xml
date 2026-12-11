@@ -39,8 +39,6 @@
     <string name="dashboard_hindsight">Hindsight</string>
     <string name="dashboard_paint">Paint</string>
     <string name="dashboard_edit">Edit</string>
-    <string name="dashboard_golf">Golf</string>
-    <string name="dashboard_drive">Drive</string>
     <string name="dashboard_window_h">%1$dh</string>
     <string name="dashboard_logged_ago">logged %1$dm ago</string>
     <string name="dashboard_adaptive_forecast">Adaptive forecast</string>
@@ -60,8 +58,6 @@
     <string name="dashboard_remaining_s">%1$ds</string>
     <string name="dashboard_device_temperature">Device temperature</string>
     <string name="dashboard_steps_today">Steps today</string>
-    <string name="dashboard_tap_tee_off">Tap to tee off</string>
-    <string name="dashboard_tap_drop_car">Tap to drop the car</string>
 
     <string name="dashboard_paint_fine">Fine</string>
     <string name="dashboard_paint_marker">Marker</string>

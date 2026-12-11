@@ -81,9 +81,12 @@ object SettingsIndex {
 
     fun byId(id: String): SettingsKnob? = byId[id]
 
-    /** The public build hides the biohacker-mode row, so search must withhold it too. */
-    fun visible(biohackerModeSupported: Boolean): List<SettingsKnob> =
-        if (biohackerModeSupported) ALL else ALL.filterNot { it.screen == SettingsScreenKey.BIOHACKER_MODE }
+    /** Search withholds what the hub hides: biohacker mode (public build), games till found. */
+    fun visible(biohackerModeSupported: Boolean, gamesFound: Boolean = true): List<SettingsKnob> =
+        ALL.filterNot {
+            (!biohackerModeSupported && it.screen == SettingsScreenKey.BIOHACKER_MODE) ||
+                (!gamesFound && it.screen == SettingsScreenKey.GAMES)
+        }
 }
 
 /** Case-insensitive; worth: label > synonym > section > subtitle. [text] resolves a string id. */

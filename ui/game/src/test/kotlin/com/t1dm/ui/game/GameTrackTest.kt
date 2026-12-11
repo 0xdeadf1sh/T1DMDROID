@@ -236,6 +236,29 @@ class GameTrackTest {
         assertTrue("and it is a view of the same field", spec.heights.size == trackIn(UnitSpace.MgDl, a + b).heights.size)
     }
 
+    @Test fun theDropLeavesTheAskedGroundAheadAndCountsNoChasm() {
+        val a = (0 until 288).map { reading(T0 + it * GRID, 120) }
+        val b = (0 until 288).map { reading(a.last().tsMs + 6 * 60 * 60_000L + it * GRID, 90) }
+        val t = trackIn(UnitSpace.MgDl, a + b)
+        val need = t.length * 0.6f
+        val x = t.dropLeaving(need)
+        assertTrue("lands on ground", t.groundAt(x).isFinite())
+        var solid = 0f
+        var u = x
+        while (u < t.length) {
+            if (t.groundAt(u).isFinite() && t.groundAt(u + t.dx).isFinite()) solid += t.dx
+            u += t.dx
+        }
+        assertTrue("$solid m of ground ahead, asked $need", solid >= need - t.dx)
+        assertTrue("the chasm pushed it back past plain distance", t.length - x > need + t.dx)
+    }
+
+    @Test fun aShortRecordDropsAtItsFirstGround() {
+        val t = trackIn(UnitSpace.MgDl)
+        assertEquals(t.heights.indexOfFirst { it.isFinite() } * t.dx, t.dropLeaving(t.length * 10f), 0f)
+        assertTrue(buildGameTrack(TrackTrace.EMPTY).dropLeaving(1f).isNaN())
+    }
+
     @Test fun anEmptyRecordYieldsAnUnplayableTrackRatherThanThrowing() {
         val t = buildGameTrack(TrackTrace.EMPTY)
         assertFalse(t.isPlayable)

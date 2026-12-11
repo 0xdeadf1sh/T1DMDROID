@@ -1236,6 +1236,17 @@ private fun T1dmNavHost(
     // Not route arguments either; null tab follows the mode.
     var statsTab by rememberSaveable { mutableStateOf<StatsTab?>(null) }
     var twinRange by rememberSaveable { mutableStateOf(TwinRange.ALL) }
+    // An About easter egg's game, held until the dashboard takes it.
+    var gameRequest by remember { mutableStateOf<GameKind?>(null) }
+    val openGame: (GameKind) -> Unit = { kind ->
+        gameRequest = kind
+        container.appScope.launch { container.settingsStore.setGamesFound() }
+        navController.navigate("dashboard") {
+            launchSingleTop = true
+            restoreState = true
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+        }
+    }
     CompositionLocalProvider(LocalSettingsFocus provides settingsFocus) {
     NavHost(
         navController = navController,
@@ -1408,11 +1419,11 @@ private fun T1dmNavHost(
                 onAddPaintStroke = container::addPaintStroke,
                 onDeletePaintStroke = container::deletePaintStroke,
                 hindsightIn = hindsightIn,
-                gameSlot = { m, kind, fromMs, dropMs, spanMin, clock, ready, exit ->
-                    DashboardGamePanel(
-                        container, m, kind, fromMs, dropMs, spanMin, clock, ready, exit, range, paintStrokes,
-                    )
+                gameSlot = { m, kind, spanMin, clock, ready, exit ->
+                    DashboardGamePanel(container, m, kind, spanMin, clock, ready, exit, range, paintStrokes)
                 },
+                gameRequest = gameRequest,
+                onGameRequestTaken = { gameRequest = null },
                 // Previews read the authoritative sensor only, so another sensor hides the tape.
                 tapeModels = if (viewingOther) emptyList() else tapeModels,
                 selectedModelId = inference.selectedModelId,
@@ -2380,6 +2391,7 @@ private fun T1dmNavHost(
             val inf by container.inferenceState.collectAsState(InferenceState())
             val scope = rememberCoroutineScope()
             val recentSearches by container.settingsStore.recentSearches.collectAsState(emptyList())
+            val gamesFound by container.settingsStore.gamesFound.collectAsState(false)
             SettingsScreen(
                 onOpenDisplay = { navController.navigate("settings/display") },
                 onOpenGraph = { navController.navigate("settings/graph") },
@@ -2413,6 +2425,7 @@ private fun T1dmNavHost(
                 onRecordSearch = { q -> scope.launch { container.settingsStore.pushRecentSearch(q) } },
                 onClearRecentSearches = { scope.launch { container.settingsStore.clearRecentSearches() } },
                 biohackerModeSupported = BiohackerFlavor.SUPPORTED,
+                gamesFound = gamesFound,
             )
         }
         composable("settings/biohacker") {
@@ -2426,7 +2439,11 @@ private fun T1dmNavHost(
             )
         }
         composable("about") {
-            AboutScreen(info = container.aboutInfo())
+            AboutScreen(
+                info = container.aboutInfo(),
+                onDrive = { openGame(GameKind.Drive) },
+                onGolf = { openGame(GameKind.Golf) },
+            )
         }
         composable("settings/graph") {
             val scope = rememberCoroutineScope()
@@ -3029,8 +3046,6 @@ private fun DashboardGamePanel(
     container: AppContainer,
     modifier: Modifier,
     kind: GameKind,
-    trackFromMs: Long,
-    dropAtMs: Long,
     spanMinutes: Float,
     // The panel's own clock: a second derivation would drift from the axis the chart just drew.
     predictedClock: PredictedClock?,
@@ -3066,8 +3081,6 @@ private fun DashboardGamePanel(
     when (kind) {
         GameKind.Drive -> GameScreen(
             modifier = modifier,
-            trackFromMs = trackFromMs,
-            dropAtMs = dropAtMs,
             thresholds = container.alarmConfig.thresholds,
             onReady = onReady,
             spanMinutes = spanMinutes,
@@ -3089,8 +3102,6 @@ private fun DashboardGamePanel(
         )
         GameKind.Golf -> GolfScreen(
             modifier = modifier,
-            trackFromMs = trackFromMs,
-            dropAtMs = dropAtMs,
             thresholds = container.alarmConfig.thresholds,
             onReady = onReady,
             spanMinutes = spanMinutes,

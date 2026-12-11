@@ -1,5 +1,7 @@
 package com.t1dm.feature.settings
 
+import android.os.SystemClock
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +14,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import com.t1dm.core.design.LocalT1dmFonts
@@ -41,7 +47,7 @@ data class AboutInfo(
 )
 
 @Composable
-fun AboutScreen(info: AboutInfo) {
+fun AboutScreen(info: AboutInfo, onDrive: () -> Unit = {}, onGolf: () -> Unit = {}) {
     val scroll = rememberScrollState()
     Column(
         Modifier.fillMaxSize().fadingEdges(scroll).verticalScroll(scroll).padding(16.dp),
@@ -54,7 +60,7 @@ fun AboutScreen(info: AboutInfo) {
             fontFamily = LocalT1dmFonts.current.mono,
         )
 
-        Section(stringResource(R.string.settings_about_build))
+        Section(stringResource(R.string.settings_about_build), onDrive)
         Kv(stringResource(R.string.settings_about_package), info.applicationId)
         Kv(stringResource(R.string.settings_about_flavor), "${info.flavor} | ${info.buildType}")
         Kv("Git", info.gitSha)
@@ -75,7 +81,7 @@ fun AboutScreen(info: AboutInfo) {
         )
 
         val na = stringResource(R.string.settings_about_na)
-        Section(stringResource(R.string.settings_about_model))
+        Section(stringResource(R.string.settings_about_model), onGolf)
         Kv(stringResource(R.string.settings_about_model_id), info.modelId ?: stringResource(R.string.settings_about_none_loaded))
         Kv(stringResource(R.string.settings_about_descriptor_arch), info.modelArchVersion ?: na)
         Kv(stringResource(R.string.settings_about_parameters), info.modelParamCount?.let { "%,d".format(it) } ?: na)
@@ -92,9 +98,40 @@ fun AboutScreen(info: AboutInfo) {
 }
 
 @Composable
-private fun Section(title: String) {
+private fun Section(title: String, onFiveTaps: (() -> Unit)? = null) {
     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    val taps = remember { TapRun() }
+    val fire by rememberUpdatedState(onFiveTaps)
+    // No ripple, no haptic: nothing gives the header away as a control.
+    val secret = if (onFiveTaps == null) Modifier else Modifier.pointerInput(Unit) {
+        detectTapGestures { if (taps.tap(SystemClock.uptimeMillis())) fire?.invoke() }
+    }
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.fillMaxWidth().then(secret),
+    )
+}
+
+/** Five taps, each within [TAP_GAP_MS] of the last; a slower tap starts the count over. */
+internal class TapRun {
+    private var count = 0
+    private var lastMs = Long.MIN_VALUE
+
+    fun tap(nowMs: Long): Boolean {
+        count = if (lastMs != Long.MIN_VALUE && nowMs - lastMs <= TAP_GAP_MS) count + 1 else 1
+        lastMs = nowMs
+        if (count < TAPS) return false
+        count = 0
+        lastMs = Long.MIN_VALUE
+        return true
+    }
+
+    private companion object {
+        const val TAPS = 5
+        const val TAP_GAP_MS = 1_500L
+    }
 }
 
 @Composable

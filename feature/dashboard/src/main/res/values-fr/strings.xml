@@ -41,8 +41,6 @@
     <string name="dashboard_hindsight">Rétrospective</string>
     <string name="dashboard_paint">Peindre</string>
     <string name="dashboard_edit">Modifier</string>
-    <string name="dashboard_golf">Golf</string>
-    <string name="dashboard_drive">Conduite</string>
     <string name="dashboard_window_h">%1$d h</string>
     <string name="dashboard_logged_ago">enregistré il y a %1$d min</string>
     <string name="dashboard_adaptive_forecast">Prévision adaptative</string>
@@ -62,8 +60,6 @@
     <string name="dashboard_remaining_s">%1$d s</string>
     <string name="dashboard_device_temperature">Température de l\'appareil</string>
     <string name="dashboard_steps_today">Pas aujourd\'hui</string>
-    <string name="dashboard_tap_tee_off">Toucher pour jouer le premier coup</string>
-    <string name="dashboard_tap_drop_car">Toucher pour poser la voiture</string>
 
     <string name="dashboard_paint_fine">Fin</string>
     <string name="dashboard_paint_marker">Marqueur</string>

@@ -73,8 +73,6 @@ private val GAUGE_RADIUS = 30.dp
 @Composable
 fun GameScreen(
     modifier: Modifier = Modifier,
-    trackFromMs: Long,
-    dropAtMs: Long,
     thresholds: AlertThresholds?,
     predictedClock: PredictedClock?,
     /** Caller keeps the chart up until this fires. */
@@ -98,14 +96,15 @@ fun GameScreen(
 ) {
     // Ids, not the list: PaintStroke equals by identity; a re-emit would restart the run.
     val strokeIds = remember(paintStrokes) { paintStrokes.map { it.id } }
+    val playM = carTuning?.let(::drivePlayM)
     val scene by produceState<GameScene?>(
-        null, trackFromMs, spanMinutes, unit, thresholds, propDensity,
+        null, playM, spanMinutes, unit, thresholds, propDensity,
         rangeMinMgdl, rangeMaxMgdl, strokeIds,
     ) {
         value = null
-        val leadMs = (spanMinutes.toDouble() * 60_000.0 * TRACK_LEAD_SPANS).toLong()
+        if (playM == null) return@produceState
         value = loadGameScene(
-            readingsFrom(trackFromMs - leadMs),
+            readingsFrom(historyFromMs(System.currentTimeMillis(), playM, spanMinutes)),
             paintStrokes, unit, kovatchevF, rangeMinMgdl, rangeMaxMgdl, thresholds, propDensity,
         )
     }
@@ -114,15 +113,14 @@ fun GameScreen(
     // No opaque base: game mode is a mode of the panel, and the backdrop must show through.
     Box(modifier) {
         when {
-            built == null || carTuning == null -> GameLoading()
+            built == null || carTuning == null || playM == null -> GameLoading()
             !built.track.isPlayable -> GameRefusal(stringResource(R.string.game_drive_no_ground), onExit)
             else -> key(built) {
                 GameStage(
                     scene = built,
                     kovatchevF = kovatchevF,
                     onFirstFrame = onReady,
-                    seatAtMs = trackFromMs,
-                    dropAtMs = dropAtMs,
+                    opening = remember(built, playM, spanMinutes) { built.opening(playM, spanMinutes) },
                     thresholds = thresholds,
                     predictedClock = predictedClock,
                     spanMinutes = spanMinutes,
@@ -145,8 +143,7 @@ private fun GameStage(
     scene: GameScene,
     kovatchevF: ((Double) -> Double)?,
     onFirstFrame: () -> Unit,
-    seatAtMs: Long,
-    dropAtMs: Long,
+    opening: Opening,
     thresholds: AlertThresholds?,
     predictedClock: PredictedClock?,
     spanMinutes: Float,
@@ -236,9 +233,9 @@ private fun GameStage(
                 ?: return@GameShell
             try {
                 runGameLoop(
-                    scene.track.map.worldXOf(dropAtMs),
+                    opening.dropX,
                     handOff,
-                    scene.track.map.worldXOf(seatAtMs),
+                    opening.seatX,
                     world, bus, camera, zoom, controls, viewport,
                     gate, commands, hud, feel,
                     score = score,

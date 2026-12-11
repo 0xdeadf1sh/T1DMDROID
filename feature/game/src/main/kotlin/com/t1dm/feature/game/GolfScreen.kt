@@ -72,8 +72,6 @@ private val GOLFER_H = 64.dp
 @Composable
 fun GolfScreen(
     modifier: Modifier = Modifier,
-    trackFromMs: Long,
-    dropAtMs: Long,
     thresholds: AlertThresholds?,
     predictedClock: PredictedClock?,
     /** Caller keeps the chart up until this fires. */
@@ -97,14 +95,15 @@ fun GolfScreen(
 ) {
     // Ids, not the list: PaintStroke equals by identity; a re-emit would restart the round.
     val strokeIds = remember(paintStrokes) { paintStrokes.map { it.id } }
+    val playM = golfTuning?.let(::golfPlayM)
     val scene by produceState<GameScene?>(
-        null, trackFromMs, spanMinutes, unit, thresholds, propDensity,
+        null, playM, spanMinutes, unit, thresholds, propDensity,
         rangeMinMgdl, rangeMaxMgdl, strokeIds,
     ) {
         value = null
-        val leadMs = (spanMinutes.toDouble() * 60_000.0 * TRACK_LEAD_SPANS).toLong()
+        if (playM == null) return@produceState
         value = loadGameScene(
-            readingsFrom(trackFromMs - leadMs),
+            readingsFrom(historyFromMs(System.currentTimeMillis(), playM, spanMinutes)),
             paintStrokes, unit, kovatchevF, rangeMinMgdl, rangeMaxMgdl, thresholds, propDensity,
         )
     }
@@ -113,15 +112,14 @@ fun GolfScreen(
     // No opaque base: game mode is a mode of the panel, and the backdrop must show through.
     Box(modifier) {
         when {
-            built == null || golfTuning == null -> GameLoading()
+            built == null || golfTuning == null || playM == null -> GameLoading()
             !built.track.isPlayable -> GameRefusal(stringResource(R.string.game_golf_no_ground), onExit)
             else -> key(built) {
                 GolfStage(
                     scene = built,
                     kovatchevF = kovatchevF,
                     onFirstFrame = onReady,
-                    seatAtMs = trackFromMs,
-                    dropAtMs = dropAtMs,
+                    opening = remember(built, playM, spanMinutes) { built.opening(playM, spanMinutes) },
                     thresholds = thresholds,
                     predictedClock = predictedClock,
                     spanMinutes = spanMinutes,
@@ -163,8 +161,7 @@ private fun GolfStage(
     scene: GameScene,
     kovatchevF: ((Double) -> Double)?,
     onFirstFrame: () -> Unit,
-    seatAtMs: Long,
-    dropAtMs: Long,
+    opening: Opening,
     thresholds: AlertThresholds?,
     predictedClock: PredictedClock?,
     spanMinutes: Float,
@@ -287,7 +284,7 @@ private fun GolfStage(
         canvasModifier = aimInput,
         loop = { handOff ->
             val walls = scene.props.obstacles(
-                scene.track.map.worldXOf(dropAtMs), TEE_BEHIND_M, TEE_AHEAD_M, insetM = tuning.ballRadius,
+                opening.dropX, TEE_BEHIND_M, TEE_AHEAD_M, insetM = tuning.ballRadius,
             )
             val world = runCatching { openWorld(scene.track.terrain, tuning, walls) }.getOrNull()
             if (world == null) {
@@ -297,9 +294,9 @@ private fun GolfStage(
             try {
                 art.cup = world.cup
                 runGolfLoop(
-                    scene.track.map.worldXOf(dropAtMs),
+                    opening.dropX,
                     handOff,
-                    scene.track.map.worldXOf(seatAtMs),
+                    opening.seatX,
                     world, scene.track, bus, camera, zoom, controls, viewport,
                     gate, commands, hud, feel,
                     Golfer(tuning.ballRadius, tuning.maxLaunchSpeed).also { it.stancePx = STANCE_H * golferPx },

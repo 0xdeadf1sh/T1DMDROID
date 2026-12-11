@@ -42,10 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -65,7 +63,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -209,7 +206,10 @@ fun DashboardScreen(
     // Selected model's stored forecasts; a resolver not a list, called off-main. Null hides chip.
     hindsightIn: (suspend (modelId: String, fromMs: Long, toMs: Long) -> List<ModelPrediction>)? = null,
     // Minigames on this panel's trace; a mode not a destination. Null = not offered.
-    gameSlot: (@Composable (Modifier, kind: GameKind, trackFromMs: Long, dropAtMs: Long, spanMinutes: Float, predictedClock: PredictedClock?, onReady: () -> Unit, exit: () -> Unit) -> Unit)? = null,
+    gameSlot: (@Composable (Modifier, kind: GameKind, spanMinutes: Float, predictedClock: PredictedClock?, onReady: () -> Unit, exit: () -> Unit) -> Unit)? = null,
+    // Easter eggs hidden elsewhere ask for a game here; no control on this screen starts one.
+    gameRequest: GameKind? = null,
+    onGameRequestTaken: () -> Unit = {},
     // Model tape, Models-panel order; empty hides it. A preview is display only, never alarms.
     tapeModels: List<String> = emptyList(),
     selectedModelId: String? = null,
@@ -267,14 +267,15 @@ fun DashboardScreen(
     // Held by value: feed re-sorts and rows delete, dialog must keep restating what was tapped.
     var tappedLogs by remember { mutableStateOf<List<LoggedEntry>>(emptyList()) }
     var gameKind by remember { mutableStateOf<GameKind?>(null) }
-    // Chart's live viewport (pinch/pan); drive mode adopts it, a tap becomes an instant through it.
+    LaunchedEffect(gameRequest) {
+        if (gameRequest != null && gameSlot != null) gameKind = gameRequest
+        if (gameRequest != null) onGameRequestTaken()
+    }
+    // Chart's live viewport (pinch/pan); the game opens at the same scale.
     var viewStartMs by remember { mutableStateOf(0.0) }
     var viewSpanMs by remember { mutableStateOf(0.0) }
-    // Where the car is to be dropped: the instant under the finger. Null until the user picks.
-    var gameStartMs by remember { mutableStateOf<Long?>(null) }
     var gameReady by remember { mutableStateOf(false) }
-    LaunchedEffect(gameKind) { gameStartMs = null; gameReady = false }
-    LaunchedEffect(gameStartMs) { if (gameStartMs == null) gameReady = false }
+    LaunchedEffect(gameKind) { gameReady = false }
     var toggles by remember { mutableStateOf(CurveOverlayToggles()) }
     var windowHours by remember(initialWindowHours) { mutableStateOf(initialWindowHours) }
     var showRollDialog by remember { mutableStateOf(false) }
@@ -555,18 +556,17 @@ fun DashboardScreen(
         }
         val slot = gameSlot
         val spanMin = if (viewSpanMs > 0.0) (viewSpanMs / 60_000.0).toFloat() else windowHours * 60f
-        val dropAt = gameStartMs
         val kind = gameKind
         Box(panelModifier) {
             // One call site always; branches flip position, disposing the running world.
-            if (kind != null && slot != null && dropAt != null) {
-                slot(Modifier.fillMaxSize(), kind, viewStartMs.toLong(), dropAt, spanMin, predictedClock, { gameReady = true }) {
+            if (kind != null && slot != null) {
+                slot(Modifier.fillMaxSize(), kind, spanMin, predictedClock, { gameReady = true }) {
                     gameKind = null
                 }
             }
             // Chart stays on top till the game draws, then cross-fades; no flash through load.
             val motionOn = LocalAnimationsEnabled.current
-            val handOff = kind != null && dropAt != null && gameReady
+            val handOff = kind != null && gameReady
             val chartAlpha by animateFloatAsState(
                 targetValue = if (handOff) 0f else 1f,
                 animationSpec = tween(if (motionOn) 220 else 0),
@@ -624,12 +624,6 @@ fun DashboardScreen(
                     onPaintStroke = { stroke -> commitStroke(stroke) },
                     onErasePaintStroke = { id -> eraseStroke(id) },
                 )
-                // Only before it is placed; once dropped, a stray tap must not re-place it.
-                if (kind != null && slot != null && dropAt == null) {
-                    TapToPlace(kind, viewStartMs, viewSpanMs, GraphInsets.top(predictedClock != null)) {
-                        gameStartMs = it
-                    }
-                }
                 }
             }
             if (tapeModels.size > 1 && previewForecast != null && kind == null && !paintOn && !editOn) {
@@ -669,7 +663,7 @@ fun DashboardScreen(
             }
         }
         if (iobCob != null || sensitivity != null || curveChannels != null || smoothMgdl != null ||
-            onRoll != null || paintAvailable || gameSlot != null || hindsightIn != null ||
+            onRoll != null || paintAvailable || hindsightIn != null ||
             stepSeries != null || editAvailable
         ) {
             PanelResizeHandle(
@@ -704,9 +698,6 @@ fun DashboardScreen(
                 paintOn = paintOn,
                 editAvailable = editAvailable,
                 editOn = editOn,
-                gameAvailable = gameSlot != null,
-                gameKind = gameKind,
-                onSelectGame = { gameKind = it },
                 onRollClick = { showRollDialog = true },
                 onToggle = { toggles = it },
                 onToggleSmoothed = { showSmoothed = it },
@@ -971,9 +962,6 @@ private fun OverlayControls(
     paintOn: Boolean,
     editAvailable: Boolean,
     editOn: Boolean,
-    gameAvailable: Boolean,
-    gameKind: GameKind?,
-    onSelectGame: (GameKind?) -> Unit,
     onRollClick: () -> Unit,
     onToggle: (CurveOverlayToggles) -> Unit,
     onToggleSmoothed: (Boolean) -> Unit,
@@ -1062,19 +1050,6 @@ private fun OverlayControls(
                     onClick = { haptics.toggled(!editOn); onToggleEdit(!editOn) },
                     label = { Text(stringResource(R.string.dashboard_edit)) },
                 )
-            }
-            // Mutually exclusive: one panel, one world, and the slot disposes the other's.
-            if (gameAvailable) {
-                GameKind.entries.forEach { k ->
-                    val on = gameKind == k
-                    FilterChip(
-                        selected = on,
-                        onClick = { haptics.toggled(!on); onSelectGame(if (on) null else k) },
-                        label = {
-                            Text(stringResource(if (k == GameKind.Golf) R.string.dashboard_golf else R.string.dashboard_drive))
-                        },
-                    )
-                }
             }
             // The window buttons ARE a single-choice group — a detent, not a latch.
             listOf(6, 12, 24).forEach { h ->
@@ -1388,42 +1363,6 @@ private fun LinkHealth.color(): Color = when (this) {
     LinkHealth.DEGRADED -> MaterialTheme.colorScheme.secondary
     LinkHealth.DOWN -> MaterialTheme.colorScheme.error
     LinkHealth.OFF -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f)
-}
-
-/** Tap mapped back through the graph's reported viewport; topInset is the clock-label strip. */
-@Composable
-private fun BoxScope.TapToPlace(
-    kind: GameKind,
-    viewStartMs: Double,
-    viewSpanMs: Double,
-    topInset: Dp,
-    onPlace: (Long) -> Unit,
-) {
-    val haptics = rememberT1dmHaptics()
-    val density = LocalDensity.current
-    val leftDp = GraphInsets.left()
-    val leftInset = with(density) { leftDp.toPx() }
-    val rightInset = with(density) { GraphInsets.Right.toPx() }
-    Box(
-        Modifier
-            .matchParentSize()
-            .pointerInput(viewStartMs, viewSpanMs, leftInset) {
-                detectTapGestures { pos ->
-                    if (viewSpanMs <= 0.0) return@detectTapGestures
-                    val w = (size.width - leftInset - rightInset).coerceAtLeast(1f)
-                    val frac = ((pos.x - leftInset) / w).coerceIn(0f, 1f)
-                    haptics.perform(HapticEvent.Confirm)
-                    onPlace((viewStartMs + frac * viewSpanMs).toLong())
-                }
-            },
-    ) {
-        Text(
-            stringResource(if (kind == GameKind.Golf) R.string.dashboard_tap_tee_off else R.string.dashboard_tap_drop_car),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = topInset + 2.dp),
-        )
-    }
 }
 
 /** Resizes controls; the panel has weight and takes the complement, so the graph grows to match. */
