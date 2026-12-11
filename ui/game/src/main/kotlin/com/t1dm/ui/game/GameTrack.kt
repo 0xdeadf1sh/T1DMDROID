@@ -70,6 +70,12 @@ class GameTrack internal constructor(
         return if (first < 0) Float.NaN else first * dx
     }
 
+    /** Same map, clock and spacing over reshaped ground, as the drive course lays it. */
+    fun withHeights(reshaped: FloatArray): GameTrack {
+        require(reshaped.size == heights.size) { "heights: ${reshaped.size} for ${heights.size}" }
+        return GameTrack(map, reshaped, dx, startMs, endMs)
+    }
+
     companion object {
         val EMPTY = GameTrack(
             map = WorldMap(0L, METRES_PER_MINUTE, WORLD_HEIGHT_M, 0f, 1f),

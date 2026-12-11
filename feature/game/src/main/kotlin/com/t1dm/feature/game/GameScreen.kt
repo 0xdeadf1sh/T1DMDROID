@@ -1,9 +1,6 @@
 package com.t1dm.feature.game
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -25,13 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -66,8 +57,11 @@ private val CAR_DRAW_DP = 120.dp
 /** Ground cut before the chart's left edge, fraction of span: fixed margin fits no single scale. */
 internal const val TRACK_LEAD_SPANS = 1f
 
+/** Over the throttle, within thumb reach of it; still above the 48 dp touch-target floor. */
+private val NITRO_SIZE = 56.dp
+
 /** The pair must fit between the pedals. */
-private val GAUGE_RADIUS = 30.dp
+private val GAUGE_RADIUS = 33.dp
 
 /** Solver runs on gameDispatcher, never inference or default; alarmRaised releases actuator now. */
 @Composable
@@ -106,7 +100,7 @@ fun GameScreen(
         value = loadGameScene(
             readingsFrom(historyFromMs(System.currentTimeMillis(), playM, spanMinutes)),
             paintStrokes, unit, kovatchevF, rangeMinMgdl, rangeMaxMgdl, thresholds, propDensity,
-        )
+        ) { track -> buildDriveCourse(track, track.dropLeaving(playM), unit, kovatchevF, thresholds) }
     }
 
     val built = scene
@@ -168,11 +162,17 @@ private fun GameStage(
     val signStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
     val propArt = remember(dpPx, propMeasurer, signStyle) { PropArt(propMeasurer, signStyle, dpPx) }
     val sceneArt = remember(dpPx) { SceneArt(dpPx) }
-    val pickups = remember(scene, tuning) { buildPickups(scene.track, tuning.gravity) }
-    val score = remember(pickups) { DriveScore(pickups) }
+    val course = remember(scene) { scene.course ?: DriveCourse.bare(scene.track) }
+    val score = remember(course) { DriveScore(course.canisters, course.chasmEnds) }
     val motionOn = LocalAnimationsEnabled.current
     val fx = remember(motionOn) { DriveFx(motionOn) }
-    val gemPath = remember { Path() }
+    val canPath = remember { Path() }
+    val bannerStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val lowAhead = stringResource(R.string.game_drive_low_ahead)
+    val highAhead = stringResource(R.string.game_drive_high_ahead)
+    val bannerMeasurer = rememberTextMeasurer(cacheSize = 2)
+    val lowBanner = remember(lowAhead, bannerStyle) { bannerMeasurer.measure(lowAhead, bannerStyle) }
+    val highBanner = remember(highAhead, bannerStyle) { bannerMeasurer.measure(highAhead, bannerStyle) }
     val digitStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Light)
     val digitMeasurer = rememberTextMeasurer(cacheSize = 16)
     val digits = remember(digitMeasurer, digitStyle) { DigitStrip(digitMeasurer, digitStyle) }
@@ -228,8 +228,8 @@ private fun GameStage(
         onFirstFrame = onFirstFrame,
         onBackground = { controls.release() },
         loop = { handOff ->
-            // Scenery only: nothing above the ground line stands in the car's way.
-            val world = runCatching { openWorld(scene.track.terrain, tuning, emptyList()) }.getOrNull()
+            // Scenery stands clear; only the course's rocks, logs and pads are in the car's way.
+            val world = runCatching { openWorld(course.track.terrain, tuning, course.obstacles) }.getOrNull()
                 ?: return@GameShell
             try {
                 runGameLoop(
@@ -240,6 +240,7 @@ private fun GameStage(
                     gate, commands, hud, feel,
                     score = score,
                     fx = fx,
+                    course = course,
                 )
             } finally {
                 // Refcounted in Rust, freed by a JVM Cleaner: dropping it leaks the heightfield.
@@ -248,7 +249,7 @@ private fun GameStage(
         },
         drawWorld = { f, p ->
             drawGameWorld(
-                scene.track, scene.paint, skin,
+                course.track, scene.paint, skin,
                 p.camLeftM, p.camWidthM, p.pxPerXM, p.floorPx,
                 groundPath, paintPath, chalk,
                 pxPerWorldY = p.pxPerYM,
@@ -263,12 +264,13 @@ private fun GameStage(
             )
             // True scale on both axes. See [drawCar].
             if (f.carShown) {
-                drawPickups(
-                    pickups, skin, gemPath, p.camLeftM, p.camWidthM, p.pxPerXM, p.pxPerYM, p.floorPx,
+                drawCourse(course, skin, canPath, p.camLeftM, p.camWidthM, p.pxPerXM, p.pxPerYM, p.floorPx, dpPx)
+                drawCanisters(
+                    course.canisters, skin, canPath, p.camLeftM, p.camWidthM, p.pxPerXM, p.pxPerYM, p.floorPx,
                     f.simS, dpPx,
                 )
                 drawGroundShadow(
-                    skin, scene.track, f.x, f.y, RIDE_M, tuning.chassisHalfLen * p.pxPerXM,
+                    skin, course.track, f.x, f.y, RIDE_M, tuning.chassisHalfLen * p.pxPerXM,
                     p.camLeftM, p.floorPx, p.pxPerXM, p.pxPerYM,
                 )
                 // World metres, so it rides the vertical scale.
@@ -293,16 +295,13 @@ private fun GameStage(
                 bottomY = p.plotBottom - gaugeInsetPx,
                 radius = gaugeRadiusPx,
                 measurer = measurer,
-                ink = skin.ink,
-                accent = skin.ink,
-                warn = skin.accent,
+                skin = skin,
             )
             if (f.carShown) {
-                drawScoreHud(
-                    f, digits, skin, gemPath,
-                    centreX = (p.plotLeft + p.plotRight) * 0.5f, top = p.plotTop + 6f * dpPx,
-                    ink = skin.ink, dpPx = dpPx,
-                )
+                val cx = (p.plotLeft + p.plotRight) * 0.5f
+                val top = p.plotTop + 6f * dpPx
+                drawScoreHud(f, digits, centreX = cx, top = top, ink = skin.ink)
+                drawAlertBanner(f, skin, lowBanner, highBanner, cx, top + digits.height + 4f * dpPx, dpPx)
             }
         },
     ) {
@@ -317,6 +316,13 @@ private fun GameStage(
             Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 10.dp).size(PEDAL_SIZE),
             brake = false,
         ) { down -> controls.throttleTarget = if (down) 1f else 0f }
+        NitroButton(
+            skin,
+            bus,
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = 10.dp + (PEDAL_SIZE - NITRO_SIZE) / 2, bottom = 18.dp + PEDAL_SIZE)
+                .size(NITRO_SIZE),
+        ) { down -> controls.boostHeld = down }
 
         TerminalCard(
             hud,
@@ -375,13 +381,14 @@ private fun TerminalCard(
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Light,
                 )
-                var line = stringResource(R.string.game_drive_gems, s.gems, s.gemTotal)
-                if (s.flips > 0) line += " | " + stringResource(R.string.game_drive_flips, s.flips)
+                val parts = ArrayList<String>(3)
+                if (s.jumpTotal > 0) parts += stringResource(R.string.game_drive_jumps, s.jumps, s.jumpTotal)
+                if (s.flips > 0) parts += stringResource(R.string.game_drive_flips, s.flips)
                 if (s.bestAirS >= AIR_MIN_S) {
                     val air = String.format(Locale.getDefault(), "%.1f", s.bestAirS)
-                    line += " | " + stringResource(R.string.game_drive_air, air)
+                    parts += stringResource(R.string.game_drive_air, air)
                 }
-                Text(line, style = MaterialTheme.typography.bodyMedium)
+                if (parts.isNotEmpty()) Text(parts.joinToString(" | "), style = MaterialTheme.typography.bodyMedium)
                 if (s.perKm > 0) {
                     // As it stood when the run ended: recording this run moves the live value.
                     val before = remember(s) { bests.drivePerKm }
@@ -398,58 +405,6 @@ private fun TerminalCard(
             Row {
                 CardAction(stringResource(R.string.game_restart), onRestart)
                 CardAction(stringResource(R.string.game_exit), onExit)
-            }
-        }
-    }
-}
-
-/** pressed reads only in the draw lambda: a press invalidates this zone's draw, not composition. */
-@Composable
-private fun PedalZone(
-    skin: GameSkin,
-    modifier: Modifier,
-    brake: Boolean,
-    onPressed: (Boolean) -> Unit,
-) {
-    DisposableEffect(Unit) { onDispose { onPressed(false) } }
-    var pressed by remember { mutableStateOf(false) }
-    Canvas(
-        modifier
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    pressed = true
-                    onPressed(true)
-                    do {
-                        val event = awaitPointerEvent()
-                    } while (event.changes.any { it.pressed })
-                    pressed = false
-                    onPressed(false)
-                }
-            },
-    ) {
-        val r = size.minDimension * 0.5f
-        val c = Offset(size.width * 0.5f, size.height * 0.5f)
-        drawCircle(if (pressed) skin.pedalDown else skin.pedalIdle, r, c)
-        drawCircle(skin.pedalInk, r * 0.98f, c, style = Stroke(width = r * 0.025f), alpha = 0.5f)
-        val ink = skin.pedalInk
-        if (brake) {
-            drawRoundRect(
-                ink,
-                topLeft = Offset(c.x - r * 0.42f, c.y - r * 0.13f),
-                size = Size(r * 0.84f, r * 0.26f),
-                cornerRadius = CornerRadius(r * 0.13f),
-            )
-        } else {
-            val bar = r * 0.12f
-            for (k in -1..1) {
-                val y = c.y + k * r * 0.30f
-                drawRoundRect(
-                    ink,
-                    topLeft = Offset(c.x - r * 0.40f, y - bar * 0.5f),
-                    size = Size(r * 0.80f, bar),
-                    cornerRadius = CornerRadius(bar * 0.5f),
-                )
             }
         }
     }

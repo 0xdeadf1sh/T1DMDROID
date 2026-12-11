@@ -68,11 +68,14 @@ internal class DriveFx(private val motion: Boolean = true) {
         }
         airborne = s.airborne
 
+        if (s.launched) feel.launch()
         if (score == null || score.event == ScoreEvent.None) return
         val event = score.event
-        val merges = !popAtS.isNaN() && fxS - popAtS < POP_MERGE_S
-        popPoints = if (merges) popPoints + score.eventPoints else score.eventPoints
-        popAtS = fxS
+        if (score.eventPoints > 0) {
+            val merges = !popAtS.isNaN() && fxS - popAtS < POP_MERGE_S
+            popPoints = if (merges) popPoints + score.eventPoints else score.eventPoints
+            popAtS = fxS
+        }
         if (event == ScoreEvent.Finish) {
             burstAtS = fxS
             burstX = s.x

@@ -23,7 +23,9 @@
     <string name="game_golf_birdie">Birdie</string>
     <string name="game_golf_at_par">Par</string>
     <string name="game_golf_bogey">Bogey</string>
-    <string name="game_drive_gems">Gems %1$d/%2$d</string>
+    <string name="game_drive_jumps">Jumps %1$d/%2$d</string>
+    <string name="game_drive_low_ahead">Low ahead</string>
+    <string name="game_drive_high_ahead">High ahead</string>
     <string name="game_drive_flips">Flips %1$d</string>
     <string name="game_drive_air">Air %1$s s</string>
     <string name="game_drive_no_ground">Not enough ground to drive</string>

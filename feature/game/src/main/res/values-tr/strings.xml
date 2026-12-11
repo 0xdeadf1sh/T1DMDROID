@@ -23,7 +23,9 @@
     <string name="game_golf_birdie">Birdie</string>
     <string name="game_golf_at_par">Par</string>
     <string name="game_golf_bogey">Bogey</string>
-    <string name="game_drive_gems">Mücevher %1$d/%2$d</string>
+    <string name="game_drive_jumps">Atlama %1$d/%2$d</string>
+    <string name="game_drive_low_ahead">Düşük yaklaşıyor</string>
+    <string name="game_drive_high_ahead">Yüksek yaklaşıyor</string>
     <string name="game_drive_flips">Takla %1$d</string>
     <string name="game_drive_air">Hava %1$s sn</string>
     <string name="game_drive_no_ground">Sürmek için yeterli zemin yok</string>

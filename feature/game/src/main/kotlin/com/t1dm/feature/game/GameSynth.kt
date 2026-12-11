@@ -63,7 +63,7 @@ class GameSynth(private val sampleRate: Int) {
     private var engineLp = 0f
     private var masterNow = 0f
 
-    /** Gems taken in a row; each one rings a step higher. Written before the trigger it tunes. */
+    /** Canisters taken in a row; each rings a step higher. Written before the trigger it tunes. */
     @Volatile
     var coinStep = 0
 
@@ -166,7 +166,7 @@ class GameSynth(private val sampleRate: Int) {
 
     /** Bells for what is won; collisions stay low and short. */
     private fun spawn(sfx: GameSfx, gain: Float) = when (sfx) {
-        // Up a pentatonic scale with the run of gems.
+        // Up a pentatonic scale with the run of canisters.
         GameSfx.Coin -> coin(COIN_HZ * COIN_RATIOS[coinStep.coerceIn(0, COIN_RATIOS.size - 1)], gain)
         GameSfx.Landing -> {
             voice(f0 = 110f, f1 = 55f, durS = 0.22f, amp = 0.40f * gain, timbre = 0.20f)
@@ -365,7 +365,7 @@ class GameSynth(private val sampleRate: Int) {
     }
 }
 
-/** Steps a run of gems can climb: two octaves of a major pentatonic. */
+/** Steps a run of canisters can climb: two octaves of a major pentatonic. */
 internal const val COIN_STEPS = 11
 
 /** Ordinals index [GameSynth]'s trigger mask; nothing persists them. */

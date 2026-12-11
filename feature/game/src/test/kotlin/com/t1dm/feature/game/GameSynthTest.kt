@@ -154,7 +154,7 @@ class GameSynthTest {
     }
 
     @Test
-    fun `each gem of a run rings higher than the one before`() {
+    fun `each canister of a run rings higher than the one before`() {
         fun rateAt(step: Int): Int {
             val s = synth()
             s.master = 1f
@@ -173,7 +173,7 @@ class GameSynthTest {
     }
 
     @Test
-    fun `gems at one step never ring twice the same`() {
+    fun `canisters at one step never ring twice the same`() {
         val s = synth()
         s.master = 1f
         s.take(0.1f)
@@ -184,7 +184,7 @@ class GameSynthTest {
             last?.let { prev ->
                 var diff = 0f
                 for (i in out.indices) diff = maxOf(diff, abs(out[i] - prev[i]))
-                assertTrue("gem $it matched the one before", diff > 0.01f)
+                assertTrue("canister $it matched the one before", diff > 0.01f)
             }
             last = out
         }

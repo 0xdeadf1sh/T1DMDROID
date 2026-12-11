@@ -1,5 +1,6 @@
 package com.t1dm.feature.game
 
+import com.t1dm.core.model.AlertThresholds
 import com.t1dm.core.model.CarState
 import com.t1dm.core.model.CgmReading
 import com.t1dm.core.model.CgmSourceId
@@ -13,9 +14,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
-private const val GRAVITY = 34f
 private const val DT = 1f / 60f
+
+private val LIMITS = AlertThresholds(urgentLowMgdl = 55, lowMgdl = 70, highMgdl = 180, urgentHighMgdl = 250)
 
 /** One reading per five minutes; a null BG is a reading that never arrived. */
 private fun trackOf(n: Int, bg: (Int) -> Int?): GameTrack {
@@ -39,6 +42,9 @@ private fun trackOf(n: Int, bg: (Int) -> Int?): GameTrack {
     return runBlocking { loadGameScene(readings, emptyList(), UnitSpace.MgDl, null, 20, 250).track }
 }
 
+private fun courseOf(track: GameTrack, limits: AlertThresholds? = LIMITS) =
+    buildDriveCourse(track, 0f, UnitSpace.MgDl, null, limits)
+
 private fun car(
     x: Float,
     y: Float = 0f,
@@ -54,61 +60,121 @@ private fun car(
     distanceM = distanceM, run = run, elapsedS = 0f,
 )
 
-class PickupsTest {
-    private val flat = trackOf(300) { 120 }
+class DriveCourseTest {
+    private val flat = trackOf(400) { 120 }
 
     @Test
-    fun a_flat_trace_lays_lines_at_riding_height() {
-        val p = buildPickups(flat, GRAVITY)
-        assertTrue(p.size > 0)
-        for (i in 0 until p.size) {
-            assertEquals(flat.groundAt(p.xs[i]) + RIDE_M, p.ys[i], 1e-3f)
-            if (i > 0) assertTrue(p.xs[i] - p.xs[i - 1] >= 6f)
+    fun each_chasm_is_cut_wide_with_a_pad_before_it_and_its_far_lip_up() {
+        val c = courseOf(flat)
+        assertTrue("a long in-range trace takes a chasm", c.chasmStarts.isNotEmpty())
+        val pads = c.obstacles.filterIndexed { i, _ -> c.kinds[i] == CourseProp.Pad.ordinal }
+        assertEquals(c.chasmStarts.size, pads.size)
+        for (k in c.chasmStarts.indices) {
+            val lip = c.chasmStarts[k]
+            assertEquals(CHASM_W_M, c.chasmEnds[k] - lip, 1f)
+            assertTrue(c.track.groundAt(lip + CHASM_W_M * 0.5f).isNaN())
+            val near = c.track.groundAt(lip - 2f)
+            val far = c.track.groundAt(c.chasmEnds[k] + 2f)
+            assertEquals(CHASM_RISE_M, far - near, 0.01f)
+            val pad = pads[k]
+            assertTrue(pad.x < lip && pad.x > lip - 20f)
+            assertEquals(PAD_LAUNCH_MS, pad.launch, 0f)
         }
     }
 
     @Test
-    fun the_same_trace_lays_the_same_gems() {
-        val a = buildPickups(flat, GRAVITY)
-        val b = buildPickups(flat, GRAVITY)
-        assertTrue(a.xs.contentEquals(b.xs))
-        assertTrue(a.ys.contentEquals(b.ys))
+    fun the_same_trace_lays_the_same_course() {
+        val a = courseOf(flat)
+        val b = courseOf(flat)
+        assertTrue(a.track.heights.contentEquals(b.track.heights))
+        assertEquals(a.obstacles, b.obstacles)
+        assertTrue(a.canisters.xs.contentEquals(b.canisters.xs))
     }
 
     @Test
-    fun a_chasm_is_bridged_and_never_carries_a_line() {
-        val gapped = trackOf(300) { i -> if (i in 100..108) null else 120 }
-        val p = buildPickups(gapped, GRAVITY)
-        var over = 0
-        for (i in 0 until p.size) {
-            if (gapped.groundAt(p.xs[i]).isNaN()) {
-                over++
-                assertTrue(p.ys[i] >= gapped.groundAt(1f) + RIDE_M - 1e-3f)
+    fun ground_out_of_range_is_rougher_than_ground_in_it() {
+        fun roughest(bg: Int): Float {
+            val t = trackOf(200) { bg }
+            val c = courseOf(t)
+            var worst = 0f
+            for (i in t.heights.indices) {
+                val x = i * t.dx
+                // A chasm's run-up and raised landing are laid flat on purpose, not roughened.
+                if (c.chasmStarts.indices.any { x > c.chasmStarts[it] - 70f && x < c.chasmEnds[it] + 80f }) continue
+                val a = t.heights[i]
+                val b = c.track.heights[i]
+                if (a.isFinite() && b.isFinite()) worst = maxOf(worst, abs(b - a))
+            }
+            return worst
+        }
+        val inRange = roughest(120)
+        assertTrue("in range is still bumpy", inRange > 0.2f)
+        assertTrue("in range stays gentle", inRange < 1.5f)
+        assertTrue("a high is rough", roughest(240) > 2f * inRange)
+    }
+
+    @Test
+    fun out_of_range_ground_takes_no_chasm() {
+        assertEquals(0, courseOf(trackOf(400) { 240 }).chasmStarts.size)
+        assertEquals(0, courseOf(trackOf(400) { 50 }).chasmStarts.size)
+    }
+
+    @Test
+    fun an_alert_marks_where_each_excursion_starts() {
+        val t = trackOf(200) { i ->
+            when {
+                i < 60 -> 120
+                i < 80 -> 55
+                i < 120 -> 120
+                // Chatter at the line is one excursion.
+                i < 140 -> if (i % 2 == 0) 185 else 175
+                else -> 120
             }
         }
-        assertTrue("a clearable chasm carries gems", over > 0)
+        val c = courseOf(t)
+        assertEquals(2, c.alertXs.size)
+        assertTrue(c.alertLow[0])
+        assertFalse(c.alertLow[1])
+        val lowAt = c.alertXs[0]
+        assertEquals(1, c.alertAhead(lowAt - 100f))
+        assertEquals(0, c.alertAhead(lowAt - ALERT_AHEAD_M - 10f))
+        assertEquals(2, c.alertAhead(c.alertXs[1] - 50f))
     }
 
     @Test
-    fun a_trace_too_short_for_one_cluster_lays_nothing() {
-        assertEquals(0, buildPickups(trackOf(4) { 120 }, GRAVITY).size)
+    fun without_limits_there_are_no_alerts() {
+        assertEquals(0, courseOf(trackOf(200) { i -> if (i in 50..70) 50 else 120 }, null).alertXs.size)
     }
 
     @Test
-    fun the_first_gem_at_or_after_an_x_is_found() {
-        val p = PickupField(floatArrayOf(10f, 20f, 30f), floatArrayOf(0f, 0f, 0f))
-        assertEquals(0, p.firstFrom(-5f))
-        assertEquals(1, p.firstFrom(20f))
-        assertEquals(2, p.firstFrom(20.5f))
-        assertEquals(3, p.firstFrom(31f))
+    fun rocks_and_logs_stand_on_footed_ground_clear_of_the_chasms() {
+        val c = courseOf(flat)
+        for (i in c.obstacles.indices) {
+            if (c.kinds[i] == CourseProp.Pad.ordinal) continue
+            val o = c.obstacles[i]
+            assertTrue(c.track.groundAt(o.x - 4f).isFinite() && c.track.groundAt(o.x + 4f).isFinite())
+            for (k in c.chasmStarts.indices) {
+                assertFalse(o.x > c.chasmStarts[k] - 40f && o.x < c.chasmEnds[k] + 50f)
+            }
+        }
+        for (i in 1 until c.obstacles.size) assertTrue(c.obstacles[i].x >= c.obstacles[i - 1].x)
+    }
+
+    @Test
+    fun a_canister_hangs_over_every_chasm() {
+        val c = courseOf(flat)
+        for (k in c.chasmStarts.indices) {
+            val mid = c.chasmStarts[k] + CHASM_W_M * 0.5f
+            assertTrue(c.canisters.xs.any { abs(it - mid) < 1f })
+        }
     }
 }
 
 class DriveScoreTest {
     private fun field() = PickupField(floatArrayOf(100f, 200f, 300f), floatArrayOf(8f, 8f, 40f))
 
-    private fun started(p: PickupField = field()): DriveScore =
-        DriveScore(p).also { it.start(car(0f, y = 8f)) }
+    private fun started(p: PickupField = field(), chasms: FloatArray = FloatArray(0)): DriveScore =
+        DriveScore(p, chasms).also { it.start(car(0f, y = 8f)) }
 
     @Test
     fun a_metre_driven_is_a_point() {
@@ -118,29 +184,49 @@ class DriveScoreTest {
     }
 
     @Test
-    fun a_gem_is_taken_once_and_only_inside_its_box() {
+    fun a_canister_fills_the_tank_once_and_pays_nothing() {
         val p = field()
         val s = started(p)
-        assertEquals(3, s.gemTotal)
         s.observe(car(100f, y = 8f), DT, 2f)
-        assertEquals(1, s.gems)
-        assertEquals(ScoreEvent.Gem, s.event)
+        assertEquals(ScoreEvent.Nitro, s.event)
+        assertEquals(CANISTER_FILL, s.nitro, 1e-6f)
         assertEquals(2f, p.takenAtS[0], 0f)
         s.observe(car(101f, y = 8f), DT, 3f)
-        assertEquals(1, s.gems)
-        assertEquals(ScoreEvent.None, s.event)
+        assertEquals(CANISTER_FILL, s.nitro, 1e-6f)
         // The third hangs 32 m over the road.
         s.observe(car(300f, y = 8f), DT, 4f)
-        assertEquals(1, s.gems)
         assertTrue(p.takenAtS[2].isNaN())
-        assertEquals(300 + GEM_POINTS, s.score)
+        assertEquals(300, s.score)
     }
 
     @Test
-    fun gems_behind_the_drop_are_not_on_the_run() {
-        val p = field()
-        val s = DriveScore(p).also { it.start(car(150f, y = 8f)) }
-        assertEquals(2, s.gemTotal)
+    fun the_tank_burns_down_and_an_empty_tank_gives_nothing() {
+        val s = started()
+        assertEquals(0f, s.burn(true, DT), 0f)
+        s.observe(car(100f, y = 8f), DT, 1f)
+        assertEquals(0f, s.burn(false, DT), 0f)
+        var burned = 0
+        while (s.burn(true, DT) > 0f) burned++
+        assertEquals(0f, s.nitro, 0f)
+        assertTrue("a third of a tank lasts most of a second, burned $burned", burned in 40..60)
+    }
+
+    @Test
+    fun a_chasm_cleared_is_a_jump_and_pays() {
+        val s = started(PickupField.EMPTY, floatArrayOf(500f, 1500f))
+        assertEquals(2, s.jumpTotal)
+        s.observe(car(510f), DT, 1f)
+        assertEquals(0, s.jumps)
+        s.observe(car(530f), DT, 2f)
+        assertEquals(1, s.jumps)
+        assertEquals(ScoreEvent.Jump, s.event)
+        assertEquals(530 + JUMP_POINTS, s.score)
+    }
+
+    @Test
+    fun chasms_behind_the_drop_are_not_on_the_run() {
+        val s = DriveScore(PickupField.EMPTY, floatArrayOf(100f, 900f)).also { it.start(car(400f)) }
+        assertEquals(1, s.jumpTotal)
     }
 
     @Test
@@ -191,18 +277,24 @@ class DriveScoreTest {
     }
 
     @Test
-    fun the_finish_pays_once_and_rates_the_run() {
-        val p = field()
-        val s = started(p)
-        s.observe(car(100f, y = 8f), DT, 0f)
-        s.observe(car(200f, y = 8f), DT, 0f)
-        s.observe(car(400f, y = 8f, run = RunState.Finished), DT, 0f)
-        s.observe(car(400f, y = 8f, run = RunState.Finished), DT, 0f)
+    fun the_finish_pays_once_and_stars_follow_the_jumps() {
+        val s = started(PickupField.EMPTY, floatArrayOf(100f, 200f, 300f))
+        s.observe(car(150f), DT, 0f)
+        s.observe(car(250f), DT, 0f)
+        s.observe(car(310f, run = RunState.Finished), DT, 0f)
+        s.observe(car(310f, run = RunState.Finished), DT, 0f)
         val sum = s.summary()
-        assertEquals(400 + 2 * GEM_POINTS + FINISH_POINTS, sum.score)
-        // Two of three gems: past half, short of four fifths.
+        assertEquals(310 + 2 * JUMP_POINTS + FINISH_POINTS, sum.score)
+        // Two of three: past half, short of four fifths.
         assertEquals(2, sum.stars)
-        assertEquals((400 + 2 * GEM_POINTS) * 1000 / 400, sum.perKm)
+        assertEquals((310 + 2 * JUMP_POINTS) * 1000 / 310, sum.perKm)
+    }
+
+    @Test
+    fun a_finish_with_no_chasms_on_the_run_is_three_stars() {
+        val s = started(PickupField.EMPTY)
+        s.observe(car(400f, run = RunState.Finished), DT, 0f)
+        assertEquals(3, s.summary().stars)
     }
 
     @Test
@@ -213,13 +305,13 @@ class DriveScoreTest {
     }
 
     @Test
-    fun a_restart_clears_the_card_and_the_gems() {
+    fun a_restart_clears_the_card_the_tank_and_the_canisters() {
         val p = field()
         val s = started(p)
         s.observe(car(100f, y = 8f), DT, 0f)
         s.start(car(0f, y = 8f))
         assertEquals(0, s.score)
-        assertEquals(0, s.gems)
+        assertEquals(0f, s.nitro, 0f)
         assertTrue(p.takenAtS[0].isNaN())
         assertFalse(s.summary().stars > 0)
     }
@@ -228,29 +320,41 @@ class DriveScoreTest {
 class DriveFxTest {
     private class Awards : FeelSink {
         val seen = mutableListOf<ScoreEvent>()
+        var launches = 0
         override fun frame(s: CarState) = Unit
         override fun hold() = Unit
         override fun award(event: ScoreEvent) {
             seen += event
+        }
+        override fun launch() {
+            launches++
         }
     }
 
     private fun frame(fx: DriveFx) = CarFrame().also { fx.write(it) }
 
     @Test
-    fun two_gems_in_one_frame_are_one_pop_and_one_chime() {
-        val p = PickupField(floatArrayOf(100f, 110f), floatArrayOf(8f, 8f))
-        val score = DriveScore(p).also { it.start(car(0f, y = 8f)) }
+    fun a_canister_chimes_without_a_pop_and_a_jump_pops() {
+        val p = PickupField(floatArrayOf(100f), floatArrayOf(8f))
+        val score = DriveScore(p, floatArrayOf(200f)).also { it.start(car(0f, y = 8f)) }
         val fx = DriveFx().also { it.start(car(0f, y = 8f)) }
         val feel = Awards()
-        // One frame takes both: the car's box spans them.
-        score.observe(car(105f, y = 8f), DT, 0f)
-        fx.observe(car(105f, y = 8f), score, feel)
-        assertEquals(2 * GEM_POINTS, frame(fx).popPoints)
+        score.observe(car(100f, y = 8f), DT, 0f)
+        fx.observe(car(100f, y = 8f), score, feel)
+        assertTrue(frame(fx).popAtS.isNaN())
         fx.tick(0.1f)
-        score.observe(car(106f, y = 8f, airborne = true), DT, 0f)
-        fx.observe(car(106f, y = 8f, airborne = true), score, feel)
-        assertEquals(listOf(ScoreEvent.Gem), feel.seen)
+        score.observe(car(230f, y = 8f), DT, 0f)
+        fx.observe(car(230f, y = 8f), score, feel)
+        assertEquals(JUMP_POINTS, frame(fx).popPoints)
+        assertEquals(listOf(ScoreEvent.Nitro, ScoreEvent.Jump), feel.seen)
+    }
+
+    @Test
+    fun a_pad_launch_is_felt() {
+        val fx = DriveFx().also { it.start(car(0f)) }
+        val feel = Awards()
+        fx.observe(car(0f).copy(launched = true), null, feel)
+        assertEquals(1, feel.launches)
     }
 
     @Test

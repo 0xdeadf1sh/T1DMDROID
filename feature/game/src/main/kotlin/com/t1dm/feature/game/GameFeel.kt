@@ -136,6 +136,9 @@ internal interface FeelSink {
     /** The score paid out this frame. */
     fun award(event: ScoreEvent) = Unit
 
+    /** A pad threw the car. */
+    fun launch() = Unit
+
     companion object {
         val None = object : FeelSink {
             override fun frame(s: CarState) = Unit
@@ -151,9 +154,9 @@ internal class GameFeel(
 ) : FeelSink, GameSenses {
     private val tracker = FeelTracker()
 
-    /** The run of gems: how many in a row, and when the last was taken. Game thread only. */
+    /** The run of canisters: how many in a row, and when the last was taken. Game thread only. */
     private var chain = 0
-    private var lastGemNs = 0L
+    private var lastCanNs = 0L
 
     /** Game thread only. */
     override fun frame(s: CarState) {
@@ -174,21 +177,21 @@ internal class GameFeel(
         audio?.let { it.synth.engine = 0f }
     }
 
-    /** Game thread only. A gem is a tick; a trick is the same chime, louder; the finish its own. */
+    /** Game thread only. A canister is a tick; a trick the chime, louder; the finish its own. */
     override fun award(event: ScoreEvent) {
         val synth = audio?.synth
         when (event) {
             ScoreEvent.None -> Unit
-            ScoreEvent.Gem -> {
+            ScoreEvent.Nitro -> {
                 haptics.cue(HapticCue.Blip, 0.6f)
-                // A gem inside the window steps up, wrapping past the top; a gap starts over.
+                // One inside the window steps up, wrapping past the top; a gap starts over.
                 val now = System.nanoTime()
-                chain = if (now - lastGemNs <= CHAIN_NS) (chain + 1) % COIN_STEPS else 0
-                lastGemNs = now
+                chain = if (now - lastCanNs <= CHAIN_NS) (chain + 1) % COIN_STEPS else 0
+                lastCanNs = now
                 synth?.coinStep = chain
                 synth?.trigger(GameSfx.Coin, 0.7f)
             }
-            ScoreEvent.Air, ScoreEvent.Flip -> {
+            ScoreEvent.Jump, ScoreEvent.Air, ScoreEvent.Flip -> {
                 haptics.cue(HapticCue.Blip, 1f)
                 // A trick rings the top of the scale, whatever the run stands at.
                 synth?.coinStep = COIN_STEPS - 1
@@ -199,6 +202,11 @@ internal class GameFeel(
                 synth?.trigger(GameSfx.Holed, 1f)
             }
         }
+    }
+
+    override fun launch() {
+        haptics.cue(HapticCue.Blip, 1f)
+        audio?.synth?.trigger(GameSfx.Bounce, 1f)
     }
 
     /** An alarm is up: hand the actuator back. */
@@ -221,7 +229,7 @@ internal class GameFeel(
     }
 
     companion object {
-        /** Longest gap between two gems of one run. */
+        /** Longest gap between two canisters of one run. */
         private const val CHAIN_NS = 500_000_000L
 
         /** For a device that refused an `AudioTrack` and has no vibrator. */

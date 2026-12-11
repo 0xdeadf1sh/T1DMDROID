@@ -30,17 +30,19 @@ import kotlin.coroutines.coroutineContext
 private const val TRACK_MAX_POINTS = 1_000_000
 
 /** Immutable; shared by the loop and the draw. */
-class GameScene(
+internal class GameScene(
     val track: GameTrack,
     val paint: WorldPaint,
     /** The unit the trace was cut in, not the live setting. */
     val unit: UnitSpace,
     val tzOffsetMin: Int,
     val props: PropSet,
+    /** Drive only: the course laid over [track]; props stand on its ground, not the trace's. */
+    val course: DriveCourse? = null,
 )
 
 /** [readings] is the run's window: the chosen start day's midnight to the newest reading. */
-suspend fun loadGameScene(
+internal suspend fun loadGameScene(
     readings: List<CgmReading>,
     strokes: List<PaintStroke>,
     unit: UnitSpace,
@@ -49,6 +51,8 @@ suspend fun loadGameScene(
     rangeMaxMgdl: Int,
     thresholds: AlertThresholds? = null,
     propDensity: GamePropDensity = GamePropDensity.Sparse,
+    /** Lays a drive course over the built track; null for golf. */
+    courseOf: ((GameTrack) -> DriveCourse)? = null,
 ): GameScene = withContext(Dispatchers.Default) {
     val frame = buildGraphFrame(
         readings, unit, maxPoints = TRACK_MAX_POINTS,
@@ -60,7 +64,9 @@ suspend fun loadGameScene(
     } else {
         buildWorldPaint(buildPaintFrame(strokes), track)
     }
-    GameScene(track, paint, unit, frame.tzOffsetMin, buildProps(track, readings, thresholds, propDensity))
+    val course = if (track.isPlayable) courseOf?.invoke(track) else null
+    val ground = course?.track ?: track
+    GameScene(track, paint, unit, frame.tzOffsetMin, buildProps(ground, readings, thresholds, propDensity), course)
 }
 
 /** Rebuilt at HUD_PERIOD_NS, never at frame rate: the one cell whose change recomposes anything. */
@@ -112,6 +118,7 @@ internal suspend fun runGameLoop(
     pacer: FrameClockPacer = FrameClockPacer(),
     score: DriveScore? = null,
     fx: DriveFx? = null,
+    course: DriveCourse? = null,
 ) {
     val trackLength = world.trackLength
     var placed = false
@@ -185,7 +192,7 @@ internal suspend fun runGameLoop(
             score?.start(s)
             fx?.start(s)
             camera.seatAt(seatAtX, s.y, viewH)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx, course)
             if (!signalled) {
                 signalled = true
                 onFirstFrame()
@@ -197,14 +204,15 @@ internal suspend fun runGameLoop(
             simS += dtMs / 1000f
             // Ramp before stepping: a boolean step from rest lifts the nose at this thrust ratio.
             controls.ramp(dtMs / 1000f)
-            val s = world.step(dtMs, controls.throttle, controls.brake)
+            val boost = score?.burn(controls.boostHeld, dtMs / 1000f) ?: 0f
+            val s = world.step(dtMs, controls.throttle, controls.brake, boost)
             score?.observe(s, dtMs / 1000f, simS)
             camera.follow(s.x, s.y, s.vx, s.vy, viewW, viewH, trackLength, dtMs / 1000f)
             // Simulated frames only: on a 120 Hz panel half the callbacks carry no timestep.
             feel.frame(s)
             // After the frame's own cues: an award is the later sound when both land at once.
             fx?.observe(s, score, feel)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx, course)
             lastSpeed = s.vx
             exhaustPhase = (
                 exhaustPhase + (dtMs / 1000f) * (SMOKE_IDLE_HZ + (SMOKE_HZ - SMOKE_IDLE_HZ) * s.throttleApplied)
@@ -219,11 +227,11 @@ internal suspend fun runGameLoop(
             // Republish every frame; state() not step(): shown not driven; camera eases the span.
             val s = world.state()
             camera.follow(s.x, s.y, 0f, 0f, viewW, viewH, trackLength, presentDt / 1000f)
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx, course)
         } else if (terminal && animating && fx != null && fx.playing) {
             // The solver is done; the frame is republished so the ending plays out over it.
             val s = world.state()
-            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx)
+            publish(bus, s, controls, camera, viewW, viewH, zoom.carShown, zoom.liftM, exhaustPhase, progressOf(s.x), simS, score, fx, course)
         } else if (paused != lastPaused || (paused && gate.holds.primary != hud.value.hold)) {
             // The reason can change while the answer does not, and the banner names the reason.
             hud.value = hud.value.copy(hold = gate.holds.primary)
@@ -248,6 +256,7 @@ private fun publish(
     simS: Float,
     score: DriveScore?,
     fx: DriveFx?,
+    course: DriveCourse?,
 ) {
     val f = bus.back()
     f.set(
@@ -257,9 +266,9 @@ private fun publish(
     f.simS = simS
     if (score != null) {
         f.score = score.score
-        f.gems = score.gems
-        f.gemTotal = score.gemTotal
+        f.nitro = score.nitro
     }
+    f.alert = if (course != null && s.run == RunState.Running) course.alertAhead(s.x) else 0
     fx?.write(f)
     bus.commit()
 }

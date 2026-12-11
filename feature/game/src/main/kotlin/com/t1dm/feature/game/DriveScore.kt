@@ -7,8 +7,8 @@ import kotlin.math.abs
 
 private const val TAU = (2.0 * PI).toFloat()
 
-/** Points: a metre, a gem, a full rotation, a second in the air past [AIR_MIN_S], the finish. */
-internal const val GEM_POINTS = 50
+/** Points: a metre, a chasm cleared, a full rotation, a second in the air past [AIR_MIN_S]. */
+internal const val JUMP_POINTS = 300
 internal const val FLIP_POINTS = 400
 internal const val AIR_POINTS_PER_S = 40f
 internal const val FINISH_POINTS = 500
@@ -19,22 +19,28 @@ internal const val AIR_MIN_S = 0.5f
 /** Radians a rotation may fall short by and still count: the wheels meet the ground early. */
 private const val FLIP_SLACK_RAD = 0.7f
 
-/** A gem is taken inside this box about the chassis centre; the car is 28 m long. */
+/** A canister is taken inside this box about the chassis centre; the car is 28 m long. */
 private const val TAKE_HALF_W_M = 16f
 private const val TAKE_HALF_H_M = 10f
 
-/** Shares of the gems on the run that earn the second and third star. */
+/** A chasm counts as cleared once the car is this far past its far lip, still running. */
+private const val CLEAR_PAST_M = 20f
+
+/** Shares of the run's chasms that earn the second and third star. */
 private const val STAR2_SHARE = 0.5f
 private const val STAR3_SHARE = 0.8f
 
-/** Shortest run a best is kept for: under it one gem line decides the rate. */
+/** A full tank burns in this many seconds. */
+private const val NITRO_BURN_S = 2.5f
+
+/** Shortest run a best is kept for: under it one jump decides the rate. */
 internal const val RATED_MIN_M = 300f
 
 /** What the end card reads out; built once, when the run ends. */
 data class DriveSummary(
     val score: Int,
-    val gems: Int,
-    val gemTotal: Int,
+    val jumps: Int,
+    val jumpTotal: Int,
     val flips: Int,
     val bestAirS: Float,
     val stars: Int,
@@ -43,19 +49,27 @@ data class DriveSummary(
 )
 
 /** What one frame added, for the screen to answer; reused in place. */
-internal enum class ScoreEvent { None, Gem, Air, Flip, Finish }
+internal enum class ScoreEvent { None, Nitro, Jump, Air, Flip, Finish }
 
 /** Game thread only. Scored on the car's motion alone; the trace's values are never read. */
-internal class DriveScore(private val pickups: PickupField) {
+internal class DriveScore(
+    private val canisters: PickupField,
+    /** Far lips of the course's chasms, ascending. */
+    private val chasmEnds: FloatArray = FloatArray(0),
+) {
     var score = 0
         private set
-    var gems = 0
+    var jumps = 0
         private set
-    var gemTotal = 0
+    var jumpTotal = 0
         private set
     var flips = 0
         private set
     var bestAirS = 0f
+        private set
+
+    /** Nitro in the tank, [0, 1]. */
+    var nitro = 0f
         private set
 
     /** This frame's award, if any: the latest kind, and everything the frame paid. */
@@ -74,17 +88,20 @@ internal class DriveScore(private val pickups: PickupField) {
     private var airborne = false
     private var run = RunState.Running
     private var cursor = 0
+    private var chasm = 0
     private var distanceM = 0f
 
     fun start(s: CarState) {
-        pickups.reset()
-        // Gems behind the bonnet at the drop are not on this run.
-        cursor = pickups.firstFrom(s.x + TAKE_HALF_W_M)
-        gemTotal = pickups.size - cursor
+        canisters.reset()
+        // Canisters behind the bonnet at the drop are not on this run.
+        cursor = canisters.firstFrom(s.x + TAKE_HALF_W_M)
+        chasm = firstAtOrAfter(chasmEnds, s.x)
+        jumpTotal = chasmEnds.size - chasm
         score = 0
-        gems = 0
+        jumps = 0
         flips = 0
         bestAirS = 0f
+        nitro = 0f
         bonus = 0
         spin = 0f
         airS = 0f
@@ -94,6 +111,13 @@ internal class DriveScore(private val pickups: PickupField) {
         distanceM = 0f
         event = ScoreEvent.None
         eventPoints = 0
+    }
+
+    /** Burns the tank while [held]; the boost for this step, 0 when empty. Game thread only. */
+    fun burn(held: Boolean, dtS: Float): Float {
+        if (!held || nitro <= 0f || run != RunState.Running || dtS <= 0f) return 0f
+        nitro = (nitro - dtS / NITRO_BURN_S).coerceAtLeast(0f)
+        return 1f
     }
 
     fun observe(s: CarState, dtS: Float, simS: Float) {
@@ -109,6 +133,11 @@ internal class DriveScore(private val pickups: PickupField) {
         }
 
         take(s, simS)
+        while (chasm < chasmEnds.size && s.x >= chasmEnds[chasm] + CLEAR_PAST_M) {
+            chasm++
+            jumps++
+            award(ScoreEvent.Jump, JUMP_POINTS)
+        }
 
         var d = s.angle - lastAngle
         if (d > PI) d -= TAU else if (d < -PI) d += TAU
@@ -131,14 +160,14 @@ internal class DriveScore(private val pickups: PickupField) {
 
     fun summary(): DriveSummary {
         val finished = run == RunState.Finished
-        val stars = if (!finished) {
-            0
-        } else {
-            1 + (if (gems >= gemTotal * STAR2_SHARE) 1 else 0) + (if (gems >= gemTotal * STAR3_SHARE) 1 else 0)
+        val stars = when {
+            !finished -> 0
+            jumpTotal == 0 -> 3
+            else -> 1 + (if (jumps >= jumpTotal * STAR2_SHARE) 1 else 0) + (if (jumps >= jumpTotal * STAR3_SHARE) 1 else 0)
         }
         val earned = score - (if (finished) FINISH_POINTS else 0)
         val perKm = if (distanceM < RATED_MIN_M) 0 else (earned * 1000f / distanceM).toInt()
-        return DriveSummary(score, gems, gemTotal, flips, bestAirS, stars, perKm)
+        return DriveSummary(score, jumps, jumpTotal, flips, bestAirS, stars, perKm)
     }
 
     private fun land() {
@@ -156,17 +185,17 @@ internal class DriveScore(private val pickups: PickupField) {
     }
 
     private fun take(s: CarState, simS: Float) {
-        val xs = pickups.xs
-        // Gems the car has wholly passed leave the window for good: x never needs them again.
+        val xs = canisters.xs
+        // Canisters the car has wholly passed leave the window for good: x never needs them again.
         while (cursor < xs.size && xs[cursor] < s.x - TAKE_HALF_W_M * 4f) cursor++
         var i = cursor
         while (i < xs.size && xs[i] <= s.x + TAKE_HALF_W_M) {
-            if (pickups.takenAtS[i].isNaN() &&
-                abs(xs[i] - s.x) <= TAKE_HALF_W_M && abs(pickups.ys[i] - s.y) <= TAKE_HALF_H_M
+            if (canisters.takenAtS[i].isNaN() &&
+                abs(xs[i] - s.x) <= TAKE_HALF_W_M && abs(canisters.ys[i] - s.y) <= TAKE_HALF_H_M
             ) {
-                pickups.takenAtS[i] = simS
-                gems++
-                award(ScoreEvent.Gem, GEM_POINTS)
+                canisters.takenAtS[i] = simS
+                nitro = (nitro + CANISTER_FILL).coerceAtMost(1f)
+                award(ScoreEvent.Nitro, 0)
             }
             i++
         }

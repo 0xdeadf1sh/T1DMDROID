@@ -99,9 +99,29 @@ class GameSkin(p: T1dmPalette) {
     val signLow: Color = p.urgentLow
     val signHigh: Color = p.urgentHigh
     val signText: Color = if (p.dark) p.background else p.surface
-    val pedalIdle: Color = p.ink.copy(alpha = 0.08f)
-    val pedalDown: Color = p.primary.copy(alpha = 0.26f)
-    val pedalInk: Color = p.ink.copy(alpha = 0.55f)
+    /** A nitro bottle is red in every theme; its flame the warm colour. */
+    val nitro: Color = p.urgentHigh
+    val nitroLight: Color = mix(p.urgentHigh, lightN, 0.55f)
+    val nitroDeep: Color = mix(p.urgentHigh, darkN, 0.35f)
+    val flame: Color = p.high
+
+    /** Pedals and the nitro button: metal plates on a dark sole, lit in the theme's primary. */
+    val pedalSole: Color = mix(p.surface, darkN, if (p.dark) 0.55f else 0.78f).copy(alpha = 0.82f)
+    val pedalPlate: Color = mix(p.surfaceVariant, lightN, if (p.dark) 0.10f else 0.35f)
+    val pedalPlateDeep: Color = mix(p.surfaceVariant, darkN, 0.35f)
+    val pedalGroove: Color = mix(p.surfaceVariant, darkN, 0.60f)
+    val pedalLit: Color = p.primary
+
+    /** Gauge faces: a smoked disc behind ticks in ink. */
+    val gaugeFace: Color = mix(p.surface, darkN, if (p.dark) 0.35f else 0.10f).copy(alpha = 0.72f)
+
+    /** Course props: stone, bark and its cut face, the pad's frame and its spring mat. */
+    val rock: Color = mix(p.inkMuted, p.surfaceVariant, 0.45f)
+    val rockDeep: Color = mix(p.inkMuted, darkN, 0.35f)
+    val bark: Color = mix(mix(p.high, p.inRange, 0.25f), darkN, 0.55f)
+    val wood: Color = mix(p.high, lightN, 0.35f)
+    val padFrame: Color = p.inkMuted
+    val padMat: Color = p.secondary
 
     init {
         val dayTop = mix(p.background, p.secondary, if (p.dark) 0.40f else 0.34f)

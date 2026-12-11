@@ -63,8 +63,13 @@ class CarFrame : WorldFrame() {
     var exhaustPhase = 0f
 
     var score = 0
-    var gems = 0
-    var gemTotal = 0
+
+    /** Tank level in [0, 1], and whether it burned this frame. */
+    var nitro = 0f
+    var boosting = false
+
+    /** The excursion ahead: 0 none, 1 low, 2 high. See [DriveCourse.alertAhead]. */
+    var alert = 0
 
     /** The latest award and the [fxS] it landed at; awards a beat apart add up. */
     var popPoints = 0
@@ -111,6 +116,7 @@ class CarFrame : WorldFrame() {
         carShown = carShownIn
         carLiftM = carLiftMIn
         throttleApplied = s.throttleApplied
+        boosting = s.boosting
         exhaustPhase = exhaustPhaseIn
         progress = progressIn
     }
@@ -151,6 +157,10 @@ class GameControls {
     @Volatile
     var brakeTarget = 0f
 
+    /** The nitro button is down. Not ramped: the tank meters it. */
+    @Volatile
+    var boostHeld = false
+
     /** The target, ramped. Owned by the game thread. */
     var throttle = 0f
         private set
@@ -168,6 +178,7 @@ class GameControls {
     fun release() {
         throttleTarget = 0f
         brakeTarget = 0f
+        boostHeld = false
         throttle = 0f
         brake = 0f
     }

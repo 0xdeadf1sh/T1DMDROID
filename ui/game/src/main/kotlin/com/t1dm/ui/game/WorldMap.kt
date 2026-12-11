@@ -52,11 +52,7 @@ fun worldValueSpan(
     rangeMaxMgdl: Int,
     kovatchevF: ((Double) -> Double)? = null,
 ): Pair<Float, Float> {
-    fun conv(mgdl: Int): Float = when (unit) {
-        UnitSpace.MgDl -> mgdl.toFloat()
-        UnitSpace.MmolL -> (mgdl / 18.0182).toFloat()
-        UnitSpace.Kovatchev -> (kovatchevF?.invoke(mgdl.toDouble()) ?: mgdl.toDouble()).toFloat()
-    }
+    fun conv(mgdl: Int): Float = mgdlInUnit(mgdl, unit, kovatchevF)
 
     var lo = minOf(dataMin, conv(rangeMinMgdl))
     var hi = maxOf(dataMax, conv(rangeMaxMgdl))
@@ -72,6 +68,13 @@ fun worldValueSpan(
         hi = mid + min / 2f
     }
     return lo to hi
+}
+
+/** An mg/dL threshold in the trace's unit; kovatchevF must match the trace's build. */
+fun mgdlInUnit(mgdl: Int, unit: UnitSpace, kovatchevF: ((Double) -> Double)? = null): Float = when (unit) {
+    UnitSpace.MgDl -> mgdl.toFloat()
+    UnitSpace.MmolL -> (mgdl / 18.0182).toFloat()
+    UnitSpace.Kovatchev -> (kovatchevF?.invoke(mgdl.toDouble()) ?: mgdl.toDouble()).toFloat()
 }
 
 /** The same magnitudes `GlucoseGraph.minValueSpan` uses for the drawn axis. */
