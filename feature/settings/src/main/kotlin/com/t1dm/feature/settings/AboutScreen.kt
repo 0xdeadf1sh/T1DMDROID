@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.t1dm.core.design.HapticEvent
 import com.t1dm.core.design.fadingEdges
 import com.t1dm.core.design.hapticClickable
+import com.t1dm.core.design.rememberT1dmHaptics
 
 /** Public-safe copy only: no tokens, no keys, no host-internal paths. */
 data class AboutInfo(
@@ -102,9 +103,17 @@ private fun Section(title: String, onFiveTaps: (() -> Unit)? = null) {
     HorizontalDivider(Modifier.padding(vertical = 8.dp))
     val taps = remember { TapRun() }
     val fire by rememberUpdatedState(onFiveTaps)
-    // No ripple, no haptic: nothing gives the header away as a control.
+    val haptics = rememberT1dmHaptics()
+    // No ripple: only the click under the finger says the header answers.
     val secret = if (onFiveTaps == null) Modifier else Modifier.pointerInput(Unit) {
-        detectTapGestures { if (taps.tap(SystemClock.uptimeMillis())) fire?.invoke() }
+        detectTapGestures {
+            if (taps.tap(SystemClock.uptimeMillis())) {
+                haptics.perform(HapticEvent.NavSwitch)
+                fire?.invoke()
+            } else {
+                haptics.perform(HapticEvent.Tap)
+            }
+        }
     }
     Text(
         title,
