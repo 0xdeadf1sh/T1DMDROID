@@ -1,10 +1,10 @@
 package com.t1dm.feature.analyze
 
 import android.graphics.BitmapFactory
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,28 +111,16 @@ fun ReportScreen(
 ) {
     val d = data.byId(id) ?: return
     val style = rememberReportStyle()
-    val clock = remember(id) { Animatable(0f) }
-    LaunchedEffect(id, style.animate) {
-        val total = revealSeconds(SECTIONS)
-        if (style.animate) clock.animateTo(total, tween((total * 1000).toInt(), easing = LinearEasing)) else clock.snapTo(total)
-    }
-    val at: (Int) -> () -> Float = { i -> { if (style.animate) sectionProgress(clock.value, i) else 1f } }
-    val tick = { (clock.value * 18f).toInt() }
+    val clock = rememberRevealClock(id, style, SECTIONS)
+    val at = clock.at
+    val tick = clock.tick
     var askDelete by remember { mutableStateOf(false) }
 
     if (askDelete) {
-        AlertDialog(
-            onDismissRequest = { askDelete = false },
-            text = { Text(stringResource(R.string.report_delete_confirm, 1)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    askDelete = false
-                    actions.delete(setOf(id))
-                    onBack()
-                }) { Text(stringResource(R.string.analyze_delete)) }
-            },
-            dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.analyze_cancel)) } },
-        )
+        DiscardDialog(stringResource(R.string.report_delete_confirm, 1), onDismiss = { askDelete = false }) {
+            actions.delete(setOf(id))
+            onBack()
+        }
     }
 
     LazyColumn(
@@ -140,7 +128,7 @@ fun ReportScreen(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Header(style, d.report, actions.thumb, at(0), tick) }
+        item { Header(style, d.report, actions.thumb, at(0), tick) { askDelete = true } }
         when (val o = d.outcome) {
             null -> item { Card(style, stringResource(R.string.report_undecodable), 1, at(1)) {} }
             is Outcome.Face -> {
@@ -157,41 +145,70 @@ fun ReportScreen(
                 item { Entered(style, d.report, null, at(2)) }
             }
         }
-        item {
-            Row(Modifier.fillMaxWidth().reveal(style, 7, at(SECTIONS - 1)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (d.report.capture in captureIds) {
-                    TextButton(onClick = { actions.openCapture(d.report.capture) }) { Text(stringResource(R.string.report_photo)) }
+        if (d.report.capture in captureIds) {
+            item {
+                TextButton(onClick = { actions.openCapture(d.report.capture) }, Modifier.reveal(style, 7, at(SECTIONS - 1))) {
+                    Text(stringResource(R.string.report_photo))
                 }
-                TextButton(onClick = { askDelete = true }) { Text(stringResource(R.string.analyze_delete)) }
             }
         }
     }
 }
 
 @Composable
-private fun Header(style: ReportStyle, r: Report, thumb: suspend (String) -> ByteArray?, progress: () -> Float, tick: () -> Int) {
-    Box(Modifier.fillMaxWidth().height(124.dp).reveal(style, 0, progress).reportFrame(style).clipToBounds()) {
-        ReportBackdrop(style)
-        Row(Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Header(style: ReportStyle, r: Report, thumb: suspend (String) -> ByteArray?, progress: () -> Float, tick: () -> Int, onDiscard: () -> Unit) {
+    Box(Modifier.fillMaxWidth().reveal(style, 0, progress).reportFrame(style).clipToBounds()) {
+        ReportBackdrop(style, Modifier.matchParentSize())
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             FramedBox(style, 96.dp) { ReportThumb(r.id, thumb, Modifier.fillMaxSize()) }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ResolvingText(style, modelTitle(r.model, r.modality), MaterialTheme.typography.titleLarge.copy(color = reportTitleColor(style)), progress, tick)
                 ResolvingText(style, stamp(r.takenAt), MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalT1dmFonts.current.mono), progress, tick)
                 Text(stringResource(R.string.analyze_res_caveat), style = MaterialTheme.typography.labelSmall)
+                DiscardButton(onDiscard)
             }
         }
+    }
+}
+
+/** One confirmation for every discard; [onConfirm] runs after the dialog closes. */
+@Composable
+internal fun DiscardDialog(text: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                onConfirm()
+            }) { Text(stringResource(R.string.report_discard)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.analyze_cancel)) } },
+    )
+}
+
+/** [compact] draws a cross that reads as Discard to a screen reader. */
+@Composable
+internal fun DiscardButton(onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val name = stringResource(R.string.report_discard)
+    if (compact) {
+        TextButton(onClick, modifier.semantics { contentDescription = name }, contentPadding = PaddingValues(0.dp)) {
+            Text(Char(0xD7).toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+        }
+    } else {
+        OutlinedButton(onClick, modifier) { Text(name, color = MaterialTheme.colorScheme.error) }
     }
 }
 
 /** Text that resolves from hex glyphs under a scrambling theme; plain text otherwise. */
 @Composable
-private fun ResolvingText(style: ReportStyle, text: String, textStyle: TextStyle, progress: () -> Float, tick: () -> Int) {
+internal fun ResolvingText(style: ReportStyle, text: String, textStyle: TextStyle, progress: () -> Float, tick: () -> Int) {
     Text(if (style.animate && style.scramble) scramble(text, progress(), tick()) else text, style = textStyle, maxLines = 1)
 }
 
 /** A number that resolves from glyphs or counts up, by theme. */
 @Composable
-private fun HeroNumber(style: ReportStyle, value: Double, format: (Double) -> String, textStyle: TextStyle, progress: () -> Float, tick: () -> Int) {
+internal fun HeroNumber(style: ReportStyle, value: Double, format: (Double) -> String, textStyle: TextStyle, progress: () -> Float, tick: () -> Int) {
     val text = when {
         !style.animate -> format(value)
         style.scramble -> scramble(format(value), progress(), tick())

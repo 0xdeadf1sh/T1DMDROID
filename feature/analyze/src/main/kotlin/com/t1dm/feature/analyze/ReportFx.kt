@@ -1,6 +1,14 @@
 package com.t1dm.feature.analyze
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -334,25 +342,64 @@ internal fun Bar(style: ReportStyle, fraction: Float, modifier: Modifier = Modif
     }
 }
 
+/** A line through [pts]; [smooth] eases between them with horizontal tangents. */
+internal fun linePath(pts: List<Offset>, smooth: Boolean): Path = Path().apply {
+    if (pts.isEmpty()) return@apply
+    moveTo(pts[0].x, pts[0].y)
+    for (i in 1 until pts.size) {
+        val a = pts[i - 1]
+        val b = pts[i]
+        if (smooth) cubicTo((a.x + b.x) / 2f, a.y, (a.x + b.x) / 2f, b.y, b.x, b.y) else lineTo(b.x, b.y)
+    }
+}
+
+/** The theme's line: a glow under Tron, a heavier stroke under Hello Kitty, a hairline on E-ink. */
+internal fun DrawScope.themedLine(style: ReportStyle, path: Path, width: Float) {
+    when (style.frame) {
+        Frame.LINE -> {
+            drawPath(path, style.primary.copy(alpha = 0.18f), style = Stroke(width * 4f, cap = StrokeCap.Round))
+            drawPath(path, style.primary.copy(alpha = 0.35f), style = Stroke(width * 2f, cap = StrokeCap.Round))
+            drawPath(path, style.primary, style = Stroke(width, cap = StrokeCap.Round))
+        }
+        Frame.ROUND -> drawPath(path, style.primary, style = Stroke(width * 1.5f, cap = StrokeCap.Round))
+        Frame.PLAIN -> drawPath(path, style.ink, style = Stroke(width * 0.6f))
+        else -> drawPath(path, style.primary, style = Stroke(width, cap = StrokeCap.Square))
+    }
+}
+
 /** Values oldest first, scaled to their own range; the last one is marked. */
 @Composable
-internal fun Sparkline(style: ReportStyle, values: List<Double>, modifier: Modifier = Modifier) {
+internal fun Sparkline(style: ReportStyle, values: List<Double>, modifier: Modifier = Modifier, fill: Boolean = false, progress: () -> Float = { 1f }) {
     Canvas(modifier) {
-        if (values.size < 2) return@Canvas
+        if (values.isEmpty()) return@Canvas
         val lo = values.min()
         val hi = values.max()
         val span = (hi - lo).takeIf { it > 0.0 } ?: 1.0
-        val pad = 2.dp.toPx()
+        val pad = 3.dp.toPx()
         fun at(i: Int) = Offset(
-            pad + (size.width - 2 * pad) * i / (values.size - 1),
-            size.height - pad - (size.height - 2 * pad) * ((values[i] - lo) / span).toFloat(),
+            if (values.size == 1) size.width - pad else pad + (size.width - 2 * pad) * i / (values.size - 1),
+            if (hi == lo) size.height / 2f else size.height - pad - (size.height - 2 * pad) * ((values[i] - lo) / span).toFloat(),
         )
-        val path = Path().apply {
-            moveTo(at(0).x, at(0).y)
-            for (i in 1 until values.size) lineTo(at(i).x, at(i).y)
+        val pts = values.indices.map(::at)
+        val path = linePath(pts, style.frame == Frame.ROUND)
+        clipRect(right = size.width * progress()) {
+            if (fill && style.frame != Frame.PLAIN && pts.size > 1) {
+                val area = Path().apply {
+                    addPath(path)
+                    lineTo(pts.last().x, size.height)
+                    lineTo(pts.first().x, size.height)
+                    close()
+                }
+                drawPath(area, style.primary.copy(alpha = 0.16f))
+            }
+            themedLine(style, path, 1.5.dp.toPx())
+            val last = pts.last()
+            if (style.frame == Frame.ROUND || style.frame == Frame.PLAIN) {
+                drawCircle(style.secondary, 2.5.dp.toPx(), last)
+            } else {
+                drawRect(style.secondary, Offset(last.x - 2.dp.toPx(), last.y - 2.dp.toPx()), Size(4.dp.toPx(), 4.dp.toPx()))
+            }
         }
-        drawPath(path, style.primary, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(style.secondary, 2.5.dp.toPx(), at(values.size - 1))
     }
 }
 
@@ -423,17 +470,42 @@ internal fun LineChart(
     yRange: ClosedFloatingPointRange<Double>?,
     modifier: Modifier = Modifier,
     labelEvery: Int = 1,
+    /** Dashed lines at the lowest and highest value. */
+    guides: Boolean = false,
+    selected: Int? = null,
+    /** A touch or drag reports the nearest point's index. */
+    onSelect: ((Int) -> Unit)? = null,
     progress: () -> Float = { 1f },
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 32)
     val mono = LocalT1dmFonts.current.mono
     val value = TextStyle(color = style.ink, fontSize = 10.sp, fontFamily = mono)
     val axis = TextStyle(color = style.muted, fontSize = 10.sp, fontFamily = mono)
-    Canvas(modifier.fillMaxWidth()) {
+    val scrub = if (onSelect == null || points.size < 2) {
+        Modifier
+    } else {
+        Modifier.pointerInput(points) {
+            val x0 = points.minOf { it.x }
+            val x1 = points.maxOf { it.x }
+            val edge = CHART_EDGE.toPx()
+            fun nearest(x: Float): Int {
+                val v = x0 + (x1 - x0) * ((x - edge) / (size.width - 2 * edge)).coerceIn(0f, 1f)
+                return points.indices.minBy { kotlin.math.abs(points[it].x - v) }
+            }
+            awaitEachGesture {
+                onSelect(nearest(awaitFirstDown(requireUnconsumed = false).position.x))
+                do {
+                    val event = awaitPointerEvent()
+                    event.changes.firstOrNull()?.let { onSelect(nearest(it.position.x)) }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+    }
+    Canvas(modifier.fillMaxWidth().then(scrub)) {
         if (points.isEmpty()) return@Canvas
         val p = progress()
-        val left = 8.dp.toPx()
-        val right = size.width - 8.dp.toPx()
+        val left = CHART_EDGE.toPx()
+        val right = size.width - CHART_EDGE.toPx()
         val top = 18.dp.toPx()
         val bottom = size.height - 16.dp.toPx()
         val x0 = points.minOf { it.x }
@@ -450,26 +522,62 @@ internal fun LineChart(
             val y = top + (bottom - top) * k / 2f
             drawLine(style.grid.copy(alpha = 0.5f), Offset(left, y), Offset(right, y), 1f)
         }
-        val line = Path()
-        points.forEachIndexed { i, pt -> if (i == 0) line.moveTo(px(pt.x), py(pt.y)) else line.lineTo(px(pt.x), py(pt.y)) }
+        val pts = points.map { Offset(px(it.x), py(it.y)) }
+        val line = linePath(pts, style.frame == Frame.ROUND)
         val area = Path().apply {
             addPath(line)
-            lineTo(px(points.last().x), bottom)
-            lineTo(px(points.first().x), bottom)
+            lineTo(pts.last().x, bottom)
+            lineTo(pts.first().x, bottom)
             close()
         }
-        clipRect(right = left + (right - left) * p + 8.dp.toPx() * p) {
+        if (guides && points.size > 1) {
+            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+            listOf(points.minOf { it.y }, points.maxOf { it.y }).distinct().forEach { v ->
+                drawLine(style.muted, Offset(left, py(v)), Offset(right, py(v)), 1f, pathEffect = dash)
+            }
+        }
+        clipRect(right = left + (right - left) * p + CHART_EDGE.toPx() * p) {
             if (style.frame != Frame.PLAIN) drawPath(area, style.primary.copy(alpha = 0.14f))
-            drawPath(line, style.primary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            points.forEachIndexed { i, pt ->
-                val o = Offset(px(pt.x), py(pt.y))
-                if (style.frame == Frame.ROUND) drawCircle(style.secondary, 4.dp.toPx(), o) else drawRect(style.secondary, Offset(o.x - 3f, o.y - 3f), Size(6f, 6f))
-                if (i % labelEvery == 0 || i == points.lastIndex) {
-                    label(measurer, pt.text, value, o.x, o.y - 16.dp.toPx())
-                    label(measurer, pt.xText, axis, o.x, bottom + 2.dp.toPx())
+            if (style.frame == Frame.CUT || style.frame == Frame.BRACKET) {
+                pts.forEach { o -> drawLine(style.primary.copy(alpha = 0.28f), o, Offset(o.x, bottom), 1.5f) }
+            }
+            themedLine(style, line, 2.dp.toPx())
+            pts.forEachIndexed { i, o ->
+                val r = (if (i == selected) 6f else 3.5f).dp.toPx()
+                when (style.frame) {
+                    Frame.ROUND -> drawCircle(style.secondary, r, o)
+                    Frame.PLAIN -> {
+                        drawCircle(style.surface, r, o)
+                        drawCircle(style.ink, r, o, style = Stroke(1.dp.toPx()))
+                    }
+                    else -> drawRect(style.secondary, Offset(o.x - r, o.y - r), Size(2 * r, 2 * r))
+                }
+                val labelled = if (selected != null) i == selected else i % labelEvery == 0 || i == points.lastIndex
+                if (labelled) {
+                    label(measurer, points[i].text, value, o.x, o.y - 18.dp.toPx())
+                    label(measurer, points[i].xText, axis, o.x, bottom + 2.dp.toPx())
                 }
             }
         }
+        selected?.let { pts.getOrNull(it) }?.let { o -> drawLine(style.secondary, Offset(o.x, top), Offset(o.x, bottom), 1.5f) }
+    }
+}
+
+private val CHART_EDGE = 14.dp
+
+/** Section progress and glyph tick for one screen's reveal. */
+internal class RevealClock(val at: (Int) -> () -> Float, val tick: () -> Int)
+
+/** Runs once per [key]; with animations off every section is complete at once. */
+@Composable
+internal fun rememberRevealClock(key: Any, style: ReportStyle, sections: Int): RevealClock {
+    val clock = remember(key) { Animatable(0f) }
+    LaunchedEffect(key, style.animate, sections) {
+        val total = revealSeconds(sections)
+        if (style.animate) clock.animateTo(total, tween((total * 1000).toInt(), easing = LinearEasing)) else clock.snapTo(total)
+    }
+    return remember(clock, style.animate) {
+        RevealClock({ i -> { if (style.animate) sectionProgress(clock.value, i) else 1f } }, { (clock.value * 18f).toInt() })
     }
 }
 

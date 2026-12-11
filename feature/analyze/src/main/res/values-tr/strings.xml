@@ -206,7 +206,15 @@
     <string name="report_received">Alındı</string>
     <string name="report_photo">Fotoğraf</string>
     <string name="report_sex">Cinsiyet</string>
-    <string name="report_delete_confirm">%1$d rapor silinsin mi?</string>
+    <string name="report_delete_confirm">%1$d rapor atılsın mı?</string>
+    <string name="report_discard">At</string>
+    <string name="trend_discard_confirm">%1$d rapor atılsın mı? Diğer eğilimler bu noktaları kaybeder</string>
+    <string name="trend_prev">Öncekine göre</string>
+    <string name="trend_first">İlkine göre</string>
+    <string name="trend_min">Min</string>
+    <string name="trend_max">Maks</string>
+    <string name="trend_mean">Ortalama</string>
+    <string name="trend_n">Nokta</string>
     <string name="reports_empty">Rapor yok</string>
     <string name="reports_tab_list">Raporlar</string>
     <string name="reports_tab_trends">Eğilimler</string>

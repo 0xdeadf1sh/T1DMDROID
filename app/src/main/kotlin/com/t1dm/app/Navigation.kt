@@ -1545,7 +1545,7 @@ private fun T1dmNavHost(
         composable(METRIC_ROUTE) { entry ->
             val key = entry.arguments?.getString("key")?.let(MetricKey::parse) ?: return@composable
             val data = rememberReportData(rememberReports(container)) ?: return@composable
-            MetricScreen(key, data, onOpenReport = { id -> navController.navigate(reportRoute(id)) { launchSingleTop = true } })
+            MetricScreen(key, data, reportActions(container, navController), onBack = { navController.popBackStack() })
         }
         composable("twin/shoot/{kind}") { entry ->
             val kind = CaptureKind.of(entry.arguments?.getString("kind").orEmpty()) ?: return@composable

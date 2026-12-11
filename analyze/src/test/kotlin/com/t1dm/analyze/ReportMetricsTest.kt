@@ -64,6 +64,17 @@ class ReportMetricsTest {
     }
 
     @Test
+    fun `a series names only the reports that gave it a point`() {
+        val known = face("a", 1, FaceCovariates(age = 50.0))
+        val unknown = face("b", 2, FaceCovariates())
+        val other = eye("e", 3)
+        val all = ReportMetrics.series(listOf(known, unknown, other))
+        assertEquals(setOf("a"), all.of(MetricFamily.AGE_GAP).single().reports)
+        assertEquals(setOf("a", "b"), all.of(MetricFamily.BMI).single().reports)
+        assertEquals(setOf("e"), all.of(MetricFamily.TASK).first().reports)
+    }
+
+    @Test
     fun `points run oldest photo first whatever the input order`() {
         val a = face("a", 30, FaceCovariates())
         val b = face("b", 10, FaceCovariates())

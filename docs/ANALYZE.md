@@ -511,9 +511,13 @@ and `SpecialistMath` give for the stored record.
 - **Earlier results.** Results an earlier build kept inside a capture's `.meta`
   are moved to the report store when it first loads, under ids derived from the
   capture id and position, and then removed from the capture.
-- **Lifetime.** Deleting a capture keeps its reports. A report is deleted from
-  its own screen or from a selection in the list. The app-wide data reset
-  removes every file and the Keystore key. **Forget** keeps reports.
+- **Lifetime.** Deleting a capture keeps its reports. **Discard** deletes
+  reports, after a confirmation naming how many: on a report's header, on a row
+  or a selection in the list, on a point of a trend (that point's report), and
+  on a whole trend (every report that gave it a point). A trend holds no data of
+  its own, so a discard made from a trend removes those reports' points from
+  every other trend as well, and its confirmation says so. The app-wide data
+  reset removes every file and the Keystore key. **Forget** keeps reports.
 
 ### Report screen
 
@@ -551,7 +555,8 @@ details, from **Twin → Reports**, and from a point on a trend.
 **Twin → Reports** lists every report, newest first, with its thumbnail,
 model, time taken and, for a face, age and BMI. Chips switch to **Trends** and
 filter by model when more than one has reports. A long press starts a
-selection, as in the gallery.
+selection, as in the gallery. The first eight entries come in one after
+another; the rest come in with the eighth.
 
 - **Tracked metrics.** Face: predicted age; age gap (predicted minus entered,
   only where an age was entered); BMI; each live health and specialist group
@@ -564,10 +569,22 @@ selection, as in the gallery.
   adds none.
 - A point's time is when its photo was taken. A value that is not finite is
   not a point.
-- **Trends** lists each metric with at least one point: a sparkline and the
-  latest value. A metric's screen draws its line over time, on a fixed 0–1 axis
-  for S(T) and a fitted one otherwise, above its points, newest first; a point
-  opens its report.
+- **Trends** lists each metric with at least one point, in framed groups: the
+  face model's output, S(T), health logits and specialist logits, then one
+  group per specialist model and modality. A row shows a filled sparkline, the
+  latest value and its change since the previous point.
+- **A metric's screen** has three sections, drawn and brought in as the report
+  screen's are. The header shows one point's value and time, its change since
+  the previous and since the first point, the number of points, and the
+  minimum, maximum and mean of the series. The chart draws the line over time,
+  on a fixed 0–1 axis for S(T) and a fitted one otherwise, with dashed guides
+  at the lowest and highest value. Touching or dragging on the chart picks the
+  nearest point, which the header then shows; until a point is picked it shows
+  the latest. The points follow, newest first, each with its change from the
+  one before; a row opens its report.
+- **Line by theme.** Tron: glow. Polyphemus, Umbrella, Matrix: square caps,
+  square markers and a drop line under each point. Hello Kitty: eased curve,
+  round markers. E-ink: hairline, hollow markers, no fill.
 
 ## Face pipeline
 

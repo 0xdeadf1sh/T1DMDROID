@@ -206,7 +206,15 @@
     <string name="report_received">Reçu</string>
     <string name="report_photo">Photo</string>
     <string name="report_sex">Sexe</string>
-    <string name="report_delete_confirm">Supprimer %1$d rapports ?</string>
+    <string name="report_delete_confirm">Écarter %1$d rapports ?</string>
+    <string name="report_discard">Écarter</string>
+    <string name="trend_discard_confirm">Écarter %1$d rapports ? Les autres tendances perdent ces points</string>
+    <string name="trend_prev">Depuis le précédent</string>
+    <string name="trend_first">Depuis le premier</string>
+    <string name="trend_min">Min</string>
+    <string name="trend_max">Max</string>
+    <string name="trend_mean">Moyenne</string>
+    <string name="trend_n">Points</string>
     <string name="reports_empty">Aucun rapport</string>
     <string name="reports_tab_list">Rapports</string>
     <string name="reports_tab_trends">Tendances</string>

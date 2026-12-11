@@ -30,7 +30,10 @@ data class MetricKey(
 /** [t] is when the photo was taken. */
 data class MetricPoint(val t: Long, val value: Double, val report: String)
 
-data class MetricSeries(val key: MetricKey, val points: List<MetricPoint>)
+data class MetricSeries(val key: MetricKey, val points: List<MetricPoint>) {
+    /** The reports this series draws on; discarding the series deletes these. */
+    val reports: Set<String> get() = points.mapTo(LinkedHashSet()) { it.report }
+}
 
 /** A stored report with its decoded outcome; [outcome] is null when its record does not decode. */
 class DecodedReport(val report: Report, val outcome: Outcome?)

@@ -206,7 +206,15 @@
     <string name="report_received">Empfangen</string>
     <string name="report_photo">Foto</string>
     <string name="report_sex">Geschlecht</string>
-    <string name="report_delete_confirm">%1$d Berichte löschen?</string>
+    <string name="report_delete_confirm">%1$d Berichte verwerfen?</string>
+    <string name="report_discard">Verwerfen</string>
+    <string name="trend_discard_confirm">%1$d Berichte verwerfen? Andere Verläufe verlieren diese Punkte</string>
+    <string name="trend_prev">Seit vorherigem</string>
+    <string name="trend_first">Seit erstem</string>
+    <string name="trend_min">Min</string>
+    <string name="trend_max">Max</string>
+    <string name="trend_mean">Mittel</string>
+    <string name="trend_n">Punkte</string>
     <string name="reports_empty">Keine Berichte</string>
     <string name="reports_tab_list">Berichte</string>
     <string name="reports_tab_trends">Verläufe</string>
