@@ -378,7 +378,7 @@
     </plurals>
     <string name="app_report_empty">Nichts im Zeitraum</string>
     <string name="app_export_logged_exercise">Eingetragener Sport</string>
-    <string name="app_pdf_disclaimer">Forschungssoftware. Kein Medizinprodukt, nicht klinisch validiert, keine medizinische Beratung.</string>
+    <string name="app_pdf_disclaimer">Nur für Forschungszwecke: kein Medizinprodukt, nicht klinisch validiert und nie für Behandlungs- oder Insulindosierungsentscheidungen zu verwenden.</string>
     <string name="app_lock_unlock">Entsperren</string>
     <string name="app_med_channel">Medikamenten-Erinnerungen</string>
     <string name="app_med_channel_desc">Geplante Einnahmen; keine Glukosealarme</string>

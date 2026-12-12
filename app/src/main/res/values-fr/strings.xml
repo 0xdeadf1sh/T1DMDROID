@@ -409,7 +409,7 @@
     </plurals>
     <string name="app_report_empty">Rien sur la période</string>
     <string name="app_export_logged_exercise">Exercice enregistré</string>
-    <string name="app_pdf_disclaimer">Logiciel de recherche. Pas un dispositif médical, non validé cliniquement, pas un avis médical.</string>
+    <string name="app_pdf_disclaimer">Usage de recherche uniquement : pas un dispositif médical, non validé cliniquement, et à ne jamais utiliser pour des décisions de traitement ou de dosage d\'insuline.</string>
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_med_channel">Rappels de médicaments</string>
     <string name="app_med_channel_desc">Prises planifiées ; pas des alarmes glycémiques</string>

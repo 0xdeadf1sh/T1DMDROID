@@ -3,8 +3,7 @@
 A private health app for Android that keeps every record on the phone. It logs body measurements, vital signs, sleep, medications, meals and steps. Diabetes is one mode: in it the app is a testbed for biohackers and researchers who run and test machine-learning models on blood glucose. It reads up to four CGMs at once (**AiDEX X / LinX**, **Anytime CT5**, **Libre 3**) over Bluetooth LE and runs your ExecuTorch models on their live output, on the phone. Android 12+, arm64 and x86_64, sideloaded. On the phone the app is named Polyphemus.
 
 > [!CAUTION]
-> **Research use only.** It is not a medical device and not clinically validated. Its forecasts and calculators may be wrong and **must not** be used for medical or dosing decisions, nor to replace a real CGM, its official app, or professional care. No warranty, no liability.
-> Its health logs, statistics and reports show what was entered or measured; they are not medical advice and must not replace professional care.
+> Research use only: not a medical device, not clinically validated, and never to be used for treatment or insulin-dosing decisions.
 
 - **General mode:** opens on the Twin screen.
 - **Diabetic mode:** adds BG to the bar and opens on the BG graph.

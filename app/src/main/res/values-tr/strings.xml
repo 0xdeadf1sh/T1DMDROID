@@ -378,7 +378,7 @@
     </plurals>
     <string name="app_report_empty">Aralıkta veri yok</string>
     <string name="app_export_logged_exercise">Kayıtlı egzersiz</string>
-    <string name="app_pdf_disclaimer">Araştırma yazılımı. Tıbbi cihaz değildir, klinik olarak doğrulanmamıştır, tıbbi tavsiye değildir.</string>
+    <string name="app_pdf_disclaimer">Yalnızca araştırma amaçlıdır: tıbbi cihaz değildir, klinik olarak doğrulanmamıştır ve asla tedavi veya insülin dozu kararları için kullanılmamalıdır.</string>
     <string name="app_lock_unlock">Kilidi aç</string>
     <string name="app_med_channel">İlaç hatırlatmaları</string>
     <string name="app_med_channel_desc">Planlı dozlar; glukoz alarmı değil</string>
