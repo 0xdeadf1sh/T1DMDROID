@@ -119,8 +119,8 @@ data class JobStatus(
     val finished: Boolean get() = state == "done" || state == "failed"
 }
 
-/** Client of outis platform/SPEC.md §3; gates checked before sending and mid-stream. */
-class OutisApi(
+/** Client of polyphemus-backend platform/SPEC.md §3; gates checked before send and mid-stream. */
+class PolyphemusApi(
     private val config: suspend () -> ServerConfig?,
     private val token: suspend () -> BoundToken?,
     private val offline: suspend () -> Boolean,

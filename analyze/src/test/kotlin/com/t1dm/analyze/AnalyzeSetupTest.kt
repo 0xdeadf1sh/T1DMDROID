@@ -1,7 +1,7 @@
 package com.t1dm.analyze
 
 import com.t1dm.analyze.client.BoundToken
-import com.t1dm.analyze.client.OutisApi
+import com.t1dm.analyze.client.PolyphemusApi
 import com.t1dm.analyze.client.originOf
 import com.t1dm.analyze.client.toHex
 import com.t1dm.analyze.face.FaceCovariates
@@ -324,7 +324,7 @@ class AnalyzeSetupTest {
         val settings = AnalyzeSettings({ kv[it] }, { k, v, _ -> kv[k] = v })
         return AnalyzeController(
             files = files,
-            api = OutisApi({ settings.server() }, { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }, { offline }),
+            api = PolyphemusApi({ settings.server() }, { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }, { offline }),
             settings = settings,
             tokens = tokens,
             sealer = sealer,
@@ -347,7 +347,7 @@ class AnalyzeSetupTest {
         now = { testScheduler.currentTime }
         return AnalyzeController(
             files = files,
-            api = OutisApi({ settings.server() }, { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }, { offline() }),
+            api = PolyphemusApi({ settings.server() }, { BoundToken.parse(tokens.get(AnalyzeKeys.TOKEN_ID)) }, { offline() }),
             settings = settings,
             tokens = tokens,
             sealer = XorSealer(),

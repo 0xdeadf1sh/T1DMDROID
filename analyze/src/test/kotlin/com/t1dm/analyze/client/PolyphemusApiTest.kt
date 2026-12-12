@@ -23,7 +23,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.security.MessageDigest
 
-class OutisApiTest {
+class PolyphemusApiTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var server: MockWebServer
     private var offline = false
@@ -41,7 +41,7 @@ class OutisApiTest {
     @After
     fun stop() = server.shutdown()
 
-    private fun api(url: String = server.url("/").toString()) = OutisApi(
+    private fun api(url: String = server.url("/").toString()) = PolyphemusApi(
         config = { ServerConfig(url, cleartextHost) },
         token = { token },
         offline = { offline },
@@ -97,20 +97,20 @@ class OutisApiTest {
 
     @Test
     fun `a server message loses control, format and bidi characters and is cut on code points`() {
-        assertEquals("a b c", OutisApi.cleanMessage("  a\n\n\tb c\u0000 "))
-        assertEquals("evil.example", OutisApi.cleanMessage("‮evil​.example⁦"))
-        assertEquals("", OutisApi.cleanMessage("‮\u0007 \n"))
+        assertEquals("a b c", PolyphemusApi.cleanMessage("  a\n\n\tb c\u0000 "))
+        assertEquals("evil.example", PolyphemusApi.cleanMessage("‮evil​.example⁦"))
+        assertEquals("", PolyphemusApi.cleanMessage("‮\u0007 \n"))
         val emoji = "😀"
-        val cut = OutisApi.cleanMessage(emoji.repeat(OutisApi.MESSAGE_MAX + 5))
-        assertEquals(emoji.repeat(OutisApi.MESSAGE_MAX), cut)
-        val longer = "x".repeat(OutisApi.MESSAGE_MAX - 1) + emoji + "y"
-        assertEquals("x".repeat(OutisApi.MESSAGE_MAX - 1) + emoji, OutisApi.cleanMessage(longer))
+        val cut = PolyphemusApi.cleanMessage(emoji.repeat(PolyphemusApi.MESSAGE_MAX + 5))
+        assertEquals(emoji.repeat(PolyphemusApi.MESSAGE_MAX), cut)
+        val longer = "x".repeat(PolyphemusApi.MESSAGE_MAX - 1) + emoji + "y"
+        assertEquals("x".repeat(PolyphemusApi.MESSAGE_MAX - 1) + emoji, PolyphemusApi.cleanMessage(longer))
     }
 
     @Test
     fun `a stored address with userinfo, query or fragment sends nothing`() = runTest {
         for (bad in listOf("https://trusted.example@evil.example", "https://host.example/?x", "https://host.example#a")) {
-            val reason = refused { OutisApi({ ServerConfig(bad) }, { token }, { false }).redeem("123456") }
+            val reason = refused { PolyphemusApi({ ServerConfig(bad) }, { token }, { false }).redeem("123456") }
             assertEquals(bad, RefusedException.Reason.BAD_URL, reason)
         }
         assertEquals(0, server.requestCount)
@@ -121,7 +121,7 @@ class OutisApiTest {
         offline = true
         assertEquals(RefusedException.Reason.OFFLINE, refused { api().me() })
         offline = false
-        assertEquals(RefusedException.Reason.OFF, refused { OutisApi({ null }, { token }, { false }).me() })
+        assertEquals(RefusedException.Reason.OFF, refused { PolyphemusApi({ null }, { token }, { false }).me() })
         cleartextHost = null
         assertEquals(RefusedException.Reason.CLEARTEXT, refused { api().me() })
         cleartextHost = "some.other.host"
@@ -171,15 +171,15 @@ class OutisApiTest {
         } catch (e: ApiException) {
             assertEquals(120L, e.retryAfterS)
         }
-        assertEquals(30L, OutisApi.retryAfterSeconds(" 30 "))
-        assertEquals(null, OutisApi.retryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT"))
-        assertEquals(null, OutisApi.retryAfterSeconds("-1"))
+        assertEquals(30L, PolyphemusApi.retryAfterSeconds(" 30 "))
+        assertEquals(null, PolyphemusApi.retryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT"))
+        assertEquals(null, PolyphemusApi.retryAfterSeconds("-1"))
     }
 
     @Test
     fun `only the commit waits past the client's read timeout`() = runBlocking {
-        val short = OutisApi.defaultClient().newBuilder().readTimeout(300, java.util.concurrent.TimeUnit.MILLISECONDS).build()
-        val a = OutisApi({ ServerConfig(server.url("/").toString(), cleartextHost) }, { token }, { offline }, client = short)
+        val short = PolyphemusApi.defaultClient().newBuilder().readTimeout(300, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        val a = PolyphemusApi({ ServerConfig(server.url("/").toString(), cleartextHost) }, { token }, { offline }, client = short)
         val slow = { body: String -> json(200, body).setHeadersDelay(800, java.util.concurrent.TimeUnit.MILLISECONDS) }
         server.enqueue(slow("""{"keys":"ready"}"""))
         server.enqueue(slow("""{"jobs_left":4,"jobs_done":1,"keys":"ready"}"""))
@@ -266,7 +266,7 @@ class OutisApiTest {
 
     @Test
     fun `rot is refused locally above 384 MiB only`() = runTest {
-        assertEquals(402_653_184L, OutisApi.KEY_LIMITS.getValue("rot"))
+        assertEquals(402_653_184L, PolyphemusApi.KEY_LIMITS.getValue("rot"))
         val big = tmp.newFile("rot.key").apply {
             java.io.RandomAccessFile(this, "rw").use { it.setLength(402_653_185L) }
         }
@@ -336,10 +336,10 @@ class OutisApiTest {
         } catch (_: IOException) {
         }
         assertEquals(2, server.requestCount)
-        assertFalse(OutisApi.defaultClient().retryOnConnectionFailure)
+        assertFalse(PolyphemusApi.defaultClient().retryOnConnectionFailure)
     }
 
-    private fun ioApi() = OutisApi({ ServerConfig(server.url("/").toString(), cleartextHost) }, { token }, { offline })
+    private fun ioApi() = PolyphemusApi({ ServerConfig(server.url("/").toString(), cleartextHost) }, { token }, { offline })
 
     @Test
     fun `cancelling the coroutine stops a key upload at the next chunk`() = runBlocking {
@@ -374,7 +374,7 @@ class OutisApiTest {
             }
         }
         assertEquals(RefusedException.Reason.OFFLINE, reason)
-        assertEquals(OutisApi.GATE_BYTES, sent)
+        assertEquals(PolyphemusApi.GATE_BYTES, sent)
     }
 
     @Test

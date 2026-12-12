@@ -151,7 +151,7 @@ import com.t1dm.feature.analyze.AnalyzeCamera
 import com.t1dm.feature.analyze.AnalyzeGate
 import com.t1dm.feature.analyze.CapturesActions
 import com.t1dm.feature.analyze.CapturesScreen
-import com.t1dm.feature.analyze.OutisAccount
+import com.t1dm.feature.analyze.PolyphemusAccount
 import com.t1dm.feature.twin.TwinPlaceScreen
 import com.t1dm.feature.twin.TwinRun
 import com.t1dm.feature.twin.TwinScanScreen
@@ -233,7 +233,7 @@ import com.t1dm.feature.settings.GameSettingsScreen
 import com.t1dm.feature.settings.BackgroundSettingsScreen
 import com.t1dm.feature.settings.PowerSettingsScreen
 import com.t1dm.feature.settings.PrivacySettingsScreen
-import com.t1dm.feature.settings.OutisSettingsScreen
+import com.t1dm.feature.settings.PolyphemusSettingsScreen
 import com.t1dm.feature.settings.OutboundDestinations
 import com.t1dm.feature.settings.PermissionRow
 import com.t1dm.feature.settings.PermissionsScreen
@@ -623,7 +623,7 @@ internal fun crumbsFor(
         "settings/cgm" -> settings(Crumb(R.string.app_crumb_cgm_source, null))
         "settings/nightscout" -> settings(Crumb(UiText.raw("Nightscout"), null))
         "settings/link" -> settings(Crumb(R.string.app_nav_link, null))
-        "settings/outis" -> settings(Crumb(R.string.app_crumb_outis, null))
+        "settings/polyphemus" -> settings(Crumb(R.string.app_crumb_polyphemus, null))
         "settings/power" -> settings(Crumb(R.string.app_crumb_low_power, null))
         "settings/background" -> settings(Crumb(R.string.app_crumb_background, null))
         "settings/privacy" -> settings(Crumb(R.string.app_crumb_privacy, null))
@@ -652,7 +652,7 @@ internal fun settingsRouteFor(screen: SettingsScreenKey): String = when (screen)
     SettingsScreenKey.CGM -> "settings/cgm"
     SettingsScreenKey.NIGHTSCOUT -> "settings/nightscout"
     SettingsScreenKey.LINK -> "settings/link"
-    SettingsScreenKey.OUTIS -> "settings/outis"
+    SettingsScreenKey.POLYPHEMUS -> "settings/polyphemus"
     SettingsScreenKey.POWER -> "settings/power"
     SettingsScreenKey.BACKGROUND -> "settings/background"
     SettingsScreenKey.PRIVACY -> "settings/privacy"
@@ -1511,7 +1511,7 @@ private fun T1dmNavHost(
                     },
                     cancel = ctl::cancel,
                     dismiss = ctl::dismiss,
-                    openSettings = { navController.navigate("settings/outis") { launchSingleTop = true } },
+                    openSettings = { navController.navigate("settings/polyphemus") { launchSingleTop = true } },
                     openReport = { id -> navController.navigate(reportRoute(id)) { launchSingleTop = true } },
                     connect = { u, plain, code ->
                         ss.setAnalyze(true)
@@ -2297,7 +2297,7 @@ private fun T1dmNavHost(
                 onOpenCgm = { navController.navigate("settings/cgm") },
                 onOpenNightscout = { navController.navigate("settings/nightscout") },
                 onOpenLink = { navController.navigate("settings/link") },
-                onOpenOutis = { navController.navigate("settings/outis") },
+                onOpenPolyphemus = { navController.navigate("settings/polyphemus") },
                 onOpenPower = { navController.navigate("settings/power") },
                 onOpenBackground = { navController.navigate("settings/background") },
                 onOpenPrivacy = { navController.navigate("settings/privacy") },
@@ -2643,8 +2643,8 @@ private fun T1dmNavHost(
                     linkPaired = linkDevices.size,
                     backupFolder = backupFolder.takeIf { backupFolderUri != null },
                     backupEncrypted = backupEncrypted,
-                    outisUrl = analyzeUrl,
-                    outisOn = analyze,
+                    polyphemusUrl = analyzeUrl,
+                    polyphemusOn = analyze,
                 ),
                 onOpenNightscout = { navController.navigate("settings/nightscout") },
                 onOpenLink = { navController.navigate("security") },
@@ -2659,10 +2659,10 @@ private fun T1dmNavHost(
                 onSetMedHideNames = { on -> scope.launch { ss.setMedHideNames(on) } },
                 recordSteps = recordSteps,
                 onSetRecordSteps = setRecordSteps,
-                onOpenOutis = { navController.navigate("settings/outis") { launchSingleTop = true } },
+                onOpenPolyphemus = { navController.navigate("settings/polyphemus") { launchSingleTop = true } },
             )
         }
-        composable("settings/outis") {
+        composable("settings/polyphemus") {
             val ss = container.settingsStore
             val ctl = container.analyzeController
             val state by ctl.state.collectAsState()
@@ -2674,7 +2674,7 @@ private fun T1dmNavHost(
             val keepReports by ss.analyzeKeepReports.collectAsState(true)
             val meteredOk by ss.analyzeMeteredOk.collectAsState(false)
             LaunchedEffect(enabled, offline, url) { if (enabled && !offline && url != null) ctl.refresh() }
-            OutisSettingsScreen(
+            PolyphemusSettingsScreen(
                 enabled = enabled,
                 onSetEnabled = { on -> container.appScope.launch { ss.setAnalyze(on) } },
                 offline = offline,
@@ -2689,7 +2689,7 @@ private fun T1dmNavHost(
                 meteredOk = meteredOk,
                 onSetMeteredOk = { on -> container.appScope.launch { container.analyzeSettings.setMeteredOk(on) } },
                 account = {
-                    OutisAccount(
+                    PolyphemusAccount(
                         state = state,
                         enabled = enabled,
                         offline = offline,

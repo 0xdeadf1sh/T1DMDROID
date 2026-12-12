@@ -16,8 +16,8 @@ class OutboundDestinations(
     val linkPaired: Int = 0,
     val backupFolder: String? = null,
     val backupEncrypted: Boolean = false,
-    val outisUrl: String? = null,
-    val outisOn: Boolean = false,
+    val polyphemusUrl: String? = null,
+    val polyphemusOn: Boolean = false,
 )
 
 /** The lock gates the UI only; alarms, notifications and the CGM service run regardless. */
@@ -49,7 +49,7 @@ fun PrivacySettingsScreen(
     onSetMedHideNames: (Boolean) -> Unit,
     recordSteps: Boolean,
     onSetRecordSteps: (Boolean) -> Unit,
-    onOpenOutis: () -> Unit,
+    onOpenPolyphemus: () -> Unit,
 ) {
     SettingsScaffold(SettingsScreenKey.PRIVACY) {
         ToggleRow(privacyOffline, offline) { onSetOffline(it) }
@@ -75,7 +75,7 @@ fun PrivacySettingsScreen(
 
         SettingsSectionHeader(R.string.settings_privacy_dest_sec)
         SettingsAnchor(privacyDestinations) {
-            Destinations(destinations, offline, onOpenNightscout, onOpenLink, onOpenBackup, onOpenOutis) {
+            Destinations(destinations, offline, onOpenNightscout, onOpenLink, onOpenBackup, onOpenPolyphemus) {
                 ToggleRow(privacyMapTiles, mapTiles && !offline, enabled = !offline) { onSetMapTiles(it) }
                 if (offline) SettingsNote(R.string.settings_privacy_tiles_offline)
             }
@@ -93,7 +93,7 @@ private fun Destinations(
     onOpenNightscout: () -> Unit,
     onOpenLink: () -> Unit,
     onOpenBackup: () -> Unit,
-    onOpenOutis: () -> Unit,
+    onOpenPolyphemus: () -> Unit,
     mapTilesRow: @Composable () -> Unit,
 ) {
     val on = stringResource(R.string.settings_privacy_dest_on)
@@ -117,16 +117,16 @@ private fun Destinations(
     mapTilesRow()
 
     SettingsNavRow(
-        stringResource(R.string.settings_privacy_dest_outis),
+        stringResource(R.string.settings_privacy_dest_polyphemus),
         listOf(
-            hostOf(d.outisUrl) ?: stringResource(R.string.settings_privacy_dest_not_set),
+            hostOf(d.polyphemusUrl) ?: stringResource(R.string.settings_privacy_dest_not_set),
             when {
-                d.outisOn && offline -> offlineText
-                d.outisOn -> on
+                d.polyphemusOn && offline -> offlineText
+                d.polyphemusOn -> on
                 else -> off
             },
         ).joinToString(" | "),
-        onClick = onOpenOutis,
+        onClick = onOpenPolyphemus,
     )
 
     SettingsNavRow(

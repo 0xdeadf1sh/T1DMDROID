@@ -1,4 +1,4 @@
-heads.hpp is an unmodified copy of outis fhe/src/heads.hpp.
-outis commit d8b32bf55f9a7e2c886dd05e3d4b7abf0e4f6887
+heads.hpp is an unmodified copy of polyphemus-backend fhe/src/heads.hpp.
+polyphemus-backend commit d8b32bf55f9a7e2c886dd05e3d4b7abf0e4f6887
 sha256 d699ce3f293f97cbe8cb0c757e6b02ba0e17588eb60d87138c2f4ed0a793d2dd
-Refresh: cp ../outis/fhe/src/heads.hpp fhe/src/main/cpp/vendor/ and update both lines.
+Refresh: cp ../polyphemus-backend/fhe/src/heads.hpp fhe/src/main/cpp/vendor/ and update both lines.

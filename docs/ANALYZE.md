@@ -1,12 +1,12 @@
 # Encrypted analysis
 
-The wire protocol and the cryptographic contract are specified in the outis
+The wire protocol and the cryptographic contract are specified in the polyphemus-backend
 repository and are not restated here:
 
-- Server API: `outis/platform/SPEC.md` §1 and §3 (`slow`, public API).
-- Face model: `outis/docs/contract.md` (contract `face-v2.1`).
-- Specialist models: `outis/docs/contract_specialists.md` (contract version 2).
-- Reference client: `outis/fhe/src/heads.hpp` and `main.cpp`.
+- Server API: `polyphemus-backend/platform/SPEC.md` §1 and §3 (`slow`, public API).
+- Face model: `polyphemus-backend/docs/contract.md` (contract `face-v2.1`).
+- Specialist models: `polyphemus-backend/docs/contract_specialists.md` (contract version 2).
+- Reference client: `polyphemus-backend/fhe/src/heads.hpp` and `main.cpp`.
 
 What follows is only what is true of this app.
 
@@ -16,9 +16,9 @@ What follows is only what is true of this app.
 |---|---|
 | `:fhe` | OpenFHE 1.6.1 (static, `NATIVE_SIZE=64`, no OpenMP) and a JNI library, `libt1dm_fhe.so`: key generation, encryption, decryption. |
 | `:analyze` | HTTP client, storage (key set, pending jobs, captures), the face and specialist pipelines, and `AnalyzeController`, which runs the flow. |
-| `:feature:analyze` | The captures gallery (**Twin → Captures**), the eye and skin camera, and the code-and-keys section of **Settings → Outis settings**. |
+| `:feature:analyze` | The captures gallery (**Twin → Captures**), the eye and skin camera, and the code-and-keys section of **Settings → Polyphemus server settings**. |
 
-`fhe/src/main/cpp/vendor/heads.hpp` is an unmodified copy of outis
+`fhe/src/main/cpp/vendor/heads.hpp` is an unmodified copy of polyphemus-backend
 `fhe/src/heads.hpp`; `vendor/SOURCE` records the commit and SHA-256 it was taken
 from. The JNI code calls its `load_layout`, `rotation_indices`, `param_set`,
 `make_context`, `replicate` and `check_year_rule`, and serialises with
@@ -221,7 +221,7 @@ model the stated covariates with the capture date; it is written as soon as the
 - **Stop waiting**, shown once the record is written and while the job is
   queued, evaluating or being decrypted, ends the wait and keeps the record; the
   server does not refund a running job.
-- **Outis settings** shows the number of pending results. Only **Fetch**
+- **Polyphemus server settings** shows the number of pending results. Only **Fetch**
   there collects them: pending jobs are polled and the first finished one is
   fetched, decrypted and stored as a report (below). A result whose capture was
   deleted is stored with the time its job was sent in place of the time the
@@ -267,7 +267,7 @@ identifier other than the layout's, non-finite input, and any input that fails
 
 ### Parameter set
 
-A key set is made in one parameter set of outis `docs/contract.md` §5,
+A key set is made in one parameter set of polyphemus-backend `docs/contract.md` §5,
 passed to `keygen` by id; `param_set` throws on an id `kParamSets` does not hold.
 The sets offered are those in the manifest's top-level `param_sets` that
 `kParamSets` holds and that every available model lists in its own
@@ -361,7 +361,7 @@ record, key files, an upload record, a result) is dropped.
   no authenticated request is sent and the screen shows "Code is for another
   server, nothing sent" with the bound origin; only a `401` from the bound origin
   removes the token.
-- The server URL is edited in **Settings → Outis settings**, as **Server**
+- The server URL is edited in **Settings → Polyphemus server settings**, as **Server**
   below the **Encrypted analysis** switch; **Settings → Privacy** links there
   from its list of destinations. It is empty by default
   and no address is built in. A non-empty URL is saved only when it is `http://`
@@ -451,7 +451,7 @@ thumbnails; one with a report is labelled with its model.
 
 ### Analyze prompt
 
-"Analyze with Outis?", a dialog over the capture.
+"Analyze with Polyphemus server?", a dialog over the capture.
 
 - When the phone is ready to send (switch on, online, server and code set, key
   set on the server, model available) it shows the face form (age, sex, known
@@ -474,11 +474,11 @@ thumbnails; one with a report is labelled with its model.
   operation as on the settings page.
 - An error shows its line with **Retry** and **Close**. Offline, a build
   without the FHE library, lost keys or an unavailable model show the reason
-  with a link to Outis settings.
+  with a link to Polyphemus server settings.
 
 ### Key set panel
 
-**Settings → Outis settings → Code and keys** shows, while a key set
+**Settings → Polyphemus server settings → Code and keys** shows, while a key set
 exists: its id; the time it was made, registered (first commit the server
 confirmed) and last used (last job submitted); the number of jobs submitted
 with it; the level of the server's ready key set, from `GET /v1/me`
@@ -712,7 +712,7 @@ else `fhe/third_party/install`. When the prefix lacks an ABI's
   (`-Pt1dm.fhe.stub=true`), in which case it builds the stub with the same
   warning.
 
-In a stub build `Fhe.available` is false and Outis settings and the
+In a stub build `Fhe.available` is false and Polyphemus server settings and the
 gallery show "Not in this build". With the prefix present, the JNI
 library is linked with `--gc-sections`, `--icf=all`, `--exclude-libs,ALL`, a
 version script exporting only the JNI entry points, and 16 KB segment alignment

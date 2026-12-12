@@ -4,7 +4,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.t1dm.analyze.client.BoundToken
-import com.t1dm.analyze.client.OutisApi
+import com.t1dm.analyze.client.PolyphemusApi
 import com.t1dm.analyze.client.ServerConfig
 import com.t1dm.core.common.cleartextHostOf
 import com.t1dm.fhe.Fhe
@@ -19,7 +19,7 @@ import java.io.File
 
 /** Keygen, upload, commit, one evaluation; args `polyphemus.url`, `.code`, `.set`, else skipped. */
 @RunWith(AndroidJUnit4::class)
-class OutisDeviceTest {
+class PolyphemusDeviceTest {
     private val args = InstrumentationRegistry.getArguments()
 
     @Test
@@ -29,12 +29,12 @@ class OutisDeviceTest {
         assumeTrue(url != null && code != null)
         val set = args.getString("polyphemus.set") ?: "q128"
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val dir = File(ctx.cacheDir, "outis-device-test").apply {
+        val dir = File(ctx.cacheDir, "polyphemus-device-test").apply {
             deleteRecursively()
             mkdirs()
         }
         var token: BoundToken? = null
-        val api = OutisApi({ ServerConfig(url!!, cleartextHostOf(url)) }, { token }, { false })
+        val api = PolyphemusApi({ ServerConfig(url!!, cleartextHostOf(url)) }, { token }, { false })
         val r = api.redeem(code!!)
         token = BoundToken(r.origin, r.token)
         val manifest = api.models()
@@ -76,7 +76,7 @@ class OutisDeviceTest {
         assertEquals(set, api.me().paramSet)
 
         val ct = Fhe.encrypt(client, hdr.getValue("tongue"), "", DoubleArray(128))
-        Log.i(TAG, "ciphertext ${ct.size} B, limit ${OutisApi.CIPHERTEXT_LIMITS[set]}")
+        Log.i(TAG, "ciphertext ${ct.size} B, limit ${PolyphemusApi.CIPHERTEXT_LIMITS[set]}")
         val job = api.submit("tongue", set, ct)
         var st = api.job(job, 30)
         while (!st.finished) {
@@ -99,6 +99,6 @@ class OutisDeviceTest {
     }.getOrNull()
 
     private companion object {
-        const val TAG = "OutisDeviceTest"
+        const val TAG = "PolyphemusDeviceTest"
     }
 }

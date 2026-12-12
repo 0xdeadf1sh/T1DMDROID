@@ -22,7 +22,7 @@
     <string name="app_crumb_reports">Reports</string>
     <string name="app_crumb_report">Report</string>
     <string name="app_crumb_trend">Trend</string>
-    <string name="app_crumb_outis">Outis</string>
+    <string name="app_crumb_polyphemus">Polyphemus server</string>
     <string name="app_crumb_place">Place</string>
     <string name="app_crumb_circadian">Circadian clock</string>
     <string name="app_crumb_adapters">Adapters</string>

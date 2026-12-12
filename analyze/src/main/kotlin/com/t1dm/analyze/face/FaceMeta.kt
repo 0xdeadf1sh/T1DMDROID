@@ -19,7 +19,7 @@ data class Range(val start: Int, val end: Int) {
     val size: Int get() = end - start
 }
 
-/** Survival-claim fields read from `claims` (outis docs/contract.md §7). */
+/** Survival-claim fields read from `claims` (polyphemus-backend docs/contract.md §7). */
 data class SurvClaim(val captureYearMax: Double, val minProbabilityAge: Double, val ageUnknownIsProbability: Boolean)
 
 /** The face model's `heads_packed.json`, as far as the client uses it (contract.md §2, §4, §7). */

@@ -34,7 +34,7 @@ enum class SettingsScreenKey(@StringRes val breadcrumb: Int, internal val indexe
     CGM(R.string.settings_crumb_cgm),
     NIGHTSCOUT(R.string.settings_crumb_nightscout),
     LINK(R.string.settings_crumb_link),
-    OUTIS(R.string.settings_crumb_outis),
+    POLYPHEMUS(R.string.settings_crumb_polyphemus),
     POWER(R.string.settings_crumb_power),
     BACKGROUND(R.string.settings_crumb_background),
     PRIVACY(R.string.settings_crumb_privacy),
@@ -65,7 +65,7 @@ object SettingsIndex {
         addAll(settingsCgmKnobs)
         addAll(settingsNightscoutKnobs)
         addAll(settingsLinkKnobs)
-        addAll(settingsOutisKnobs)
+        addAll(settingsPolyphemusKnobs)
         addAll(settingsPowerKnobs)
         addAll(settingsBackgroundKnobs)
         addAll(settingsPrivacyKnobs)
