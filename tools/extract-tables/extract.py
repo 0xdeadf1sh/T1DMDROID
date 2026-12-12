@@ -14,8 +14,7 @@ import struct
 import sys
 import zipfile
 
-# Published sizes (byte-verified against the kit bundle; 57 files,
-# 5,261,699 B total; the two phone certs are part of the published count).
+# Published sizes, byte-verified vs the kit bundle: 57 files, 5,261,699 B, incl. both phone certs.
 EXPECTED = {
     "bit_mask_table_lib_1267e0.bin": 16,
     "bytecode_lib_b25d20.bin": 413696,
