@@ -1,31 +1,9 @@
 #!/usr/bin/env python3
-"""Desktop table-extraction tool for T1DMDROID (PLAN_T1DMDROID.md §9).
+"""Carves the Libre 3 white-box runtime tables out of the user's own vendor APK, with manifest.json.
 
-Carves the Libre 3 white-box runtime tables out of the user's own vendor APK
-and writes them to a gitignored output dir together with manifest.json.
-
-Usage:
-    python3 extract.py <apk> [-o OUTDIR] [--kit KITDIR]
-    python3 extract.py --verify-only [-o OUTDIR]
-
-Fallback chain per region (§9 2e), every decision logged:
-  1. README-documented offsets (the kit README names the same LIB offsets the
-     filenames carry, e.g. fold window LIB+0x2feb18, 8 KB region at 0x274000).
-  2. Offsets embedded in the kit filenames, tried as file offsets and as ELF
-     virtual addresses (translated via program headers), in every native lib
-     under lib/*abi*/ (liblibre3extension.so preferred).
-  3. Byte-pattern search anchored on the kit file's first 32 bytes across every
-     native lib; each hit verified byte-for-byte against the kit file. Multiple
-     exact hits are disambiguated by the drift deltas observed on unambiguous
-     regions; hits that do not verify are recorded as divergence (fail-closed:
-     divergent bytes are never written).
-  4. Skip with an explicit error.
-
-phone_cert_162b.bin / phone_cert_firstpair.bin are located by byte-exact
-search across every APK member. If absent, reported absent — never synthesized.
-
-No table bytes are ever printed; only sizes, hashes and offsets.
-"""
+Usage: extract.py <apk> [-o OUTDIR] [--kit KITDIR] | extract.py --verify-only [-o OUTDIR]
+Per region: kit README offsets, kit filename offsets, kit-anchored byte search, else skip.
+Writes byte-exact matches only; never synthesizes a table or prints table bytes."""
 
 import argparse
 import hashlib
