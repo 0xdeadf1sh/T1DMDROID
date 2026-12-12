@@ -58,8 +58,8 @@ Some differences are **not** drift and must not be reconciled. Diff a file befor
 mirroring it if it is one of these:
 
 - `LICENSE` — carried on `main`, the branch that is published.
-- `README.md` — `main` keeps the CAUTION block, builds the `public` flavor, and
-  does not link `docs/CGM.md`.
+- `README.md` — both branches keep the CAUTION block; `main` builds the `public`
+  flavor and does not link `docs/CGM.md`.
 - `docs/CGM.md` — tracked on `private`; on `main`, listed in `.gitignore`.
 - The launcher icon — `private` adds a red border (`ic_launcher_border`) to
   tell it apart from `main` when both are installed.
