@@ -404,7 +404,7 @@ fn bateman_peak_min(ka_per_hour: f64, ke_per_hour: f64) -> f64 {
     60.0 * (ka_per_hour / ke_per_hour).ln() / (ka_per_hour - ke_per_hour)
 }
 
-/// The training rule, `t1dmdroid_converter.dose_peak_dur` / `meal_gi`: a stored curve wins.
+/// The training rule, `polyphemus_converter.dose_peak_dur` / `meal_gi`: a stored curve wins.
 #[uniffi::export]
 pub fn point_dose(record: DoseRecord) -> PointDose {
     let mut p = PointDose {
@@ -547,7 +547,7 @@ mod tests {
     use serde_json::Value;
 
     const GOLDEN: &str = include_str!("testdata/curve_golden.json");
-    /// `dose_events`: app-shaped rows through `t1dmdroid_converter`, the events training data.
+    /// `dose_events`: app-shaped rows through `polyphemus_converter`, the events training data.
     const PIPELINE_EVENTS: &str = include_str!("testdata/pipeline_golden_events.json");
 
     fn golden() -> Value {

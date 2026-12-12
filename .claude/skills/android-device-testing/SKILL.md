@@ -6,7 +6,7 @@ description: >-
   device, capture a screenshot, inspect the UI layout, or confirm a change actually works on-device
   (foreground-service liveness, BLE scan mode, CGM readings landing in the DB). Covers the
   variant→package map, APK output paths, the launcher-alias activity ambiguity, and the dumpsys / DB
-  verification patterns. Builds go through the `t1dmdroid-install` skill, never a bare `./gradlew`.
+  verification patterns. Builds go through the `polyphemus-install` skill, never a bare `./gradlew`.
   Prefer this over hand-rolled adb for the deploy→screenshot loop.
 ---
 
@@ -23,7 +23,7 @@ pulling the app database during verification.
 
 ## The loop: build → deploy → observe
 
-1. **Build the APK** through the `t1dmdroid-install` skill (`~/.claude/skills/`). A bare `./gradlew`
+1. **Build the APK** through the `polyphemus-install` skill (`~/.claude/skills/`). A bare `./gradlew`
    is uncapped and freezes the development machine. Default to the **personalRelease** variant — the
    build on the phone.
 
