@@ -1,10 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-  <img alt="T1DMDROID" src="assets/banner-light.svg" width="100%">
-</picture>
+<img alt="T1DMDROID" src="assets/banner.svg" width="100%">
 
 **A private health app for Android that keeps every record on the phone.**
 
