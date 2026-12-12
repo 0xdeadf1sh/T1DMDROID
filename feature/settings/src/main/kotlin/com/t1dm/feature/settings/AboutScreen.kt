@@ -68,7 +68,7 @@ fun AboutScreen(info: AboutInfo, onDrive: () -> Unit = {}, onGolf: () -> Unit = 
 
         Section(stringResource(R.string.settings_about_source))
         val uriHandler = LocalUriHandler.current
-        val repoUrl = "https://github.com/0xdeadf1sh/Polyphemus"
+        val repoUrl = "https://github.com/0xdeadf1sh/polyphemus-android"
         Text(
             repoUrl,
             style = MaterialTheme.typography.bodyMedium,
