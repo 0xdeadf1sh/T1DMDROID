@@ -12,7 +12,6 @@
 [![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)](#building)
 [![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![build](https://github.com/0xdeadf1sh/T1DMDROID/actions/workflows/build.yml/badge.svg)](https://github.com/0xdeadf1sh/T1DMDROID/actions/workflows/build.yml)
 
 [Highlights](#highlights) |
 [Features](#features) |
@@ -73,6 +72,10 @@ Entries are recorded and charted as entered: no reference ranges, ratings or adv
 | Export | Chosen types over a date range as CSV or JSON. |
 | Health report | A PDF over a date range, with a section per switched-on tracker that holds data. |
 | Analyze | Encrypted evaluation of face and specialist image models on a remote server. See [`docs/ANALYZE.md`](docs/ANALYZE.md). |
+
+### Diabetic mode
+
+The BG graph shows readings, the forecast band, and carbohydrate and insulin curves; meal appearance and insulin action curves can be drawn by hand. The model fills gaps in the sensor record, extends the forecast past its horizon by feeding it back in, and estimates the hour of day. Past forecasts can be scrubbed against the readings that followed. Backtests report accuracy, calibration, and Clarke and DTS error grids. LoRA adapters for forecasting, infilling or backcasting train on the phone. Stats cover time in range, GMI, CV, LBGI/HBGI, ADRR and MAGE. The graph also takes freehand drawing and hosts minigames played on the trace.
 
 
 ## Privacy
