@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1: AESCCMTests.swift ported 1:1 — RFC 3610 packet vector #1 and the
+//! AESCCMTests.swift ported 1:1 — RFC 3610 packet vector #1 and the
 //! tamper case, over a software AES-128 block primitive.
 
 use aes::cipher::{BlockEncrypt, KeyInit};

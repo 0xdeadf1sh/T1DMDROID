@@ -29,7 +29,7 @@ pub mod vm;
 pub use nfc::{Libre3PatchInfo, Libre3SwitchResponse, ProvisionAction};
 pub use receiver::Libre3Region;
 
-/// PLAN_T1DMDROID.md §15: the crypto layer's failures, all fail-closed. Exported as uniffi
+/// The crypto layer's failures, all fail-closed. Exported as uniffi
 /// errors when the Kotlin seam grows them.
 #[derive(Debug, thiserror::Error)]
 pub enum CryptoError {
@@ -49,13 +49,13 @@ pub enum CryptoError {
     InternalTables,
     #[error("phase6 echo mismatch: {field}")]
     Phase6EchoMismatch { field: String },
-    /// FirstPairSourceSlice layer failures (PLAN_T1DMDROID.md §5.3 first-pair source builder);
+    /// FirstPairSourceSlice layer failures (first-pair source builder);
     /// all fail-closed, reason carries the kit's error case.
     #[error("first-pair slice: {reason}")]
     Slice { reason: String },
 }
 
-/// PLAN_T1DMDROID.md §15; the per-layer variants land with the phases that raise them.
+/// The per-layer variants land with the phases that raise them.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum Libre3Error {
     /// Never-expected states, surfaced as `Err` to stay off the panic path.
@@ -66,7 +66,7 @@ pub enum Libre3Error {
     Crypto { reason: String },
 }
 
-/// PLAN_T1DMDROID.md §15: the provisioning layer's failures, all fail-closed.
+/// The provisioning layer's failures, all fail-closed.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum ProvisionError {
     /// NFC error 0xb1: the account/region fold is not the one the sensor holds.
@@ -78,7 +78,7 @@ pub enum ProvisionError {
     Malformed { reason: String },
 }
 
-/// PLAN_T1DMDROID.md §15 + §5.7: the data-plane layer's failures, all fail-closed. Kit
+/// The data-plane layer's failures, all fail-closed. Kit
 /// spellings per DataFrameError/DataPlaneCryptoError + the plaintext-size errors
 /// (DataFrame.swift L57-59, DataPlaneCrypto.swift L114-119).
 #[derive(Debug, thiserror::Error)]
@@ -112,43 +112,43 @@ pub fn libre3_ping() -> Result<String, Libre3Error> {
     Ok("libre3-core".to_owned())
 }
 
-/// PLAN_T1DMDROID.md §5.8: the account-ID fold the sensor stores.
+/// The account-ID fold the sensor stores.
 #[uniffi::export]
 pub fn libre3_receiver_id(account_id: String, region: Libre3Region) -> Result<u32, Libre3Error> {
     Ok(receiver::receiver_id(&account_id, region))
 }
 
-/// PLAN_T1DMDROID.md §5.9 state rule.
+/// The NFC provisioning state rule.
 #[uniffi::export]
 pub fn libre3_provision_action(sensor_state: u8) -> Result<ProvisionAction, Libre3Error> {
     Ok(nfc::provision_action(sensor_state))
 }
 
-/// PLAN_T1DMDROID.md §5.9: `0xa1` patch-info read.
+/// `0xa1` patch-info read.
 #[uniffi::export]
 pub fn libre3_nfc_patch_info_cmd() -> Result<Vec<u8>, Libre3Error> {
     Ok(nfc::patch_info_cmd())
 }
 
-/// PLAN_T1DMDROID.md §5.9: `0xa0` activation; starts the wear clock, irreversible.
+/// `0xa0` activation; starts the wear clock, irreversible.
 #[uniffi::export]
 pub fn libre3_nfc_activate_cmd(time_seconds: u32, receiver_id: u32) -> Result<Vec<u8>, Libre3Error> {
     Ok(nfc::activate_cmd(time_seconds, receiver_id))
 }
 
-/// PLAN_T1DMDROID.md §5.9: `0xa8` switch-receiver; mints a fresh BLE PIN.
+/// `0xa8` switch-receiver; mints a fresh BLE PIN.
 #[uniffi::export]
 pub fn libre3_nfc_switch_cmd(time_seconds: u32, receiver_id: u32) -> Result<Vec<u8>, Libre3Error> {
     Ok(nfc::switch_cmd(time_seconds, receiver_id))
 }
 
-/// PLAN_T1DMDROID.md §5.9: normalized patch-info parse; flags byte stripped inside.
+/// Normalized patch-info parse; flags byte stripped inside.
 #[uniffi::export]
 pub fn libre3_nfc_parse_patch_info(response: Vec<u8>) -> Result<Libre3PatchInfo, ProvisionError> {
     nfc::parse_patch_info(&response)
 }
 
-/// PLAN_T1DMDROID.md §5.9: `0xa0`/`0xa8` answer parse; raw 19 B, prefix asserted.
+/// `0xa0`/`0xa8` answer parse; raw 19 B, prefix asserted.
 #[uniffi::export]
 pub fn libre3_nfc_parse_switch_response(
     response: Vec<u8>,
@@ -160,13 +160,13 @@ fn crypto_error(e: CryptoError) -> Libre3Error {
     Libre3Error::Crypto { reason: e.to_string() }
 }
 
-/// §15: data-plane failures surface as `Libre3Error::Crypto`; the reason keeps the kit's
+/// Data-plane failures surface as `Libre3Error::Crypto`; the reason keeps the kit's
 /// error-case spelling so Kotlin logs read like the kit's.
 fn data_plane_error(e: DataPlaneError) -> Libre3Error {
     Libre3Error::Crypto { reason: e.to_string() }
 }
 
-/// PLAN_T1DMDROID.md §5.3: the first-pair entropy seam. Kotlin feeds native entropy (e.g.
+/// The first-pair entropy seam. Kotlin feeds native entropy (e.g.
 /// `SecureRandom`) per attempt; the same entropy derives the null scalar and the
 /// `process2(5)` wire point, which is what makes a verified Phase 6 reachable. `byte_count`
 /// is the requested entropy length (`builder633fa8NullEntropyBytes` = 0x11a).
@@ -175,8 +175,8 @@ pub trait Libre3EntropySource: Send + Sync {
     fn entropy(&self, byte_count: u32) -> Result<Vec<u8>, Libre3Error>;
 }
 
-/// PLAN_T1DMDROID.md §5.3: the runtime table set (FirstPairTables + phase5 ScheduleTables)
-/// loaded once from the pushed tables dir (§9). Fail-closed on missing/mismatched tables.
+/// The runtime table set (FirstPairTables + phase5 ScheduleTables)
+/// loaded once from the pushed tables dir. Fail-closed on missing/mismatched tables.
 #[derive(uniffi::Object)]
 pub struct Libre3FirstPair {
     tables: crate::vm::FirstPairTables,
@@ -209,7 +209,7 @@ pub struct Libre3FirstPairPhase5KeyMaterial {
 
 #[uniffi::export]
 impl Libre3FirstPair {
-    /// §9: `tables_dir` is the pushed external-files dir; anything missing/mismatched is an
+    /// `tables_dir` is the pushed external-files dir; anything missing/mismatched is an
     /// error here, not downstream.
     #[uniffi::constructor]
     pub fn load(tables_dir: String) -> Result<Self, Libre3Error> {
@@ -220,7 +220,7 @@ impl Libre3FirstPair {
         })
     }
 
-    /// §5.3: `SessionKey.makeFirstPairNativeEphemeral` — sample the accepted null-branch
+    /// `SessionKey.makeFirstPairNativeEphemeral` — sample the accepted null-branch
     /// entropy, derive the native null scalar for Phase 5, and send the `process2(5)`
     /// fixed-point public point derived from that same entropy.
     pub fn make_first_pair_native_ephemeral(
@@ -247,7 +247,7 @@ impl Libre3FirstPair {
         })
     }
 
-    /// §5.3: `SessionKey.deriveFirstPairPhase5Material` from the sensor's Phase 4 ephemeral
+    /// `SessionKey.deriveFirstPairPhase5Material` from the sensor's Phase 4 ephemeral
     /// point and the certificate's static point. `entry_source` nil = bundled default;
     /// `static_scalar_window` nil = the entry-source derivation (the `03 03` phone cert
     /// override is applied by the caller, mirroring `PhoneCert.swift`).
@@ -278,8 +278,8 @@ impl Libre3FirstPair {
         })
     }
 
-    /// §5.3: `EphemeralExchange.sharedSecret` — raw 32-byte X9.63 shared secret. Consumed by
-    /// the pairing byte-machines for both ECDH products (§5.3).
+    /// `EphemeralExchange.sharedSecret` — raw 32-byte X9.63 shared secret. Consumed by
+    /// the pairing byte-machines for both ECDH products.
     pub fn ephemeral_shared_secret(
         &self,
         private_be32: Vec<u8>,
@@ -292,9 +292,9 @@ impl Libre3FirstPair {
     }
 }
 
-// MARK: - data plane seam (PLAN_T1DMDROID.md §5.7, phase 5)
+// MARK: - data plane seam (phase 5)
 
-/// §5.7: the post-auth data-plane characteristics, mapped by 8-char lowercase UUID prefix.
+/// The post-auth data-plane characteristics, mapped by 8-char lowercase UUID prefix.
 /// Port of kit `DataPlaneChannel` (DataPlaneDecoder.swift L3-46); UUIDs cited in
 /// `dataplane::DataPlaneChannel::from_uuid`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
@@ -354,7 +354,7 @@ pub struct Libre3OpenedFrame {
     pub plaintext: Option<Vec<u8>>,
 }
 
-/// §5.7: the warmup/active/expired lifecycle (kit `SensorLifecycle`).
+/// The warmup/active/expired lifecycle (kit `SensorLifecycle`).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Libre3LifecycleRecord {
     /// "warmup" | "active" | "expired" (kit `SensorLifecyclePhase` rawValue).
@@ -377,7 +377,7 @@ impl From<status::SensorLifecycle> for Libre3LifecycleRecord {
     }
 }
 
-/// §5.7: the 12-B patchStatus record plus the user-facing inference (kit `PatchStatus` +
+/// The 12-B patchStatus record plus the user-facing inference (kit `PatchStatus` +
 /// `Libre3DataPlaneState`'s attention surface).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Libre3PatchStatusRecord {
@@ -436,7 +436,7 @@ impl Libre3PatchStatusRecord {
     }
 }
 
-/// §5.7: the 29-B realtime glucose record plus the quality assessment (kit
+/// The 29-B realtime glucose record plus the quality assessment (kit
 /// `RealtimeGlucoseReading` + `Libre3GlucoseQualityAssessment`).
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Libre3RealtimeGlucoseRecord {
@@ -514,7 +514,7 @@ impl Libre3RealtimeGlucoseRecord {
     }
 }
 
-/// §5.7: one 14-B historical page, 6 samples at a 5-minute stride.
+/// One 14-B historical page, 6 samples at a 5-minute stride.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Libre3HistoricalPageRecord {
     pub start_life_count: u16,
@@ -522,7 +522,7 @@ pub struct Libre3HistoricalPageRecord {
     pub sample_life_counts: Vec<u16>,
 }
 
-/// §5.7: the 14-B clinical-stream record, single time point (NOT a 6-sample page).
+/// The 14-B clinical-stream record, single time point (NOT a 6-sample page).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Libre3ClinicalRecord {
     pub life_count: u16,
@@ -532,7 +532,7 @@ pub struct Libre3ClinicalRecord {
     pub historic_mgdl: Option<u16>,
 }
 
-/// §5.7: what one decrypted data-plane notification means (kit
+/// What one decrypted data-plane notification means (kit
 /// `Libre3DataPlaneStateUpdate`, flattened for the Kotlin seam).
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum Libre3DataPlaneUpdate {
@@ -613,7 +613,7 @@ impl DataPlaneSessionState {
     }
 }
 
-/// §5.7: one sensor's post-pairing data plane — decrypt, reassemble, decode, and sequence,
+/// One sensor's post-pairing data plane — decrypt, reassemble, decode, and sequence,
 /// with the kit's `Libre3DataPlaneState` semantics (latest status/reading/lifecycle/backfill,
 /// warmup suppression, reconnect backfill bound). All methods return `Result`; nothing panics.
 #[derive(uniffi::Object)]
@@ -641,7 +641,7 @@ impl Libre3DataPlaneSession {
 #[uniffi::export]
 impl Libre3DataPlaneSession {
     /// `kEnc` 16 B + `ivEnc` 8 B (kit `DataPlaneCrypto.init`); warmup defaults to 60 min
-    /// (SensorLifecycle.swift L10) and wear comes from provisioning (§5.7).
+    /// (SensorLifecycle.swift L10) and wear comes from provisioning.
     #[uniffi::constructor]
     pub fn new(
         k_enc: Vec<u8>,
@@ -746,13 +746,13 @@ impl Libre3DataPlaneSession {
         Ok(frame.raw())
     }
 
-    /// §5.7: the latest lifecycle, re-assessed on every patchStatus; `None` until the first
+    /// The latest lifecycle, re-assessed on every patchStatus; `None` until the first
     /// status lands (kit `Libre3DataPlaneState.latestLifecycle`).
     pub fn latest_lifecycle(&self) -> Result<Option<Libre3LifecycleRecord>, Libre3Error> {
         Ok(self.lock()?.latest_lifecycle.map(Into::into))
     }
 
-    /// §5.7: the reconnect backfill lower bound — the last accepted (usable, displayable)
+    /// The reconnect backfill lower bound — the last accepted (usable, displayable)
     /// realtime glucose lifeCount (kit `reconnectBackfillLowerBoundLifeCount`).
     pub fn last_accepted_glucose_life_count(&self) -> Result<Option<u16>, Libre3Error> {
         Ok(self.lock()?.last_accepted_glucose_life_count)
@@ -810,7 +810,7 @@ impl Libre3DataPlaneSession {
     }
 }
 
-/// §5.7: `historicalBackfillGreaterEqual(lifeCount, selector)` — 7-B patchControl plaintext
+/// `historicalBackfillGreaterEqual(lifeCount, selector)` — 7-B patchControl plaintext
 /// `01 00 selector lifeCount_LE2 00 00` (PatchControlCommand.swift L20-47).
 #[uniffi::export]
 pub fn libre3_historical_backfill_cmd(life_count: u16, selector: u8) -> Result<Vec<u8>, Libre3Error> {
@@ -819,7 +819,7 @@ pub fn libre3_historical_backfill_cmd(life_count: u16, selector: u8) -> Result<V
         .plaintext)
 }
 
-/// §5.7: `clinicalBackfillGreaterEqual(lifeCount, selector)` — `01 01 selector lifeCount_LE2
+/// `clinicalBackfillGreaterEqual(lifeCount, selector)` — `01 01 selector lifeCount_LE2
 /// 00 00` (PatchControlCommand.swift L27-47).
 #[uniffi::export]
 pub fn libre3_clinical_backfill_cmd(life_count: u16, selector: u8) -> Result<Vec<u8>, Libre3Error> {
@@ -828,7 +828,7 @@ pub fn libre3_clinical_backfill_cmd(life_count: u16, selector: u8) -> Result<Vec
         .plaintext)
 }
 
-/// §5.7 Range backfill (history.rs `backfill_range`): `01 00 selector start_LE2 end_LE2`.
+/// Range backfill (history.rs `backfill_range`): `01 00 selector start_LE2 end_LE2`.
 #[uniffi::export]
 pub fn libre3_historical_backfill_range_cmd(
     start_life_count: u16,
@@ -844,7 +844,7 @@ pub fn libre3_historical_backfill_range_cmd(
     .plaintext)
 }
 
-/// §5.7 Range backfill: bounded `01 01 selector start_LE2 end_LE2` (clinical stream).
+/// Range backfill: bounded `01 01 selector start_LE2 end_LE2` (clinical stream).
 #[uniffi::export]
 pub fn libre3_clinical_backfill_range_cmd(
     start_life_count: u16,
@@ -860,13 +860,13 @@ pub fn libre3_clinical_backfill_range_cmd(
     .plaintext)
 }
 
-/// §5.7: `eventLog(index)` — `04 index 00 00 00 00 00` (PatchControlCommand.swift L49-55).
+/// `eventLog(index)` — `04 index 00 00 00 00 00` (PatchControlCommand.swift L49-55).
 #[uniffi::export]
 pub fn libre3_event_log_cmd(index: u8) -> Result<Vec<u8>, Libre3Error> {
     Ok(history::PatchControlCommand::event_log(index).map_err(data_plane_error)?.plaintext)
 }
 
-/// §5.7: `factoryData` — `06 00 00 00 00 00 00` (PatchControlCommand.swift L57-63).
+/// `factoryData` — `06 00 00 00 00 00 00` (PatchControlCommand.swift L57-63).
 #[uniffi::export]
 pub fn libre3_factory_data_cmd() -> Result<Vec<u8>, Libre3Error> {
     Ok(history::PatchControlCommand::factory_data().map_err(data_plane_error)?.plaintext)

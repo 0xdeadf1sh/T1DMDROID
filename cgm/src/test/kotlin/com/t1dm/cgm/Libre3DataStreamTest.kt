@@ -23,9 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * §4/§5.7/§11/§12.4: the post-Established data plane driven over fakes — scripted data-plane
+ * The post-Established data plane driven over fakes — scripted data-plane
  * handle, recording transport, fake repository. The stream's dispatch rules are pinned here:
- * the §5.1 enable order, the flag mapping, the §11 sample clock, persistence and backfill.
+ * the enable order, the flag mapping, the sample clock, persistence and backfill.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Libre3DataStreamTest {
@@ -67,7 +67,7 @@ class Libre3DataStreamTest {
         lateinit var outcome: Deferred<Libre3DataStream.Outcome>
     }
 
-    /** Arms the stream (data plane built, listeners on, §5.1 CCCDs acked, loop parked). */
+    /** Arms the stream (data plane built, listeners on, CCCDs acked, loop parked). */
     private fun TestScope.startRig(
         sensorOverride: Libre3SensorState? = null,
         nextFrame: ByteArray? = null,
@@ -137,7 +137,7 @@ class Libre3DataStreamTest {
         trendKind = "unknown",
     )
 
-    /** §5.7: one 14-B page = 6 samples at +0,+5,…,+25 life-count minutes. */
+    /** One 14-B page = 6 samples at +0,+5,…,+25 life-count minutes. */
     private fun page(startLifeCount: Int = 120) = Libre3DataUpdate.HistoricalPage(
         startLifeCount = startLifeCount,
         valuesMgdl = List(PAGE_SAMPLES) { 100 + it },
@@ -184,11 +184,11 @@ class Libre3DataStreamTest {
         ),
     )
 
-    /** §5.2: glucoseData arrives as a 15-B prefix and a 20-B suffix. */
+    /** GlucoseData arrives as a 15-B prefix and a 20-B suffix. */
     private val glucosePrefix = ByteArray(15) { it.toByte() }
     private val glucoseSuffix = ByteArray(20) { it.toByte() }
 
-    /** The §5.1 post-handshake subscribe order, pinned literally (protocol.md PoC). */
+    /** The post-handshake subscribe order, pinned literally (protocol.md PoC). */
     private val expectedEnableOrder = listOf(
         "08981338-ef89-11e9-81b4-2a2ae2dbcce4",
         "08981bee-ef89-11e9-81b4-2a2ae2dbcce4",
@@ -231,7 +231,7 @@ class Libre3DataStreamTest {
                 char != Libre3DataChar.GlucoseData -> emptyList()
                 latched -> {
                     latched = false
-                    emptyList() // the 15-B prefix latches; the stream keeps waiting (§5.2)
+                    emptyList() // the 15-B prefix latches; the stream keeps waiting
                 }
 
                 else -> listOf(usableRealtime(lifeCount = 60, mgdl = 103, rateRaw = 23))
@@ -308,7 +308,7 @@ class Libre3DataStreamTest {
         assertEquals(ReadingFlag.WARMUP, reading.flag)
         assertEquals(30, reading.minFromStart)
         assertTrue(rig.statuses.contains(CgmSourceStatus.Warmup))
-        // Only NORMAL readings advance the persisted life count (§5.7 usable-only acceptance):
+        // Only NORMAL readings advance the persisted life count (usable-only acceptance):
         // a warmup-only stream has written NO secret yet.
         assertEquals(
             null,

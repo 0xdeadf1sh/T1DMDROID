@@ -1,4 +1,4 @@
-//! Clean-room port of lib+0x5de1e4 (PLAN_T1DMDROID.md §5.5): the Phase 5 wire-cipher key
+//! Clean-room port of lib+0x5de1e4: the Phase 5 wire-cipher key
 //! schedule. Input is the 66-byte stage-1 source; output is the raw 16-byte key consumed by
 //! [crate::libaes::phase5_block_encrypt]. Tables come from the out-of-band runtime set.
 

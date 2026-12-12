@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1: SessionKeyTests.swift ported 1:1 — the first-pair entropy
+//! SessionKeyTests.swift ported 1:1 — the first-pair entropy
 //! coupling end to end (null entropy → 633fa8 scalar window → seeds → source66 → raw key),
 //! the static-scalar-window override (`03 03` phone cert), and both reject paths. The kit's
 //! `testDeriveThrowsNotYetSpecified` / `testInputsEquatable` are stub-only (the kit's
@@ -209,7 +209,7 @@ fn first_pair_phase5_material_entropy_source_rejects_invalid_attempt_limit() {
     assert!(err.to_string().contains("invalid633fa8NullMaxAttempts"), "{err}");
 }
 
-/// Coupling pin for the §5.3 invariant (no dedicated kit vector exists for
+/// Coupling pin for the first-pair invariant (no dedicated kit vector exists for
 /// `makeFirstPairNativeEphemeral` itself): the post08 live-accepted entropy (pinned by
 /// `first_pair_phase5_material_matches_post08_live_attempt_16`) must be accepted on the
 /// first attempt, produce the pinned null scalar window, and the wire public key must be
@@ -250,7 +250,7 @@ fn make_first_pair_native_ephemeral_couples_entropy_to_wire_key() {
     assert_eq!(material.key_pair.public_key65.len(), 65);
     assert_eq!(material.key_pair.public_key65.first(), Some(&0x04));
     // The private scalar is the LE-window scalar (first 32 bytes reversed); it must stay a
-    // valid P-256 scalar so the same material drives both ECDH products (§5.3).
+    // valid P-256 scalar so the same material drives both ECDH products.
     let round_trip = EphemeralKeyPair::from_native_scalar_window_le(&material.null_scalar_window)
         .expect("scalar window must yield a valid key");
     assert_eq!(round_trip.private_key.to_bytes().as_slice(), material.key_pair.private_key.to_bytes().as_slice());

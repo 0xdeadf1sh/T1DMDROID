@@ -2,8 +2,8 @@ package com.t1dm.cgm
 
 /**
  * Scripted [Libre3PairingMachineHandle]: a tiny state machine mirroring the real machine's
- * external contract (PLAN §4/§5.2/§5.3) — queued actions in the REAL [Libre3PairingAction]
- * shapes, per-character reassembly (§5.2 seq prefix stripped), early arrival buffered and
+ * external contract — queued actions in the REAL [Libre3PairingAction]
+ * shapes, per-character reassembly (seq prefix stripped), early arrival buffered and
  * consumed by the next ask, fail-closed error replay. Tests script both sides: the steps here,
  * the sensor's notify bytes through [FakeLibre3GattTransport.notify].
  */
@@ -254,7 +254,7 @@ open class FakeLibre3Native : Libre3Native {
     var factoryCalls = 0
         private set
 
-    /** Canned plaintexts; §5.7 shapes the tests pin (01 00 selector …). */
+    /** Canned plaintexts; shapes the tests pin (01 00 selector …). */
     var historicalCmd: ByteArray? = byteArrayOf(0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00)
     var clinicalCmd: ByteArray? = byteArrayOf(0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00)
     var historicalRangeCmd: ByteArray? = byteArrayOf(0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00)

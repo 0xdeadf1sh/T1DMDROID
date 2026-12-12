@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.8: the account-ID fold the sensor stores; a mismatch answers 0xB1.
+//! The account-ID fold the sensor stores; a mismatch answers 0xB1.
 
 /// Region selects the fold; both fold the lowercased dashed account UUID.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

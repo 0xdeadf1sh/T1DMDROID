@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Round-trip and fail-closed decode of the versioned state blob (§4). */
+/** Round-trip and fail-closed decode of the versioned state blob. */
 class Libre3SensorStateTest {
 
     private fun state(kAuth: ByteArray? = null) = Libre3SensorState(

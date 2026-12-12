@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The §8 flow over a scripted link: state rule, flags strip, account mismatch, state build. */
+/** The NFC provisioning flow over a scripted link: state rule, flags strip, account mismatch, state build. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Libre3NfcProvisionTest {
 

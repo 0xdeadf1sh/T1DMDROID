@@ -1,6 +1,6 @@
-//! PLAN_T1DMDROID.md §5.3/§5.4 golden tests for the pairing byte-machines, ported from
+//! Golden tests for the pairing byte-machines, ported from
 //! LibreCRKitTests/PublicSmokeTests.swift (`testCachedReconnectHandshakeSkipsCertAndEphemeralExchange`,
-//! `testAuthorizationHandshakeRejectsNonFourByteTailBeforeTransportUse`) plus a full §5.3
+//! `testAuthorizationHandshakeRejectsNonFourByteTailBeforeTransportUse`) plus a full first-pair
 //! wire-order pin. Tables load from $LIBRE3_TABLES_DIR; every test skips itself when unset.
 
 use std::collections::VecDeque;
@@ -80,7 +80,7 @@ impl ScriptedSensor {
         }
     }
 
-    /// Seq-prefixed fragments of ≤ `max` payload bytes each (§5.2), seq restarting per message.
+    /// Seq-prefixed fragments of ≤ `max` payload bytes each, seq restarting per message.
     fn fragments_from(payload: &[u8], max: usize, start_seq: u8) -> Vec<Vec<u8>> {
         let mut out = Vec::new();
         let mut seq = start_seq;
@@ -375,7 +375,7 @@ fn cached_reconnect_handshake_skips_cert_and_ephemeral() {
     let written: Vec<u8> = challenge_writes[0].iter().flat_map(|c| c[2..].to_vec()).collect();
     assert_eq!(written, f.phase5_wire);
     assert_eq!(written.len(), challenge::PHASE5_WIRE_SIZE);
-    // §5.2: the chunks are the 54-B wire as 3 × 18-B offset-prefixed fragments.
+    // The chunks are the 54-B wire as 3 × 18-B offset-prefixed fragments.
     assert_eq!(
         challenge_writes[0],
         &frame::fragment_for_write(&f.phase5_wire, WRITE_CHUNK_PAYLOAD).expect("fragments")
@@ -472,9 +472,9 @@ fn tail4_and_r2_and_key_sizes_fail_before_transport_use() {
 
 // MARK: - 3: first pair, command-gated, byte-exact
 
-/// PLAN_T1DMDROID.md §5.3 steps 1–8, fully pinned: a synthesized command-gated run over the
+/// First-pair steps 1–8, fully pinned: a synthesized command-gated run over the
 /// live-fixture sensor material (PublicSmokeTests L119 cert; SessionKeyTests post08 entropy
-/// and ephemeral point). This test pins the whole §5.3 wire order byte-exact.
+/// and ephemeral point). This test pins the whole first-pair wire order byte-exact.
 #[test]
 fn first_pair_command_gated_happy_path_byte_exact() {
     let Some(dir) = tables_dir() else {
@@ -484,7 +484,7 @@ fn first_pair_command_gated_happy_path_byte_exact() {
     let sensor_cert_raw = unhex(SENSOR_CERT_RAW);
     let sensor_eph65 = unhex(POST08_SENSOR_EPH65);
 
-    // §5.3: the accepted post08 entropy drives both the null scalar and the process2(5)
+    // The accepted post08 entropy drives both the null scalar and the process2(5)
     // wire point (SessionKeyTests coupling pin); attempts > 1 are rejected.
     let t = FirstPairTables::from_dir(&dir).expect("first-pair tables");
     let accepted = unhex(POST08_NULL_ENTROPY);
@@ -910,7 +910,7 @@ fn early_arrival_buffers_across_chars() {
         }
     }
 
-    // The writes arrive byte-exact in the §5.3 order; the only await surfaced mid-feed is the
+    // The writes arrive byte-exact in the first-pair order; the only await surfaced mid-feed is the
     // R1 await, which the buffer then satisfies.
     let writes: Vec<&PairingAction> = all
         .iter()

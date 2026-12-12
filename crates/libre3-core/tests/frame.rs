@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1: BleFramingTests.swift ported 1:1 — §5.2 write fragmentation and
+//! BleFramingTests.swift ported 1:1 — write fragmentation and
 //! notify reassembly over the live-capture fixtures (162-B phone cert across 9 writes,
 //! 140-B sensor cert across 8 notifies). Pure functions; no tables, no skips.
 

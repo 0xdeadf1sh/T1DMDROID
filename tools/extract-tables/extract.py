@@ -14,7 +14,7 @@ import struct
 import sys
 import zipfile
 
-# §12.3 published sizes (byte-verified against the kit bundle; 57 files,
+# Published sizes (byte-verified against the kit bundle; 57 files,
 # 5,261,699 B total; the two phone certs are part of the published count).
 EXPECTED = {
     "bit_mask_table_lib_1267e0.bin": 16,
@@ -386,14 +386,14 @@ class Extractor:
 
     # ------------------------------------------------------------------
     def run(self):
-        log("== Libre 3 runtime-table extraction (PLAN_T1DMDROID.md §9) ==")
+        log("== Libre 3 runtime-table extraction ==")
         total = sum(EXPECTED.values())
         log(f"  published manifest: {PUBLISHED_COUNT} files / {PUBLISHED_TOTAL} B "
-            f"(embedded §12.3 list sums to {total} B: "
+            f"(embedded list sums to {total} B: "
             f"{'OK' if total == PUBLISHED_TOTAL else 'MISMATCH'})")
         self.load_apk()
         self.load_kit()
-        log("  -- searching regions (fallback chain §9 2e) --")
+        log("  -- searching regions (fallback chain) --")
         self.search = {}
         self.search_regions()
         self.finalize_regions()
@@ -413,8 +413,7 @@ class Extractor:
                 "kit_bundle": self.kit_dir or None,
             },
             "tables_published": {"count": PUBLISHED_COUNT,
-                                 "total_bytes": PUBLISHED_TOTAL,
-                                 "source": "PLAN_T1DMDROID.md §12.3"},
+                                 "total_bytes": PUBLISHED_TOTAL},
             "files": [{"name": n, "size": len(d), "sha256": sha256(d)}
                       for n, d in sorted(self.extracted.items())],
             "failed": self.failed,
@@ -454,23 +453,23 @@ def verify_only(outdir):
             log(f"  {name:52s} {len(data):9d}  {h[:12]}…  OK")
     total = sum(e["size"] for e in manifest.get("files", []))
     log(f"  manifest files verified: {got}/{len(manifest.get('files', []))}; "
-        f"§12.3 coverage {got}/{PUBLISHED_COUNT} files, {total}/{PUBLISHED_TOTAL} B")
+        f"coverage {got}/{PUBLISHED_COUNT} files, {total}/{PUBLISHED_TOTAL} B")
     missing = sorted(set(EXPECTED) - {e["name"] for e in manifest.get("files", [])})
     if missing:
-        log("  §12.3 shortfall: " + ", ".join(missing))
+        log("  shortfall: " + ", ".join(missing))
         ok = False
     log(f"  VERIFY-ONLY RESULT: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(description="Libre 3 runtime-table extractor (§9)")
+    ap = argparse.ArgumentParser(description="Libre 3 runtime-table extractor")
     ap.add_argument("apk", nargs="?", help="path to the vendor APK")
     ap.add_argument("-o", "--outdir", default="tables", help="output dir (gitignored)")
     ap.add_argument("--kit", default=DEFAULT_KIT,
                     help="LibreCRKit RuntimeTables bundle (byte ground truth)")
     ap.add_argument("--verify-only", action="store_true",
-                    help="re-check OUTDIR against manifest.json + §12.3 sizes")
+                    help="re-check OUTDIR against manifest.json + published sizes")
     args = ap.parse_args(argv)
 
     if args.verify_only:
@@ -478,7 +477,7 @@ def main(argv):
     if not args.apk:
         ap.error("apk path required (or --verify-only)")
     if sum(EXPECTED.values()) != PUBLISHED_TOTAL:
-        log("  WARNING: embedded §12.3 size table does not sum to published total")
+        log("  WARNING: embedded size table does not sum to published total")
 
     ex = Extractor(args.apk, args.outdir, args.kit)
     ex.run()

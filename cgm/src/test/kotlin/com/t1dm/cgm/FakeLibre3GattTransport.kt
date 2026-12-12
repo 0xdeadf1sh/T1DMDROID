@@ -3,10 +3,10 @@ package com.t1dm.cgm
 /**
  * Recording [Libre3GattTransport] double: ready scripted, writes recorded, notifies driven by
  * the test (or by [replay]) — the pump side the sensor would own. Every PDU it sees lands in
- * [pdus] as a §12.5 fixture.
+ * [pdus] as a fixture.
  */
 class FakeLibre3GattTransport(
-    /** §12.5: a recorded PDU list; [replay] feeds its NOTIFY side through the listeners. */
+    /** A recorded PDU list; [replay] feeds its NOTIFY side through the listeners. */
     val recorded: List<Libre3Pdu> = emptyList(),
     /** Healthy link: onReady fires inside connect; `false` parks until [fireReady]. */
     private val autoReady: Boolean = true,
@@ -27,12 +27,12 @@ class FakeLibre3GattTransport(
 
     val gattErrors = mutableListOf<String>()
 
-    /** enableDataChars was called; the §5.1 data chars recorded in enable order. */
+    /** enableDataChars was called; the data chars recorded in enable order. */
     var enableDataCharsCalled = false
         private set
     val dataCharsEnabled = mutableListOf<Libre3DataChar>()
 
-    /** Scripted §5.10 enable failure: enableDataChars routes to onFail instead of arming. */
+    /** Scripted enable failure: enableDataChars routes to onFail instead of arming. */
     var dataEnableFailure: String? = null
 
     /** When false, enableDataChars parks until [fireDataReady] (the real transport waits). */
@@ -121,8 +121,8 @@ class FakeLibre3GattTransport(
     }
 
     /**
-     * §5.1 data phase, mirrored from the real transport: the data chars are recorded in
-     * [Libre3DataChar.entries] order (the enable order the §5.1 set fixes), then onReady
+     * Data phase, mirrored from the real transport: the data chars are recorded in
+     * [Libre3DataChar.entries] order (the enable order the data set fixes), then onReady
      * fires — unless [dataEnableFailure] is scripted, which routes to onFail instead. Once
      * armed, [fail] prefers the data-phase onFail: the pairing session is gone by then.
      */
@@ -160,7 +160,7 @@ class FakeLibre3GattTransport(
         listeners[char.uuid]?.invoke(chunk.copyOf(), null)
     }
 
-    /** Test surface: one raw DATA notify chunk (§5.1 data phase), like the real callback. */
+    /** Test surface: one raw DATA notify chunk (data phase), like the real callback. */
     fun deliverDataNotify(char: Libre3DataChar, bytes: ByteArray, rx: Long? = null) {
         record(Libre3Pdu.Direction.NOTIFY, char.uuid, bytes)
         listeners[char.uuid.lowercase()]?.invoke(bytes.copyOf(), rx)
@@ -177,7 +177,7 @@ class FakeLibre3GattTransport(
         }
     }
 
-    /** §12.5: deliver the recorded NOTIFY side in order; the session re-creates the writes. */
+    /** Deliver the recorded NOTIFY side in order; the session re-creates the writes. */
     fun replay() {
         for (p in recorded) {
             if (p.direction == Libre3Pdu.Direction.NOTIFY) listeners[p.charUuid]?.invoke(p.bytes.copyOf(), null)

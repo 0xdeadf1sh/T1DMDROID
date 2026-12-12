@@ -1,4 +1,4 @@
-//! Cross-check of the hand-rolled §5.3 P-256 scalar multiplier against the spec-verified
+//! Cross-check of the hand-rolled first-pair P-256 scalar multiplier against the spec-verified
 //! `p256` crate (test-only dependency): same scalar, same generator, same result. The generator
 //! bytes come from the crate itself, so no memorized constant is trusted here.
 

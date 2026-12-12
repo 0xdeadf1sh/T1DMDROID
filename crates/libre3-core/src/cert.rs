@@ -1,8 +1,8 @@
-//! Phone and sensor certificates (PLAN_T1DMDROID.md §5.3), ported from the kit.
+//! Phone and sensor certificates, ported from the kit.
 //!
 //! Phone cert — 162 bytes: `03 03`-family pairs live fresh sensors (the `03 00` variant does
 //! not). It is Juggluco's universal `LIBRE3_APP_CERTIFICATES_B[1]`, a static public artifact
-//! identical on every install. Delivered out of band with the runtime tables (§9).
+//! identical on every install. Delivered out of band with the runtime tables.
 //!
 //! Sensor cert — 140 bytes: `header11 || staticPub65 || sig64`. ECDSA-P256/SHA-256, raw r||s,
 //! over `raw[0..76]`, verified against the Abbott patch-signing public keys.

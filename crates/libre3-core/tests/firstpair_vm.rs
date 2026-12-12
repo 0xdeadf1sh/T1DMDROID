@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1: FirstPairSourceSliceTests.swift ported 1:1 — the 679f48 slice
+//! FirstPairSourceSliceTests.swift ported 1:1 — the 679f48 slice
 //! branch (context init, 67aa8c/67eb94/67d630/67dd7c streaming, df80 compress, finalizer,
 //! 67a960→64de54 derivation). Tables load from $LIBRE3_TABLES_DIR; the suite skips itself
 //! when the variable is unset so CI stays green without table bytes.

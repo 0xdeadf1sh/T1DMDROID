@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.7: historical pages, backfill coverage, patchControl plaintext
+//! Historical pages, backfill coverage, patchControl plaintext
 //! builders, and the clinical-stream record. Port of kit HistoricalReadingPage.swift +
 //! HistoricalBackfill.swift + PatchControlCommand.swift + ClinicalReadingRecord.swift
 //! (LibreCRKit/Sources/LibreCRKit/DataPlane/). Pure byte-level code; no tables.
@@ -54,7 +54,7 @@ impl HistoricalReadingPage {
     }
 
     /// Kit `samples` (L34-41). Arithmetic wraps: lifeCount is the sensor's own wrapping u16
-    /// minute counter, and the kit's trap-on-overflow must not become a panic here (plan §15).
+    /// minute counter, and the kit's trap-on-overflow must not become a panic here.
     pub fn samples(&self) -> Vec<HistoricalReadingSample> {
         self.values
             .iter()
@@ -67,7 +67,7 @@ impl HistoricalReadingPage {
             .collect()
     }
 
-    /// Kit `endLifeCount` (L43-45); wrapping like `samples` (plan §15: no panics).
+    /// Kit `endLifeCount` (L43-45); wrapping like `samples` (no panics).
     pub fn end_life_count(&self) -> u16 {
         self.start_life_count
             .wrapping_add(
@@ -175,8 +175,8 @@ impl BackfillStream {
 /// Port of kit `PatchControlCommand` (PatchControlCommand.swift L8-105): plaintext builders
 /// for patchControl writes, exactly 7 bytes before the data-plane CCM wrapper.
 ///
-/// Kit `shutdownPatch` (`05 00 00 00 00 00 00`) is deliberately NOT ported: plan §5.7 marks it
-/// terminal — never sent by the client.
+/// Kit `shutdownPatch` (`05 00 00 00 00 00 00`) is deliberately NOT ported: it is terminal,
+/// never sent by the client.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PatchControlCommand {
     pub label: String,

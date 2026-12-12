@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.5/§5.6: AES-128-CCM (NIST SP 800-38C) with the AES block primitive
+//! AES-128-CCM (NIST SP 800-38C) with the AES block primitive
 //! supplied as a closure. Two users: standard AES under a session key, and the white-box AES
 //! (`cipherfn`) on the KAuth paths. Tag length configurable; Libre 3 Phase 5/6 ground truth
 //! uses M=4.

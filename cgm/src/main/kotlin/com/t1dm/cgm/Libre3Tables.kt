@@ -8,7 +8,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * PLAN_T1DMDROID.md §9 step 4: the manifest gate on the pushed tables dir
+ * The manifest gate on the pushed tables dir
  * (`getExternalFilesDir(null)/libre3/tables`). Every pairing attempt verifies first: each
  * manifest-listed file must exist with the recorded size and sha256; anything missing or
  * mismatched is a [Libre3Call.Failed] naming the offending file — pairing refused, UI state

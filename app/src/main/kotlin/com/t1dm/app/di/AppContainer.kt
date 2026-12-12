@@ -495,7 +495,7 @@ class AppContainer(context: Context) {
                     pairing = Libre3FamilyDriver.PairingStack(
                         native = com.t1dm.cgm.UniffiLibre3Native(),
                         tablesDir = {
-                            // §9: the pushed tables dir; absent dir refuses the session (fail closed).
+                            // The pushed tables dir; absent dir refuses the session (fail closed).
                             appContext.getExternalFilesDir(null)?.let { files ->
                                 java.io.File(files, "libre3/tables").takeIf { it.isDirectory }?.path
                             }
@@ -508,7 +508,7 @@ class AppContainer(context: Context) {
                             com.t1dm.cgm.AndroidLibre3GattTransport(
                                 context = appContext,
                                 device = device,
-                                // §15 debug flag: handshake PDU hex to logcat for the live runs.
+                                // Debug flag: handshake PDU hex to logcat for the live runs.
                                 pduDebug = true,
                                 log = log,
                             )

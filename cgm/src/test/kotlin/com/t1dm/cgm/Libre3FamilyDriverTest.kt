@@ -89,7 +89,7 @@ class Libre3FamilyDriverTest {
             repository,
             Libre3FamilyDriver.PairingStack(
                 native = FakeLibre3Native(),
-                tablesDir = { null }, // §9: not pushed, no pairing
+                tablesDir = { null }, // not pushed, no pairing
                 transportAt = { _, _, _ -> FakeLibre3GattTransport() },
             ),
         ) {}
@@ -152,7 +152,7 @@ class Libre3FamilyDriverTest {
         }
     }
 
-    /** The full §4 state a provisioned sensor carries into a pairing session. */
+    /** The full state a provisioned sensor carries into a pairing session. */
     private val SENSOR = Libre3SensorState(
         receiverId = 0x684FC53Fu,
         serial = "0T1DM0000",

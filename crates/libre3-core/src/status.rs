@@ -1,7 +1,7 @@
-//! PLAN_T1DMDROID.md §5.7: patchStatus (12 B) decode, sensor error/attention model, and the
+//! PatchStatus (12 B) decode, sensor error/attention model, and the
 //! sensor lifecycle. Port of kit PatchStatus.swift + SensorLifecycle.swift
 //! (LibreCRKit/Sources/LibreCRKit/DataPlane/). Pure decode + pure derivation; raw/unknown
-//! values stay visible, never coerced (plan §5.7).
+//! values stay visible, never coerced.
 
 use crate::DataPlaneError;
 

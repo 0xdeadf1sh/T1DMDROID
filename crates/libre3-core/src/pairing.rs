@@ -1,4 +1,4 @@
-//! §5.3/§5.4 pairing byte-machines, ported from kit PairingFlow.swift; no I/O, fail-closed (§15).
+//! Pairing byte-machines, ported from kit PairingFlow.swift; no I/O, fail-closed.
 
 use std::collections::VecDeque;
 
@@ -14,7 +14,7 @@ use crate::CryptoError;
 
 // MARK: - Characteristics
 
-/// The three security-service characteristics the handshake runs on (PLAN_T1DMDROID.md §5.1).
+/// The three security-service characteristics the handshake runs on.
 /// UUIDs cited from LibreSensorGATT.swift L44/L46/L49.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PairingChar {
@@ -54,16 +54,16 @@ impl PairingChar {
 pub const PHONE_EPHEMERAL_WIRE_SIZE: usize = 72;
 /// Sensor ephemeral pubkey notify (PairingFlow.swift L338).
 pub const SENSOR_EPHEMERAL_SIZE: usize = 65;
-/// Sensor challenge notify `R1_16 || nonce7` (PairingFlow.swift L366; §5.5).
+/// Sensor challenge notify `R1_16 || nonce7` (PairingFlow.swift L366).
 pub const SENSOR_CHALLENGE_SIZE: usize = 23;
 /// First-pair null-entropy block length (`builder633fa8NullEntropyBytes`, 0x11a).
 pub const NULL_ENTROPY_11A_SIZE: usize = 0x11a;
 
 // MARK: - Actions and errors
 
-/// One step of driver work (PLAN_T1DMDROID.md §4: `WriteChar(uuid, bytes)` | `AwaitNotify` |
+/// One step of driver work (`WriteChar(uuid, bytes)` | `AwaitNotify` |
 /// `Established{kEnc, ivEnc, kAuth}`). Write chunks carry the logical message already
-/// fragmented per §5.2 (`frame::fragment_for_write`, 18-byte payloads).
+/// fragmented (`frame::fragment_for_write`, 18-byte payloads).
 #[derive(Debug, Clone, PartialEq)]
 pub enum PairingAction {
     WriteChar {
@@ -84,7 +84,7 @@ pub enum PairingAction {
     },
 }
 
-/// PLAN_T1DMDROID.md §15: the pairing layer's failures, all fail-closed. Kit spelling per
+/// The pairing layer's failures, all fail-closed. Kit spelling per
 /// PairingFlow.swift L129-149.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum PairingError {
@@ -113,7 +113,7 @@ pub enum PairingError {
     /// A reassembled notify had the wrong size (cert 140 / ephemeral 65 / R1 23 / phase 6 67).
     #[error("notify wrong size: want {want}, got {got}")]
     NotifyWrongSize { want: usize, got: usize },
-    /// Runtime tables missing or mismatched (§9); raised at construction, before any action.
+    /// Runtime tables missing or mismatched; raised at construction, before any action.
     #[error("tables: {reason}")]
     Tables { reason: String },
     /// Reassembly/parse/derivation failures with kit-style reasons, all fail-closed.
@@ -171,7 +171,7 @@ enum Flavor {
 // MARK: - Core driver
 
 /// Shared byte-machine driver for both machines. One reassembler per characteristic, kept
-/// across awaits; reset only when a message completes and the buffer empties (§5.2). The
+/// across awaits; reset only when a message completes and the buffer empties. The
 /// command clock (`secCommandResponse`) is the exception: the sensor answers it with RAW
 /// bytes, no seq-prefix framing (live EU 2026-09-24: a bare 1-B `04` notify), so its buffer
 /// is a plain byte queue that drains wholesale.
@@ -189,7 +189,7 @@ struct Core {
     phone_eph_chunks: Vec<Vec<u8>>,
     r2: Vec<u8>,
     tail4: Vec<u8>,
-    // Cached-reconnect passthrough (§5.4): the persisted kAuth blob rides on `Established`.
+    // Cached-reconnect passthrough: the persisted kAuth blob rides on `Established`.
     k_auth: Option<Vec<u8>>,
     // Runtime state.
     sensor_cert: Option<SensorCert>,
@@ -418,7 +418,7 @@ impl Core {
                     }
                 };
                 // PairingFlow.swift L341-349: both ECDH products are computed in the
-                // preamble. The machine's Established carries only the §5.6 data-plane
+                // preamble. The machine's Established carries only the data-plane
                 // keys, so the secrets are validated here (fail-closed) and dropped.
                 let sensor_static = match exchange::parse_peer_pubkey(&sensor_static_pub65) {
                     Ok(p) => p,
@@ -510,7 +510,7 @@ impl Core {
                 };
                 let outcome = {
                     let block = |b: &[u8; 16]| libaes::phase5_block_encrypt(b, &ctx, &self.libaes);
-                    // §5.6: the R1/R2 echo verification is mandatory (challenge.rs).
+                    // The R1/R2 echo verification is mandatory (challenge.rs).
                     challenge::phase6_decrypt(message, &r1, &self.r2, &block)
                 };
                 match outcome {
@@ -530,7 +530,7 @@ impl Core {
         }
     }
 
-    /// Phase 5 wire (§5.5): `ccm_ct36(R1 || R2 || tail4) || tag4 || zero14` under the
+    /// Phase 5 wire: `ccm_ct36(R1 || R2 || tail4) || tag4 || zero14` under the
     /// white-box phase-5 block, nonce = the challenge's nonce7
     /// (PairingFlow.swift L473-479 / L558-564).
     fn build_phase5_wire(&self, ctx: &[u8], r1: &[u8], nonce7: &[u8]) -> Result<Vec<u8>, CryptoError> {
@@ -602,7 +602,7 @@ impl Core {
         let idx = char.index();
         if char == PairingChar::SecCommandResponse {
             // Live EU 2026-09-24: the command clock answers with raw bytes (a bare `04`
-            // notify), no §5.2 seq framing — buffer them as-is for the next drain await.
+            // notify), no seq framing — buffer them as-is for the next drain await.
             self.raw_cmd.extend_from_slice(chunk);
         } else if let Err(e) = self.reasm[idx].feed(chunk) {
             return Err(self.fail(PairingError::Malformed { reason: e.to_string() }));
@@ -637,10 +637,10 @@ impl Core {
 
 // MARK: - First pair machine
 
-/// PLAN_T1DMDROID.md §5.3 steps 1–8: the command-gated first-pair machine, ported from
+/// The command-gated first-pair machine, ported from
 /// `runCommandGatedFirstPairPreamble` + `runCommandGatedAuthorizationHandshake`
 /// (PairingFlow.swift L261-379/L535-589). The machine's Phase 3 wire point is the injected
-/// `process2(5)` public key, NOT the private key's own point (§5.3 constraint).
+/// `process2(5)` public key, NOT the private key's own point (first-pair constraint).
 pub struct FirstPairMachine {
     core: Core,
 }
@@ -648,7 +648,7 @@ pub struct FirstPairMachine {
 impl FirstPairMachine {
     /// Validates every input at construction — before any action exists — and pre-fragments
     /// the two cert-character writes. Tables are owned so the uniffi object can hold the
-    /// machine whole; tests re-load per machine (§9 files are small).
+    /// machine whole; tests re-load per machine (the table files are small).
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         firstpair_tables: FirstPairTables,
@@ -747,7 +747,7 @@ impl FirstPairMachine {
 
 // MARK: - Cached reconnect machine
 
-/// PLAN_T1DMDROID.md §5.4: the cached direct-reconnect machine — starts at StartAuthorization
+/// The cached direct-reconnect machine — starts at StartAuthorization
 /// and skips cert + ephemeral entirely (kit `runCachedReconnectPreamble` +
 /// `runCachedReconnectHandshake`, PairingFlow.swift L401-504). The Phase 5 raw key comes from
 /// the persisted kAuth blob; `k_auth_blob` rides on `Established` unchanged.
@@ -819,7 +819,7 @@ impl CachedReconnectMachine {
 
 /// Kit `runCommandGatedFirstPairPreamble` (PairingFlow.swift L261-379) +
 /// `runCommandGatedAuthorizationHandshake` (L535-589) + `sendChallengeLoadDoneIfAvailable`
-/// (L699-714); PLAN_T1DMDROID.md §5.3 steps 1–8.
+/// (L699-714).
 fn first_pair_steps() -> Vec<Step> {
     vec![
         // L287-290: send StartAuthentication 0x01
@@ -867,7 +867,7 @@ fn first_pair_steps() -> Vec<Step> {
 }
 
 /// Kit `runCachedReconnectPreamble` (PairingFlow.swift L401-441) +
-/// `runCachedReconnectHandshake` (L450-504); PLAN_T1DMDROID.md §5.4 steps 1–2.
+/// `runCachedReconnectHandshake` (L450-504).
 fn cached_reconnect_steps() -> Vec<Step> {
     vec![
         // L422-425: send StartAuthorization 0x11
@@ -890,7 +890,7 @@ fn cached_reconnect_steps() -> Vec<Step> {
 
 // MARK: - uniffi seam (mirrors lib.rs's Libre3FirstPair patterns)
 
-/// PLAN_T1DMDROID.md §5.1: the three security-service characteristics. UUIDs cited from
+/// The three security-service characteristics. UUIDs cited from
 /// LibreSensorGATT.swift L44/L46/L49 (base `0898xxxx-EF89-11E9-81B4-2A2AE2DBCCE4`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum Libre3PairingChar {
@@ -927,9 +927,9 @@ impl Libre3PairingChar {
     }
 }
 
-/// PLAN_T1DMDROID.md §4/§5.3/§5.4: the action the Kotlin driver must perform next
+/// The action the Kotlin driver must perform next
 /// (kit `PairingTransport` semantics, PairingTransport.swift L18-26). Write chunks carry the
-/// logical message already fragmented per §5.2.
+/// logical message already fragmented.
 #[derive(uniffi::Enum)]
 pub enum Libre3PairingAction {
     WriteChar {
@@ -973,7 +973,7 @@ impl From<PairingAction> for Libre3PairingAction {
     }
 }
 
-/// PLAN_T1DMDROID.md §15: the pairing layer's failures, all fail-closed. Same variants as the
+/// The pairing layer's failures, all fail-closed. Same variants as the
 /// Rust-internal [`PairingError`] with `usize` fields widened to `u32` over the FFI; kit
 /// spellings per PairingFlow.swift L129-149.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -1031,7 +1031,7 @@ enum Libre3PairingInner {
     Cached(CachedReconnectMachine),
 }
 
-/// PLAN_T1DMDROID.md §4 (Rust owns the pairing step machines) / §5.3/§5.4: the uniffi seam
+/// Rust owns the pairing step machines; this is the uniffi seam
 /// over the two byte-machines (kit PairingFlow.swift). Every method returns Result and never
 /// panics; lock poisoning surfaces as `Malformed`, never as a panic.
 #[derive(uniffi::Object)]
@@ -1045,9 +1045,9 @@ fn tables_error(e: crate::CryptoError) -> Libre3PairingError {
 
 #[uniffi::export]
 impl Libre3PairingMachine {
-    /// PLAN_T1DMDROID.md §5.3/§9: the command-gated first-pair machine. Loads
+    /// The command-gated first-pair machine. Loads
     /// FirstPairTables + ScheduleTables + LibAESTables and the bundled 162-B `03 03` phone
-    /// cert from the pushed tables dir (§9); anything missing/mismatched fails here, before
+    /// cert from the pushed tables dir; anything missing/mismatched fails here, before
     /// any action exists (PhoneCert.swift `bundled162b`).
     #[uniffi::constructor]
     pub fn start_first_pair(
@@ -1080,7 +1080,7 @@ impl Libre3PairingMachine {
         })
     }
 
-    /// PLAN_T1DMDROID.md §5.4/§9: the cached-reconnect machine — only the libaes tables are
+    /// The cached-reconnect machine — only the libaes tables are
     /// needed; the Phase 5 raw key comes from the persisted kAuth blob
     /// (`Child23KAuthImport.phase5RawKey(forKAuthBlob:)`, PairingFlow.swift L506-521).
     #[uniffi::constructor]
@@ -1101,9 +1101,9 @@ impl Libre3PairingMachine {
         })
     }
 
-    /// PLAN_T1DMDROID.md §4: the next action the driver must perform. A write is latched once
+    /// The next action the driver must perform. A write is latched once
     /// when returned; awaits repeat until satisfied; buffered notify data advances the
-    /// machine as far as it allows (§5.2). After `Established` this errors, never panics.
+    /// machine as far as it allows. After `Established` this errors, never panics.
     pub fn next_action(&self) -> Result<Libre3PairingAction, Libre3PairingError> {
         let mut guard = self.lock()?;
         let action = match &mut *guard {
@@ -1113,7 +1113,7 @@ impl Libre3PairingMachine {
         Ok(action.into())
     }
 
-    /// §5.2 chunk, seq-prefixed except raw `secCommandResponse`; unawaited chars buffer.
+    /// One wire chunk, seq-prefixed except raw `secCommandResponse`; unawaited chars buffer.
     pub fn on_notify(
         &self,
         char: Libre3PairingChar,

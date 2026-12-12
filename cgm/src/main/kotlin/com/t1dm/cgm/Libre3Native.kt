@@ -39,13 +39,13 @@ import uniffi.libre3_core.libre3Ping
 import uniffi.libre3_core.libre3ProvisionAction
 import uniffi.libre3_core.libre3ReceiverId
 
-/** PLAN_T1DMDROID.md §5.8 derivation selector; the fold itself is Rust-owned. */
+/** Account-ID fold derivation selector; the fold itself is Rust-owned. */
 enum class Libre3Region { Eu, Us }
 
-/** §5.9 state rule on patch-info: 0x01 activates fresh, anything else switches receiver. */
+/** State rule on patch-info: 0x01 activates fresh, anything else switches receiver. */
 enum class Libre3ProvisionAction { Activate, SwitchReceiver }
 
-/** Patch-info reply with the flags byte stripped; §5.9 layout. */
+/** Patch-info reply with the flags byte stripped. */
 data class Libre3PatchInfo(
     val wearDurationMin: Int,
     val rawStatus: Int,
@@ -56,7 +56,7 @@ data class Libre3PatchInfo(
     val serial: String,
 )
 
-/** Switch-receiver reply: the credentials this app then owns (§5.9). */
+/** Switch-receiver reply: the credentials this app then owns. */
 data class Libre3SwitchResponse(
     /** Display form `AA:BB:CC:DD:EE:FF`. */
     val bleAddress: String,
@@ -81,7 +81,7 @@ data class Libre3SwitchResponse(
         "activationTimeS=$activationTimeS)"
 }
 
-/** §5.1: the three security-service characteristics the handshake runs on. */
+/** The three security-service characteristics the handshake runs on. */
 enum class Libre3PairingChar(val uuid: String) {
     /** `secCertData` — certs + ephemeral keys (phases 1–4); LibreSensorGATT.swift L44. */
     SecCertData("089823fa-ef89-11e9-81b4-2a2ae2dbcce4"),
@@ -94,7 +94,7 @@ enum class Libre3PairingChar(val uuid: String) {
 }
 
 /**
- * PLAN_T1DMDROID.md §5.1: the seven data-service characteristics, declared in the
+ * The seven data-service characteristics, declared in the
  * post-handshake CCCD subscribe order (protocol.md PoC: patchControl, eventLog, historicData,
  * clinicalData, factoryData, glucoseData, patchStatus) — [entries] order IS the enable order
  * the transport walks. [channel] maps to the Rust data-plane channel for
@@ -116,14 +116,14 @@ enum class Libre3DataChar(val uuid: String, val channel: NativeDataChannel) {
     /** `factoryData` — notify. */
     FactoryData("08981d24-ef89-11e9-81b4-2a2ae2dbcce4", NativeDataChannel.FACTORY_DATA),
 
-    /** `glucoseData` — notify; realtime per-minute glucose (15+20 B split, §5.2). */
+    /** `glucoseData` — notify; realtime per-minute glucose (15+20 B split). */
     GlucoseData("0898177a-ef89-11e9-81b4-2a2ae2dbcce4", NativeDataChannel.GLUCOSE_DATA),
 
     /** `patchStatus` — notify; status/lifecycle/disconnect. */
     PatchStatus("08981482-ef89-11e9-81b4-2a2ae2dbcce4", NativeDataChannel.PATCH_STATUS),
 }
 
-/** §4/§5.3/§5.4: one step of driver work. Write chunks arrive already §5.2-fragmented. */
+/** One step of driver work. Write chunks arrive already fragmented. */
 sealed interface Libre3PairingAction {
 
     /** Write every chunk to [char]'s UUID in order, each awaited, then ask for the next action. */
@@ -145,8 +145,8 @@ sealed interface Libre3PairingAction {
     }
 
     /**
-     * Park on [char] until [exactly] reassembled bytes hold. [drain] marks the command clock
-     * (§5.3): [expectPrefix] must start the reassembled bytes; everything buffered drains with it.
+     * Park on [char] until [exactly] reassembled bytes hold. [drain] marks the command clock;
+     * [expectPrefix] must start the reassembled bytes; everything buffered drains with it.
      */
     data class AwaitNotify(
         val char: Libre3PairingChar,
@@ -177,7 +177,7 @@ sealed interface Libre3PairingAction {
     }
 
     /**
-     * §5.6 terminal: the R1/R2 echo verified. kEnc/ivEnc are session-scoped data-plane keys
+     * Terminal: the R1/R2 echo verified. kEnc/ivEnc are session-scoped data-plane keys
      * (phase 5 consumes them); kAuth (when non-null) is the driver's to persist.
      */
     data class Established(
@@ -203,25 +203,25 @@ sealed interface Libre3PairingAction {
     }
 }
 
-/** §4: one pairing machine, driven stepwise by Libre3Session over the transport. */
+/** One pairing machine, driven stepwise by Libre3Session over the transport. */
 interface Libre3PairingMachineHandle {
 
     /** Next driver action; null = the machine refused (see [error], logged) or is terminal. */
     fun nextAction(): Libre3PairingAction?
 
-    /** §5.2 chunk, seq-prefixed except raw secCommandResponse; null = buffered or refused. */
+    /** One wire chunk, seq-prefixed except raw secCommandResponse; null = buffered or refused. */
     fun onNotify(char: Libre3PairingChar, chunk: ByteArray): Libre3PairingAction?
 
     /** Fail-closed error the machine died with; null while healthy. Set before the null return. */
     val error: String?
 
-    /** Releases the native machine (it holds the §9 tables); idempotent. */
+    /** Releases the native machine (it holds the runtime tables); idempotent. */
     fun close()
 }
 
-// MARK: - data plane (PLAN_T1DMDROID.md §5.7, phase 5)
+// MARK: - data plane (phase 5)
 
-/** §5.7: the warmup/active/expired lifecycle (kit `SensorLifecycle`), Kotlin mirror. */
+/** The warmup/active/expired lifecycle (kit `SensorLifecycle`), Kotlin mirror. */
 data class Libre3Lifecycle(
     /** "warmup" | "active" | "expired" (kit `SensorLifecyclePhase` rawValue). */
     val phase: String,
@@ -232,18 +232,18 @@ data class Libre3Lifecycle(
 )
 
 /**
- * §5.7: one decoded data-plane update — Kotlin mirror of the native records, carrying exactly
+ * One decoded data-plane update — Kotlin mirror of the native records, carrying exactly
  * the fields the stream dispatches. Fakes and tests never touch uniffi types.
  */
 sealed interface Libre3DataUpdate {
 
-    /** §5.7 12-B patchStatus plaintext plus the kit's user-facing inference. */
+    /** 12-B patchStatus plaintext plus the kit's user-facing inference. */
     data class PatchStatus(
         val lifeCount: Int,
         val currentLifeCount: Int,
         val patchState: Int,
         val errorData: Int,
-        /** patchState 4 = active; 3/5/7 expired/error handling; 6/8 terminated (§5.7). */
+        /** patchState 4 = active; 3/5/7 expired/error handling; 6/8 terminated. */
         val isPatchStateActive: Boolean,
         val isPatchStateTerminated: Boolean,
         val isShutdownTerminated: Boolean,
@@ -253,12 +253,12 @@ sealed interface Libre3DataUpdate {
         val lifecycle: Libre3Lifecycle,
     ) : Libre3DataUpdate
 
-    /** §5.7 29-B realtime glucose plus the kit's quality assessment. */
+    /** 29-B realtime glucose plus the kit's quality assessment. */
     data class RealtimeGlucose(
         val lifeCount: Int,
-        /** Display-clamped mg/dL (§5.7 clamp); null = not displayable. */
+        /** Display-clamped mg/dL; null = not displayable. */
         val mgdl: Int?,
-        /** The §5.7 usability rule: displayable AND quality-good AND condition-ok AND not warmup/expiry. */
+        /** The usability rule: displayable AND quality-good AND condition-ok AND not warmup/expiry. */
         val usable: Boolean,
         /** A warmup issue was among the blocking issues. */
         val warmup: Boolean,
@@ -271,19 +271,19 @@ sealed interface Libre3DataUpdate {
         val trendKind: String,
     ) : Libre3DataUpdate
 
-    /** §5.7 one 14-B page: 6 samples at a 5-minute stride, values display-clamped. */
+    /** One 14-B page: 6 samples at a 5-minute stride, values display-clamped. */
     data class HistoricalPage(
         val startLifeCount: Int,
-        /** mg/dL per sample (§5.7 clamp); null = not displayable. */
+        /** Display-clamped mg/dL per sample; null = not displayable. */
         val valuesMgdl: List<Int?>,
         /** The sample life counts, +5 per index from [startLifeCount]. */
         val sampleLifeCounts: List<Int>,
     ) : Libre3DataUpdate
 
-    /** §5.7 clinical stream record; logged only — §11 does not map it (parked gap-fill source). */
+    /** Clinical stream record; logged only, not mapped (parked gap-fill source). */
     data class Clinical(val lifeCount: Int, val currentMgdl: Int?, val historicMgdl: Int?) : Libre3DataUpdate
 
-    /** Decrypted bytes of an unknown payload shape; visible in logs, never coerced (§5.7/§15). */
+    /** Decrypted bytes of an unknown payload shape; visible in logs, never coerced. */
     data class Raw(val channel: Libre3DataChar, val plaintext: ByteArray) : Libre3DataUpdate {
         // ByteArray field: identity-compare would make two equal updates unequal.
         override fun equals(other: Any?) = this === other || (other is Raw &&
@@ -298,22 +298,22 @@ sealed interface Libre3DataUpdate {
     }
 }
 
-/** §5.7: one sensor's post-pairing data plane over the Rust session (mirrors its seam). */
+/** One sensor's post-pairing data plane over the Rust session (mirrors its seam). */
 interface Libre3DataPlaneHandle {
 
     /**
-     * §5.2/§5.7: feed one raw notify chunk (the §5.2 glucose 15+20 B split reassembles inside
+     * Feed one raw notify chunk (the glucose 15+20 B split reassembles inside
      * the Rust session, concatenated before CCM). Returns the decoded updates; an EMPTY list
      * means the frame is still assembling (the 15-B glucose prefix latched — keep waiting).
      * null = refused for THIS frame (per-frame CCM/decode failure, logged inside): the stream
-     * keeps going — one bad frame is not a dead link (§5.7).
+     * keeps going — one bad frame is not a dead link.
      */
     fun feed(char: Libre3DataChar, chunk: ByteArray): List<Libre3DataUpdate>?
 
-    /** §5.7: encrypt one 7-B patchControl plaintext; 13-B kind0 frame out; null = refused. */
+    /** Encrypt one 7-B patchControl plaintext; 13-B kind0 frame out; null = refused. */
     fun nextPatchControlFrame(plaintext: ByteArray): ByteArray?
 
-    /** §5.7: the last accepted (usable, displayable) realtime glucose lifeCount, if any. */
+    /** The last accepted (usable, displayable) realtime glucose lifeCount, if any. */
     val lastAcceptedGlucoseLifeCount: Int?
 
     /** Console only: own assembler, copied key; the stream and the tx counter untouched. */
@@ -338,7 +338,7 @@ class Libre3OpenedFrame(
     val plaintext: ByteArray?,
 )
 
-/** §5.3 native first-pair ephemeral material (kit `FirstPairNativeEphemeralMaterial`). */
+/** Native first-pair ephemeral material (kit `FirstPairNativeEphemeralMaterial`). */
 class Libre3FirstPairEphemeral(
     /** 32-byte big-endian private scalar; never logged. */
     val privateBe32: ByteArray,
@@ -385,7 +385,7 @@ interface Libre3Native {
     /** Scaffold seam check; the protocol ops land with the phases that own them. */
     fun ping(): String?
 
-    /** §5.8 fold of the lowercased dashed account id for the region. */
+    /** Fold of the lowercased dashed account id for the region. */
     fun receiverId(accountId: String, region: Libre3Region): UInt?
 
     fun provisionAction(sensorState: Int): Libre3ProvisionAction?
@@ -396,23 +396,23 @@ interface Libre3Native {
 
     fun nfcSwitchCmd(timeSeconds: Long, receiverId: UInt): ByteArray?
 
-    /** Raw ISO 15693 reply; Rust skips the flags byte and the 0xa5 echo run (§5.9, live EU tap). */
+    /** Raw ISO 15693 reply; Rust skips the flags byte and the 0xa5 echo run (live EU tap). */
     fun nfcParsePatchInfo(response: ByteArray): Libre3Call<Libre3PatchInfo>
 
     /** Raw reply; Rust skips the flags byte and the 0xa5 echo run. */
     fun nfcParseSwitchResponse(response: ByteArray): Libre3Call<Libre3SwitchResponse>
 
-    /** §9 step 4: the pushed-dir manifest gate; a failure names the offending file. */
+    /** The pushed-dir manifest gate; a failure names the offending file. */
     fun verifyTables(tablesDir: String): Libre3Call<Unit>
 
     /**
-     * §5.3: the native ephemeral material the whole first pair hangs on — the same entropy
+     * The native ephemeral material the whole first pair hangs on — the same entropy
      * derives the null scalar and the `process2(5)` wire point (a random ephemeral never
      * reaches a verified Phase 6). One-shot per call; the tables ctor costs a dir read.
      */
     fun makeFirstPairEphemeral(tablesDir: String, maxAttempts: Int): Libre3Call<Libre3FirstPairEphemeral>
 
-    /** §5.3/§9: the command-gated first-pair machine; tables fail here, before any action. */
+    /** The command-gated first-pair machine; tables fail here, before any action. */
     fun startFirstPairMachine(
         tablesDir: String,
         ephemeral: Libre3FirstPairEphemeral,
@@ -421,7 +421,7 @@ interface Libre3Native {
     ): Libre3Call<Libre3PairingMachineHandle>
 
     /**
-     * §5.4: the cached direct-reconnect machine. [phase5RawKey] is
+     * The cached direct-reconnect machine. [phase5RawKey] is
      * `Child23KAuthImport.phase5RawKey(forKAuthBlob:)`'s product; [kAuthBlob] rides on
      * `Established` unchanged.
      */
@@ -434,7 +434,7 @@ interface Libre3Native {
     ): Libre3Call<Libre3PairingMachineHandle>
 
     /**
-     * §5.7: one sensor's data-plane session over kEnc/ivEnc (phase-6 material). warmup 60 min
+     * One sensor's data-plane session over kEnc/ivEnc (phase-6 material). warmup 60 min
      * is the kit default (SensorLifecycle.swift L10); wear comes from provisioning. Fails
      * closed on a wrong key size (Libre3Exception message kept).
      */
@@ -446,7 +446,7 @@ interface Libre3Native {
     ): Libre3Call<Libre3DataPlaneHandle>
 
     /**
-     * §5.7 backfill commands: 7-B patchControl plaintexts (PatchControlCommand.swift); null on
+     * Backfill commands: 7-B patchControl plaintexts (PatchControlCommand.swift); null on
      * a refused build. The historical default selector 1 = the greater-equal page command.
      */
     fun historicalBackfillCmd(lifeCount: Int, selector: Int = 1): ByteArray?
@@ -454,7 +454,7 @@ interface Libre3Native {
     fun clinicalBackfillCmd(lifeCount: Int, selector: Int = 1): ByteArray?
 
     /**
-     * §5.7 Range probe (2026-09-24): the vendor's bounded backfill shape
+     * Range probe (2026-09-24): the vendor's bounded backfill shape
      * (`libcrl_dp.so` PatchControlHistoricalDataBackfillRange; the kit's makeRangeCommand
      * `aux` field = the end life count). Closed window [startLifeCount, endLifeCount];
      * null on a refused build.
@@ -620,7 +620,7 @@ class UniffiLibre3Native : Libre3Native {
         Libre3Region.Us -> NativeRegion.US
     }
 
-    /** §5.3: native entropy per attempt; a SecureRandom failure is not a retry path. */
+    /** Native entropy per attempt; a SecureRandom failure is not a retry path. */
     private class SecureRandomEntropySource : NativeEntropySource {
         private val random = SecureRandom()
 
@@ -784,7 +784,7 @@ private class Libre3DataPlaneNative(
 
     /**
      * Per-frame refusal → log + null, NO latch: the Rust session stays healthy across one bad
-     * frame (§5.7 CCM failure is per-frame; the stream keeps streaming past the null).
+     * frame (CCM failure is per-frame; the stream keeps streaming past the null).
      */
     private inline fun <T> lift(what: String, body: () -> T): T? =
         try {
@@ -799,7 +799,7 @@ private class Libre3DataPlaneNative(
     }
 }
 
-/** Native records → Kotlin mirrors (§5.7); the fakes/tests never see a uniffi type. */
+/** Native records → Kotlin mirrors; the fakes/tests never see a uniffi type. */
 private fun NativeLifecycleRecord.toKotlin(): Libre3Lifecycle = Libre3Lifecycle(
     phase = phase,
     isWarmingUp = isWarmingUp,
@@ -858,7 +858,7 @@ private fun NativeDataPlaneUpdate.toKotlin(): Libre3DataUpdate = when (this) {
     )
 }
 
-/** §5.7 display clamp (glucose.rs `Libre3GlucoseValueStatus`): 1–38 → 39; 39–501 → value;
+/** Display clamp (glucose.rs `Libre3GlucoseValueStatus`): 1–38 → 39; 39–501 → value;
  *  502–999 → 501; else unavailable. Golden-tested in Rust; restated here for the page values. */
 private fun UShort.displayMgdl(): Int? = when (val raw = toInt()) {
     in 1..38 -> 39

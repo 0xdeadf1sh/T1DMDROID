@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1: Phase6ResponseTests.swift ported 1:1 — two live Phase 6 captures
+//! Phase6ResponseTests.swift ported 1:1 — two live Phase 6 captures
 //! decrypt to session material under the phase5 block primitive, tampering fails auth.
 
 use libre3_core::challenge::{self, parse_sensor_challenge};
@@ -94,7 +94,7 @@ fn tampered_phase6_response_fails_auth() {
     ));
 }
 
-/// The 23-byte sensor challenge splits into R1(16) || nonce7(7) (§5.5).
+/// The 23-byte sensor challenge splits into R1(16) || nonce7(7).
 #[test]
 fn sensor_challenge_parses() {
     let r1 = (0u8..16).collect::<Vec<u8>>();

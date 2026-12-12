@@ -1,4 +1,4 @@
-//! White-box AES VM (PLAN_T1DMDROID.md §5.5/§5.6 KAuth paths): a 13-opcode bytecode VM over
+//! White-box AES VM (KAuth paths): a 13-opcode bytecode VM over
 //! ~3 MB of lookup tables. The "key" is the tables — there is no separate key input. Ported
 //! 1:1 from the kit's CipherFn.swift (cleanroom_cipher_fn/cipher_fn_v3.py lineage).
 

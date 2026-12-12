@@ -15,17 +15,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * §4/§12.4: the pairing session driven over a scripted machine + recording transport. The fake
- * native never leaves the JVM; the fake transport plays the sensor (§12.5 fixtures).
+ * The pairing session driven over a scripted machine + recording transport. The fake
+ * native never leaves the JVM; the fake transport plays the sensor (recorded fixtures).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Libre3SessionTest {
 
-    // MARK: - Script builders (the real machine's §5.3/§5.4 action sequences)
+    // MARK: - Script builders (the real machine's action sequences)
 
     private fun fill(count: Int, seed: Int) = ByteArray(count) { (it + seed).toByte() }
 
-    /** §5.2 phone→sensor: offset_LE2-prefixed ≤18-byte chunks, as the machine pre-frames them. */
+    /** Phone→sensor: offset_LE2-prefixed ≤18-byte chunks, as the machine pre-frames them. */
     private fun fragments(message: ByteArray, payloadPerChunk: Int = WRITE_CHUNK_PAYLOAD): List<ByteArray> {
         val out = ArrayList<ByteArray>()
         var offset = 0
@@ -40,7 +40,7 @@ class Libre3SessionTest {
         return out
     }
 
-    /** §5.2 sensor→phone: seq-prefixed ≤19-byte chunks, seq starting at 0 per message. */
+    /** Sensor→phone: seq-prefixed ≤19-byte chunks, seq starting at 0 per message. */
     private fun seqChunks(payload: ByteArray, payloadPerChunk: Int = NOTIFY_CHUNK_PAYLOAD): List<ByteArray> {
         val out = ArrayList<ByteArray>()
         var seq = 0
@@ -67,7 +67,7 @@ class Libre3SessionTest {
     private val r2 = fill(16, 200)
     private val kAuthBlob = fill(24, 220)
 
-    /** PLAN §5.3 steps 1–8, the machine's own order (tests/pairing.rs assert table). */
+    /** First-pair steps 1–8, the machine's own order (tests/pairing.rs assert table). */
     private fun firstPairScript(): List<Libre3PairingAction> = listOf(
         Libre3PairingAction.WriteChar(SecCommandResponse, listOf(byteArrayOf(0x01))),
         Libre3PairingAction.WriteChar(SecCommandResponse, listOf(byteArrayOf(0x02))),
@@ -92,7 +92,7 @@ class Libre3SessionTest {
         Libre3PairingAction.Established(kEnc, ivEnc, kAuth = null),
     )
 
-    /** PLAN §5.4: StartAuthorization straight into the challenge, no cert, no ephemeral. */
+    /** Cached reconnect: StartAuthorization straight into the challenge, no cert, no ephemeral. */
     private fun cachedScript(): List<Libre3PairingAction> = listOf(        Libre3PairingAction.WriteChar(SecCommandResponse, listOf(byteArrayOf(0x11))),
         Libre3PairingAction.AwaitNotify(SecCommandResponse, 1, byteArrayOf(0x08), true, "ChallengeLoadDone"),
         Libre3PairingAction.AwaitNotify(SecChallengeData, r1Challenge.size, null, false, "sensorR1Notify"),
@@ -206,7 +206,7 @@ class Libre3SessionTest {
         val SecChallengeData = Libre3PairingChar.SecChallengeData
         val SecCommandResponse = Libre3PairingChar.SecCommandResponse
 
-        /** §5.2 chunk sizes, fixed by the protocol (no MTU negotiation, §5.10). */
+        /** Chunk sizes, fixed by the protocol (no MTU negotiation). */
         const val WRITE_CHUNK_PAYLOAD = 18
         const val NOTIFY_CHUNK_PAYLOAD = 19
 
@@ -233,7 +233,7 @@ class Libre3SessionTest {
         val result = outcome.await()
 
         assertEquals(Libre3Session.Outcome.Established(kEnc, ivEnc, null), result)
-        // Every chunk, to the right UUID, in machine order (§5.3 step table).
+        // Every chunk, to the right UUID, in machine order (first-pair step table).
         assertWrites(expectedWrites(firstPairScript()), fake.writes)
         // Every notify chunk reached the machine, in arrival order.
         assertDelivered(firstPairSensorScript, machine.fedChunks)
@@ -241,7 +241,7 @@ class Libre3SessionTest {
         assertEquals(1, native.firstPairRequests.size)
         assertTrue(native.firstPairRequests[0].first.contentEquals(sensorState().blePin))
         assertTrue(native.firstPairRequests[0].second.contentEquals(r2))
-        // §4 ownership handover: on Established the TRANSPORT STAYS OPEN (the data plane
+        // Ownership handover: on Established the TRANSPORT STAYS OPEN (the data plane
         // streams on the same GATT link); the machine handle is released.
         assertFalse(fake.closed)
         assertTrue(machine.closed)
@@ -336,7 +336,6 @@ class Libre3SessionTest {
         assertTrue(native.cachedRequests.isEmpty())
     }
 
-    /** §5.4 (the two-step cached machine, comment here because § is not a JVM name char). */
     @Test
     fun `the cached reconnect drives the two-step machine`() = runTest {
         val machine = ScriptedPairingMachine(*cachedScript().toTypedArray())
@@ -357,14 +356,14 @@ class Libre3SessionTest {
         assertEquals(1, native.cachedRequests.size)
         assertTrue(native.cachedRequests[0][2]!!.contentEquals(kAuthBlob))
         assertTrue(native.cachedRequests[0][3]!!.contentEquals(kAuthBlob))
-        // §4 ownership handover: success leaves the link open for the data plane.
+        // Ownership handover: success leaves the link open for the data plane.
         assertFalse(fake.closed)
         assertTrue(machine.closed)
     }
 
     @Test
     fun `a recorded PDU fixture replays to the same Established and the same writes`() = runTest {
-        // First run: capture what the wire saw (§12.5).
+        // First run: capture what the wire saw.
         val machineA = ScriptedPairingMachine(*firstPairScript().toTypedArray())
         val fakeA = FakeLibre3GattTransport()
         val sessionA = Libre3Session(nativeFor(machineA), fakeA, TABLES_DIR, sensorState(), r2 = r2)
@@ -374,7 +373,7 @@ class Libre3SessionTest {
         val recorded = fakeA.pdus
         assertTrue(recorded.isNotEmpty())
 
-        // Replay: the recorded NOTIFY side, eager — early arrival is the machine's job (§5.2).
+        // Replay: the recorded NOTIFY side, eager — early arrival is the machine's job.
         val machineB = ScriptedPairingMachine(*firstPairScript().toTypedArray())
         val fakeB = FakeLibre3GattTransport(recorded = recorded)
         val sessionB = Libre3Session(nativeFor(machineB), fakeB, TABLES_DIR, sensorState(), r2 = r2)
@@ -389,7 +388,7 @@ class Libre3SessionTest {
                 .map { it.charUuid to it.bytes },
             fakeB.writes,
         )
-        // Success leaves the transport open (§4 ownership handover).
+        // Success leaves the transport open (ownership handover).
         assertFalse(fakeB.closed)
         assertTrue(machineB.closed)
     }

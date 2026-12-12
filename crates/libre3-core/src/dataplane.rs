@@ -1,7 +1,7 @@
-//! PLAN_T1DMDROID.md §5.7: the post-pairing data plane — outer framing, AES-CCM crypto with
+//! The post-pairing data plane — outer framing, AES-CCM crypto with
 //! the 13-B nonce, channel↔descriptor mapping, the notification assembler, and the decoder.
 //! Port of kit DataFrame.swift + DataPlaneCrypto.swift + DataPlaneDecoder.swift
-//! (LibreCRKit/Sources/LibreCRKit/DataPlane/). Table-free (plan §5.7); every failure is
+//! (LibreCRKit/Sources/LibreCRKit/DataPlane/). Table-free; every failure is
 //! fail-closed, never a panic.
 
 use crate::ccm;

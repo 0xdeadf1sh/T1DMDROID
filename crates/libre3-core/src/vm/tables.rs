@@ -1,6 +1,6 @@
 //! Runtime-table set for the first-pair source builder (FirstPairSourceSlice). The same
 //! table files the cipher-fn/libaes/phase5 modules read, loaded here with the size checks
-//! the kit's `SourceTables` applies. No table bytes in the repo (PLAN_T1DMDROID.md §9).
+//! the kit's `SourceTables` applies. No table bytes in the repo.
 
 use crate::CryptoError;
 

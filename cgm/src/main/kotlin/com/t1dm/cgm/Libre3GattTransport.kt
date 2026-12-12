@@ -3,7 +3,7 @@ package com.t1dm.cgm
 import android.util.Log
 import com.t1dm.core.model.CgmLogTopic
 
-/** §12.5: one recorded GATT PDU — monotonic ts, direction, char, raw bytes. Fixture material. */
+/** One recorded GATT PDU — monotonic ts, direction, char, raw bytes. Fixture material. */
 class Libre3Pdu(
     val tsMs: Long,
     val direction: Direction,
@@ -33,36 +33,36 @@ class Libre3Pdu(
     }
 }
 
-/** §12.5: where recorded PDUs go; a test fixture is just a list of [Libre3Pdu]. */
+/** Where recorded PDUs go; a test fixture is just a list of [Libre3Pdu]. */
 fun interface Libre3PduSink {
     fun record(pdu: Libre3Pdu)
 }
 
 /**
- * PLAN_T1DMDROID.md §4/§5.1: the transport the pairing session drives. Fragments come
- * pre-framed from the machine (§5.2), so this layer carries bytes and paces them — nothing
+ * The transport the pairing session drives. Fragments come
+ * pre-framed from the machine, so this layer carries bytes and paces them — nothing
  * here parses protocol content. Callbacks may fire on any thread.
  */
 interface Libre3GattTransport {
 
     /**
      * `connectGatt(autoConnect=false)` to the sensor address, discover, then subscribe the 3
-     * handshake chars (§5.1 handshakeNotifying order). [onReady] fires once all three CCCD
+     * handshake chars (handshakeNotifying order). [onReady] fires once all three CCCD
      * writes completed; [onGattError] fires on disconnect/CCCD failure and ends the session.
      */
     fun connect(onReady: () -> Unit, onGattError: (reason: String) -> Unit)
 
     /**
-     * §5.10: writes on the security chars are serialized with `onCharacteristicWrite`
+     * Writes on the security chars are serialized with `onCharacteristicWrite`
      * confirmation. [onDone] receives the confirmation — or `false` when the write could not
      * even be initiated; it is invoked exactly once, then the next chunk may go.
      */
     fun writeChunk(charUuid: String, chunk: ByteArray, onDone: (Boolean) -> Unit)
 
     /**
-     * §5.1/§5.10: the post-handshake data plane, on the SAME gatt link the handshake ran on
-     * (a fresh reconnect would re-run the whole VM handshake; §16 fallback, not a design
-     * goal). Enables the seven data characteristics (§5.1 data set) as CCCD notifies in the
+     * The post-handshake data plane, on the SAME gatt link the handshake ran on
+     * (a fresh reconnect would re-run the whole VM handshake; a fallback, not a design
+     * goal). Enables the seven data characteristics as CCCD notifies in the
      * protocol.md order — [Libre3DataChar.entries] order — each `onDescriptorWrite` completing
      * before the next enable. [onReady] fires once all seven are armed; [onFail] fires when an
      * enable fails and stays the link's failure surface afterwards (the handshake session is
@@ -70,7 +70,7 @@ interface Libre3GattTransport {
      */
     fun enableDataChars(onReady: () -> Unit, onFail: (String) -> Unit)
 
-    /** Raw notify chunks, §5.2 seq-prefixed except secCommandResponse; [rx] as on AiDEX. */
+    /** Raw notify chunks, seq-prefixed except secCommandResponse; [rx] as on AiDEX. */
     fun setNotifyListener(charUuid: String, listener: ((chunk: ByteArray, rx: Long?) -> Unit)?)
 
     /**

@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1: Phase5KeyScheduleTests.swift ported 1:1 — six Python-derived
+//! Phase5KeyScheduleTests.swift ported 1:1 — six Python-derived
 //! golden vectors over the 66→16 key schedule, plus a CCM round-trip over the derived key.
 //! Tables load from $LIBRE3_TABLES_DIR; the suite skips itself when unset.
 

@@ -1,4 +1,4 @@
-//! kAuth blob unwrap (PLAN_T1DMDROID.md §5.4 cached-reconnect key source). Ported from the
+//! kAuth blob unwrap (cached-reconnect key source). Ported from the
 //! kit's KAuth.swift: the 12-byte KBKDF label is blob[0..12] in plaintext; the keystream is
 //! `aes_K(label || counter_BE32)` for counters starting at 2 (counter 1 is the GCM tag mask).
 

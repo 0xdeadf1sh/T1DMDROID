@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** §9 step 4: the manifest gate — ok, and every way it must refuse with the offending name. */
+/** The manifest gate — ok, and every way it must refuse with the offending name. */
 class Libre3TablesTest {
 
     private class Entry(val name: String, val bytes: ByteArray) {

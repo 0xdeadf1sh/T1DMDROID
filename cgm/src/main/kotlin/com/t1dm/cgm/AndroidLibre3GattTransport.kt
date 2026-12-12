@@ -16,16 +16,16 @@ import com.t1dm.core.model.CgmLogLevel
 import com.t1dm.core.model.CgmLogTopic
 import java.util.UUID
 
-/** §5.1: the security service the handshake runs on (base `0898xxxx-EF89-11E9-81B4-2A2AE2DBCCE4`). */
+/** The security service the handshake runs on (base `0898xxxx-EF89-11E9-81B4-2A2AE2DBCCE4`). */
 object Libre3Gatt {
     val SECURITY_SERVICE_UUID: UUID = UUID.fromString("0898203A-EF89-11E9-81B4-2A2AE2DBCCE4")
 
-    /** §5.1: the primary data service (also the scan filter); the data chars live on it. */
+    /** The primary data service (also the scan filter); the data chars live on it. */
     val DATA_SERVICE_UUID: UUID = UUID.fromString("089810CC-EF89-11E9-81B4-2A2AE2DBCCE4")
 
     val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
 
-    /** §5.1 handshakeNotifying order: cert, then challenge, then command clock. */
+    /** The handshakeNotifying order: cert, then challenge, then command clock. */
     val HANDSHAKE_ORDER: List<Libre3PairingChar> = listOf(
         Libre3PairingChar.SecCertData,
         Libre3PairingChar.SecChallengeData,
@@ -33,15 +33,15 @@ object Libre3Gatt {
     )
 
     /**
-     * §5.1: the post-handshake subscribe set and order (protocol.md PoC). [Libre3DataChar]
+     * The post-handshake subscribe set and order (protocol.md PoC). [Libre3DataChar]
      * entries are declared in that order, so the enum IS the order.
      */
     val DATA_ORDER: List<Libre3DataChar> = Libre3DataChar.entries
 }
 
 /**
- * PLAN_T1DMDROID.md §5.10 Android notes, kept literally: the default ATT MTU (never
- * `requestMtu` — §5.2's 18/19-byte chunking is fixed by the protocol), each CCCD write must
+ * Android notes: the default ATT MTU (never
+ * `requestMtu` — the 18/19-byte chunking is fixed by the protocol), each CCCD write must
  * complete (`onDescriptorWrite`) before the next enable, and writes serialize with
  * `onCharacteristicWrite` confirmation. No bonding; `connectGatt` is the whole link.
  */
@@ -49,7 +49,7 @@ object Libre3Gatt {
 class AndroidLibre3GattTransport(
     private val context: Context,
     private val device: BluetoothDevice,
-    /** §12.5: dependency-injected; `null` = Log only (under the debug flag). */
+    /** PDU recorder, dependency-injected; `null` = Log only (under the debug flag). */
     private val pduSink: Libre3PduSink? = null,
     private val pduDebug: Boolean = false,
     private val nowMs: () -> Long = SystemClock::elapsedRealtime,
@@ -74,7 +74,7 @@ class AndroidLibre3GattTransport(
     private var onReady: (() -> Unit)? = null
     private var onGattError: ((String) -> Unit)? = null
 
-    /** The §5.1 data phase (enableDataChars): its own ready/fail pair, pending once asked. */
+    /** The data phase (enableDataChars): its own ready/fail pair, pending once asked. */
     private var dataOnReady: (() -> Unit)? = null
     private var dataOnFail: ((String) -> Unit)? = null
 
@@ -104,7 +104,7 @@ class AndroidLibre3GattTransport(
             return
         }
         recorder.write(charUuid, chunk)
-        // With response: the ack is the §5.10 pacing beat. Default MTU kept (§5.10).
+        // With response: the ack is the pacing beat. Default MTU kept.
         val status = g.writeCharacteristicCompat(c, chunk, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
         if (status != BluetoothStatusCodes.SUCCESS) {
             log.w(TAG, "write to $charUuid rejected by the stack ($status)")
@@ -127,7 +127,7 @@ class AndroidLibre3GattTransport(
     }
 
     /**
-     * §5.1/§5.10: the seven data characteristics off the primary data service on the SAME gatt
+     * The seven data characteristics off the primary data service on the SAME gatt
      * (no re-discovery — `getService` after the handshake discovery), CCCD-enabled in
      * [Libre3DataChar] order, each acked before the next. The found chars join [chars] so a
      * later `writeChunk` to patchControl (phase-5 backfill request) resolves.
@@ -156,7 +156,7 @@ class AndroidLibre3GattTransport(
                 chars[name.uuid] = c
             }
         }
-        // §5.1 data order; each enable waits for its onDescriptorWrite before the next.
+        // Data order; each enable waits for its onDescriptorWrite before the next.
         synchronized(subscribeQueue) {
             subscribeQueue.clear()
             for (name in Libre3Gatt.DATA_ORDER) chars[name.uuid]?.let { subscribeQueue.addLast(it) }
@@ -221,7 +221,7 @@ class AndroidLibre3GattTransport(
             onReady?.invoke()
             return
         }
-        // NOTIFY semantics; the descriptor write completing is what arms it (§5.10).
+        // NOTIFY semantics; the descriptor write completing is what arms it.
         if (!g.setCharacteristicNotification(next, true)) {
             fail("setCharacteristicNotification rejected for ${next.uuid}")
             return
@@ -268,7 +268,7 @@ class AndroidLibre3GattTransport(
                 }
                 synchronized(chars) { chars[name.uuid] = c }
             }
-            // §5.1 handshakeNotifying order; each enable waits for its onDescriptorWrite.
+            // HandshakeNotifying order; each enable waits for its onDescriptorWrite.
             synchronized(subscribeQueue) {
                 for (name in Libre3Gatt.HANDSHAKE_ORDER) chars[name.uuid]?.let { subscribeQueue.addLast(it) }
             }

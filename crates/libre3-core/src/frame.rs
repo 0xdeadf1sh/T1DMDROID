@@ -1,7 +1,7 @@
-//! PLAN_T1DMDROID.md §5.2: the Libre 3 GATT wire framing, ported 1:1 from the kit's
+//! The Libre 3 GATT wire framing, ported 1:1 from the kit's
 //! FrameAssembler.swift. Writes carry a 2-byte LE offset prefix + ≤18-byte chunk; notifies
 //! carry a 1-byte sequence prefix + ≤19-byte chunk (fixed by the protocol — do not negotiate
-//! a larger MTU, §5.10). Pure functions, no tables. All fail-closed.
+//! a larger MTU). Pure functions, no tables. All fail-closed.
 
 use crate::CryptoError;
 

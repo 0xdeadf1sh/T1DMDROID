@@ -1,5 +1,5 @@
-//! FirstPairSourceSlice port (PLAN_T1DMDROID.md §4/§5.5): the first-pair Phase 5 key-source
-//! builder, re-derived from the plan alone. Table delivery is out of band (§9) — `FirstPairTables`
+//! FirstPairSourceSlice port: the first-pair Phase 5 key-source
+//! builder, re-derived clean-room. Table delivery is out of band — `FirstPairTables`
 //! loads the runtime-table set from a directory, and every computation is fail-closed.
 
 pub mod caller642;

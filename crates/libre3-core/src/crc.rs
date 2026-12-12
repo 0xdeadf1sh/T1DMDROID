@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.9: poly 0x1021, init 0xffff, bit-reversed input bytes, LE output.
+//! CRC-16: poly 0x1021, init 0xffff, bit-reversed input bytes, LE output.
 
 fn bitrev8(mut b: u8) -> u8 {
     b = (b << 4) | (b >> 4);

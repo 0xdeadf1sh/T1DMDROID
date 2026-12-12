@@ -24,11 +24,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.TimeZone
 
 /**
- * PLAN_T1DMDROID.md §4/§5.7/§11: the post-Established driver loop. Listens on the seven data
- * characteristics, feeds every notify chunk to the Rust data-plane session (§5.2 assembly and
- * §5.7 decrypt/decode happen in Rust), and dispatches the updates: realtime glucose →
+ * The post-Established driver loop. Listens on the seven data
+ * characteristics, feeds every notify chunk to the Rust data-plane session (assembly and
+ * decrypt/decode happen in Rust), and dispatches the updates: realtime glucose →
  * [GridStamper] → [CgmRepository] (the Ct5 path), patchStatus → lifecycle/status, historical
- * pages → backfill ingestion, clinical/raw → visible in logs, never coerced (§5.7/§15).
+ * pages → backfill ingestion, clinical/raw → visible in logs, never coerced.
  *
  * Fail-closed teardown in [run]'s finally: the stream owned the link and the handle, both die
  * with it (the source's close is idempotent on top).
@@ -36,12 +36,12 @@ import java.util.TimeZone
  * NO stall watchdog: the GATT failure surface (transport's data-phase onFail) and the sensor's
  * own patchStatus cover link death and wear end; recovery is the registry's reconnect loop
  * (1 s→30 s doubling backoff, reset by a healthy session), and one bounded backfill round at
- * the persisted cursor re-arms on every reconnect (§14 phase 6).
+ * the persisted cursor re-arms on every reconnect.
  */
 class Libre3DataStream(
     private val sourceId: CgmSourceId,
     private val transport: Libre3GattTransport,
-    /** §5.7: builds the Rust data-plane session from the Established kEnc/ivEnc; scripted in tests. */
+    /** Builds the Rust data-plane session from the Established kEnc/ivEnc; scripted in tests. */
     private val startDataPlane: () -> Libre3Call<Libre3DataPlaneHandle>,
     private val sensor: Libre3SensorState,
     private val repository: CgmRepository,
@@ -50,11 +50,11 @@ class Libre3DataStream(
     /** The sensor's own arrow, published before its reading is filed. */
     private val onTelemetry: (CgmSourceTelemetry) -> Unit = {},
     private val onStatus: (CgmSourceStatus) -> Unit,
-    /** §5.7 historical command builder (the native seam); null-refusal is logged, not fatal. */
+    /** Historical command builder (the native seam); null-refusal is logged, not fatal. */
     private val historicalBackfillCmd: (lifeCount: Int) -> ByteArray? = { null },
-    /** §5.7 clinical command builder (the native seam); null = the round sends historical only. */
+    /** Clinical command builder (the native seam); null = the round sends historical only. */
     private val clinicalBackfillCmd: (lifeCount: Int) -> ByteArray? = { null },
-    /** §5.7 Range backfill builders (the native seam); null = that write is skipped. */
+    /** Range backfill builders (the native seam); null = that write is skipped. */
     private val historicalBackfillRangeCmd: (start: Int, end: Int) -> ByteArray? = { _, _ -> null },
     private val clinicalBackfillRangeCmd: (start: Int, end: Int) -> ByteArray? = { _, _ -> null },
     /** Settle time between arming and the arm round's first write; 0 in tests. */
@@ -72,10 +72,10 @@ class Libre3DataStream(
         /** Armed and streaming; the [emitReading]/[onStatus] hooks carry the traffic from here. */
         data object Started : Outcome
 
-        /** Setup refused (data-plane build, §5.10 CCCD arm); nothing streamed. */
+        /** Setup refused (data-plane build, CCCD arm); nothing streamed. */
         data class Failed(val reason: String) : Outcome
 
-        /** Link gone, or the patch terminated the wear (§5.7 terminal states). */
+        /** Link gone, or the patch terminated the wear (terminal states). */
         data object SignalLost : Outcome
     }
 
@@ -126,7 +126,7 @@ class Libre3DataStream(
             val gattFailures = Channel<Event.GattFailed>(Channel.UNLIMITED)
             // Listeners BEFORE the CCCD enables: the first data notify may follow the last
             // write closely (Libre3Session attaches its listeners before connect for the same
-            // reason; §5.10 arming is one-by-one).
+            // reason; arming is one-by-one).
             for (c in Libre3DataChar.entries) {
                 transport.setNotifyListener(c.uuid) { chunk, rx -> chunks.trySend(Event.Chunk(c, chunk, rx)) }
             }
@@ -208,7 +208,7 @@ class Libre3DataStream(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // ONE bad frame is not a dead link (§5.7): log and keep streaming.
+            // ONE bad frame is not a dead link: log and keep streaming.
             log.w(TAG, "feed ${char.name} threw ${e.javaClass.simpleName}: ${e.message}")
             null
         }
@@ -233,7 +233,7 @@ class Libre3DataStream(
         is Libre3DataUpdate.Clinical -> onClinical(update)
 
         is Libre3DataUpdate.Raw -> {
-            // Unknown payload shape: visible, never coerced (§5.7/§15).
+            // Unknown payload shape: visible, never coerced.
             android.util.Log.d(TAG, "raw ${update.channel} ${update.plaintext.size} B: ${hex(update.plaintext)}")
             log.dec(
                 tag = null,
@@ -260,7 +260,7 @@ class Libre3DataStream(
         return false
     }
 
-    /** §11: first hour is WARMUP even before a patchStatus sets a lifecycle, as pages are. */
+    /** First hour is WARMUP even before a patchStatus sets a lifecycle, as pages are. */
     private suspend fun onRealtime(r: Libre3DataUpdate.RealtimeGlucose): Boolean {
         val prior = liveLifeCount.value
         liveLifeCount.value = maxOf(r.lifeCount, prior ?: r.lifeCount)
@@ -314,7 +314,7 @@ class Libre3DataStream(
     }
 
     /**
-     * §5.7 patchStatus: one log line (never the PIN/keys — these fields are fine), terminal
+     * PatchStatus: one log line (never the PIN/keys — these fields are fine), terminal
      * states end the stream, and the status follows the lifecycle.
      */
     private suspend fun onPatchStatus(s: Libre3DataUpdate.PatchStatus): Boolean {
@@ -351,7 +351,7 @@ class Libre3DataStream(
     }
 
     /**
-     * §11 historical mapping: the clamp is the gate (no DQ words on pages); a displayable
+     * Historical mapping: the clamp is the gate (no DQ words on pages); a displayable
      * sample stores NORMAL past warmup, WARMUP inside it. The page itself counts as accepted
      * progress — a fully non-displayable page still advances the count (those minutes are
      * gone; re-asking is pointless).
@@ -403,7 +403,7 @@ class Libre3DataStream(
             rxWallMs = sampleMs,
             // §2: east-positive minutes at event time; may straddle a DST change.
             tzOffsetMin = tzOffsetMinFor(sampleMs),
-            // The §5.1 set has no RSSI characteristic; the polled readRemoteRssi value rides.
+            // The data set has no RSSI characteristic; the polled readRemoteRssi value rides.
             rssi = rssi(),
         )
         for (reading in readings) {
@@ -424,7 +424,7 @@ class Libre3DataStream(
     }
 
     /**
-     * PLAN §11 measuredAtMs rule: activation + lifeCount*60_000 — the sensor's own sample
+     * MeasuredAtMs rule: activation + lifeCount*60_000 — the sensor's own sample
      * clock. More than [MAX_FORWARD_SKEW_MS] ahead of the wall clock → file under receive
      * time instead (fail-soft; the Ct5ConnectedSource.sampleInstant spirit).
      */
@@ -486,19 +486,19 @@ class Libre3DataStream(
         }
     }
 
-    /** §11/§14 phase 6 manual fetch: kit pair, top-up, walk; one command in flight at a time. */
+    /** Manual fetch: kit pair, top-up, walk; one command in flight at a time. */
     suspend fun requestBackfill() {
         val plane = handle
         if (plane == null) {
             log.i(TAG, "backfill refused - the data plane is not armed")
             return
         }
-        // §14 phase 6: kit pair, live-edge top-up, walk; a reconnect runs only sendGapTopUp.
+        // Kit pair, live-edge top-up, walk; a reconnect runs only sendGapTopUp.
         backfillRound(plane, liveLifeCount.value ?: state.lastRealtimeLifeCount)
     }
 
     /**
-     * §14 phase 6, live-proven 2026-09-24: the sensor ignores open-ended ≥ requests (ACK
+     * Live-proven 2026-09-24: the sensor ignores open-ended ≥ requests (ACK
      * `01 01 08 00`/`01 01 40 00`, no pages) and streams pages only for a BOUNDED range
      * (`01 <stream> <selector> <start_LE2> <end_LE2>` — the vendor's BackfillRange shape).
      * A fetch round has three parts, all bounded:
@@ -656,13 +656,13 @@ class Libre3DataStream(
     private companion object {
         const val TAG = "Libre3Data"
 
-        /** §5.7 warmup = 60 min default (SensorLifecycle.swift L10); also the page flag rule. */
+        /** Warmup = 60 min default (SensorLifecycle.swift L10); also the page flag rule. */
         const val WARMUP_WINDOW_MIN = 60
 
-        /** §5.10: seven acked CCCD writes; HyperOS connect alone took 10 s live (PROGRESS). */
+        /** Seven acked CCCD writes; HyperOS connect alone took 10 s live (PROGRESS). */
         const val ENABLE_MS = 30_000L
 
-        /** §5.10 write confirmation pacing, as Libre3Session's chunk budget. */
+        /** Write confirmation pacing, as Libre3Session's chunk budget. */
         const val WRITE_CHUNK_MS = 2_000L
 
         /**
@@ -675,7 +675,7 @@ class Libre3DataStream(
         /** Forward-skew band for the sensor sample clock (5 min; Ct5's sampleInstant spirit). */
         const val MAX_FORWARD_SKEW_MS = 5 * 60_000L
 
-        /** §5.7 live-edge top-up window: the most recent committed minutes (the proven probe). */
+        /** Live-edge top-up window: the most recent committed minutes (the proven probe). */
         const val RANGE_PROBE_WINDOW_MIN = 120
 
         /** The walk's per-window span; pages ride 5-min strides, clinical rides minute records. */

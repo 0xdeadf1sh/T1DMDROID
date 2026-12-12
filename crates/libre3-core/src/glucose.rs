@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.7: the 29-byte realtime glucose decode, the glucose-value display
+//! The 29-byte realtime glucose decode, the glucose-value display
 //! clamp, and the quality/usability model. Port of kit RealtimeGlucoseReading.swift 1:1
 //! (LibreCRKit/Sources/LibreCRKit/DataPlane/). Raw/unknown values stay visible, never coerced;
 //! `.notActionable` is advisory and never suppresses the reading.

@@ -10,7 +10,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Reader-mode NfcV holder for one provisioning session (§8): reader mode on, wait for the tag,
+ * Reader-mode NfcV holder for one provisioning session: reader mode on, wait for the tag,
  * keep it connected across the patch-info and switch transceives, close on the way out.
  */
 class AndroidLibre3NfcVLink(private val activity: Activity) : Libre3NfcProvision.NfcVLink {

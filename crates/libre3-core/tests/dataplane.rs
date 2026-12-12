@@ -1,8 +1,8 @@
-//! PLAN_T1DMDROID.md §12.1: DataPlaneTests.swift ported 1:1 — data-plane framing, descriptor
+//! DataPlaneTests.swift ported 1:1 — data-plane framing, descriptor
 //! crypto, channel mapping, live-capture decrypts, the realtime/status decoders, lifecycle,
 //! patch-control commands, and backfill. Pure byte-level code; no tables, no skips.
-//! The kit's shutdownPatch plaintext assertion (`05000000000000`) is omitted: plan §5.7 marks
-//! the shutdown command terminal — never sent, not exposed.
+//! The kit's shutdownPatch plaintext assertion (`05000000000000`) is omitted: the
+//! shutdown command is terminal — never sent, not exposed.
 //!
 //! Session-level extras (marked "session" in comments) drive the uniffi seam
 //! (`Libre3DataPlaneSession::feed` / `next_patch_control_frame`) with the same live vectors,
@@ -625,7 +625,7 @@ fn lifecycle_takes_warmup_and_wear_from_patch_info() {
     let status = PatchStatus::parse(&unhex("0c000000000000040c000000")).unwrap();
     assert_eq!(status.current_life_count, 12);
 
-    // Patch-info cross-check through the §5.9 seam: the kit's Libre3NFCPatchInfo on this raw
+    // Patch-info cross-check through the NFC seam: the kit's Libre3NFCPatchInfo on this raw
     // response reports warmupMinutes 60 / wearDurationMinutes 21600; the crate's Libre3PatchInfo
     // carries the wear duration (warmup is the SensorLifecycle default of 60).
     let patch_info = libre3_core::libre3_nfc_parse_patch_info(unhex(
@@ -777,7 +777,7 @@ fn crypto_round_trips_and_finds_descriptor() {
 }
 
 /// kit `testPatchControlCommandPlaintextsMatchIOSBuilders` (L516-548), minus the shutdown
-/// assertion (plan §5.7: terminal, never sent, not exposed). The 7-B vectors are also pinned
+/// assertion (terminal, never sent, not exposed). The 7-B vectors are also pinned
 /// through the uniffi free fns Kotlin will call.
 #[test]
 fn patch_control_command_plaintexts_match_ios_builders() {
@@ -812,7 +812,7 @@ fn patch_control_command_plaintexts_match_ios_builders() {
     assert_eq!(hex(&PatchControlCommand::event_log(1).unwrap().plaintext), "04010000000000");
     assert_eq!(hex(&PatchControlCommand::factory_data().unwrap().plaintext), "06000000000000");
 
-    // PLAN §5.7 Range probe (2026-09-24): the vendor's bounded backfill shape via the kit's
+    // Range probe (2026-09-24): the vendor's bounded backfill shape via the kit's
     // makeRangeCommand aux field — `01 <stream> <selector> <start_LE2> <end_LE2>`. No kit
     // vector exists (no kit API sets aux); the shape is the kit builder itself.
     assert_eq!(

@@ -1,10 +1,10 @@
-//! Phase 5/6 challenge framing (PLAN_T1DMDROID.md §5.5/§5.6), ported from the kit.
+//! Phase 5/6 challenge framing, ported from the kit.
 //!
 //! Phase 5 phone→sensor wire (54 B): ct36 (`R1 || R2 || tail4`) || tag4 (M=4) || zero pad 14.
 //! CCM nonce = the 7-byte trailer of the sensor's 23-byte challenge (`R1_16 || nonce7`).
 //!
 //! Phase 6 sensor→phone wire (67 B): ct56 (`R2 || R1 || kEnc || ivEnc8`) || tag4 || nonce7.
-//! R1/R2 echo verification is mandatory; kEnc/ivEnc are the data-plane keys (§5.7).
+//! R1/R2 echo verification is mandatory; kEnc/ivEnc are the data-plane keys.
 
 use crate::ccm::{self, Block};
 use crate::CryptoError;
@@ -82,7 +82,7 @@ pub struct Phase6SessionMaterial {
     pub iv_enc: Vec<u8>,
 }
 
-/// Verify R1/R2 echo and unpack kEnc/ivEnc (§5.6). Echo mismatch is fail-closed.
+/// Verify R1/R2 echo and unpack kEnc/ivEnc. Echo mismatch is fail-closed.
 pub fn phase6_decrypt(
     raw: &[u8],
     expected_r1: &[u8],

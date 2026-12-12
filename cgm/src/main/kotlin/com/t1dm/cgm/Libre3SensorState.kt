@@ -1,6 +1,6 @@
 package com.t1dm.cgm
 
-/** Everything about ONE provisioned sensor, unrecoverable from it (PLAN_T1DMDROID.md §4). */
+/** Everything about ONE provisioned sensor, unrecoverable from it. */
 data class Libre3SensorState(
     /** Folded receiver id on record at the sensor; wire order little-endian. */
     val receiverId: UInt,
@@ -24,7 +24,7 @@ data class Libre3SensorState(
     /** Highest accepted historical life count; null before the first page. */
     val lastHistoricalLifeCount: Int? = null,
     /**
-     * Oldest life count fully covered by backfill (the walk cursor, §14 phase 6); null before
+     * Oldest life count fully covered by backfill (the walk cursor); null before
      * the first walk. Everything below [lastHistoricalLifeCount] and above this is a gap.
      */
     val lastHistoricalFloorLifeCount: Int? = null,
@@ -51,7 +51,7 @@ data class Libre3SensorState(
             .chunked(2)
             .joinToString(":")
 
-    /** LE little-endian wire, our own blob so versioned like [Ct5SensorState] (§4). */
+    /** LE little-endian wire, our own blob so versioned like [Ct5SensorState]. */
     fun encode(): ByteArray {
         val kAuthLen = kAuth?.size ?: 0
         require(kAuthLen <= 0xFFFF) { "kAuth blob must fit u16" }

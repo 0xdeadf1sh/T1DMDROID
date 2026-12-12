@@ -9,15 +9,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * PLAN_T1DMDROID.md §4: drives ONE [Libre3PairingMachineHandle] over the [Libre3GattTransport].
- * Rust owns the byte-machine (§5.3 first pair / §5.4 cached reconnect); this class owns the
- * GATT pacing, the §5.10 timeout map and fail-closed teardown. It never retries — the
+ * Drives ONE [Libre3PairingMachineHandle] over the [Libre3GattTransport].
+ * Rust owns the byte-machine (first pair / cached reconnect); this class owns the
+ * GATT pacing, the timeout map and fail-closed teardown. It never retries — the
  * reconnect policy is the driver's — and persists nothing: the outcome goes to the caller,
  * kEnc/ivEnc stay session-scoped (phase 5 consumes them).
  *
- * Link ownership (§4): on Failed the transport closes (fail-closed, as before). On
+ * Link ownership: on Failed the transport closes (fail-closed, as before). On
  * Established the transport STAYS OPEN and the CALLER owns it — the data plane streams on the
- * same GATT link, and a fresh reconnect would re-run the whole VM handshake (§16 fallback,
+ * same GATT link, and a fresh reconnect would re-run the whole VM handshake (a fallback,
  * not a design goal).
  */
 class Libre3Session(
@@ -25,7 +25,7 @@ class Libre3Session(
     private val transport: Libre3GattTransport,
     private val tablesDir: String,
     private val sensor: Libre3SensorState,
-    /** §5.5 R2, injected for tests; otherwise 16 fresh bytes from [random]/SecureRandom. */
+    /** Phase 5 R2, injected for tests; otherwise 16 fresh bytes from [random]/SecureRandom. */
     r2: ByteArray? = null,
     private val random: SecureRandom? = null,
     private val log: CgmSensorLog = CgmSensorLog.NONE,
@@ -38,7 +38,7 @@ class Libre3Session(
     private val r2Bytes: ByteArray = r2 ?: ByteArray(R2_SIZE).also { (random ?: SecureRandom()).nextBytes(it) }
 
     sealed interface Outcome {
-        /** §5.6: R1/R2 echo verified; kAuth (when non-null) is the driver's to persist. */
+        /** R1/R2 echo verified; kAuth (when non-null) is the driver's to persist. */
         data class Established(val kEnc: ByteArray, val ivEnc: ByteArray, val kAuth: ByteArray?) : Outcome {
             override fun equals(other: Any?) = this === other || (other is Established &&
                 kEnc.contentEquals(other.kEnc) &&
@@ -62,7 +62,7 @@ class Libre3Session(
     }
 
     /**
-     * §5.3 first pair: tables gate → native ephemeral → machine → drive. Every failure is
+     * First pair: tables gate → native ephemeral → machine → drive. Every failure is
      * fail-closed: the transport closes, the machine is released, [Outcome.Failed] comes back.
      */
     suspend fun runFirstPair(): Outcome {
@@ -85,10 +85,10 @@ class Libre3Session(
     }
 
     /**
-     * §5.4 cached reconnect. GATED: [Libre3SensorState.kAuth] must be persisted, and the
+     * Cached reconnect. GATED: [Libre3SensorState.kAuth] must be persisted, and the
      * Child23KAuthImport port (blob → phase5 raw key) is pending — until it lands no caller can
-     * produce [phase5RawKey], so the driver takes [runFirstPair] (§5.4 fallback = full
-     * handshake; §16 risk). No session state is written here either.
+     * produce [phase5RawKey], so the driver takes [runFirstPair] (fallback = full
+     * handshake). No session state is written here either.
      */
     suspend fun runCachedReconnect(phase5RawKey: ByteArray): Outcome {
         if (sensor.kAuth == null) {
@@ -107,7 +107,7 @@ class Libre3Session(
         return drive(machine)
     }
 
-    /** §9 step 4 before anything else: a refused table set never touches the transport. */
+    /** Manifest gate before anything else: a refused table set never touches the transport. */
     private fun gate(): Outcome.Failed? = when (val v = native.verifyTables(tablesDir)) {
         is Libre3Call.Ok -> null
         is Libre3Call.AccountMismatch -> Outcome.Failed("tables refused (account mismatch)", "tables")
@@ -153,9 +153,9 @@ class Libre3Session(
             established = result is Outcome.Established
             return result
         } finally {
-            // §4: on Established the transport STAYS OPEN — the data plane streams on the same
+            // On Established the transport STAYS OPEN — the data plane streams on the same
             // GATT link and the caller owns it from here (a fresh reconnect would re-run the
-            // whole VM handshake; §16 fallback, not a design goal). Failed, or a cancelled
+            // whole VM handshake; a fallback, not a design goal). Failed, or a cancelled
             // drive: fail-closed, the link dies with the session. The machine handle closes on
             // both paths.
             if (!established) transport.close()
@@ -259,13 +259,13 @@ class Libre3Session(
     private companion object {
         const val TAG = "Libre3Pair"
 
-        /** §5.3 command clock (drain awaits): the Swift PairingFlow default. */
+        /** Command clock (drain awaits): the Swift PairingFlow default. */
         const val COMMAND_AWAIT_MS = 2_000L
 
-        /** §5.3 data awaits: cert 140 B, eph 65 B, R1 23 B, phase6 67 B. */
+        /** Data awaits: cert 140 B, eph 65 B, R1 23 B, phase6 67 B. */
         const val DATA_AWAIT_MS = 10_000L
 
-        /** §5.10: each chunk is awaited via onCharacteristicWrite before the next. */
+        /** Each chunk is awaited via onCharacteristicWrite before the next. */
         const val WRITE_CHUNK_MS = 2_000L
 
         /**
@@ -275,7 +275,7 @@ class Libre3Session(
          */
         const val CONNECT_MS = 30_000L
 
-        /** §5.3: accepted null-branch entropy sampling budget per pairing attempt. */
+        /** Accepted null-branch entropy sampling budget per pairing attempt. */
         const val EPHEMERAL_MAX_ATTEMPTS = 64
 
         const val R2_SIZE = 16

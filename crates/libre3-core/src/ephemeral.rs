@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.3: Phase 3/4 ephemeral P-256 ECDH, ported 1:1 from the kit's
+//! Phase 3/4 ephemeral P-256 ECDH, ported 1:1 from the kit's
 //! EphemeralExchange.swift. The first-pair path never samples a random key: the native
 //! scalar window (70-byte LE, from the accepted 633fa8 null-entropy branch) becomes the
 //! private key (first 32 bytes reversed = big-endian scalar), and the wire public key is the

@@ -1,6 +1,6 @@
 //! Clean-room port of Abbott's Phase 5 block primitive (lib+0x5dec48..0x5e45e4): a table-driven
 //! AES-like primitive, NOT CommonCrypto AES. Tables come from the runtime-table set delivered
-//! out of band (PLAN_T1DMDROID.md §9); this module never embeds table bytes.
+//! out of band; this module never embeds table bytes.
 
 use crate::CryptoError;
 

@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.9: ISO 15693 custom commands, manufacturer code 0x7a.
+//! ISO 15693 custom commands, manufacturer code 0x7a.
 //! Android's NfcV stack appends the ISO 15693 FCS itself; these frames carry none.
 
 use crate::crc::crc16_nfc;
@@ -11,10 +11,10 @@ const CMD_PATCH_INFO: u8 = 0xa1;
 const CMD_ACTIVATE: u8 = 0xa0;
 const CMD_SWITCH: u8 = 0xa8;
 
-/// §5.9: `0x01` in patch-info byte 17 = not activated.
+/// `0x01` in patch-info byte 17 = not activated.
 const SENSOR_STATE_NOT_ACTIVATED: u8 = 0x01;
 
-/// §5.9 clean-case reply: flags, echo, status, then fields — 19 bytes raw, 17 normalized.
+/// Clean-case reply: flags, echo, status, then fields — 19 bytes raw, 17 normalized.
 const SWITCH_RESPONSE_LEN: usize = 19;
 
 /// Which command the patch-info state byte calls for.
@@ -26,7 +26,7 @@ pub enum ProvisionAction {
     SwitchReceiver,
 }
 
-/// §5.9 state rule, kept here so the Kotlin side never re-derives it.
+/// State rule, kept here so the Kotlin side never re-derives it.
 pub fn provision_action(sensor_state: u8) -> ProvisionAction {
     if sensor_state == SENSOR_STATE_NOT_ACTIVATED {
         ProvisionAction::Activate
@@ -40,7 +40,7 @@ pub fn patch_info_cmd() -> Vec<u8> {
     vec![FLAGS, CMD_PATCH_INFO, MFG_CODE]
 }
 
-/// `0xa0` / `0xa8`, body `timeSeconds_LE4 || receiverID_LE4 || crc16_LE2` (§5.9).
+/// `0xa0` / `0xa8`, body `timeSeconds_LE4 || receiverID_LE4 || crc16_LE2`.
 fn switch_family_cmd(cmd: u8, time_seconds: u32, receiver_id: u32) -> Vec<u8> {
     let mut body = Vec::with_capacity(10);
     body.extend_from_slice(&time_seconds.to_le_bytes());
@@ -61,7 +61,7 @@ pub fn switch_cmd(time_seconds: u32, receiver_id: u32) -> Vec<u8> {
     switch_family_cmd(CMD_SWITCH, time_seconds, receiver_id)
 }
 
-/// Patch info, offsets into the flags-stripped ("normalized") response (§5.9).
+/// Patch info, offsets into the flags-stripped ("normalized") response.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Libre3PatchInfo {
     pub wear_duration_min: u16,
@@ -89,7 +89,7 @@ fn strip_flags(response: &[u8]) -> Result<&[u8], ProvisionError> {
 }
 
 /// Live EU 3 Plus tap: the reply is flags `00`, then a run of `0xa5` command echoes (one in the
-/// clean case, more when the tag repeats), then the payload whose §5.9 offsets count from there.
+/// clean case, more when the tag repeats), then the payload whose offsets count from there.
 /// Neither the echo nor its length is documented; skipping the run is the only stable anchor.
 fn normalize(response: &[u8]) -> Result<&[u8], ProvisionError> {
     let n = strip_flags(response)?;
@@ -120,7 +120,7 @@ pub fn parse_patch_info(response: &[u8]) -> Result<Libre3PatchInfo, ProvisionErr
     })
 }
 
-/// `0xa0`/`0xa8` answer, §5.9 raw 19 B in the clean case (flags, echo, then fields).
+/// `0xa0`/`0xa8` answer, raw 19 B in the clean case (flags, echo, then fields).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Libre3SwitchResponse {
     /// Colon-joined, display order (wire reversed).
@@ -131,7 +131,7 @@ pub struct Libre3SwitchResponse {
 }
 
 /// Normalized switch reply: status byte, then address, pin, time, crc — 17 bytes. The status
-/// byte carries the sensor's refusal; 0xB1 is the documented account/region mismatch (§8).
+/// byte carries the sensor's refusal; 0xB1 is the account/region mismatch.
 pub fn parse_switch_response(response: &[u8]) -> Result<Libre3SwitchResponse, ProvisionError> {
     let n = normalize(response)?;
     if n.len() != SWITCH_RESPONSE_LEN - 2 {

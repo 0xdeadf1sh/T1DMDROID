@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.3: the first-pair P-256 scalar multiplier, ported 1:1 from the kit's
+//! The first-pair P-256 scalar multiplier, ported 1:1 from the kit's
 //! P256ScalarMultiplier.swift. Scalars are little-endian byte windows (the white-box VM's
 //! convention), points are 32-byte big-endian X||Y affine pairs validated on the curve, and
 //! outputs are the coordinates padded little-endian to 70 bytes. Deliberately NOT the `p256`
@@ -340,7 +340,7 @@ impl JacobianPoint {
     }
 }
 
-/// Bit-by-bit double-and-add over a little-endian scalar window (§5.3 first-pair contract).
+/// Bit-by-bit double-and-add over a little-endian scalar window (first-pair contract).
 pub fn multiply(scalar_le: &[u8], point: &AffinePoint) -> Result<AffinePoint, CryptoError> {
     let Some(top_bit) = highest_set_bit(scalar_le) else {
         return Err(CryptoError::InvalidP256Point);
@@ -374,7 +374,7 @@ fn scalar_bit(scalar_le: &[u8], bit: usize) -> bool {
     (scalar_le[bit / 8] >> (bit % 8)) & 1 != 0
 }
 
-/// §5.3 builder helper: scalar window (≥70 LE bytes) × sensor point (X||Y big-endian), outputs
+/// Builder helper: scalar window (≥70 LE bytes) × sensor point (X||Y big-endian), outputs
 /// as the VM's little-endian-padded-70 form.
 pub fn multiply_padded_70(
     scalar_window_le: &[u8],

@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §12.1/§12.3: the extracted `phone_cert_162b.bin` must parse, be the
+//! The extracted `phone_cert_162b.bin` must parse, be the
 //! `03 03` family, and carry a valid P-256 point; sensor-cert fixtures verify against the
 //! Abbott patch-signing keys. Real cert fixtures come from the out-of-band table dir.
 

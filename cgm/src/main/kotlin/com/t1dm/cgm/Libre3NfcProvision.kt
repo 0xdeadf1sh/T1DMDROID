@@ -8,8 +8,8 @@ import kotlinx.coroutines.ensureActive
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * One NFC tap: patch-info 0xa1 → activate 0xa0 or switch-receiver 0xa8 → [Libre3SensorState]
- * (PLAN_T1DMDROID.md §8). The NfcV plumbing is behind [NfcVLink] so the flow runs on host tests.
+ * One NFC tap: patch-info 0xa1 → activate 0xa0 or switch-receiver 0xa8 → [Libre3SensorState].
+ * The NfcV plumbing is behind [NfcVLink] so the flow runs on host tests.
  */
 class Libre3NfcProvision(
     private val link: NfcVLink,
@@ -89,7 +89,7 @@ class Libre3NfcProvision(
             return Libre3Call.Failed("patch-info transceive: ${e.message}")
         }
         Log.d(TAG, "patch-info reply ${reply.toHex()}")
-        // Rust skips the ISO flags byte and the sensor's 0xa5 echo run itself (§5.9, live EU tap).
+        // Rust skips the ISO flags byte and the sensor's 0xa5 echo run itself (live EU tap).
         return native.nfcParsePatchInfo(reply)
     }
 

@@ -1,4 +1,4 @@
-//! PLAN_T1DMDROID.md §5.3: the first-pair Phase 5 session-key surfaces, ported 1:1 from the
+//! The first-pair Phase 5 session-key surfaces, ported 1:1 from the
 //! kit's SessionKey.swift. The Phase 5 key source composes the accepted null entropy (633fa8),
 //! the bundled entry source, the Phase 4 sensor ephemeral point, and the sensor certificate's
 //! static point; the raw key is the white-box 66→16 schedule (phase5). The kit's older
@@ -175,7 +175,7 @@ where
 /// Kit `SessionKey.makeFirstPairNativeEphemeral(maxAttempts:entropySource:)` (SessionKey.swift
 /// L134-155): sample the accepted null-branch entropy, derive the native null scalar for
 /// Phase 5, and send the `process2(5)` fixed-point public point derived from that same
-/// entropy. The entropy coupling is the §5.3 constraint: a random ephemeral never reaches a
+/// entropy. The entropy coupling is the first-pair constraint: a random ephemeral never reaches a
 /// verified Phase 6.
 pub fn make_first_pair_native_ephemeral<F>(
     max_attempts: usize,

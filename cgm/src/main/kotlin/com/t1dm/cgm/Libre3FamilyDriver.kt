@@ -26,13 +26,13 @@ class Libre3FamilyDriver(
 ) : CgmFamilyDriver {
 
     /**
-     * PLAN_T1DMDROID.md §4: everything a pairing session needs beyond the stored sensor state.
+     * Everything a pairing session needs beyond the stored sensor state.
      * Address-keyed, so [BluetoothDevice] stays in the app wiring and this class stays
      * Android-free; the app container supplies the transport, the tables dir and the native seam.
      */
     class PairingStack(
         val native: Libre3Native,
-        /** Resolved per session; null (adapter off, §9 tables not pushed) refuses the session. */
+        /** Resolved per session; null (adapter off, tables not pushed) refuses the session. */
         val tablesDir: () -> String?,
         /** Transport for a stored address; null = unreachable right now. */
         val transportAt: (address: String, scope: CoroutineScope, log: CgmSensorLog) -> Libre3GattTransport?,
@@ -103,9 +103,9 @@ class Libre3FamilyDriver(
     }
 
     /**
-     * PLAN_T1DMDROID.md §4: the pairing lifecycle for a provisioned (adoptable) sensor. The
+     * The pairing lifecycle for a provisioned (adoptable) sensor. The
      * stored state is the gate — undecodable blobs stay on disk untouched (the only copy), the
-     * §9 tables dir is re-checked per session, and pairing-stack absence (host tests, or the app
+     * tables dir is re-checked per session, and pairing-stack absence (host tests, or the app
      * wiring pre-phase-4) keeps the registry from building a link at all.
      */
     override suspend fun createSession(
@@ -232,10 +232,10 @@ class Libre3FamilyDriver(
 
         const val BRAND: String = "Libre 3"
 
-        /** PLAN_T1DMDROID.md §5.1: the primary data service, also the scan filter. */
+        /** The primary data service, also the scan filter. */
         val SERVICE_UUID: UUID = UUID.fromString("089810CC-EF89-11E9-81B4-2A2AE2DBCCE4")
 
-        /** PLAN_T1DMDROID.md §5.7: warmup = 60 min default from currentLifeCount. */
+        /** Warmup = 60 min default from currentLifeCount. */
         const val WARMUP_WINDOW_MIN: Int = 60
 
         /** EU 3 Plus: NFC patch-info reports 21600 min (live 2026-09-24), not 14 d. */

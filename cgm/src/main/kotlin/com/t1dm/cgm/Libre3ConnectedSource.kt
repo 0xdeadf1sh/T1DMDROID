@@ -21,9 +21,9 @@ import java.security.SecureRandom
 import java.util.TimeZone
 
 /**
- * PLAN_T1DMDROID.md §4: the registry's handle on one Libre 3. start() pairs (§5.3/§5.4 via
- * [Libre3Session]) and, on Established, hands the OPEN link to [Libre3DataStream] — the §5.7
- * data plane streams on the same GATT link the handshake ran on (§4: a fresh reconnect would
+ * The registry's handle on one Libre 3. start() pairs (via
+ * [Libre3Session]) and, on Established, hands the OPEN link to [Libre3DataStream] — the
+ * data plane streams on the same GATT link the handshake ran on (a fresh reconnect would
  * re-run the whole VM handshake). Readings/status flow from the stream; on pairing or stream
  * failure the source goes SignalLost. kEnc/ivEnc stay session-scoped; kAuth (when the machine
  * ever carries one) is the driver's to persist; the driver owns state.
@@ -41,7 +41,7 @@ class Libre3ConnectedSource(
     /** Injected R2 for tests; the session mints its own otherwise. */
     private val r2: ByteArray? = null,
     private val random: SecureRandom? = null,
-    /** §5.7 data-plane factory; a stated wear of 0 goes as none, so no reading is "expired". */
+    /** Data-plane factory; a stated wear of 0 goes as none, so no reading is "expired". */
     private val startDataPlane: (kEnc: ByteArray, ivEnc: ByteArray) -> Libre3Call<Libre3DataPlaneHandle> =
         { kEnc, ivEnc -> native.startDataPlane(kEnc, ivEnc, WARMUP_WINDOW_MIN, sensor.statedLifetimeMin) },
     /** The stream's arm-round settle delay; 0 in tests. */
@@ -74,7 +74,7 @@ class Libre3ConnectedSource(
     override val backfillInFlight: StateFlow<Boolean> = _backfillInFlight.asStateFlow()
 
     /**
-     * §15: the classified last failure, for the panel's row. Set on a pairing or stream
+     * The classified last failure, for the panel's row. Set on a pairing or stream
      * failure, cleared when a session establishes again; an ordinary SignalLost is the status,
      * not a fault, and sets nothing.
      */
@@ -130,7 +130,7 @@ class Libre3ConnectedSource(
         }
     }
 
-    /** §5.7 post-Established driver loop, in the same job: status/readings stream-driven. */
+    /** Post-Established driver loop, in the same job: status/readings stream-driven. */
     private suspend fun runStream(kEnc: ByteArray, ivEnc: ByteArray) {
         val dataStream = Libre3DataStream(
             sourceId = descriptor.id,
@@ -172,7 +172,7 @@ class Libre3ConnectedSource(
     }
 
     /**
-     * §15 at the [Libre3Native] boundary: the failure class names the panel's line, the reason
+     * At the [Libre3Native] boundary: the failure class names the panel's line, the reason
      * keeps the detail (the Rust spellings ride through unchanged — fail-closed, never coerced).
      */
     private fun classifyFailure(f: Libre3Session.Outcome.Failed): UiText = when {
@@ -230,7 +230,7 @@ class Libre3ConnectedSource(
     private companion object {
         const val TAG = "Libre3Pair"
 
-        /** §5.7 warmup = 60 min default from currentLifeCount (SensorLifecycle.swift L10). */
+        /** Warmup = 60 min default from currentLifeCount (SensorLifecycle.swift L10). */
         const val WARMUP_WINDOW_MIN = 60
 
         /** RSSI poll cadence, the Ct5 mirror (Ct5ConnectedSource.RSSI_POLL_MS). */

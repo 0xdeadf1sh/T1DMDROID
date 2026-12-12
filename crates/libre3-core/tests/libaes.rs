@@ -1,6 +1,6 @@
-//! PLAN_T1DMDROID.md §12.1: LibAESTests.swift ported 1:1 — key-setup/block vectors, CCM over
+//! LibAESTests.swift ported 1:1 — key-setup/block vectors, CCM over
 //! libaes, the Phase 5 wire block, and CCM over the 5defec primitive with the live tuple.
-//! Tables load from $LIBRE3_TABLES_DIR (delivered out of band, §9); the suite skips itself
+//! Tables load from $LIBRE3_TABLES_DIR (delivered out of band); the suite skips itself
 //! when the variable is unset so CI still covers the table-free modules.
 
 use libre3_core::libaes::{self, LibAESTables};
