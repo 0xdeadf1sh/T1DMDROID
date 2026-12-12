@@ -436,11 +436,11 @@
     <string name="settings_privacy_tiles_label">Map tiles</string>
     <string name="settings_privacy_tiles_sub">Exercise map; OpenStreetMap sees which tiles you view</string>
     <string name="settings_privacy_tiles_offline">Off while Offline is on</string>
-    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
-    <string name="settings_crumb_polyphemus">Polyphemus</string>
-    <string name="settings_hub_polyphemus_row">Polyphemus settings</string>
-    <string name="settings_hub_polyphemus_row_sub">Encrypted analysis server, code, keys</string>
-    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_privacy_dest_polyphemus">Polyphemus server</string>
+    <string name="settings_crumb_polyphemus">Polyphemus server</string>
+    <string name="settings_hub_polyphemus_row">Polyphemus server settings</string>
+    <string name="settings_hub_polyphemus_row_sub">Encrypted analysis, code, keys</string>
+    <string name="settings_polyphemus_sec">Polyphemus server</string>
     <string name="settings_polyphemus_analyze_label">Encrypted analysis</string>
     <string name="settings_polyphemus_analyze_sub">Sends encrypted photo features to your server, never the photo</string>
     <string name="settings_polyphemus_url_label">Server</string>

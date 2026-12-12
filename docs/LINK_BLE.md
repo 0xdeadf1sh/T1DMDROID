@@ -2,7 +2,7 @@
 
 The specification is [`SPEC/link.md`](https://github.com/0xdeadf1sh/T1DMCOMMON/blob/main/SPEC/link.md)
 in T1DMCOMMON, checked out beside this repository at `../T1DMCOMMON/SPEC/link.md`. This stub
-carries only what is local to T1DMDROID.
+carries only what is local to Polyphemus.
 
 | Part | Where |
 | --- | --- |

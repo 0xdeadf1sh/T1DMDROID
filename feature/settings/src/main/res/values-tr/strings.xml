@@ -418,11 +418,11 @@
     <string name="settings_privacy_tiles_label">Harita döşemeleri</string>
     <string name="settings_privacy_tiles_sub">Egzersiz haritası; OpenStreetMap hangi döşemeleri gördüğünüzü görür</string>
     <string name="settings_privacy_tiles_offline">Çevrimdışı açıkken kapalı</string>
-    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
-    <string name="settings_crumb_polyphemus">Polyphemus</string>
-    <string name="settings_hub_polyphemus_row">Polyphemus ayarları</string>
-    <string name="settings_hub_polyphemus_row_sub">Şifreli analiz sunucusu, kod, anahtarlar</string>
-    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_privacy_dest_polyphemus">Polyphemus sunucusu</string>
+    <string name="settings_crumb_polyphemus">Polyphemus sunucusu</string>
+    <string name="settings_hub_polyphemus_row">Polyphemus sunucusu ayarları</string>
+    <string name="settings_hub_polyphemus_row_sub">Şifreli analiz, kod, anahtarlar</string>
+    <string name="settings_polyphemus_sec">Polyphemus sunucusu</string>
     <string name="settings_polyphemus_analyze_label">Şifreli analiz</string>
     <string name="settings_polyphemus_analyze_sub">Sunucunuza şifreli fotoğraf öznitelikleri gönderir, fotoğrafı asla</string>
     <string name="settings_polyphemus_url_label">Sunucu</string>

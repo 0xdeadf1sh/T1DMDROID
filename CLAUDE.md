@@ -1,4 +1,4 @@
-# T1DMDROID — local rules
+# Polyphemus — local rules
 
 ## Orient before you edit
 
@@ -12,7 +12,7 @@ restated here, and this file is only what is local and operational.
   and sign conventions, **the two risk spaces**, curve semantics, the forecast
   layout, authority and ordering. Normative: where this repository's code
   disagrees with it, one of the two is a defect and neither may be assumed right.
-- `../T1DMCOMMON/PROJECTS/T1DMDROID.md` — the target device, the HyperOS traps,
+- `../T1DMCOMMON/PROJECTS/Polyphemus.md` — the target device, the HyperOS traps,
   the build traps, the debugging discipline, the link.
 
 `docs/` is the interface documentation — `CGM.md`, `INFERENCE.md` and
@@ -47,7 +47,7 @@ commit being pushed. The hook is untracked; a fresh clone has none. `publish-aud
 live on `private` only: they name what they hunt for, so do not name it in a file
 that lives on `main`, this one included.
 
-**Everything outside that seam belongs on both branches** — see *T1DMDROID has
+**Everything outside that seam belongs on both branches** — see *Polyphemus has
 two branches, and most work belongs on both* in `../T1DMCOMMON/CLAUDE.md`.
 Inference, calculators, alarms, storage, sync, the link, the UI, the build: a
 change to any of it applies to `main` as much as to `private`. Land it as its own
@@ -133,7 +133,7 @@ The rail invariants and the golden vectors are cheap and catch the errors that
 matter most.
 
 For the Rust core, run **both** `cargo test` and `cargo build --release`; see
-*Build traps* in `../T1DMCOMMON/PROJECTS/T1DMDROID.md` for why the first alone
+*Build traps* in `../T1DMCOMMON/PROJECTS/Polyphemus.md` for why the first alone
 lets a broken release through.
 
 ## Keep `T1DMCOMMON` true

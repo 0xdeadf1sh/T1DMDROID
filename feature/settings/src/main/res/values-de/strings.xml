@@ -418,11 +418,11 @@
     <string name="settings_privacy_tiles_label">Kartenkacheln</string>
     <string name="settings_privacy_tiles_sub">Trainingskarte; OpenStreetMap sieht, welche Kacheln Sie ansehen</string>
     <string name="settings_privacy_tiles_offline">Aus, solange Offline an ist</string>
-    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
-    <string name="settings_crumb_polyphemus">Polyphemus</string>
-    <string name="settings_hub_polyphemus_row">Polyphemus-Einstellungen</string>
-    <string name="settings_hub_polyphemus_row_sub">Server für verschlüsselte Analyse, Code, Schlüssel</string>
-    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_privacy_dest_polyphemus">Polyphemus-Server</string>
+    <string name="settings_crumb_polyphemus">Polyphemus-Server</string>
+    <string name="settings_hub_polyphemus_row">Polyphemus-Server-Einstellungen</string>
+    <string name="settings_hub_polyphemus_row_sub">Verschlüsselte Analyse, Code, Schlüssel</string>
+    <string name="settings_polyphemus_sec">Polyphemus-Server</string>
     <string name="settings_polyphemus_analyze_label">Verschlüsselte Analyse</string>
     <string name="settings_polyphemus_analyze_sub">Sendet verschlüsselte Fotomerkmale an Ihren Server, nie das Foto</string>
     <string name="settings_polyphemus_url_label">Server</string>

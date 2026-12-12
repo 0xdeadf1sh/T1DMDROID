@@ -2,7 +2,7 @@ package com.t1dm.fhe
 
 import java.io.File
 
-/** Client side of the CKKS exchange (POLYPHEMUS docs/contract.md §5-6). Blocking; call off main. */
+/** CKKS client side (polyphemus-server docs/contract.md §5-6). Blocking; call off main. */
 interface CkksClient {
     /** False when this build carries no native library (built without the OpenFHE prefix). */
     val available: Boolean get() = true

@@ -1,7 +1,7 @@
 ---
 name: terse-ui-text
 description: >-
-  The house rule for USER-FACING TEXT in the T1DMDROID app: default to NOT adding text at all, and
+  The house rule for USER-FACING TEXT in the Polyphemus app: default to NOT adding text at all, and
   where a string is unavoidable, keep it EXTREMELY short. Read this BEFORE writing or editing any
   string the user will see — a Compose `Text("…")`, a string resource, a label, subtitle, section
   header, `SettingsNote`, dialog title/body/button, snackbar/toast, notification, alarm, predictive

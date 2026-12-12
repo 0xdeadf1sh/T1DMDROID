@@ -437,11 +437,11 @@
     <string name="settings_privacy_tiles_label">Tuiles de carte</string>
     <string name="settings_privacy_tiles_sub">Carte d\'exercice ; OpenStreetMap voit quelles tuiles vous consultez</string>
     <string name="settings_privacy_tiles_offline">Désactivé tant que Hors ligne est actif</string>
-    <string name="settings_privacy_dest_polyphemus">Polyphemus</string>
-    <string name="settings_crumb_polyphemus">Polyphemus</string>
-    <string name="settings_hub_polyphemus_row">Réglages Polyphemus</string>
-    <string name="settings_hub_polyphemus_row_sub">Serveur d\'analyse chiffrée, code, clés</string>
-    <string name="settings_polyphemus_sec">Polyphemus</string>
+    <string name="settings_privacy_dest_polyphemus">Serveur Polyphemus</string>
+    <string name="settings_crumb_polyphemus">Serveur Polyphemus</string>
+    <string name="settings_hub_polyphemus_row">Réglages du serveur Polyphemus</string>
+    <string name="settings_hub_polyphemus_row_sub">Analyse chiffrée, code, clés</string>
+    <string name="settings_polyphemus_sec">Serveur Polyphemus</string>
     <string name="settings_polyphemus_analyze_label">Analyse chiffrée</string>
     <string name="settings_polyphemus_analyze_sub">Envoie à votre serveur les caractéristiques chiffrées de la photo, jamais la photo</string>
     <string name="settings_polyphemus_url_label">Serveur</string>

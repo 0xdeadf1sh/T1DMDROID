@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="analyze_open_settings">Polyphemus settings</string>
+    <string name="analyze_open_settings">Polyphemus server settings</string>
     <string name="analyze_unsupported">Not in this build</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Redeem</string>
@@ -52,7 +52,7 @@
     <string name="analyze_step_evaluating">Evaluating</string>
     <string name="analyze_step_decrypting">Decrypting</string>
 
-    <string name="analyze_fail_off">Off in Polyphemus settings</string>
+    <string name="analyze_fail_off">Off in Polyphemus server settings</string>
     <string name="analyze_fail_offline">Offline</string>
     <string name="analyze_fail_no_server">No server set</string>
     <string name="analyze_fail_cleartext">Plain http to a host not allowed</string>
@@ -218,7 +218,7 @@
     <string name="reports_empty">No reports</string>
     <string name="reports_tab_list">Reports</string>
     <string name="reports_tab_trends">Trends</string>
-    <string name="captures_prompt_title">Analyze with Polyphemus?</string>
+    <string name="captures_prompt_title">Analyze with Polyphemus server?</string>
     <string name="captures_prompt_server">Server</string>
     <string name="captures_prompt_plain">Allow plain http to this host</string>
     <string name="captures_prompt_code">Invite code</string>

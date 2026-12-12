@@ -3,7 +3,7 @@ name = "t1dm-core"
 version = "0.0.0"
 edition = "2021"
 publish = false
-description = "Correctness core for T1DMDROID (AiDEX decode, model pre/post, curves, link crypto)."
+description = "Correctness core for Polyphemus (AiDEX decode, model pre/post, curves, link crypto)."
 
 [lib]
 name = "t1dm_core"

@@ -1,7 +1,7 @@
 ---
 name: android-device-testing
 description: >-
-  Deploy, screenshot, and verify the T1DMDROID app on the physical phone using the `android` CLI
+  Deploy, screenshot, and verify the Polyphemus app on the physical phone using the `android` CLI
   (with adb for on-device inspection). Use whenever you need to run / install / launch the app on
   device, capture a screenshot, inspect the UI layout, or confirm a change actually works on-device
   (foreground-service liveness, BLE scan mode, CGM readings landing in the DB). Covers the
@@ -10,7 +10,7 @@ description: >-
   Prefer this over hand-rolled adb for the deploy→screenshot loop.
 ---
 
-# Testing T1DMDROID on-device with the `android` CLI
+# Testing Polyphemus on-device with the `android` CLI
 
 There is a first-class `android` command-line tool on PATH. **Reach for it** to locate build
 artifacts, deploy to the phone, take screenshots, and inspect the UI — it is faster and less

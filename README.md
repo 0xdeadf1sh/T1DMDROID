@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="T1DMDROID" src="assets/banner.svg" width="100%">
+<img alt="Polyphemus" src="assets/banner.svg" width="100%">
 
 **A private health app for Android that keeps every record on the phone.**
 
@@ -23,7 +23,7 @@
 > [!CAUTION]
 > Research use only: not a medical device, not clinically validated, and never to be used for treatment or insulin-dosing decisions.
 
-T1DMDROID logs body measurements, vital signs, sleep, medications, meals and steps. Diabetes is one mode: in it the app is a testbed for biohackers and researchers who run and test machine-learning models on blood glucose. On the phone the app is named Polyphemus.
+Polyphemus logs body measurements, vital signs, sleep, medications, meals and steps. Diabetes is one mode: in it the app is a testbed for biohackers and researchers who run and test machine-learning models on blood glucose.
 
 | Mode | Behaviour |
 | --- | --- |
@@ -137,7 +137,7 @@ Without OpenFHE, debug builds succeed with Analyze reported unavailable, and rel
 
 ## Running on Xiaomi HyperOS / MIUI
 
-- **Settings -> Apps -> T1DMDROID:** Autostart on, battery **No restrictions**, **Pause app activity if unused** off.
+- **Settings -> Apps -> Polyphemus:** Autostart on, battery **No restrictions**, **Pause app activity if unused** off.
 - **System Bluetooth app:** battery **Unrestricted**.
 - **Recents:** lock the app's card.
 - **Lock-screen glucose:** `adb shell settings put secure lock_screen_show_silent_notifications 1`
