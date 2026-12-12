@@ -20,14 +20,7 @@ import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.util.TimeZone
 
-/**
- * The registry's handle on one Libre 3. start() pairs (via
- * [Libre3Session]) and, on Established, hands the OPEN link to [Libre3DataStream] — the
- * data plane streams on the same GATT link the handshake ran on (a fresh reconnect would
- * re-run the whole VM handshake). Readings/status flow from the stream; on pairing or stream
- * failure the source goes SignalLost. kEnc/ivEnc stay session-scoped; kAuth (when the machine
- * ever carries one) is the driver's to persist; the driver owns state.
- */
+/** One Libre 3: pairs, then streams on the same GATT link; failure goes SignalLost. */
 class Libre3ConnectedSource(
     override val descriptor: CgmSourceDescriptor,
     private val transport: Libre3GattTransport,
@@ -73,11 +66,7 @@ class Libre3ConnectedSource(
     private val _backfillInFlight = MutableStateFlow(false)
     override val backfillInFlight: StateFlow<Boolean> = _backfillInFlight.asStateFlow()
 
-    /**
-     * The classified last failure, for the panel's row. Set on a pairing or stream
-     * failure, cleared when a session establishes again; an ordinary SignalLost is the status,
-     * not a fault, and sets nothing.
-     */
+    /** Last pairing or stream failure, cleared on Established; plain SignalLost sets nothing. */
     private val _failure = MutableStateFlow<UiText?>(null)
     override val failure: StateFlow<UiText?> = _failure.asStateFlow()
 
@@ -171,10 +160,7 @@ class Libre3ConnectedSource(
         }
     }
 
-    /**
-     * At the [Libre3Native] boundary: the failure class names the panel's line, the reason
-     * keeps the detail (the Rust spellings ride through unchanged — fail-closed, never coerced).
-     */
+    /** Failure class picks the panel line; the Rust reason passes through unchanged. */
     private fun classifyFailure(f: Libre3Session.Outcome.Failed): UiText = when {
         f.reason.contains("account mismatch") -> UiText.res(R.string.cgm_failure_account)
 
