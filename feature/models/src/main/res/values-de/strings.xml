@@ -159,7 +159,7 @@
     <string name="models_grid_caption">x Istwert | y Progn. | mg/dL | %1$d min | n=%2$d</string>
     <string name="models_off_scale">%1$d außerhalb der Skala</string>
 
-    <string name="models_pdf_title">T1DM - Backtest-Bericht</string>
+    <string name="models_pdf_title">Polyphemus -Backtest-Bericht</string>
     <string name="models_pdf_model">Modell %1$s</string>
     <string name="models_pdf_summary">%1$s | %2$s / %3$s Prognosen | %4$s | beendet %5$s</string>
     <string name="models_pdf_bg_caption">BG in mg/dL. Rohe Fächer: keine Band-Rekalibrierung.</string>

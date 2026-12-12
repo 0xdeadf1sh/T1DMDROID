@@ -2,14 +2,14 @@ import org.gradle.api.tasks.Exec
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    id("t1dm.android.rust")
+    id("polyphemus.android.rust")
 }
 
 // One entry per cdylib the app links: package, the debug .so library-mode bindgen reads, bindgen bin.
 data class Crate(val pkg: String, val lib: String, val bindgen: String)
 
 val crates = listOf(
-    Crate("t1dm-core", "libt1dm_core.so", "uniffi-bindgen"),
+    Crate("polyphemus-core", "libpolyphemus_core.so", "uniffi-bindgen"),
     Crate("libre3-core", "liblibre3_core.so", "libre3-uniffi-bindgen"),
 )
 val crateDirs = crates.map { rootProject.layout.projectDirectory.dir("crates/${it.pkg}") }
@@ -17,7 +17,7 @@ val generatedUniffiDir = layout.buildDirectory.dir("generated/uniffi")
 val generatedJniLibsDir = layout.buildDirectory.dir("generated/jniLibs")
 
 android {
-    namespace = "com.t1dm.core.nativecore"
+    namespace = "com.polyphemus.core.nativecore"
     sourceSets["main"].java.srcDir(generatedUniffiDir)
     sourceSets["main"].jniLibs.srcDir(generatedJniLibsDir)
 }
@@ -64,9 +64,9 @@ val generateUniffiBindings = tasks.register<Exec>("generateUniffiBindings") {
 
 val cargoNdkBuild = tasks.register<Exec>("cargoNdkBuild") {
     group = "rust"
-    description = "Cross-build the cdylibs for every t1dm.abis entry into jniLibs via cargo-ndk."
+    description = "Cross-build the cdylibs for every polyphemus.abis entry into jniLibs via cargo-ndk."
     workingDir = rootProject.projectDir
-    val abis = providers.gradleProperty("t1dm.abis").get().split(',')
+    val abis = providers.gradleProperty("polyphemus.abis").get().split(',')
     // Without these inputs Gradle calls the task up-to-date and repackages a stale .so.
     crateDirs.forEach { inputs.dir(it) }
     inputs.file(rootProject.layout.projectDirectory.file("Cargo.lock"))

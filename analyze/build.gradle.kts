@@ -1,11 +1,11 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
 }
 
 android {
-    namespace = "com.t1dm.analyze"
+    namespace = "com.polyphemus.analyze"
     defaultConfig {
-        ndk { abiFilters += providers.gradleProperty("t1dm.abis").get().split(',') }
+        ndk { abiFilters += providers.gradleProperty("polyphemus.abis").get().split(',') }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     testOptions {

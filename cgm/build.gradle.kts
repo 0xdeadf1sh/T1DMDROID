@@ -1,9 +1,9 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
 }
 
 android {
-    namespace = "com.t1dm.cgm"
+    namespace = "com.polyphemus.cgm"
     // The source logs via android.util.Log; unmocked android.* stubs throw "not mocked".
     testOptions {
         unitTests.isReturnDefaultValues = true

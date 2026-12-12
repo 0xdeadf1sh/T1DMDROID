@@ -1,4 +1,4 @@
 {
-  global: Java_com_t1dm_fhe_*;
+  global: Java_com_polyphemus_fhe_*;
   local: *;
 };

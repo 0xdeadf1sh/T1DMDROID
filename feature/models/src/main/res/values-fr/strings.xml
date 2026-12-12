@@ -167,7 +167,7 @@
     <string name="models_off_scale">%1$d hors échelle</string>
 
     <!-- Backtest PDF -->
-    <string name="models_pdf_title">T1DM - Rapport de rétrotest</string>
+    <string name="models_pdf_title">Polyphemus -Rapport de rétrotest</string>
     <string name="models_pdf_model">Modèle %1$s</string>
     <string name="models_pdf_summary">%1$s | %2$s / %3$s prévisions | %4$s | terminé %5$s</string>
     <string name="models_pdf_bg_caption">BG en mg/dL. Éventails bruts : sans recalibration de bande.</string>

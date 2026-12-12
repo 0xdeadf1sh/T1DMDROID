@@ -143,8 +143,8 @@
     <string name="app_backup_settings_not_restored">Einstellungen konnten nicht wiederhergestellt werden</string>
     <string name="app_backup_too_large">Datei ist zu groß für ein Backup</string>
     <string name="app_about_license">MIT - keine Gewährleistung - Volltext in LICENSE</string>
-    <string name="app_about_native_alive">t1dm-core (uniffi) - aktiv</string>
-    <string name="app_about_native_stub">t1dm-core - Stub / nicht verfügbar</string>
+    <string name="app_about_native_alive">polyphemus-core (uniffi) - aktiv</string>
+    <string name="app_about_native_stub">polyphemus-core - Stub / nicht verfügbar</string>
 
     <string name="app_log_label_meal">%1$s g (GI %2$s)</string>
     <plurals name="app_log_label_builder">
@@ -264,7 +264,7 @@
     </plurals>
     <string name="app_config_backup_not_json">Keine gültige Backup-Datei (JSON nicht lesbar).</string>
     <string name="app_config_not_json">Keine gültige Konfigurationsdatei (JSON nicht lesbar).</string>
-    <string name="app_config_wrong_format">Keine T1DM-Konfigurationsdatei (Formatkennung fehlt oder falsch).</string>
+    <string name="app_config_wrong_format">Keine Polyphemus-Konfigurationsdatei (Formatkennung fehlt oder falsch).</string>
     <string name="app_config_no_settings_block">Konfigurationsdatei hat keinen Einstellungsblock zum Importieren.</string>
     <string name="app_config_no_recognised">Konfigurationsdatei enthielt keine erkannten Einstellungen.</string>
 
@@ -303,7 +303,7 @@
     <string name="app_vendor_background_startup">Start im Hintergrund</string>
     <string name="app_vendor_app_launch">App-Start</string>
 
-    <string name="app_pdf_title">T1DM - Statistikbericht</string>
+    <string name="app_pdf_title">Polyphemus - Statistikbericht</string>
     <string name="app_pdf_header">Fenster %1$s   |   Ziel %2$s-%3$s mg/dL   |   Einheiten %4$s   |   Erstellt %5$s</string>
     <plurals name="app_pdf_summary">
         <item quantity="one">n = %1$s Werte über %2$s Tage.  Werte unten in mg/dL.</item>

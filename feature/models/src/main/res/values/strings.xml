@@ -163,7 +163,7 @@
     <string name="models_off_scale">%1$d off-scale</string>
 
     <!-- Backtest PDF -->
-    <string name="models_pdf_title">T1DM - Backtest report</string>
+    <string name="models_pdf_title">Polyphemus -Backtest report</string>
     <string name="models_pdf_model">Model %1$s</string>
     <string name="models_pdf_summary">%1$s | %2$s / %3$s forecasts | %4$s | finished %5$s</string>
     <string name="models_pdf_bg_caption">BG in mg/dL. Raw fans: no band recalibration.</string>

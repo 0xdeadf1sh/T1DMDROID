@@ -1,5 +1,5 @@
 plugins {
-    id("t1dm.jvm.library")
+    id("polyphemus.jvm.library")
 }
 
 dependencies {

@@ -2,7 +2,7 @@
 #
 # The app has two native surfaces R8 cannot reason about, both mapped by NAME/REFLECTION at runtime,
 # so shrinking or renaming their members corrupts the FFI ABI (compiles clean, crashes on first call):
-#   1. the Rust core (`t1dm-core`) reached through uniffi's JNA bindings, and
+#   1. the Rust core (`polyphemus-core`) reached through uniffi's JNA bindings, and
 #   2. ExecuTorch's JNI inference runtime.
 
 # ── JNA — uniffi loads the Rust .so through JNA, which maps Java method names to native symbols and

@@ -2,7 +2,7 @@ name: build
 
 # Phase 0 build gate: assemble both flavors of the Android app (job A) and run the
 # Rust core's host tests (job B). NDK is intentionally NOT required — the
-# t1dm.android.rust convention plugin is still a stub (no ndkVersion, no cargo-ndk),
+# polyphemus.android.rust convention plugin is still a stub (no ndkVersion, no cargo-ndk),
 # so assembleDebug builds without a cross-compiled .so.
 on:
   pull_request:

@@ -930,6 +930,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
+name = "polyphemus-core"
+version = "0.0.0"
+dependencies = [
+ "aes",
+ "argon2",
+ "md-5",
+ "polyphemus-link",
+ "rapier2d",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "polyphemus-link"
+version = "0.0.0"
+dependencies = [
+ "aes-gcm",
+ "hkdf",
+ "rand_core",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
 name = "polyval"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1275,36 +1305,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "t1dm-core"
-version = "0.0.0"
-dependencies = [
- "aes",
- "argon2",
- "md-5",
- "rapier2d",
- "serde",
- "serde_json",
- "sha2",
- "t1dm-link",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
-name = "t1dm-link"
-version = "0.0.0"
-dependencies = [
- "aes-gcm",
- "hkdf",
- "rand_core",
- "serde_json",
- "sha2",
- "thiserror",
- "x25519-dalek",
- "zeroize",
 ]
 
 [[package]]

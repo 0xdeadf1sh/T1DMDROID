@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "T1DMDROID"
+rootProject.name = "polyphemus-android"
 
 include(":app")
 

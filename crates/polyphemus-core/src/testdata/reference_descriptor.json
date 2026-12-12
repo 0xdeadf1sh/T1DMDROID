@@ -1,0 +1,313 @@
+{
+  "schema_version": 2,
+  "id": "d16-dilate",
+  "engine": "executorch_xnnpack_fp32",
+  "executorch_version": "1.3.1+cpu",
+  "artifact": "d16-dilate.xnnpack.pte",
+  "precision": "fp32",
+  "arch_version": "risk-v7",
+  "io": {
+    "input_patches": {
+      "name": "patches",
+      "shape": [
+        1,
+        340,
+        24
+      ],
+      "dtype": "fp32",
+      "layout": "step-major: flat = t*N_INPUT_FEATURES + feat",
+      "note": "already-normalized; graph starts from z-space patches. The horizon is the last PREDICTION_PATCHES rows, bg withheld and the bg_masked bit set; a context patch with no CGM is flagged the same way and is never the last context patch"
+    },
+    "input_mask": {
+      "name": "attn_mask",
+      "shape": [
+        340,
+        340
+      ],
+      "dtype": "fp32",
+      "kind": "additive-float struct",
+      "attend": 0.0,
+      "block": -30000.0,
+      "note": "the sole additive term on the attention logits; position enters through RoPE alone, so nothing is pre-combined here"
+    },
+    "output_head_raw": {
+      "name": "head_raw",
+      "output_index": 0,
+      "shape": [
+        1,
+        4,
+        6,
+        7
+      ],
+      "dtype": "fp32",
+      "space": "kovatchev-risk",
+      "note": "(B, P, S, 1+2*N_SPREADS): col0 median delta; 1..3 tau>.5 spreads .75/.9/.95; 4..6 tau<.5 spreads .25/.1/.05. Row p is horizon patch p, the window's last PREDICTION_PATCHES in order."
+    },
+    "output_time_logits": {
+      "name": "time_logits",
+      "output_index": 1,
+      "shape": [
+        1,
+        4,
+        12
+      ],
+      "dtype": "fp32",
+      "space": "raw-logits",
+      "note": "(B, P, N_BINS): per-horizon-patch hour-of-day bin logits from the co-trained time probe; softmax over the N_BINS hour-of-day circle downstream (Rust). Present iff the time section below is present."
+    },
+    "output_hidden": {
+      "name": "hidden",
+      "output_index": 2,
+      "shape": [
+        1,
+        340,
+        16
+      ],
+      "dtype": "fp32",
+      "space": "trunk-hidden",
+      "note": "(B, T, D_MODEL) final-normed hidden state per PATCH \u2014 the adapter seam. The nodes are the last PREDICTION_PATCHES + 1 rows: the last context patch, then the horizon. Apply the head block's step_weight to them and feed its MLP to reproduce head_raw, with or without a low-rank adapter."
+    }
+  },
+  "time": {
+    "output_index": 1,
+    "output_name": "time_logits",
+    "shape": [
+      1,
+      4,
+      12
+    ],
+    "n_bins": 12,
+    "bin_hours": 2.0,
+    "layout": "per horizon patch: row p = the hour-of-day bin logits of horizon patch p",
+    "value_kind": "raw logits (softmax over the N_BINS-bin hour-of-day circle)",
+    "bin_centers_hours": [
+      1.0,
+      3.0,
+      5.0,
+      7.0,
+      9.0,
+      11.0,
+      13.0,
+      15.0,
+      17.0,
+      19.0,
+      21.0,
+      23.0
+    ],
+    "circle": "bin k center angle th_k = 2*pi*center_hour_k/24; hour 0 at angle 0, increasing with hour",
+    "reduction": "origin_slot",
+    "reduction_detail": {
+      "slot_index": 0,
+      "steps": [
+        "probs = softmax(time_logits[0, 0, :])",
+        "res = sum_k probs[k] * (cos th_k, sin th_k)   # th_k = 2*pi*center_hour_k/24",
+        "hour = (atan2(res.sin, res.cos) mod 2*pi) * 24/(2*pi)",
+        "R = hypot(res.cos, res.sin)   # in [0,1], concentration/confidence"
+      ],
+      "note": "R in [0,1]: R->1 a concentrated (confident) phase belief, R->0 diffuse/ambiguous."
+    },
+    "alt_reduction": {
+      "name": "aggregate_origin_belief",
+      "advance_hours_per_patch": 0.5
+    },
+    "detach": false,
+    "co_trains_trunk": true
+  },
+  "geometry": {
+    "T": 340,
+    "PATCH_SIZE": 6,
+    "N_INPUT_FEATURES": 4,
+    "PATCH_DIM": 24,
+    "PREDICTION_PATCHES": 4,
+    "MIN_CONTEXT_PATCHES": 48,
+    "MAX_CONTEXT_PATCHES": 336,
+    "ARCH_MAX_CONTEXT_PATCHES": 336,
+    "HEAD_ROWS": "the last PREDICTION_PATCHES patches",
+    "SPLINE_NODES": 5,
+    "D_MODEL": 16,
+    "N_LAYERS": 16,
+    "N_HEADS": 1,
+    "HEAD_DIM": 16,
+    "CHANNEL_NAMES": [
+      "bg_absolute",
+      "carb_intake",
+      "insulin_combined"
+    ],
+    "CHANNEL_TO_FEAT": {
+      "0": 1,
+      "1": 2
+    },
+    "NON_MASKABLE_FEATS": [
+      0
+    ],
+    "MASKABLE_FEATS": [
+      1,
+      2
+    ]
+  },
+  "inputs": {
+    "layout": "curves",
+    "masked_channel_policy": "announced",
+    "channels": [
+      {
+        "name": "bg_absolute",
+        "transform": "kovatchev"
+      },
+      {
+        "name": "carb_intake",
+        "transform": "log1p"
+      },
+      {
+        "name": "insulin_combined",
+        "transform": "log1p"
+      }
+    ]
+  },
+  "normalization_stats": {
+    "bg_absolute": {
+      "mean": 0.15462544974122547,
+      "std": 1.0604166602508778
+    },
+    "carb_intake": {
+      "mean": 0.2789949640387876,
+      "std": 0.4557762468369288
+    },
+    "insulin_combined": {
+      "mean": 0.10866761317145504,
+      "std": 0.09156040707619355
+    }
+  },
+  "constants": {
+    "ROPE_BASE": 1000,
+    "RMSNORM_EPS": 1e-06,
+    "NORMALIZE_STD_FLOOR": 1e-08,
+    "BG_QUANTILE_SPREAD_MIN": 0.001,
+    "SPREAD_TIE_BETA": 1.0,
+    "SPREAD_GROWTH": "sqrt-origin-distance",
+    "N_SPREADS": 3,
+    "N_QUANTILES": 7,
+    "QUANTILE_LEVELS": [
+      0.05,
+      0.1,
+      0.25,
+      0.5,
+      0.75,
+      0.9,
+      0.95
+    ],
+    "MEDIAN_IDX": 3,
+    "neg_fill": -30000.0,
+    "PREDICTION_HORIZON_HOURS": 2
+  },
+  "kovatchev": {
+    "SCALE": 2.2211457449985317,
+    "POWER": 1.084,
+    "OFFSET": 5.540076976170212,
+    "BG_CLAMP_MIN": 1.0,
+    "BG_CLAMP_MAX": 400.0,
+    "RISK_CLAMP_MIN": -12.305318402584799,
+    "RISK_CLAMP_MAX": 3.1622776601683804
+  },
+  "conformal": {
+    "enabled": false,
+    "note": "simulator-fit delta omitted for real CGM; raw bands are bit-identical (INFERENCE.md \u00a78.4)"
+  },
+  "head": {
+    "file": "d16-dilate.head.bin",
+    "dtype": "fp32",
+    "byte_order": "little",
+    "layout": "flat C-contiguous tensors concatenated in the order listed below",
+    "activation": "silu",
+    "sha256": "039f01607a4741f8dec1b2fff123e14a528861b39ebbd36f16665c90721eb305",
+    "bytes": 3132,
+    "d_model": 16,
+    "hidden": 16,
+    "out_dim": 7,
+    "tensors": [
+      {
+        "name": "l0.weight",
+        "shape": [
+          16,
+          16
+        ]
+      },
+      {
+        "name": "l0.bias",
+        "shape": [
+          16
+        ]
+      },
+      {
+        "name": "l1.weight",
+        "shape": [
+          16,
+          16
+        ]
+      },
+      {
+        "name": "l1.bias",
+        "shape": [
+          16
+        ]
+      },
+      {
+        "name": "l2.weight",
+        "shape": [
+          7,
+          16
+        ]
+      },
+      {
+        "name": "l2.bias",
+        "shape": [
+          7
+        ]
+      },
+      {
+        "name": "step_weight",
+        "shape": [
+          24,
+          5
+        ]
+      }
+    ],
+    "note": "head_raw[b,p,s,:] = l2(silu(l1(silu(l0(H[b,p,s]))))), H the step state of step s of horizon patch p: row p*S+s of step_weight applied to the last PREDICTION_PATCHES + 1 rows of hidden",
+    "decoder": "learned-step-weights"
+  },
+  "model_card": {
+    "param_count": 31371,
+    "val_step": 9999,
+    "reference_metrics": {
+      "source": "sim-validation",
+      "note": "held-out simulator validation at the exported checkpoint (polyphemus-ai train.py); reference only, not on-device realized accuracy",
+      "horizons_min": [
+        30,
+        60,
+        120
+      ],
+      "rmse_mgdl": [
+        15.3636,
+        22.6862,
+        33.0134
+      ],
+      "mard_pct": [
+        7.7377,
+        11.2239,
+        21.7584
+      ],
+      "clarke_a_pct": [
+        96.5,
+        85.2,
+        71.2
+      ],
+      "coverage90": [
+        0.88,
+        0.883,
+        0.91
+      ],
+      "clarke_ab_pct": 97.9958,
+      "tod_mae_h": 0.357,
+      "tod_mae_hiconf_h": 0.2701
+    }
+  }
+}

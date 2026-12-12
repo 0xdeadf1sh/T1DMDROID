@@ -31,7 +31,7 @@ Keep track of your weight, blood pressure, heart rate, sleep, medications, meals
 - **On the phone:** every record stays in the app's private storage.
 - **Up to four CGMs at once** over Bluetooth LE: **AiDEX X / LinX**, **Anytime CT5**, **Libre 3**.
 - **On-device inference:** user-supplied ExecuTorch models run on the live CGM output.
-- **Encrypted link** to T1DMKDE (desktop) and other paired receivers.
+- **Encrypted link** to polyphemus-kde (desktop) and other paired receivers.
 - **Four off-phone paths,** each behind its own switch.
 - **Platform:** Android 12+, arm64 and x86_64, sideloaded.
 
@@ -56,7 +56,7 @@ Entries are recorded and charted as entered: no reference ranges, ratings or adv
 | --- | --- |
 | Alarms | Out-of-range and loss-of-signal. |
 | Nightscout | Uploads readings. |
-| Link | Pushes readings and forecasts over encrypted BLE to T1DMKDE (desktop) and any other paired receiver. |
+| Link | Pushes readings and forecasts over encrypted BLE to polyphemus-kde (desktop) and any other paired receiver. |
 | Backup | Export and restore as one gzipped JSON file. |
 | Export | Chosen types over a date range as CSV or JSON. |
 | Health report | A PDF over a date range, with a section per switched-on tracker that holds data. |
@@ -96,10 +96,10 @@ Other protections:
 
 ## Your own model
 
-The app loads an ExecuTorch `.pte` for the XNNPACK backend with its descriptor, as [T1DMAI](https://github.com/0xdeadf1sh/T1DMAI) exports them. The descriptor format is specified in [T1DMCOMMON](https://github.com/0xdeadf1sh/T1DMCOMMON): [`SPEC/inference.md`](https://github.com/0xdeadf1sh/T1DMCOMMON/blob/main/SPEC/inference.md) and, for zoo bundles, [`SPEC/zoo.md`](https://github.com/0xdeadf1sh/T1DMCOMMON/blob/main/SPEC/zoo.md).
+The app loads an ExecuTorch `.pte` for the XNNPACK backend with its descriptor, as [polyphemus-ai](https://github.com/0xdeadf1sh/polyphemus-ai) exports them. The descriptor format is specified in [polyphemus-common](https://github.com/0xdeadf1sh/polyphemus-common): [`SPEC/inference.md`](https://github.com/0xdeadf1sh/polyphemus-common/blob/main/SPEC/inference.md) and, for zoo bundles, [`SPEC/zoo.md`](https://github.com/0xdeadf1sh/polyphemus-common/blob/main/SPEC/zoo.md).
 
 - **Import a zip:** the descriptor, the `.pte` and the head file the descriptor names, picked under **Models -> Import zip**. A zip holds one model.
-- **Zoo bundles** from T1DMAI (classical baselines, LSTM, PatchTST, Chronos-Bolt and others) import the same way. They forecast for display and backtest only.
+- **Zoo bundles** from polyphemus-ai (classical baselines, LSTM, PatchTST, Chronos-Bolt and others) import the same way. They forecast for display and backtest only.
 - **Compare:** **Models -> Compare** ranks every loaded model on the same windows.
 - **Push the files** instead:
 
@@ -125,7 +125,7 @@ scripts/build-openfhe-android.sh
 ./gradlew :app:assemblePublicRelease
 ```
 
-Without OpenFHE, debug builds succeed with Analyze reported unavailable, and release builds fail unless `-Pt1dm.fhe.stub=true` is passed. See [`docs/ANALYZE.md`](docs/ANALYZE.md), *Building*.
+Without OpenFHE, debug builds succeed with Analyze reported unavailable, and release builds fail unless `-Ppolyphemus.fhe.stub=true` is passed. See [`docs/ANALYZE.md`](docs/ANALYZE.md), *Building*.
 
 
 ## Running on Xiaomi HyperOS / MIUI
@@ -140,8 +140,8 @@ Without OpenFHE, debug builds succeed with Analyze reported unavailable, and rel
 
 | Project | Role |
 | --- | --- |
-| [T1DMSIM](https://github.com/0xdeadf1sh/T1DMSIM) | The simulator whose synthetic traces pretrain the model. |
-| [T1DMAI](https://github.com/0xdeadf1sh/T1DMAI) | Trains the model and exports it to ExecuTorch. |
+| [polyphemus-sim](https://github.com/0xdeadf1sh/polyphemus-sim) | The simulator whose synthetic traces pretrain the model. |
+| [polyphemus-ai](https://github.com/0xdeadf1sh/polyphemus-ai) | Trains the model and exports it to ExecuTorch. |
 
 
 ## License

@@ -159,7 +159,7 @@
     <string name="models_grid_caption">x gerçek | y tahmin | mg/dL | %1$d dk | n=%2$d</string>
     <string name="models_off_scale">%1$d ölçek dışı</string>
 
-    <string name="models_pdf_title">T1DM - Geriye dönük test raporu</string>
+    <string name="models_pdf_title">Polyphemus -Geriye dönük test raporu</string>
     <string name="models_pdf_model">Model %1$s</string>
     <string name="models_pdf_summary">%1$s | %2$s / %3$s tahmin | %4$s | bitiş %5$s</string>
     <string name="models_pdf_bg_caption">BG mg/dL cinsinden. Ham yelpazeler: bant yeniden kalibrasyonu yok.</string>

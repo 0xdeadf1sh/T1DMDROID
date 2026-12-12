@@ -32,7 +32,7 @@ struct JString {
 };
 
 void throwJava(JNIEnv* env, const char* msg) {
-    jclass cls = env->FindClass("com/t1dm/fhe/FheException");
+    jclass cls = env->FindClass("com/polyphemus/fhe/FheException");
     if (cls) env->ThrowNew(cls, msg);
 }
 
@@ -204,7 +204,7 @@ std::vector<double> decrypt(const std::string& cdir, const std::string& skBytes,
 
 extern "C" {
 
-JNIEXPORT jbyteArray JNICALL Java_com_t1dm_fhe_FheNative_keygen(JNIEnv* env, jclass, jstring clientDir,
+JNIEXPORT jbyteArray JNICALL Java_com_polyphemus_fhe_FheNative_keygen(JNIEnv* env, jclass, jstring clientDir,
                                                                 jstring serverDir, jstring paramSet,
                                                                 jstring primary, jobjectArray others) {
     try {
@@ -225,7 +225,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_t1dm_fhe_FheNative_keygen(JNIEnv* env, jcl
     return nullptr;
 }
 
-JNIEXPORT jbyteArray JNICALL Java_com_t1dm_fhe_FheNative_encrypt(JNIEnv* env, jclass, jstring clientDir,
+JNIEXPORT jbyteArray JNICALL Java_com_polyphemus_fhe_FheNative_encrypt(JNIEnv* env, jclass, jstring clientDir,
                                                                  jstring layout, jstring contract, jdoubleArray x) {
     try {
         std::vector<double> v(size_t(env->GetArrayLength(x)));
@@ -240,7 +240,7 @@ JNIEXPORT jbyteArray JNICALL Java_com_t1dm_fhe_FheNative_encrypt(JNIEnv* env, jc
     return nullptr;
 }
 
-JNIEXPORT jdoubleArray JNICALL Java_com_t1dm_fhe_FheNative_decrypt(JNIEnv* env, jclass, jstring clientDir,
+JNIEXPORT jdoubleArray JNICALL Java_com_polyphemus_fhe_FheNative_decrypt(JNIEnv* env, jclass, jstring clientDir,
                                                                    jbyteArray secretKey, jbyteArray ciphertext,
                                                                    jint outputs) {
     try {
@@ -258,7 +258,7 @@ JNIEXPORT jdoubleArray JNICALL Java_com_t1dm_fhe_FheNative_decrypt(JNIEnv* env, 
     return nullptr;
 }
 
-JNIEXPORT jintArray JNICALL Java_com_t1dm_fhe_FheNative_rotationIndices(JNIEnv* env, jclass, jstring layout) {
+JNIEXPORT jintArray JNICALL Java_com_polyphemus_fhe_FheNative_rotationIndices(JNIEnv* env, jclass, jstring layout) {
     try {
         const auto r = fh::rotation_indices(fh::load_layout(JString(env, layout).str()));
         const std::set<int32_t> s(r.begin(), r.end());
@@ -272,7 +272,7 @@ JNIEXPORT jintArray JNICALL Java_com_t1dm_fhe_FheNative_rotationIndices(JNIEnv* 
     return nullptr;
 }
 
-JNIEXPORT jobjectArray JNICALL Java_com_t1dm_fhe_FheNative_paramSets(JNIEnv* env, jclass) {
+JNIEXPORT jobjectArray JNICALL Java_com_polyphemus_fhe_FheNative_paramSets(JNIEnv* env, jclass) {
     jclass str = env->FindClass("java/lang/String");
     if (!str) return nullptr;
     const jsize n = jsize(std::size(fh::kParamSets));

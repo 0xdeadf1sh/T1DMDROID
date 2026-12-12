@@ -1,4 +1,4 @@
 <resources>
     <!-- AppCompat for the per-app locale; Platform.AppCompat sits on Theme.Material.NoActionBar. -->
-    <style name="Theme.T1dm" parent="Theme.AppCompat.NoActionBar" />
+    <style name="Theme.Polyphemus" parent="Theme.AppCompat.NoActionBar" />
 </resources>

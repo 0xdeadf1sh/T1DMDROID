@@ -1,9 +1,9 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
 }
 
 android {
-    namespace = "com.t1dm.alerts"
+    namespace = "com.polyphemus.alerts"
 }
 
 dependencies {

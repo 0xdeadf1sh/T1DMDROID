@@ -1,11 +1,11 @@
-"""Regenerates crates/t1dm-core/src/testdata/curve_golden.json from the sibling T1DMSIM checkout."""
+"""Regenerates crates/polyphemus-core/src/testdata/curve_golden.json from ../polyphemus-sim."""
 
 import json
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT.parent / "T1DMSIM"))
+sys.path.insert(0, str(ROOT.parent / "polyphemus-sim"))
 import simulator as S  # noqa: E402
 
 rapid = S.BOLUS_VARIANTS["aspart"]
@@ -32,5 +32,5 @@ golden = {
     ],
     "gi_gamma": [dict(zip(("k", "theta", "dur"), S.gi_gamma_params(gi)), gi=gi) for gi in (-5.0, 0.0, 31.0, 50.0, 85.0, 100.0, 120.0)],
 }
-out = ROOT / "crates/t1dm-core/src/testdata/curve_golden.json"
+out = ROOT / "crates/polyphemus-core/src/testdata/curve_golden.json"
 out.write_text(json.dumps(golden, indent=1) + "\n")

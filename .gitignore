@@ -29,7 +29,7 @@ output.json
 *.iml
 .kotlin/
 
-# ── Rust (t1dm-core) ────────────────────────────────────────────────────────
+# ── Rust (polyphemus-core)──────────────────────────────────────────────────
 target/
 **/target/
 # Cargo.lock is intentionally committed (app, not a library).
@@ -38,10 +38,10 @@ target/
 *.pt
 *.pte
 /models/*.bin
-# generated .pte + descriptor.json (regenerate via T1DMAI/exporters). The whole directory is
+# generated .pte + descriptor.json (regenerate via polyphemus-ai/exporters). The whole directory is
 # staging for exported artifacts and nothing in it is tracked — the test fixture that used to
 # sit here as `models/descriptor.json` now lives with the tests that read it, in
-# `crates/t1dm-core/src/testdata/`. Anchored: unanchored, it also hid `feature/models/`.
+# `crates/polyphemus-core/src/testdata/`. Anchored: unanchored, it also hid `feature/models/`.
 /models/
 
 # ── OpenFHE sources and cross-build prefix (scripts/build-openfhe-android.sh) ─

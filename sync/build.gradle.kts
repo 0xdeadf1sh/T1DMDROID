@@ -1,10 +1,10 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
     alias(libs.plugins.kotlin.serialization)
 }
 
 android {
-    namespace = "com.t1dm.sync"
+    namespace = "com.polyphemus.sync"
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -1,10 +1,10 @@
 plugins {
-    id("t1dm.android.library")
-    id("t1dm.android.compose")
+    id("polyphemus.android.library")
+    id("polyphemus.android.compose")
 }
 
 android {
-    namespace = "com.t1dm.core.design"
+    namespace = "com.polyphemus.core.design"
 }
 
 dependencies {

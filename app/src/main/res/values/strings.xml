@@ -151,8 +151,8 @@
     <string name="app_backup_settings_not_restored">Settings could not be restored</string>
     <string name="app_backup_too_large">file is too large to be a backup</string>
     <string name="app_about_license">MIT - no warranty - full text in LICENSE</string>
-    <string name="app_about_native_alive">t1dm-core (uniffi) - alive</string>
-    <string name="app_about_native_stub">t1dm-core - stub / unavailable</string>
+    <string name="app_about_native_alive">polyphemus-core (uniffi) - alive</string>
+    <string name="app_about_native_stub">polyphemus-core - stub / unavailable</string>
 
     <!-- Logged meal and dose labels -->
     <string name="app_log_label_meal">%1$s g (GI %2$s)</string>
@@ -278,7 +278,7 @@
     </plurals>
     <string name="app_config_backup_not_json">Not a valid backup file (could not parse JSON).</string>
     <string name="app_config_not_json">Not a valid config file (could not parse JSON).</string>
-    <string name="app_config_wrong_format">Not a T1DM config file (missing or wrong format tag).</string>
+    <string name="app_config_wrong_format">Not a Polyphemus config file (missing or wrong format tag).</string>
     <string name="app_config_no_settings_block">Config file has no settings block to import.</string>
     <string name="app_config_no_recognised">Config file contained no recognised settings.</string>
 
@@ -320,7 +320,7 @@
     <string name="app_vendor_app_launch">App launch</string>
 
     <!-- Statistics PDF report -->
-    <string name="app_pdf_title">T1DM - Statistics report</string>
+    <string name="app_pdf_title">Polyphemus - Statistics report</string>
     <string name="app_pdf_header">Window %1$s   |   Target %2$s-%3$s mg/dL   |   Units %4$s   |   Generated %5$s</string>
     <plurals name="app_pdf_summary">
         <item quantity="one">n = %1$s readings over %2$s days.  Levels below are in mg/dL.</item>

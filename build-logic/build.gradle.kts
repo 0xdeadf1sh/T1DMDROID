@@ -2,7 +2,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.t1dm.buildlogic"
+group = "com.polyphemus.buildlogic"
 
 // No toolchain here: compiles with the launcher JVM. The plugins pin consumers to jvmToolchain(21).
 

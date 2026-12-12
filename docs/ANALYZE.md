@@ -14,7 +14,7 @@ What follows is only what is true of this app.
 
 | Module | Role |
 |---|---|
-| `:fhe` | OpenFHE 1.6.1 (static, `NATIVE_SIZE=64`, no OpenMP) and a JNI library, `libt1dm_fhe.so`: key generation, encryption, decryption. |
+| `:fhe` | OpenFHE 1.6.1 (static, `NATIVE_SIZE=64`, no OpenMP) and a JNI library, `libpolyphemus_fhe.so`: key generation, encryption, decryption. |
 | `:analyze` | HTTP client, storage (key set, pending jobs, captures), the face and specialist pipelines, and `AnalyzeController`, which runs the flow. |
 | `:feature:analyze` | The captures gallery (**Twin → Captures**), the eye and skin camera, and the code-and-keys section of **Settings → Polyphemus server settings**. |
 
@@ -691,8 +691,8 @@ decoded values. `analyze/src/test/resources/face/` holds the face pack's
 ## Building
 
 `scripts/build-openfhe-android.sh [abi …]` cross-builds OpenFHE v1.6.1 (commit
-`b59e1f29`) for every `t1dm.abis` entry into `fhe/third_party/install/<abi>`,
-which is gitignored. `OPENFHE_SRC` may name an existing `openfhe-development`
+`b59e1f29`) for every `polyphemus.abis` entry into
+`fhe/third_party/install/<abi>`, which is gitignored. `OPENFHE_SRC` may name an existing `openfhe-development`
 checkout at that commit (with its `cereal` submodule); otherwise the script
 clones it. It builds from a copy, patched in two places: the call-stack helper's
 `backtrace()` branch is compiled out on Android (bionic declares `backtrace`
@@ -701,15 +701,16 @@ Unit tests, examples, benchmarks, OpenMP, native optimisation and shared
 libraries are off. `JOBS` sets the ninja parallelism (default 3).
 
 The `:fhe` build reads the prefix from the Gradle property
-`t1dm.openfhe.prefix`, else the environment variable `T1DM_OPENFHE_PREFIX`,
+`polyphemus.openfhe.prefix`, else the environment variable
+`POLYPHEMUS_OPENFHE_PREFIX`,
 else `fhe/third_party/install`. When the prefix lacks an ABI's
 `lib/OpenFHE/OpenFHEConfig.cmake`:
 
 - debug variants: Gradle prints a warning and builds `:fhe` without its native
   library (a stub);
 - release variants: the build fails at `:fhe:preReleaseBuild`, naming the prefix
-  and the missing ABIs, unless the Gradle property `t1dm.fhe.stub=true` is set
-  (`-Pt1dm.fhe.stub=true`), in which case it builds the stub with the same
+  and the missing ABIs, unless the Gradle property `polyphemus.fhe.stub=true` is
+  set (`-Ppolyphemus.fhe.stub=true`), in which case it builds the stub with the same
   warning.
 
 In a stub build `Fhe.available` is false and Polyphemus server settings and the

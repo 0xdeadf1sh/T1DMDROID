@@ -1,10 +1,10 @@
 plugins {
-    id("t1dm.jvm.library")
+    id("polyphemus.jvm.library")
 }
 
 // The Rust core's own golden fixture, on the host test classpath: KovatchevScaleTest reads it.
 sourceSets["test"].resources {
-    srcDir(rootProject.file("crates/t1dm-core/src/testdata"))
+    srcDir(rootProject.file("crates/polyphemus-core/src/testdata"))
     include("golden.json")
 }
 

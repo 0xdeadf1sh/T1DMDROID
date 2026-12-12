@@ -1,7 +1,7 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
 }
 
 android {
-    namespace = "com.t1dm.core.ble"
+    namespace = "com.polyphemus.core.ble"
 }

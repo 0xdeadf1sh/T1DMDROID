@@ -1,8 +1,8 @@
 import java.util.Properties
 
 plugins {
-    id("t1dm.android.application")
-    id("t1dm.android.compose")
+    id("polyphemus.android.application")
+    id("polyphemus.android.compose")
 }
 
 // keystore.properties is gitignored; without it release signs with the debug key.
@@ -20,7 +20,7 @@ val gitSha: String = runCatching {
 }.getOrDefault("unknown")
 
 android {
-    namespace = "com.t1dm.app"
+    namespace = "com.polyphemus.app"
 
     defaultConfig {
         applicationId = "com.t1dm.app.main"
@@ -28,7 +28,7 @@ android {
         versionName = "0.99.129"
 
         ndk {
-            abiFilters += providers.gradleProperty("t1dm.abis").get().split(',')
+            abiFilters += providers.gradleProperty("polyphemus.abis").get().split(',')
         }
 
         buildConfigField("String", "GIT_SHA", "\"$gitSha\"")

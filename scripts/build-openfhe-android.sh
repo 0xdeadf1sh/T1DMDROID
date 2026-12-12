@@ -37,7 +37,7 @@ grep -q '!defined(__ANDROID__)' "$WORK/src/core/lib/utils/get-call-stack.cpp" ||
 sed -i 's/-Wall -Werror -DOPENFHE_VERSION/-Wall -DOPENFHE_VERSION/' "$WORK/CMakeLists.txt"
 
 if [ $# -gt 0 ]; then abis=("$@"); else
-  IFS=, read -r -a abis <<<"$(sed -n 's/^t1dm.abis=//p' "$ROOT/gradle.properties")"
+  IFS=, read -r -a abis <<<"$(sed -n 's/^polyphemus.abis=//p' "$ROOT/gradle.properties")"
 fi
 
 for abi in "${abis[@]}"; do

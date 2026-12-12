@@ -3,16 +3,16 @@
 ## Orient before you edit
 
 The suite's shared rules and this project's accumulated working knowledge live
-one directory up, in `../T1DMCOMMON`. Read them first; nothing they hold is
+one directory up, in `../polyphemus-common`. Read them first; nothing they hold is
 restated here, and this file is only what is local and operational.
 
-- `../T1DMCOMMON/CLAUDE.md` — the suite map, the never-a-second-copy rule, the
+- `../polyphemus-common/CLAUDE.md` — the suite map, the never-a-second-copy rule, the
   branch policy this file implements, and what may never be published.
-- `../T1DMCOMMON/SPEC/invariants.md` — the five-minute grid, `tz_offset`, units
+- `../polyphemus-common/SPEC/invariants.md` — the five-minute grid, `tz_offset`, units
   and sign conventions, **the two risk spaces**, curve semantics, the forecast
   layout, authority and ordering. Normative: where this repository's code
   disagrees with it, one of the two is a defect and neither may be assumed right.
-- `../T1DMCOMMON/PROJECTS/Polyphemus.md` — the target device, the HyperOS traps,
+- `../polyphemus-common/PROJECTS/polyphemus-android.md` — the target device, the HyperOS traps,
   the build traps, the debugging discipline, the link.
 
 `docs/` is the interface documentation — `CGM.md`, `INFERENCE.md` and
@@ -48,7 +48,7 @@ live on `private` only: they name what they hunt for, so do not name it in a fil
 that lives on `main`, this one included.
 
 **Everything outside that seam belongs on both branches** — see *Polyphemus has
-two branches, and most work belongs on both* in `../T1DMCOMMON/CLAUDE.md`.
+two branches, and most work belongs on both* in `../polyphemus-common/CLAUDE.md`.
 Inference, calculators, alarms, storage, sync, the link, the UI, the build: a
 change to any of it applies to `main` as much as to `private`. Land it as its own
 commit on each branch. Never merge or cherry-pick across the seam — that is
@@ -125,7 +125,7 @@ a push of `main` that adds one. The gates are local; run the ones your change
 touches:
 
 - `:calc:testDebugUnitTest` — the dose-calculator rail invariants.
-- `cargo test -p t1dm-core` — bit-for-bit golden vectors.
+- `cargo test -p polyphemus-core` — bit-for-bit golden vectors.
 - `cargo test --workspace --all-targets` — every Rust crate.
 - `:app:assemblePersonalRelease` — the build that goes on the phone.
 
@@ -133,13 +133,13 @@ The rail invariants and the golden vectors are cheap and catch the errors that
 matter most.
 
 For the Rust core, run **both** `cargo test` and `cargo build --release`; see
-*Build traps* in `../T1DMCOMMON/PROJECTS/Polyphemus.md` for why the first alone
+*Build traps* in `../polyphemus-common/PROJECTS/polyphemus-android.md` for why the first alone
 lets a broken release through.
 
-## Keep `T1DMCOMMON` true
+## Keep `polyphemus-common` true
 
 If a change here falsifies something written up there — a backend that no longer
 exists, a constant now read from the descriptor, a gate that moved — update
-`T1DMCOMMON` in the same task, deleting what is no longer so rather than
+`polyphemus-common` in the same task, deleting what is no longer so rather than
 annotating it. If it is not yours to change, say which file and which claim is
-now wrong. See *Keeping this repository true* in `../T1DMCOMMON/CLAUDE.md`.
+now wrong. See *Keeping this repository true* in `../polyphemus-common/CLAUDE.md`.

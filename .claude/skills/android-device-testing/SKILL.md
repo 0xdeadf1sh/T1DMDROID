@@ -45,13 +45,13 @@ pulling the app database during verification.
 
    ```bash
    android run --apks app/build/outputs/apk/personal/release/app-personal-release.apk \
-     --device <serial> --activity com.t1dm.app.MainActivity
+     --device <serial> --activity com.polyphemus.app.MainActivity
    ```
 
    - `--device` is the serial from `adb devices`; optional when exactly one device is attached.
    - `--activity` is optional now that `MainActivity` is the only LAUNCHER entry; pass it when
      `android run` reports *"Multiple candidates for type ACTIVITY"*.
-   - `adb shell am start -n com.t1dm.app/.MainActivity` always works.
+   - `adb shell am start -n com.t1dm.app/com.polyphemus.app.MainActivity` always works.
    - `android run` reinstalls each call, so it is the iterate-loop primitive — rebuild, `android run`,
      re-observe.
 
@@ -119,5 +119,5 @@ The ones that bite deployment on this Xiaomi/HyperOS device:
 - **Debug build only.** The non-exported `CgmScanService` cannot be poked directly over adb (HyperOS refuses "Requires
   permission not exported"); the debug build ships an **exported** `CgmDebugReceiver` that forwards
   intents to the running FGS via an app-internal `startForegroundService`. Broadcast to it explicitly,
-  e.g. `adb shell am broadcast -n com.t1dm.app/com.t1dm.app.service.CgmDebugReceiver -a
+  e.g. `adb shell am broadcast -n com.t1dm.app/com.polyphemus.app.service.CgmDebugReceiver -a
   com.t1dm.app.INJECT_READING --ei bg 45 --ei ageMin 0 --ei trend -20`.

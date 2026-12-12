@@ -3,17 +3,17 @@
 The model contract — the three spaces, the checkpoint, the architecture, the
 attention mask, the risk transform, normalization, the frozen index map, the
 decode and its constants — is specified once, for the whole suite, in
-**`T1DMCOMMON/SPEC/inference.md`**. It is not restated here.
+**`polyphemus-common/SPEC/inference.md`**. It is not restated here.
 
-- Repository: <https://github.com/0xdeadf1sh/T1DMCOMMON>
-- Sibling checkout: `../T1DMCOMMON/SPEC/inference.md`
-- The two risk spaces it depends on: `../T1DMCOMMON/SPEC/invariants.md` §4
+- Repository: <https://github.com/0xdeadf1sh/polyphemus-common>
+- Sibling checkout: `../polyphemus-common/SPEC/inference.md`
+- The two risk spaces it depends on: `../polyphemus-common/SPEC/invariants.md` §4
 
 What follows is only what is true of **this app** and of no other consumer.
 
 ## Where it is implemented here
 
-The numerics are Rust, in `crates/t1dm-core/src/preproc.rs`: the descriptor
+The numerics are Rust, in `crates/polyphemus-core/src/preproc.rs`: the descriptor
 parse, normalize/denormalize, the risk transform pair, the whole graph input
 (the left-pad, the horizon and gap fill, the attention mask and the anchor), the
 quantile assembly, and the degeneracy check.
@@ -96,7 +96,7 @@ model produces here is the raw fan.
 
 This app fits its own, from forecasts replayed over the patient's own history. It is the same
 object §8.4 defines — per `(step, τ)`, additive, in mg/dL, downstream of `f_inv`
-— fitted and applied in `crates/t1dm-core/src/conformal.rs` and stored one row
+— fitted and applied in `crates/polyphemus-core/src/conformal.rs` and stored one row
 per model in the `conformal_delta` table.
 
 - **Replayed, not accumulated.** The fit does not read stored forecasts. It
@@ -160,7 +160,7 @@ gives instead is a seam: the graph emits `hidden` — the trunk's final-normed s
 for every patch — and the head's own weights ship beside the artifact as a flat
 fp32 file, `step_weight` last. `HeadModel::step_states` takes the last
 `PREDICTION_PATCHES + 1` rows of `hidden` and maps them through `step_weight` into
-the head's per-step input; `crates/t1dm-core/src/head.rs` re-runs the head over
+the head's per-step input; `crates/polyphemus-core/src/head.rs` re-runs the head over
 those states and puts a low-rank adapter in front of it.
 
 - **Where it attaches.** A rank-`r` bottleneck on the step state, and a rank-`r`

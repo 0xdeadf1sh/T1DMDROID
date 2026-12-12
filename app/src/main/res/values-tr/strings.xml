@@ -143,8 +143,8 @@
     <string name="app_backup_settings_not_restored">Ayarlar geri yüklenemedi</string>
     <string name="app_backup_too_large">dosya yedek olamayacak kadar büyük</string>
     <string name="app_about_license">MIT - garanti yok - tam metin LICENSE içinde</string>
-    <string name="app_about_native_alive">t1dm-core (uniffi) - çalışıyor</string>
-    <string name="app_about_native_stub">t1dm-core - stub / yok</string>
+    <string name="app_about_native_alive">polyphemus-core (uniffi) - çalışıyor</string>
+    <string name="app_about_native_stub">polyphemus-core - stub / yok</string>
 
     <string name="app_log_label_meal">%1$s g (GI %2$s)</string>
     <plurals name="app_log_label_builder">
@@ -264,7 +264,7 @@
     </plurals>
     <string name="app_config_backup_not_json">Geçerli bir yedek dosyası değil (JSON ayrıştırılamadı).</string>
     <string name="app_config_not_json">Geçerli bir yapılandırma dosyası değil (JSON ayrıştırılamadı).</string>
-    <string name="app_config_wrong_format">T1DM yapılandırma dosyası değil (biçim etiketi eksik veya yanlış).</string>
+    <string name="app_config_wrong_format">Polyphemus yapılandırma dosyası değil (biçim etiketi eksik veya yanlış).</string>
     <string name="app_config_no_settings_block">Yapılandırma dosyasında içe aktarılacak ayar bloğu yok.</string>
     <string name="app_config_no_recognised">Yapılandırma dosyasında tanınan ayar yok.</string>
 
@@ -303,7 +303,7 @@
     <string name="app_vendor_background_startup">Arka planda başlatma</string>
     <string name="app_vendor_app_launch">Uygulama açılışı</string>
 
-    <string name="app_pdf_title">T1DM - İstatistik raporu</string>
+    <string name="app_pdf_title">Polyphemus - İstatistik raporu</string>
     <string name="app_pdf_header">Aralık %1$s   |   Hedef %2$s-%3$s mg/dL   |   Birim %4$s   |   Oluşturma %5$s</string>
     <plurals name="app_pdf_summary">
         <item quantity="one">n = %1$s okuma, %2$s gün.  Aşağıdaki düzeyler mg/dL cinsindendir.</item>

@@ -1,5 +1,5 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     // Not `org.json`: the host JVM's is a DIFFERENT implementation from Android's, so a unit test
@@ -8,14 +8,14 @@ plugins {
 }
 
 android {
-    namespace = "com.t1dm.data"
+    namespace = "com.polyphemus.data"
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // androidTest assets so MigrationTestHelper can read the exported schemas.
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
-    // CurveGoldenTest reads the Rust core's curve fixture, generated from T1DMSIM.
-    sourceSets.getByName("test").resources.srcDir(rootProject.file("crates/t1dm-core/src/testdata"))
+    // CurveGoldenTest reads the Rust core's curve fixture, generated from polyphemus-sim.
+    sourceSets.getByName("test").resources.srcDir(rootProject.file("crates/polyphemus-core/src/testdata"))
 }
 
 room {

@@ -1,0 +1,80 @@
+package com.polyphemus.alerts
+
+import com.polyphemus.core.model.AlertBand
+
+/** Presentation gate. C1 time-bound, C2 sev/side pierces, C3 dismiss-to-clear, C5 unsnoozable. */
+data class SnoozeState(val entries: Map<AlarmKind, SnoozeEntry> = emptyMap()) {
+
+    fun silences(alarm: ActiveAlarm, nowMs: Long): Boolean {
+        if (alarm is OverTemperature) return false                       // C5
+        val e = entries[alarm.kind()] ?: return false
+        if (!e.dismiss && nowMs >= e.untilMs) return false               // C1
+        if (alarm.severity.ordinal > e.severity.ordinal) return false    // C2
+        val liveSide = (alarm as? ThresholdBreach)?.band?.side()
+        val silencedSide = e.band?.side()
+        // C2
+        if (liveSide != null && silencedSide != null && liveSide != silencedSide) return false
+        return true
+    }
+
+    fun snooze(alarm: ActiveAlarm, untilMs: Long): SnoozeState = put(alarm, untilMs, dismiss = false)
+
+    /** Dismiss until clear (C3); no-op on urgent tiers, never permanently quieted. */
+    fun dismiss(alarm: ActiveAlarm): SnoozeState =
+        if (alarm.isDismissable()) put(alarm, Long.MAX_VALUE, dismiss = true) else this
+
+    private fun put(alarm: ActiveAlarm, untilMs: Long, dismiss: Boolean): SnoozeState {
+        if (alarm is OverTemperature) return this                        // C5
+        val band = (alarm as? ThresholdBreach)?.band
+        return copy(entries = entries + (alarm.kind() to SnoozeEntry(alarm.severity, band, untilMs, dismiss)))
+    }
+
+    fun pruned(state: AlarmState, nowMs: Long): SnoozeState {
+        if (entries.isEmpty()) return this
+        val active = state.alarms.map { it.kind() }.toSet()
+        val kept = entries.filter { (kind, e) -> kind in active && (e.dismiss || nowMs < e.untilMs) }
+        return if (kept.size == entries.size) this else copy(entries = kept)
+    }
+
+    companion object {
+        val NONE = SnoozeState()
+    }
+}
+
+/** [untilMs] is `Long.MAX_VALUE` for a dismiss. */
+data class SnoozeEntry(
+    val severity: AlarmSeverity,
+    val band: AlertBand?,
+    val untilMs: Long,
+    val dismiss: Boolean,
+)
+
+enum class AlarmKind { THRESHOLD, SIGNAL_LOSS, WEAK_SIGNAL, OVER_TEMPERATURE }
+
+fun ActiveAlarm.kind(): AlarmKind = when (this) {
+    is ThresholdBreach -> AlarmKind.THRESHOLD
+    is SignalLoss -> AlarmKind.SIGNAL_LOSS
+    is WeakSignal -> AlarmKind.WEAK_SIGNAL
+    is OverTemperature -> AlarmKind.OVER_TEMPERATURE
+}
+
+/** Only WARNING tiers may be dismissed: an urgent condition may never be quieted permanently. */
+fun ActiveAlarm.isDismissable(): Boolean =
+    this !is OverTemperature && severity == AlarmSeverity.WARNING
+
+private enum class ExcursionSide { LOW, HIGH }
+
+private fun AlertBand.side(): ExcursionSide? = when (this) {
+    AlertBand.URGENT_LOW, AlertBand.LOW -> ExcursionSide.LOW
+    AlertBand.HIGH, AlertBand.URGENT_HIGH -> ExcursionSide.HIGH
+    AlertBand.IN_RANGE -> null
+}
+
+/** §3.6 gate; over-temperature always passes, exempt from biohacker mode (D4) and snooze (C5). */
+fun AlarmState.visibleAfterGates(suppressed: Boolean, snooze: SnoozeState, nowMs: Long): AlarmState =
+    AlarmState(
+        threshold = threshold?.takeUnless { suppressed || snooze.silences(it, nowMs) },
+        signalLoss = signalLoss?.takeUnless { suppressed || snooze.silences(it, nowMs) },
+        overTemperature = overTemperature,
+        weakSignal = weakSignal?.takeUnless { suppressed || snooze.silences(it, nowMs) },
+    )

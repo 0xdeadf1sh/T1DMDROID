@@ -1,9 +1,9 @@
 plugins {
-    id("t1dm.android.library")
+    id("polyphemus.android.library")
 }
 
 android {
-    namespace = "com.t1dm.link"
+    namespace = "com.polyphemus.link"
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -12,11 +12,11 @@ android {
             isReturnDefaultValues = true
         }
     }
-    sourceSets.getByName("test").resources.srcDir(rootProject.file("crates/t1dm-link/testdata"))
+    sourceSets.getByName("test").resources.srcDir(rootProject.file("crates/polyphemus-link/testdata"))
 }
 
 // Only :app depends on :link, which reaches out only through ports.
-// Crypto and record codecs live in Rust `t1dm-link`; this module ships only a loopback session.
+// Crypto and record codecs live in Rust `polyphemus-link`; this module ships only a loopback session.
 dependencies {
     implementation(project(":core:ble"))
     implementation(project(":core:model"))
