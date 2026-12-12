@@ -25,13 +25,6 @@
 
 Keep track of your weight, blood pressure, heart rate, sleep, medications, meals and steps in one place.
 
-| Mode | Behaviour |
-| --- | --- |
-| General | Opens on the Twin screen. |
-| Diabetic | Adds BG to the bar and opens on the BG graph. |
-
-**Settings -> Display -> Mode** switches between them.
-
 
 ## Highlights
 
