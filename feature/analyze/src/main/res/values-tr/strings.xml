@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="analyze_open_settings">Polyphemus sunucusu ayarları</string>
+    <string name="analyze_open_settings">Outis ayarları</string>
     <string name="analyze_unsupported">Bu sürümde yok</string>
     <string name="analyze_code">Kod</string>
     <string name="analyze_redeem">Kullan</string>
@@ -52,7 +52,7 @@
     <string name="analyze_step_evaluating">Değerlendiriliyor</string>
     <string name="analyze_step_decrypting">Şifre çözülüyor</string>
 
-    <string name="analyze_fail_off">Polyphemus sunucusu ayarlarında kapalı</string>
+    <string name="analyze_fail_off">Outis ayarlarında kapalı</string>
     <string name="analyze_fail_offline">Çevrimdışı</string>
     <string name="analyze_fail_no_server">Sunucu ayarlanmadı</string>
     <string name="analyze_fail_cleartext">Bu sunucuya şifresiz http izni yok</string>
@@ -218,7 +218,7 @@
     <string name="reports_empty">Rapor yok</string>
     <string name="reports_tab_list">Raporlar</string>
     <string name="reports_tab_trends">Eğilimler</string>
-    <string name="captures_prompt_title">Polyphemus sunucusu ile analiz edilsin mi?</string>
+    <string name="captures_prompt_title">Outis ile analiz edilsin mi?</string>
     <string name="captures_prompt_server">Sunucu</string>
     <string name="captures_prompt_plain">Bu sunucuya şifresiz http izni ver</string>
     <string name="captures_prompt_code">Davet kodu</string>

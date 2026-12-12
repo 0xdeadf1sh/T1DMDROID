@@ -6,7 +6,7 @@ import com.t1dm.analyze.client.IntegrityException
 import com.t1dm.analyze.client.Me
 import com.t1dm.analyze.client.ModelEntry
 import com.t1dm.analyze.client.ParamSetInfo
-import com.t1dm.analyze.client.PolyphemusApi
+import com.t1dm.analyze.client.OutisApi
 import com.t1dm.analyze.client.RefusedException
 import com.t1dm.analyze.client.toHex
 import com.t1dm.analyze.face.FaceAlign
@@ -72,7 +72,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Runs the analysis flow (docs/ANALYZE.md); one operation at a time, state in [state]. */
 class AnalyzeController(
     private val files: AnalyzeFiles,
-    private val api: PolyphemusApi,
+    private val api: OutisApi,
     private val settings: AnalyzeSettings,
     private val tokens: TokenStore,
     private val sealer: Sealer,
@@ -199,7 +199,7 @@ class AnalyzeController(
                 live()
                 files.commitUnanswered = false
                 if ((!r.hasKeysId || r.keysId == id) && (r.paramSet == null || r.paramSet == set)) break
-                val got = PolyphemusApi.cleanMessage("${r.keysId.orEmpty()} ${r.paramSet.orEmpty()}")
+                val got = OutisApi.cleanMessage("${r.keysId.orEmpty()} ${r.paramSet.orEmpty()}")
                 Timber.tag(TAG).w("commit answered keys_id and param_set $got")
                 Refusal(Fail.KEYS_MISMATCH)
             } catch (e: ApiException) {
@@ -407,7 +407,7 @@ class AnalyzeController(
         if (_state.value.progress == null) progress(Step.CONNECTING)
         val me = api.me()
         val m = api.models()
-        manifest = m.models.filter { it.id in PolyphemusApi.MODEL_IDS }
+        manifest = m.models.filter { it.id in OutisApi.MODEL_IDS }
         manifestSets = m.paramSets
         live()
         applyMe(me)
@@ -471,7 +471,7 @@ class AnalyzeController(
             files.isCommitted -> Keys.READY
             else -> Keys.LOCAL
         }
-        val models = PolyphemusApi.MODEL_IDS.map { id ->
+        val models = OutisApi.MODEL_IDS.map { id ->
             val e = manifest.firstOrNull { it.id == id }
             when {
                 e == null || !e.available -> ModelState(id, false, Fail.UNAVAILABLE)
@@ -532,7 +532,7 @@ class AnalyzeController(
         } catch (e: IOException) {
             e.message.orEmpty()
         }
-        Timber.tag(TAG).w("$id metadata refused: ${PolyphemusApi.cleanMessage(why)}")
+        Timber.tag(TAG).w("$id metadata refused: ${OutisApi.cleanMessage(why)}")
         return true
     }
 
@@ -698,7 +698,7 @@ class AnalyzeController(
             } catch (e: ApiException) {
                 // SPEC §3 body timeouts: the body is read before a job is reserved, so no charge.
                 if (e.status == 400 && e.code == "bad_request") {
-                    Timber.tag(TAG).w("submit refused: ${PolyphemusApi.cleanMessage(e.detail)}")
+                    Timber.tag(TAG).w("submit refused: ${OutisApi.cleanMessage(e.detail)}")
                     throw Refusal(Fail.JOB_SLOW)
                 }
                 if (e.status == 409 && e.code == "no_keys") uncommit()

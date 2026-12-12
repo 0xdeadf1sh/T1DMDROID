@@ -25,7 +25,7 @@ fun SettingsScreen(
     onOpenCgm: () -> Unit = {},
     onOpenNightscout: () -> Unit = {},
     onOpenLink: () -> Unit = {},
-    onOpenPolyphemus: () -> Unit = {},
+    onOpenOutis: () -> Unit = {},
     onOpenPower: () -> Unit = {},
     onOpenBackground: () -> Unit = {},
     onOpenPrivacy: () -> Unit = {},
@@ -79,7 +79,7 @@ fun SettingsScreen(
                 SettingsNavRow(stringResource(R.string.settings_hub_cgm_row), stringResource(R.string.settings_hub_cgm_row_sub), onClick = onOpenCgm)
                 SettingsNavRow(stringResource(R.string.settings_hub_nightscout_row), stringResource(R.string.settings_hub_nightscout_row_sub), onClick = onOpenNightscout)
                 SettingsNavRow(stringResource(R.string.settings_hub_link_row), stringResource(R.string.settings_hub_link_row_sub), onClick = onOpenLink)
-                SettingsNavRow(stringResource(R.string.settings_hub_polyphemus_row), stringResource(R.string.settings_hub_polyphemus_row_sub), onClick = onOpenPolyphemus)
+                SettingsNavRow(stringResource(R.string.settings_hub_outis_row), stringResource(R.string.settings_hub_outis_row_sub), onClick = onOpenOutis)
                 SettingsNavRow(stringResource(R.string.settings_hub_power_row), stringResource(R.string.settings_hub_power_row_sub), onClick = onOpenPower)
                 SettingsNavRow(stringResource(R.string.settings_hub_background_row), stringResource(R.string.settings_hub_background_row_sub), onClick = onOpenBackground)
 

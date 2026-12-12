@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="analyze_open_settings">Réglages du serveur Polyphemus</string>
+    <string name="analyze_open_settings">Réglages Outis</string>
     <string name="analyze_unsupported">Absent de cette version</string>
     <string name="analyze_code">Code</string>
     <string name="analyze_redeem">Valider</string>
@@ -52,7 +52,7 @@
     <string name="analyze_step_evaluating">Évaluation</string>
     <string name="analyze_step_decrypting">Déchiffrement</string>
 
-    <string name="analyze_fail_off">Désactivé dans Réglages du serveur Polyphemus</string>
+    <string name="analyze_fail_off">Désactivé dans Réglages Outis</string>
     <string name="analyze_fail_offline">Hors ligne</string>
     <string name="analyze_fail_no_server">Aucun serveur défini</string>
     <string name="analyze_fail_cleartext">http non chiffré vers cet hôte non autorisé</string>
@@ -218,7 +218,7 @@
     <string name="reports_empty">Aucun rapport</string>
     <string name="reports_tab_list">Rapports</string>
     <string name="reports_tab_trends">Tendances</string>
-    <string name="captures_prompt_title">Analyser avec le serveur Polyphemus ?</string>
+    <string name="captures_prompt_title">Analyser avec Outis ?</string>
     <string name="captures_prompt_server">Serveur</string>
     <string name="captures_prompt_plain">Autoriser http en clair vers cet hôte</string>
     <string name="captures_prompt_code">Code d\'invitation</string>

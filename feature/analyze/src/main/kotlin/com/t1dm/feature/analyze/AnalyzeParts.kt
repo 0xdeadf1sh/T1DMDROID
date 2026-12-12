@@ -72,7 +72,7 @@ class AccountActions(
 
 /** Code, keys and pending results; running a job happens in the captures gallery. */
 @Composable
-fun PolyphemusAccount(
+fun OutisAccount(
     state: AnalyzeState,
     enabled: Boolean,
     offline: Boolean,

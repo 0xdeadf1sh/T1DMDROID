@@ -1600,7 +1600,7 @@ class AppContainer(context: Context) {
     val analyzeController: com.t1dm.analyze.AnalyzeController by lazy {
         com.t1dm.analyze.AnalyzeController(
             files = com.t1dm.analyze.store.AnalyzeFiles(File(appContext.filesDir, "analyze")),
-            api = com.t1dm.analyze.client.PolyphemusApi(
+            api = com.t1dm.analyze.client.OutisApi(
                 config = { analyzeSettings.server() },
                 token = { com.t1dm.analyze.client.BoundToken.parse(tokenStore.get(com.t1dm.analyze.AnalyzeKeys.TOKEN_ID)) },
                 offline = { settingsStore.currentOffline() },
