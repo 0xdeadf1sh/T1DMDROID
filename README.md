@@ -2,7 +2,7 @@
 
 <img alt="Polyphemus" src="assets/banner.svg" width="100%">
 
-**A private health app for Android that keeps every record on the phone.**
+**A private health app for Android.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)](#building)
@@ -23,7 +23,7 @@
 > [!CAUTION]
 > Research use only: not a medical device, not clinically validated, and never to be used for treatment or insulin-dosing decisions.
 
-Polyphemus logs body measurements, vital signs, sleep, medications, meals and steps. Diabetes is one mode: in it the app is a testbed for biohackers and researchers who run and test machine-learning models on blood glucose.
+Keep track of your weight, blood pressure, heart rate, sleep, medications, meals and steps in one place.
 
 | Mode | Behaviour |
 | --- | --- |
